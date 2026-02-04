@@ -19,7 +19,7 @@ WEB_DIR_LEGACY = os.path.join(BASE_DIR, 'web')
 WEB_DIR_VUE = os.path.join(BASE_DIR, 'web-vue', 'dist')
 
 # 前端模式：legacy（旧版）或 vue（新版）
-frontend_mode = os.environ.get('FRONTEND_MODE', 'vue').lower()
+frontend_mode = os.environ.get('FRONTEND_MODE', 'legacy').lower()
 
 # 根据前端模式选择静态文件目录
 if frontend_mode == 'vue':
