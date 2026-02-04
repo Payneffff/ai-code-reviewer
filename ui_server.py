@@ -37,7 +37,7 @@ def get_review_logs():
     """获取审查日志数据"""
     try:
         # 获取查询参数
-        review_type = request.args.get('type', 'mr')  # 'mr' 或 'push'
+        review_type = request.args.get('type', 'push')  # 'mr' 或 'push'
         authors = request.args.getlist('authors') if request.args.get('authors') else None
         project_names = request.args.getlist('project_names') if request.args.get('project_names') else None
         
@@ -116,7 +116,7 @@ def get_review_logs():
 def get_review_stats():
     """获取统计数据用于图表"""
     try:
-        review_type = request.args.get('type', 'mr')
+        review_type = request.args.get('type', 'push')
         authors = request.args.getlist('authors') if request.args.get('authors') else None
         project_names = request.args.getlist('project_names') if request.args.get('project_names') else None
         updated_at_gte = request.args.get('updated_at_gte')
@@ -196,7 +196,7 @@ def get_review_stats():
 def get_filter_options():
     """获取所有可用的筛选选项（用户名和项目名）"""
     try:
-        review_type = request.args.get('type', 'mr')
+        review_type = request.args.get('type', 'push')
         
         # 获取所有数据（不应用任何筛选条件）
         if review_type == 'push':

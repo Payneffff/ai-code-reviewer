@@ -28,6 +28,22 @@ from src.utils.config_checker import check_config
 
 api_app = Flask(__name__, static_folder='web', static_url_path='')
 
+# Webhook 测试端点
+@api_app.route('/webhook/test', methods=['GET', 'POST'])
+def test_webhook():
+    """测试 webhook 端点是否可达"""
+    logger.info('Webhook 测试端点被访问')
+    logger.info(f'请求方法: {request.method}')
+    logger.info(f'请求来源: {request.remote_addr}')
+    logger.info(f'请求头: {dict(request.headers)}')
+    return jsonify({
+        "status": "success",
+        "message": "Webhook 端点正常工作",
+        "remote_addr": request.remote_addr,
+        "timestamp": datetime.now().isoformat()
+    })
+
+
 push_review_enabled = os.environ.get('PUSH_REVIEW_ENABLED', '0') == '1'
 
 
@@ -41,7 +57,7 @@ def get_review_logs():
     """获取审查日志数据"""
     try:
         # 获取查询参数
-        review_type = request.args.get('type', 'mr')  # 'mr' 或 'push'
+        review_type = request.args.get('type', 'push')  # 'mr' 或 'push'
         authors = request.args.getlist('authors') if request.args.get('authors') else None
         project_names = request.args.getlist('project_names') if request.args.get('project_names') else None
         
@@ -266,27 +282,35 @@ def setup_scheduler():
 @api_app.route('/review/webhook', methods=['POST'])
 def handle_webhook():
     # 记录请求头信息，用于调试
-    logger.debug(f'Request headers: {dict(request.headers)}')
-    logger.debug(f'Content-Type: {request.content_type}')
-    
+    logger.info('='*80)
+    logger.info('收到 Webhook 请求')
+    logger.info(f'请求来源: {request.remote_addr}')
+    logger.info(f'Content-Type: {request.content_type}')
+    logger.info(f'请求头: {dict(request.headers)}')
+
     # 获取请求的JSON数据
     # 尝试多种方式获取 JSON 数据
     data = None
     if request.is_json:
         data = request.get_json()
+        logger.info(f'通过 is_json 解析数据成功')
     else:
         # 如果 Content-Type 不是 application/json，尝试直接解析
         try:
             if request.data:
                 data = json.loads(request.data)
-                logger.info('Parsed JSON from request.data')
+                logger.info('从 request.data 解析 JSON 成功')
         except Exception as e:
-            logger.error(f'Failed to parse JSON: {str(e)}')
+            logger.error(f'JSON 解析失败: {str(e)}')
+            logger.error(f'Request data (前500字符): {request.data[:500] if request.data else "None"}')
             return jsonify({"error": f"Invalid JSON format: {str(e)}"}), 400
-    
+
     if not data:
-        logger.error('No data found in request')
+        logger.error('请求数据为空')
         return jsonify({"error": "Invalid JSON or empty data"}), 400
+
+    logger.info(f'Webhook 数据类型: {data.get("object_kind", "unknown")}')
+    logger.info(f'Webhook 数据 keys: {list(data.keys())}')
 
     # 判断 webhook 来源
     # 注意：Gitea 为了兼容性会同时发送 X-GitHub-Event 和 X-Gitea-Event

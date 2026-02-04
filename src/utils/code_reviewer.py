@@ -62,6 +62,7 @@ class CodeReviewer(BaseReviewer):
         self.client = Factory().getClient()
         # 语言到提示词映射
         self.language_prompts = {
+            # 基础语言
             'python': 'python_review_prompt',
             'javascript': 'javascript_review_prompt',
             'typescript': 'javascript_review_prompt',
@@ -70,14 +71,18 @@ class CodeReviewer(BaseReviewer):
             'php': 'php_review_prompt',
             'cpp': 'cpp_review_prompt',
             'c': 'cpp_review_prompt',
-            'vue': 'vue3_review_prompt',
             'js': 'javascript_review_prompt',
             'ts': 'javascript_review_prompt',
             'py': 'python_review_prompt',
+            # Vue 组合
+            'vue_vue2_js': 'vue2_review_prompt',
+            'vue_vue2_ts': 'vue2_typescript_review_prompt',
+            'vue_vue3_js': 'vue3_review_prompt',
+            'vue_vue3_ts': 'vue3_typescript_review_prompt',
         }
 
     def _detect_language_from_diff(self, diffs_text: str) -> str:
-        """从diff文本中检测主要编程语言"""
+        """从diff文本中检测主要编程语言，支持区分 Vue2/Vue3 和 JS/TS"""
         # 文件扩展名到语言的映射
         file_extensions = {
             '.py': 'python',
@@ -85,7 +90,7 @@ class CodeReviewer(BaseReviewer):
             '.ts': 'typescript',
             '.jsx': 'javascript',
             '.tsx': 'typescript',
-            '.vue': 'vue',
+            '.vue': 'vue',  # 会在后续进一步判断 vue2/vue3 和 js/ts
             '.java': 'java',
             '.go': 'go',
             '.php': 'php',
@@ -96,11 +101,11 @@ class CodeReviewer(BaseReviewer):
             '.h': 'cpp',
             '.hpp': 'cpp',
         }
-        
+
         # 统计各种语言的文件数量
         language_counts = {}
-        vue3_indicators = 0
-        
+        vue_details = []  # 存储Vue文件的详细信息 {'file': str, 'version': 'vue2'|'vue3', 'script_type': 'js'|'ts'}
+
         # 尝试多种文件路径模式
         file_patterns = [
             r'^\+\+\+ b/(.+)$',  # Git diff格式: +++ b/file.vue
@@ -109,7 +114,11 @@ class CodeReviewer(BaseReviewer):
             r'^--- (.+)$',       # 简化格式: --- file.vue
             r'^diff --git a/(.+) b/(.+)$',  # Git diff格式: diff --git a/file.vue b/file.vue
         ]
-        
+
+        # 用于检测Vue版本和脚本类型的内容累加器
+        vue_file_content = ''
+        current_vue_file = None
+
         for line in diffs_text.split('\n'):
             # 尝试所有文件路径模式
             file_path = None
@@ -122,34 +131,63 @@ class CodeReviewer(BaseReviewer):
                     else:
                         file_path = match.group(1)
                     break
-            
+
             if file_path:
                 # 获取文件扩展名
                 ext = os.path.splitext(file_path)[1].lower()
                 if ext in file_extensions:
                     lang = file_extensions[ext]
-                    language_counts[lang] = language_counts.get(lang, 0) + 1
-                    logger.info(f"检测到文件: {file_path}, 扩展名: {ext}, 语言: {lang}")
-            
-            # 检查代码内容中的Vue3特征
-            line_lower = line.lower()
-            if any(indicator in line_lower for indicator in [
-                'setup()', 'defineprops', 'defineemits', 'ref(', 'reactive(',
-                'computed(', 'watch(', 'onmounted', 'onunmounted',
-                'composition api', 'script setup', '<script setup'
-            ]):
-                vue3_indicators += 1
-                logger.info(f"检测到Vue3特征: {line.strip()}")
-        
+                    if ext == '.vue':
+                        # 对于Vue文件，记录当前文件，准备收集内容
+                        current_vue_file = file_path
+                        vue_file_content = ''
+                    else:
+                        language_counts[lang] = language_counts.get(lang, 0) + 1
+                        logger.info(f"检测到文件: {file_path}, 扩展名: {ext}, 语言: {lang}")
+
+            # 如果正在处理Vue文件，累加内容用于版本和脚本类型检测
+            if current_vue_file:
+                vue_file_content += line + '\n'
+                # 如果文件已结束（遇到新的diff头或文件结束标记），进行Vue版本检测
+                if line.startswith('diff --git') or (line.startswith('@@') and 'vue_file_content' in locals()):
+                    # 检测Vue版本和脚本类型
+                    vue_info = self._detect_vue_version_and_script_type(vue_file_content)
+                    vue_info['file'] = current_vue_file
+                    vue_details.append(vue_info)
+                    logger.info(f"检测到Vue文件: {current_vue_file}, 版本: {vue_info['version']}, 脚本类型: {vue_info['script_type']}")
+                    current_vue_file = None
+                    vue_file_content = ''
+
+        # 处理最后一个Vue文件（如果没有遇到新的diff头）
+        if current_vue_file and vue_file_content:
+            vue_info = self._detect_vue_version_and_script_type(vue_file_content)
+            vue_info['file'] = current_vue_file
+            vue_details.append(vue_info)
+            logger.info(f"检测到Vue文件: {current_vue_file}, 版本: {vue_info['version']}, 脚本类型: {vue_info['script_type']}")
+
+        # 如果检测到Vue文件，统计最常见组合
+        if vue_details:
+            vue_combinations = {}
+            for detail in vue_details:
+                combo = f"vue_{detail['version']}_{detail['script_type']}"
+                vue_combinations[combo] = vue_combinations.get(combo, 0) + 1
+
+            most_common = max(vue_combinations, key=vue_combinations.get)
+            logger.info(f"检测到Vue文件组合统计: {vue_combinations}, 选择: {most_common}")
+            return most_common
+
         # 如果没有通过文件路径检测到语言，尝试从内容中检测
         if not language_counts:
             # 检查是否包含Vue相关的内容
             if any(indicator in diffs_text.lower() for indicator in [
                 '<template>', '<script>', '<style>', 'vue', '.vue'
             ]):
-                language_counts['vue'] = 1
-                logger.info("通过内容检测到Vue文件")
-            
+                # 从内容中检测Vue版本
+                vue_info = self._detect_vue_version_and_script_type(diffs_text)
+                combo = f"vue_{vue_info['version']}_{vue_info['script_type']}"
+                language_counts[combo] = 1
+                logger.info(f"通过内容检测到Vue文件: {combo}")
+
             # 检查JavaScript特征
             elif any(indicator in diffs_text.lower() for indicator in [
                 'function', 'var ', 'let ', 'const ', '=>', 'prompt(', 'alert(',
@@ -157,7 +195,7 @@ class CodeReviewer(BaseReviewer):
             ]):
                 language_counts['javascript'] = 1
                 logger.info("通过内容检测到JavaScript代码")
-            
+
             # 检查Python特征
             elif any(indicator in diffs_text.lower() for indicator in [
                 'def ', 'import ', 'from ', 'class ', 'if __name__', 'print(',
@@ -165,38 +203,155 @@ class CodeReviewer(BaseReviewer):
             ]):
                 language_counts['python'] = 1
                 logger.info("通过内容检测到Python代码")
-        
+
         # 返回出现最多的语言，如果没有检测到则返回默认
         if language_counts:
             primary_language = max(language_counts, key=language_counts.get)
-            
-            # 如果是Vue且有Vue3特征，记录日志
-            if primary_language == 'vue' and vue3_indicators > 0:
-                logger.info(f"检测到Vue3代码，Vue3特征数量: {vue3_indicators}")
-            elif primary_language == 'vue':
-                logger.info(f"检测到Vue文件，但未发现Vue3特征，Vue3特征数量: {vue3_indicators}")
-            
             logger.info(f"检测到主要编程语言: {primary_language}")
             return primary_language
-        
+
         logger.info("未检测到特定编程语言，使用通用审查提示词")
         return 'default'
+
+    def _detect_vue_version_and_script_type(self, content: str) -> dict:
+        """
+        检测Vue代码的版本（Vue2/Vue3）和脚本类型（JS/TS）
+
+        Returns:
+            dict: {'version': 'vue2'|'vue3', 'script_type': 'js'|'ts'}
+        """
+        content_lower = content.lower()
+
+        # 检测脚本类型（JS vs TS）
+        has_typescript = False
+        ts_indicators = [
+            'lang="ts"', 'lang="typescript"',  # 模板中
+            "lang='ts'", "lang='typescript'",
+            '<script setup lang="ts">',  # Vue3 setup语法
+            '<script lang="ts">',
+            ': ',  # TypeScript类型注解
+            'interface ',  # TypeScript接口
+            'type ',  # TypeScript类型别名
+            'implements ',  # TypeScript实现
+        ]
+
+        for indicator in ts_indicators:
+            if indicator in content_lower or indicator in content:
+                has_typescript = True
+                break
+
+        script_type = 'ts' if has_typescript else 'js'
+
+        # 检测Vue版本
+        vue3_indicators = [
+            # Vue3 Composition API 特征
+            '<script setup>',
+            'setup()',  # Options API中的setup
+            'defineprops',
+            'defineemits',
+            'defineexpose',
+            'definemodel',
+            'ref(',  # Composition API响应式
+            'reactive(',
+            'computed(',
+            'watch(',
+            'watcheffect(',
+            'onmounted(',
+            'onunmounted(',
+            'oncreated(',
+            'onbeforemount(',
+            'onbeforeunmount(',
+            'onupdated(',
+            'onbeforeupdate(',
+            'usestore',  # Pinia
+            'createpinia',
+            'composition api',
+            # Vue3 特有API
+            'createrapp',
+            'vue.createapp',
+            'v-model:',  # Vue3参数v-model
+            'emits:',  # Vue3 emits选项
+            # Vue3 特征
+            '<teleport>',
+            '<suspense>',
+            '<fragment>',
+        ]
+
+        vue2_indicators = [
+            # Vue2 Options API 特征（排除Vue3也支持的）
+            'new vue(',
+            'vue.component(',
+            'vue.mixin(',
+            'vue.use(',
+            'vue.directive(',
+            'vue.filter(',
+            'v-decorator',  # vue-property-decorator
+            '@component',  # Vue Class Component
+            '@prop',
+            '@watch',
+            '@vue/component',
+            # Vue2 特有API
+            'beforecreate:',  # Vue2生命周期（大写）
+            'created:',
+            'beforemount:',
+            'mounted:',
+            'beforeupdate:',
+            'updated:',
+            'beforedestroy:',
+            'destroyed:',
+            '$on(',  # Vue2事件总线
+            '$once(',
+            '$off(',
+            '$emit(',
+            'vue.set(',
+            'vue.delete(',
+            'vue.nexttick(',
+            'filters:',  # Vue2过滤器
+            'v-model.lazy',  # Vue2修饰符
+            '.sync',  # Vue2 .sync修饰符
+            'slot-scope',  # Vue2作用域插槽
+            'template slot-scope',
+        ]
+
+        vue3_count = 0
+        vue2_count = 0
+
+        for indicator in vue3_indicators:
+            if indicator in content_lower or indicator in content:
+                vue3_count += content_lower.count(indicator.lower())
+
+        for indicator in vue2_indicators:
+            if indicator in content_lower or indicator in content:
+                vue2_count += content_lower.count(indicator.lower())
+
+        # 判断Vue版本
+        if vue3_count > vue2_count:
+            version = 'vue3'
+        elif vue2_count > vue3_count:
+            version = 'vue2'
+        else:
+            # 如果无法明确判断，默认为Vue2（因为更保守）
+            # 可以根据项目需求调整这个默认值
+            version = 'vue2'
+            logger.info(f"无法明确判断Vue版本，默认使用Vue2 (Vue3特征: {vue3_count}, Vue2特征: {vue2_count})")
+
+        logger.info(f"Vue版本检测结果: {version}, 脚本类型: {script_type} (Vue3特征: {vue3_count}, Vue2特征: {vue2_count}, TypeScript: {has_typescript})")
+
+        return {
+            'version': version,
+            'script_type': script_type
+        }
 
     def _get_appropriate_prompt(self, diffs_text: str) -> str:
         """根据代码内容选择合适的提示词"""
         detected_lang = self._detect_language_from_diff(diffs_text)
-        prompt_key = self.language_prompts.get(detected_lang, 'vue3_review_prompt')
-        
+        prompt_key = self.language_prompts.get(detected_lang, 'code_review_prompt')
+
         # 添加详细的调试日志
         logger.info(f"语言检测结果: {detected_lang}")
         logger.info(f"语言映射: {detected_lang} -> {prompt_key}")
         logger.info(f"可用的语言映射: {self.language_prompts}")
-        
-        # 临时修复：强制Vue文件使用Vue3提示词
-        if detected_lang == 'vue':
-            logger.info("检测到Vue文件，强制使用vue3_review_prompt")
-            return 'vue3_review_prompt'
-        
+
         return prompt_key
 
     def _load_language_specific_prompts(self, prompt_key: str, style="professional") -> Dict[str, Any]:
@@ -352,7 +507,7 @@ class CodeReviewer(BaseReviewer):
                 detected_lang = self._detect_language_from_changes(changes_data)
                 logger.info(f"从changes数据中检测到的语言: {detected_lang}")
         
-        prompt_key = self.language_prompts.get(detected_lang, 'vue3_review_prompt')
+        prompt_key = self.language_prompts.get(detected_lang, 'code_review_prompt')
         style = os.getenv("REVIEW_STYLE", "professional")
         
         logger.info(f"检测到的语言对应的提示词: {prompt_key}")
