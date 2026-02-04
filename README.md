@@ -7,27 +7,25 @@
 ## 功能
 
 - 🚀 多模型灵活切换
-  - 全面兼容 **DeepSeek、OpenAI、通义千问** 想用哪个，用哪个！轻松上手，自由切换。
+  - 全面兼容 **DeepSeek、OpenAI、通义千问、Ollama** 想用哪个，用哪个！轻松上手，自由切换。
 - 📢 消息实时送达
-  - 审查结果 **一键推送** 到 **钉钉、企业微信、飞书**  及时响应，代码问题无所遁形！
+  - 审查结果 **一键推送** 到 **钉钉、企业微信、飞书** 及时响应，代码问题无所遁形！
 - 📅 自动生成开发日报
-  - 基于 **GitHub / GitLab / Gitea Commit** 记录，自动梳理每日开发动态：  
-谁在认真敲代码，谁在划水，一清二楚 😼。
+  - 基于 **GitHub / GitLab / Gitea Commit** 记录，自动梳理每日开发动态：
+    谁在认真敲代码，谁在划水，一清二楚 😼。
 - 🔗 多平台支持
   - 全面支持 **GitLab、GitHub、Gitea** 三大主流代码托管平台，一套系统，多平台通用！
 - 📊 数据可视化 Dashboard
   - 集中展示所有 **Code Review 记录**，提供清晰的：
-    - 项目整体统计  
-    - 成员贡献分析  
+    - 项目整体统计
+    - 成员贡献分析
   - 数据说话，甩锅无门！
-- 🎭 多种审查风格，任你挑！
-  | 风格 | 描述 | 示例 |
-  |------|------|------|
-  | 🤵 **专业型** | 严谨细致、正式专业 | *建议优化此函数的命名，以提升可读性。* |
-  | 😈 **毒舌型** | 毒舌吐槽、直击要害 | *你确定这是人能读的代码？* |
-  | 🌸 **绅士型** | 温柔委婉、如沐春风 | *或许这里可以再优化一下呢~* |
-  | 🤪 **幽默型** | 搞笑风趣、快乐改码 | *这段 if-else 比我相亲经历还复杂！* |
-
+- | 🎭 多种审查风格，任你挑！ | 风格               | 描述                                   | 示例 |
+  | ------------------------- | ------------------ | -------------------------------------- | ---- |
+  | 🤵**专业型**              | 严谨细致、正式专业 | _建议优化此函数的命名，以提升可读性。_ |      |
+  | 😈**毒舌型**              | 毒舌吐槽、直击要害 | _你确定这是人能读的代码？_             |      |
+  | 🌸**绅士型**              | 温柔委婉、如沐春风 | _或许这里可以再优化一下呢~_            |      |
+  | 🤪**幽默型**              | 搞笑风趣、快乐改码 | _这段 if-else 比我相亲经历还复杂！_    |      |
 
 ## 效果图:
 
@@ -58,19 +56,20 @@
 审查内容包括但不限于：代码规范检查、潜在错误识别、安全风险分析及可维护性建议。完成审查后，系统会将结果以评论的形式自动回写至对应的 Merge Request/Pull Request 或 Commit 页面（Gitea 还支持创建 Issue 来存储审查结果），确保审查反馈能够实时集成至开发工作流中，从而提升代码质量与团队协作效率。
 
 **流程图**
+
 ```mermaid
 flowchart TD
     A["🎯 GitLab/GitHub/Gitea"] --> B["🌐 Webhook API Call"]
     B --> C{"📂 平台识别<br/>Platform = ?"}
     C --> C1{"📂 事件类型<br/>Event = ?"}
-    
+
     %% Merge Request 流程
     C -- "merge request" --> D["📌 处理合并请求<br/>handle_merge_request"]
     D --> E{"⚙️ 操作类型？<br/>action = open / update?"}
     E -- "是" --> F["🧾 获取代码变更<br/>obtain code changes"]
     F --> G["🤖 大模型 Review<br/>LLM review"]
     G --> H1["📤 发送代码审核 IM<br/>Send CR IM message"]
-    
+
     %% Push 流程
     C -- "push" --> I["📌 处理 Push 请求<br/>handle_push_request"]
     I --> J["📝 记录日志<br/>log push"]
@@ -122,12 +121,14 @@ flowchart TD
 **1. 准备环境文件**
 
 - 克隆项目仓库：
+
 ```aiignore
 git clone https://github.com/spherical-up/Easy-AI-CodeReview
 cd Easy-AI-CodeReview
 ```
 
 - 创建配置文件：
+
 ```aiignore
 cp config/.env.dist config/.env
 ```
@@ -225,11 +226,14 @@ python ui_server.py
 **备注**
 
 1. Token使用优先级
-  - 系统优先使用 .env 文件中的 `GITLAB_ACCESS_TOKEN`。
-  - 如果 .env 文件中没有配置 `GITLAB_ACCESS_TOKEN`，则使用 Webhook 传递的Secret Token。
+
+- 系统优先使用 .env 文件中的 `GITLAB_ACCESS_TOKEN`。
+- 如果 .env 文件中没有配置 `GITLAB_ACCESS_TOKEN`，则使用 Webhook 传递的Secret Token。
+
 2. 网络访问要求
-  - 请确保 GitLab 能够访问本系统。
-  - 若内网环境受限，建议将系统部署在外网服务器上。
+
+- 请确保 GitLab 能够访问本系统。
+- 若内网环境受限，建议将系统部署在外网服务器上。
 
 #### GitHub Webhook 配置
 
@@ -339,6 +343,7 @@ Dashboard 由 `ui_server.py` 提供，这是一个基于 Flask 的轻量级服�
 - **新实现**（当前使用）：`web/` 目录 + `ui_server.py` - 基于 HTML/CSS/JS 的现代化实现
 
 新实现的优势：
+
 - 更轻量级，无需 Streamlit 依赖
 - 更快的加载速度
 - 更好的用户体验和界面设计
@@ -358,6 +363,7 @@ chat_model_providers = {
     'openai': lambda: OpenAIClient(),        # OpenAI
     'deepseek': lambda: DeepSeekClient(),    # DeepSeek
     'qwen': lambda: QwenClient(),           # 通义千问
+    'ollama': lambda: OllamaClient(),       # Ollama (本地部署)
 }
 ```
 
@@ -367,11 +373,12 @@ chat_model_providers = {
 
 每个模型都有对应的API配置环境变量：
 
-| 模型 | API密钥 | API地址 | 模型名称 |
-|------|---------|---------|----------|
-| **OpenAI** | `OPENAI_API_KEY` | `OPENAI_API_BASE_URL` | `OPENAI_API_MODEL` |
+| 模型         | API密钥            | API地址                 | 模型名称             |
+| ------------ | ------------------ | ----------------------- | -------------------- |
+| **OpenAI**   | `OPENAI_API_KEY`   | `OPENAI_API_BASE_URL`   | `OPENAI_API_MODEL`   |
 | **DeepSeek** | `DEEPSEEK_API_KEY` | `DEEPSEEK_API_BASE_URL` | `DEEPSEEK_API_MODEL` |
-| **通义千问** | `QWEN_API_KEY` | `QWEN_API_BASE_URL` | `QWEN_API_MODEL` |
+| **通义千问** | `QWEN_API_KEY`     | `QWEN_API_BASE_URL`     | `QWEN_API_MODEL`     |
+| **Ollama**   | 不需要             | `OLLAMA_API_BASE_URL`   | `OLLAMA_API_MODEL`   |
 
 ### 代码审查提示词模板
 
@@ -383,7 +390,7 @@ chat_model_providers = {
 code_review_prompt:
   system_prompt: |-
     你是一位资深的软件开发工程师，专注于代码的规范性、功能性、安全性和稳定性。
-    
+
     ### 代码审查目标：
     1. 功能实现的正确性与健壮性（40分）：确保代码逻辑正确，能够处理各种边界情况和异常输入
     2. 安全性与潜在风险（30分）：检查代码是否存在安全漏洞，并评估其潜在风险
@@ -445,11 +452,13 @@ review_max_tokens = int(os.getenv("REVIEW_MAX_TOKENS", 10000))
 #### Vue3专门审查功能
 
 **Vue3检测机制**：
-- 自动识别Vue文件（.vue扩展名）
+
+- 自动识别Vue文件（扩展名）
 - 检测Vue3特有语法特征（setup()、defineProps、ref()、reactive()等）
 - 智能选择Vue3专用审查提示词
 
 **Vue3审查维度**：
+
 1. **Composition API使用**：响应式数据、生命周期钩子、组合函数、响应式解构
 2. **模板语法和指令**：v-if vs v-show、v-for优化、事件处理、双向绑定
 3. **组件设计**：Props定义、Emits定义、组件通信、组件拆分
@@ -466,12 +475,14 @@ review_max_tokens = int(os.getenv("REVIEW_MAX_TOKENS", 10000))
 每个审查都会从以下维度进行详细分析：
 
 **代码质量检查**:
+
 - 命名规范：变量、函数、类名是否清晰、有意义、符合语言规范
 - 代码结构：函数长度、复杂度、嵌套层级是否合理
 - 注释质量：是否有必要的注释，注释是否准确、有用
 - 代码重复：是否存在重复代码，是否可以通过重构优化
 
 **安全性检查**:
+
 - 输入验证：是否正确验证和清理用户输入
 - SQL注入防护：是否使用参数化查询或ORM
 - XSS防护：是否正确转义输出内容
@@ -479,18 +490,21 @@ review_max_tokens = int(os.getenv("REVIEW_MAX_TOKENS", 10000))
 - 敏感信息：是否暴露了敏感信息（密码、密钥等）
 
 **性能优化**:
+
 - 算法效率：是否存在性能瓶颈，时间复杂度是否合理
 - 资源管理：是否正确管理内存、数据库连接等资源
 - 缓存使用：是否合理使用缓存机制
 - 数据库查询：查询是否优化，是否避免N+1问题
 
 **错误处理**:
+
 - 异常处理：是否正确处理异常情况
 - 边界条件：是否考虑了各种边界情况
 - 错误信息：错误信息是否清晰、有用
 - 日志记录：是否记录了必要的日志信息
 
 **可维护性**:
+
 - 模块化：代码是否模块化，职责是否清晰
 - 可测试性：代码是否易于测试
 - 可扩展性：代码是否易于扩展和修改
@@ -541,6 +555,10 @@ LLM_PROVIDER=deepseek
 DEEPSEEK_API_KEY=your_api_key_here
 DEEPSEEK_API_BASE_URL=https://api.deepseek.com
 DEEPSEEK_API_MODEL=deepseek-chat
+
+# Ollama配置（本地部署，无需API密钥）
+# OLLAMA_API_BASE_URL=http://localhost:11434/v1
+# OLLAMA_API_MODEL=llama3
 
 # 审查配置
 REVIEW_STYLE=professional

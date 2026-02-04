@@ -3,8 +3,8 @@ venv/
 test/
 .idea/
 
-log/*
-!log/.gitkeep
+logs/*
+!logs/.gitkeep
 data/*
 !data/.gitkeep
 

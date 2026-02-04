@@ -15,13 +15,14 @@ REQUIRED_ENV_VARS = [
 ]
 
 # 允许的 LLM 供应商
-LLM_PROVIDERS = {"openai", "deepseek", "qwen"}
+LLM_PROVIDERS = {"openai", "deepseek", "qwen", "ollama"}
 
 # 每种供应商必须配置的键
 LLM_REQUIRED_KEYS = {
     "openai": ["OPENAI_API_KEY", "OPENAI_API_MODEL"],
     "deepseek": ["DEEPSEEK_API_KEY", "DEEPSEEK_API_MODEL"],
     "qwen": ["QWEN_API_KEY", "QWEN_API_MODEL"],
+    "ollama": ["OLLAMA_API_MODEL"],  # Ollama doesn't require API_KEY
 }
 
 
@@ -62,10 +63,39 @@ def check_llm_connectivity():
     else:
         logger.error("LLM连接可能有问题，请检查配置项。")
 
+def check_database_config():
+    """检查数据库配置"""
+    db_type = os.getenv('DATABASE_TYPE', 'sqlite')
+
+    if db_type not in ['sqlite', 'mysql']:
+        logger.error(f"不支持的数据库类型: {db_type}，支持的类型: sqlite, mysql")
+        return False
+
+    if db_type == 'sqlite':
+        db_path = os.getenv('SQLITE_DB_PATH', 'data/data.db')
+        logger.info(f"SQLite 配置: {db_path}")
+        # 确保数据目录存在
+        os.makedirs(os.path.dirname(db_path), exist_ok=True)
+        return True
+
+    elif db_type == 'mysql':
+        required_vars = ['MYSQL_HOST', 'MYSQL_PORT', 'MYSQL_USERNAME', 'MYSQL_PASSWORD', 'MYSQL_DATABASE']
+        missing = [var for var in required_vars if not os.getenv(var)]
+
+        if missing:
+            logger.error(f"MySQL 配置缺少必需的环境变量: {', '.join(missing)}")
+            return False
+
+        logger.info(f"MySQL 配置: {os.getenv('MYSQL_HOST')}:{os.getenv('MYSQL_PORT')}/{os.getenv('MYSQL_DATABASE')}")
+        return True
+
+    return True
+
 def check_config():
     """主检查入口"""
     logger.info("开始检查配置项...")
     check_env_vars()
     check_llm_provider()
     check_llm_connectivity()
+    check_database_config()  # 新增数据库配置检查
     logger.info("配置项检查完成。")

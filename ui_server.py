@@ -15,7 +15,20 @@ from src.utils.log import logger
 # 创建 Flask 应用
 # 获取项目根目录
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-WEB_DIR = os.path.join(BASE_DIR, 'web')
+WEB_DIR_LEGACY = os.path.join(BASE_DIR, 'web')
+WEB_DIR_VUE = os.path.join(BASE_DIR, 'web-vue', 'dist')
+
+# 前端模式：legacy（旧版）或 vue（新版）
+frontend_mode = os.environ.get('FRONTEND_MODE', 'vue').lower()
+
+# 根据前端模式选择静态文件目录
+if frontend_mode == 'vue':
+    WEB_DIR = WEB_DIR_VUE if os.path.exists(WEB_DIR_VUE) else WEB_DIR_LEGACY
+    logger.info(f"使用 Vue 前端: {WEB_DIR}")
+else:
+    WEB_DIR = WEB_DIR_LEGACY
+    logger.info(f"使用旧版前端: {WEB_DIR}")
+
 ui_app = Flask(__name__, static_folder=WEB_DIR, static_url_path='')
 
 # API 路由
