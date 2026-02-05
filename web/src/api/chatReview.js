@@ -123,12 +123,10 @@ export function chatStream(projectId, data, { onChunk, onDone, onError }) {
   return () => controller.abort()
 }
 
-// 导出统一的对象
-const chatReviewApi = {
+// 导出统一的对象（使用命名导出与其他 API 保持一致）
+export const chatReviewApi = {
   createSession,
   getSessions,
   getHistory,
   chatStream
 }
-
-export default chatReviewApi

@@ -171,7 +171,7 @@ import {
   Document
 } from '@element-plus/icons-vue'
 import { projectApi } from '@/api/projects'
-import chatReviewApi from '@/api/chatReview'
+import { chatReviewApi } from '@/api/chatReview'
 import MarkdownIt from 'markdown-it'
 import hljs from 'highlight.js'
 import 'highlight.js/styles/github-dark.css'
