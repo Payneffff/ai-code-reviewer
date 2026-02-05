@@ -355,6 +355,83 @@ def get_review_stats():
         return jsonify({'error': str(e)}), 500
 
 
+@ui_app.route('/api/review/trends', methods=['GET'])
+@jwt_required()
+def get_review_trends():
+    """获取审查趋势分析数据"""
+    try:
+        from src.service.trend_service import TrendService
+
+        # 获取查询参数
+        project_names = request.args.getlist('project_names') if request.args.get('project_names') else None
+        days = int(request.args.get('days', 30))
+        interval = request.args.get('interval', 'daily')
+
+        # 参数验证
+        if interval not in ['daily', 'weekly']:
+            return jsonify({'error': 'Invalid interval. Must be daily or weekly'}), 400
+
+        if days > 365:
+            return jsonify({'error': 'Days cannot exceed 365'}), 400
+
+        trend_service = TrendService()
+        data = trend_service.get_review_trends(
+            project_names=project_names,
+            days=days,
+            interval=interval
+        )
+
+        return jsonify(data), 200
+
+    except Exception as e:
+        logger.error(f"Failed to get review trends: {e}")
+        return jsonify({'error': str(e)}), 500
+
+
+@ui_app.route('/api/projects/<project_name>/quality-summary', methods=['GET'])
+@jwt_required()
+def get_project_quality_summary(project_name):
+    """获取项目质量摘要"""
+    try:
+        from src.service.trend_service import TrendService
+
+        days = int(request.args.get('days', 30))
+
+        trend_service = TrendService()
+        data = trend_service.get_project_quality_summary(
+            project_name=project_name,
+            days=days
+        )
+
+        return jsonify(data), 200
+
+    except Exception as e:
+        logger.error(f"Failed to get project quality summary: {e}")
+        return jsonify({'error': str(e)}), 500
+
+
+@ui_app.route('/api/authors/<author>/performance', methods=['GET'])
+@jwt_required()
+def get_author_performance(author):
+    """获取作者绩效统计"""
+    try:
+        from src.service.trend_service import TrendService
+
+        days = int(request.args.get('days', 30))
+
+        trend_service = TrendService()
+        data = trend_service.get_author_performance(
+            author=author,
+            days=days
+        )
+
+        return jsonify(data), 200
+
+    except Exception as e:
+        logger.error(f"Failed to get author performance: {e}")
+        return jsonify({'error': str(e)}), 500
+
+
 @ui_app.route('/api/review/filter-options', methods=['GET'])
 @jwt_required()
 def get_filter_options():

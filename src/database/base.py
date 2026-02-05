@@ -38,20 +38,24 @@ class BaseDatabase(ABC):
         authors: Optional[List[str]] = None,
         project_names: Optional[List[str]] = None,
         updated_at_gte: Optional[int] = None,
-        updated_at_lte: Optional[int] = None
-    ) -> pd.DataFrame:
+        updated_at_lte: Optional[int] = None,
+        limit: int = 50,
+        offset: int = 0
+    ) -> Tuple[pd.DataFrame, int]:
         """
-        查询 MR 审查记录
-        Query merge request review logs
+        查询 MR 审查记录（支持分页）
+        Query merge request review logs with pagination
 
         Args:
             authors: 作者列表过滤
             project_names: 项目名称列表过滤
             updated_at_gte: 更新时间大于等于
             updated_at_lte: 更新时间小于等于
+            limit: 每页数量
+            offset: 偏移量
 
         Returns:
-            pd.DataFrame: 查询结果
+            Tuple[pd.DataFrame, int]: (查询结果, 总数)
         """
         pass
 
@@ -72,20 +76,24 @@ class BaseDatabase(ABC):
         authors: Optional[List[str]] = None,
         project_names: Optional[List[str]] = None,
         updated_at_gte: Optional[int] = None,
-        updated_at_lte: Optional[int] = None
-    ) -> pd.DataFrame:
+        updated_at_lte: Optional[int] = None,
+        limit: int = 50,
+        offset: int = 0
+    ) -> Tuple[pd.DataFrame, int]:
         """
-        查询 Push 审查记录
-        Query push review logs
+        查询 Push 审查记录（支持分页）
+        Query push review logs with pagination
 
         Args:
             authors: 作者列表过滤
             project_names: 项目名称列表过滤
             updated_at_gte: 更新时间大于等于
             updated_at_lte: 更新时间小于等于
+            limit: 每页数量
+            offset: 偏移量
 
         Returns:
-            pd.DataFrame: 查询结果
+            Tuple[pd.DataFrame, int]: (查询结果, 总数)
         """
         pass
 
@@ -392,19 +400,21 @@ class BaseDatabase(ABC):
         project_id: Optional[int] = None,
         user_id: Optional[str] = None,
         branch: Optional[str] = None,
-        limit: int = 50
-    ) -> pd.DataFrame:
+        limit: int = 50,
+        offset: int = 0
+    ) -> Tuple[pd.DataFrame, int]:
         """
-        获取文件审查记录列表
-        Get file review logs with filters
+        获取文件审查记录列表（支持分页）
+        Get file review logs with pagination
 
         Args:
             project_id: 项目 ID（可选）
             user_id: 用户 ID（可选）
             branch: 分支名称（可选）
-            limit: 最大数量
+            limit: 每页数量
+            offset: 偏移量
 
         Returns:
-            pd.DataFrame: 审查记录列表
+            Tuple[pd.DataFrame, int]: (审查记录列表, 总数)
         """
         pass
