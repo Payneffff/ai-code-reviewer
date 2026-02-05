@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """
-诊断脚本：检查 UI 服务器配置
+诊断脚本：检查服务器配置
+
+检查 UI 服务器的模块化结构是否正确配置。
 """
 import os
 import sys
@@ -166,9 +168,9 @@ def check_environment():
 
     return True  # 环境变量不是致命错误
 
-def check_ui_server():
-    """检查 UI 服务器配置"""
-    print_section("检查 UI 服务器配置...")
+def check_server():
+    """检查服务器配置"""
+    print_section("检查服务器配置...")
 
     try:
         # 检查新的模块化结构
@@ -272,7 +274,7 @@ def check_supervisord():
 
 def main():
     print("\n" + "=" * 50)
-    print("UI 服务器诊断工具")
+    print("服务器诊断工具")
     print("=" * 50 + "\n")
 
     # 执行所有检查
@@ -281,7 +283,7 @@ def main():
     results.append(("依赖检查", check_imports()))
     results.append(("数据库检查", check_database()))
     results.append(("环境配置", check_environment()))
-    results.append(("UI 服务器配置", check_ui_server()))
+    results.append(("服务器配置", check_server()))
     results.append(("端口连通性", check_port_connectivity()))
     results.append(("supervisord 配置", check_supervisord()))
 
