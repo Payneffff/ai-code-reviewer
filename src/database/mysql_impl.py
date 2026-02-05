@@ -166,6 +166,9 @@ class MySQLDatabase(BaseDatabase):
             except:
                 pass  # 索引可能已存在
 
+            # ===== 初始化对话审查数据库表 =====
+            self.init_chat_review_db()
+
             conn.commit()
             conn.close()
             logger.info(f"MySQL 数据库初始化成功: {self.host}:{self.port}/{self.database}")
