@@ -122,7 +122,7 @@ def verify_token():
 @ui_app.route('/api/review/logs', methods=['GET'])
 @jwt_required()
 def get_review_logs():
-    """获取审查日志数据"""
+    """获取审查日志数据（支持分页）"""
     try:
         # 获取查询参数并进行验证
         review_type = request.args.get('type', 'push')  # 'mr' 或 'push'
@@ -133,6 +133,21 @@ def get_review_logs():
 
         authors = request.args.getlist('authors') if request.args.get('authors') else None
         project_names = request.args.getlist('project_names') if request.args.get('project_names') else None
+
+        # 分页参数
+        try:
+            page = int(request.args.get('page', 1))
+            page_size = int(request.args.get('page_size', 20))
+
+            # 验证分页参数
+            if page < 1:
+                page = 1
+            if page_size < 1 or page_size > 100:
+                page_size = 20
+
+            offset = (page - 1) * page_size
+        except ValueError:
+            return jsonify({'error': 'Invalid pagination parameters'}), 400
 
         # 验证 author 和 project_name 参数
         if authors:
@@ -166,38 +181,45 @@ def get_review_logs():
                 return jsonify({'error': 'Invalid updated_at_lte parameter'}), 400
         else:
             updated_at_lte = None
-        
-        # 根据类型获取数据
+
+        # 根据类型获取数据（支持分页）
         if review_type == 'push':
-            df = ReviewService().get_push_review_logs(
+            df, total = ReviewService().get_push_review_logs(
                 authors=authors,
                 project_names=project_names,
                 updated_at_gte=updated_at_gte,
-                updated_at_lte=updated_at_lte
+                updated_at_lte=updated_at_lte,
+                limit=page_size,
+                offset=offset
             )
         else:
-            df = ReviewService().get_mr_review_logs(
+            df, total = ReviewService().get_mr_review_logs(
                 authors=authors,
                 project_names=project_names,
                 updated_at_gte=updated_at_gte,
-                updated_at_lte=updated_at_lte
+                updated_at_lte=updated_at_lte,
+                limit=page_size,
+                offset=offset
             )
-        
+
         # 转换数据格式
         if df.empty:
             return jsonify({
                 'data': [],
-                'total': 0,
+                'total': total,
+                'page': page,
+                'page_size': page_size,
+                'total_pages': (total + page_size - 1) // page_size if total > 0 else 0,
                 'average_score': 0
             })
-        
+
         # 格式化时间戳
         if 'updated_at' in df.columns:
             df['updated_at'] = df['updated_at'].apply(
                 lambda ts: datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M:%S")
                 if isinstance(ts, (int, float)) else ts
             )
-        
+
         # 格式化代码变更
         if 'additions' in df.columns and 'deletions' in df.columns:
             df['delta'] = df.apply(
@@ -209,14 +231,19 @@ def get_review_logs():
         
         # 转换为字典列表
         records = df.to_dict(orient='records')
-        
+
         # 计算统计信息
-        total = len(records)
         average_score = df['score'].mean() if 'score' in df.columns and not df.empty else 0
-        
+
+        # 计算总页数
+        total_pages = (total + page_size - 1) // page_size if total > 0 else 0
+
         return jsonify({
             'data': records,
             'total': total,
+            'page': page,
+            'page_size': page_size,
+            'total_pages': total_pages,
             'average_score': float(average_score) if not pd.isna(average_score) else 0
         })
     except Exception as e:

@@ -155,43 +155,57 @@ class SQLiteDatabase(BaseDatabase):
         authors: Optional[List[str]] = None,
         project_names: Optional[List[str]] = None,
         updated_at_gte: Optional[int] = None,
-        updated_at_lte: Optional[int] = None
-    ) -> pd.DataFrame:
-        """查询 MR 审查记录"""
+        updated_at_lte: Optional[int] = None,
+        limit: int = 50,
+        offset: int = 0
+    ) -> Tuple[pd.DataFrame, int]:
+        """查询 MR 审查记录（支持分页）"""
         try:
             with sqlite3.connect(self.db_path) as conn:
-                query = """
-                            SELECT project_name, author, source_branch, target_branch, updated_at,
-                                   commit_messages, score, url, review_result, additions, deletions
-                            FROM mr_review_log
-                            WHERE 1=1
-                            """
+                # 构建查询条件
+                where_clause = "WHERE 1=1"
                 params = []
 
                 if authors:
                     placeholders = ','.join(['?'] * len(authors))
-                    query += f" AND author IN ({placeholders})"
+                    where_clause += f" AND author IN ({placeholders})"
                     params.extend(authors)
 
                 if project_names:
                     placeholders = ','.join(['?'] * len(project_names))
-                    query += f" AND project_name IN ({placeholders})"
+                    where_clause += f" AND project_name IN ({placeholders})"
                     params.extend(project_names)
 
                 if updated_at_gte is not None:
-                    query += " AND updated_at >= ?"
+                    where_clause += " AND updated_at >= ?"
                     params.append(updated_at_gte)
 
                 if updated_at_lte is not None:
-                    query += " AND updated_at <= ?"
+                    where_clause += " AND updated_at <= ?"
                     params.append(updated_at_lte)
 
-                query += " ORDER BY updated_at DESC"
+                # 查询总数
+                count_query = f"SELECT COUNT(*) FROM mr_review_log {where_clause}"
+                cursor = conn.cursor()
+                cursor.execute(count_query, params)
+                total = cursor.fetchone()[0]
+
+                # 查询数据
+                query = f"""
+                    SELECT project_name, author, source_branch, target_branch, updated_at,
+                           commit_messages, score, url, review_result, additions, deletions
+                    FROM mr_review_log
+                    {where_clause}
+                    ORDER BY updated_at DESC
+                    LIMIT ? OFFSET ?
+                """
+                params.extend([limit, offset])
                 df = pd.read_sql_query(sql=query, con=conn, params=params)
-            return df
+
+            return df, total
         except sqlite3.DatabaseError as e:
             logger.error(f"Error retrieving MR review logs: {e}")
-            return pd.DataFrame()
+            return pd.DataFrame(), 0
 
     def insert_push_review_log(self, entity: PushReviewEntity) -> None:
         """插入 Push 审查记录"""
@@ -218,44 +232,57 @@ class SQLiteDatabase(BaseDatabase):
         authors: Optional[List[str]] = None,
         project_names: Optional[List[str]] = None,
         updated_at_gte: Optional[int] = None,
-        updated_at_lte: Optional[int] = None
-    ) -> pd.DataFrame:
-        """查询 Push 审查记录"""
+        updated_at_lte: Optional[int] = None,
+        limit: int = 50,
+        offset: int = 0
+    ) -> Tuple[pd.DataFrame, int]:
+        """查询 Push 审查记录（支持分页）"""
         try:
             with sqlite3.connect(self.db_path) as conn:
-                query = """
-                    SELECT project_name, author, branch, updated_at, commit_messages,
-                           score, review_result, additions, deletions
-                    FROM push_review_log
-                    WHERE 1=1
-                """
+                # 构建查询条件
+                where_clause = "WHERE 1=1"
                 params = []
 
                 if authors:
                     placeholders = ','.join(['?'] * len(authors))
-                    query += f" AND author IN ({placeholders})"
+                    where_clause += f" AND author IN ({placeholders})"
                     params.extend(authors)
 
                 if project_names:
                     placeholders = ','.join(['?'] * len(project_names))
-                    query += f" AND project_name IN ({placeholders})"
+                    where_clause += f" AND project_name IN ({placeholders})"
                     params.extend(project_names)
 
                 if updated_at_gte is not None:
-                    query += " AND updated_at >= ?"
+                    where_clause += " AND updated_at >= ?"
                     params.append(updated_at_gte)
 
                 if updated_at_lte is not None:
-                    query += " AND updated_at <= ?"
+                    where_clause += " AND updated_at <= ?"
                     params.append(updated_at_lte)
 
-                query += " ORDER BY updated_at DESC"
+                # 查询总数
+                count_query = f"SELECT COUNT(*) FROM push_review_log {where_clause}"
+                cursor = conn.cursor()
+                cursor.execute(count_query, params)
+                total = cursor.fetchone()[0]
 
+                # 查询数据
+                query = f"""
+                    SELECT project_name, author, branch, updated_at, commit_messages,
+                           score, url, review_result, additions, deletions
+                    FROM push_review_log
+                    {where_clause}
+                    ORDER BY updated_at DESC
+                    LIMIT ? OFFSET ?
+                """
+                params.extend([limit, offset])
                 df = pd.read_sql_query(sql=query, con=conn, params=params)
-                return df
+
+            return df, total
         except sqlite3.DatabaseError as e:
             logger.error(f"Error retrieving push review logs: {e}")
-            return pd.DataFrame()
+            return pd.DataFrame(), 0
 
     def test_connection(self) -> bool:
         """测试数据库连接"""
@@ -834,34 +861,45 @@ class SQLiteDatabase(BaseDatabase):
         project_id: Optional[int] = None,
         user_id: Optional[str] = None,
         branch: Optional[str] = None,
-        limit: int = 50
-    ) -> pd.DataFrame:
-        """获取文件审查记录"""
+        limit: int = 50,
+        offset: int = 0
+    ) -> Tuple[pd.DataFrame, int]:
+        """获取文件审查记录（支持分页）"""
         try:
             import json
             with sqlite3.connect(self.db_path) as conn:
-                query = """
-                    SELECT id, project_id, project_name, user_id, branch, file_paths,
-                           review_result, score, file_count, additions, deletions, created_at
-                    FROM file_review_log
-                    WHERE 1=1
-                """
+                # 构建查询条件
+                where_clause = "WHERE 1=1"
                 params = []
 
                 if project_id is not None:
-                    query += " AND project_id = ?"
+                    where_clause += " AND project_id = ?"
                     params.append(project_id)
 
                 if user_id:
-                    query += " AND user_id = ?"
+                    where_clause += " AND user_id = ?"
                     params.append(user_id)
 
                 if branch:
-                    query += " AND branch = ?"
+                    where_clause += " AND branch = ?"
                     params.append(branch)
 
-                query += " ORDER BY created_at DESC LIMIT ?"
-                params.append(limit)
+                # 查询总数
+                count_query = f"SELECT COUNT(*) FROM file_review_log {where_clause}"
+                cursor = conn.cursor()
+                cursor.execute(count_query, params)
+                total = cursor.fetchone()[0]
+
+                # 查询数据
+                query = f"""
+                    SELECT id, project_id, project_name, user_id, branch, file_paths,
+                           review_result, score, file_count, additions, deletions, created_at
+                    FROM file_review_log
+                    {where_clause}
+                    ORDER BY created_at DESC
+                    LIMIT ? OFFSET ?
+                """
+                params.extend([limit, offset])
 
                 df = pd.read_sql_query(sql=query, con=conn, params=params)
 
@@ -869,7 +907,7 @@ class SQLiteDatabase(BaseDatabase):
                 if 'file_paths' in df.columns:
                     df['file_paths'] = df['file_paths'].apply(lambda x: json.loads(x) if x else [])
 
-                return df
+            return df, total
         except Exception as e:
             logger.error(f"Error getting file review logs: {e}")
-            return pd.DataFrame()
+            return pd.DataFrame(), 0

@@ -37,9 +37,9 @@ class ReviewService:
         self.db.insert_mr_review_log(entity)
 
     def get_mr_review_logs(self, authors=None, project_names=None, updated_at_gte=None,
-                           updated_at_lte=None) -> pd.DataFrame:
+                           updated_at_lte=None, limit=50, offset=0) -> Tuple[pd.DataFrame, int]:
         """
-        获取符合条件的合并请求审核日志
+        获取符合条件的合并请求审核日志（支持分页）
         Get merge request review logs with filters
 
         Args:
@@ -47,15 +47,19 @@ class ReviewService:
             project_names: 项目名称列表
             updated_at_gte: 更新时间大于等于
             updated_at_lte: 更新时间小于等于
+            limit: 每页数量
+            offset: 偏移量
 
         Returns:
-            pd.DataFrame: 审查日志
+            Tuple[pd.DataFrame, int]: (审查日志, 总数)
         """
         return self.db.get_mr_review_logs(
             authors=authors,
             project_names=project_names,
             updated_at_gte=updated_at_gte,
-            updated_at_lte=updated_at_lte
+            updated_at_lte=updated_at_lte,
+            limit=limit,
+            offset=offset
         )
 
     def insert_push_review_log(self, entity: PushReviewEntity):
@@ -69,9 +73,9 @@ class ReviewService:
         self.db.insert_push_review_log(entity)
 
     def get_push_review_logs(self, authors=None, project_names=None, updated_at_gte=None,
-                             updated_at_lte=None) -> pd.DataFrame:
+                             updated_at_lte=None, limit=50, offset=0) -> Tuple[pd.DataFrame, int]:
         """
-        获取符合条件的推送审核日志
+        获取符合条件的推送审核日志（支持分页）
         Get push review logs with filters
 
         Args:
@@ -79,15 +83,19 @@ class ReviewService:
             project_names: 项目名称列表
             updated_at_gte: 更新时间大于等于
             updated_at_lte: 更新时间小于等于
+            limit: 每页数量
+            offset: 偏移量
 
         Returns:
-            pd.DataFrame: 审查日志
+            Tuple[pd.DataFrame, int]: (审查日志, 总数)
         """
         return self.db.get_push_review_logs(
             authors=authors,
             project_names=project_names,
             updated_at_gte=updated_at_gte,
-            updated_at_lte=updated_at_lte
+            updated_at_lte=updated_at_lte,
+            limit=limit,
+            offset=offset
         )
 
     # ==================== 文件审查记录管理方法 ====================
@@ -141,26 +149,29 @@ class ReviewService:
         project_id: Optional[int] = None,
         user_id: Optional[str] = None,
         branch: Optional[str] = None,
-        limit: int = 50
-    ) -> pd.DataFrame:
+        limit: int = 50,
+        offset: int = 0
+    ) -> Tuple[pd.DataFrame, int]:
         """
-        获取文件审查记录
+        获取文件审查记录（支持分页）
         Get file review logs with filters
 
         Args:
             project_id: 项目 ID（可选）
             user_id: 用户 ID（可选）
             branch: 分支名称（可选）
-            limit: 最大数量
+            limit: 每页数量
+            offset: 偏移量
 
         Returns:
-            pd.DataFrame: 审查记录列表
+            Tuple[pd.DataFrame, int]: (审查记录列表, 总数)
         """
         return self.db.get_file_review_logs(
             project_id=project_id,
             user_id=user_id,
             branch=branch,
-            limit=limit
+            limit=limit,
+            offset=offset
         )
 
     def get_review_log_detail(
