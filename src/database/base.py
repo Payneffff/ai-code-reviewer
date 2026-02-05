@@ -4,9 +4,10 @@ Database abstract base class
 """
 
 from abc import ABC, abstractmethod
-from typing import Optional, List
+from typing import Optional, List, Tuple
 import pandas as pd
 from src.entity.review_entity import MergeRequestReviewEntity, PushReviewEntity
+from src.entity.project_entity import ProjectEntity
 
 
 class BaseDatabase(ABC):
@@ -96,5 +97,98 @@ class BaseDatabase(ABC):
 
         Returns:
             bool: 连接成功返回 True，否则返回 False
+        """
+        pass
+
+    # ==================== 项目相关方法 ====================
+
+    @abstractmethod
+    def insert_project(self, project: ProjectEntity) -> int:
+        """
+        插入或更新项目信息
+        Insert or update project
+
+        Args:
+            project: ProjectEntity 实例
+
+        Returns:
+            int: 项目 ID
+        """
+        pass
+
+    @abstractmethod
+    def get_project(self, project_id: int) -> Optional[ProjectEntity]:
+        """
+        根据 ID 获取项目
+        Get project by ID
+
+        Args:
+            project_id: 项目 ID
+
+        Returns:
+            ProjectEntity: 项目实体，不存在返回 None
+        """
+        pass
+
+    @abstractmethod
+    def get_project_by_name(self, name: str) -> Optional[ProjectEntity]:
+        """
+        根据名称获取项目
+        Get project by name
+
+        Args:
+            name: 项目名称
+
+        Returns:
+            ProjectEntity: 项目实体，不存在返回 None
+        """
+        pass
+
+    @abstractmethod
+    def list_projects(
+        self,
+        limit: int = 50,
+        offset: int = 0,
+        search: Optional[str] = None
+    ) -> Tuple[pd.DataFrame, int]:
+        """
+        获取项目列表
+        List projects with pagination
+
+        Args:
+            limit: 每页数量
+            offset: 偏移量
+            search: 搜索关键词（项目名称）
+
+        Returns:
+            Tuple[pd.DataFrame, int]: (项目列表 DataFrame, 总数)
+        """
+        pass
+
+    @abstractmethod
+    def update_project(self, project: ProjectEntity) -> bool:
+        """
+        更新项目信息
+        Update project
+
+        Args:
+            project: ProjectEntity 实例
+
+        Returns:
+            bool: 更新成功返回 True，否则返回 False
+        """
+        pass
+
+    @abstractmethod
+    def get_project_stats(self, project_id: int) -> dict:
+        """
+        获取项目统计信息
+        Get project statistics
+
+        Args:
+            project_id: 项目 ID
+
+        Returns:
+            dict: 统计信息
         """
         pass

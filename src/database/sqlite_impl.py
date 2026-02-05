@@ -5,11 +5,13 @@ SQLite 数据库实现，封装现有的 SQLite 逻辑
 
 import sqlite3
 import os
-from typing import Optional, List
+import json
+from typing import Optional, List, Tuple
 import pandas as pd
 
 from src.database.base import BaseDatabase
 from src.entity.review_entity import MergeRequestReviewEntity, PushReviewEntity
+from src.entity.project_entity import ProjectEntity
 from src.utils.log import logger
 
 
@@ -62,6 +64,25 @@ class SQLiteDatabase(BaseDatabase):
                             deletions INTEGER DEFAULT 0
                         )
                     ''')
+                cursor.execute('''
+                        CREATE TABLE IF NOT EXISTS projects (
+                            id INTEGER PRIMARY KEY AUTOINCREMENT,
+                            name TEXT NOT NULL UNIQUE,
+                            url TEXT,
+                            description TEXT,
+                            avatar_url TEXT,
+                            namespace TEXT,
+                            created_at INTEGER DEFAULT 0,
+                            updated_at INTEGER DEFAULT 0,
+                            last_activity_at INTEGER DEFAULT 0,
+                            repository_url TEXT,
+                            default_branch TEXT,
+                            developers TEXT,
+                            stats TEXT
+                        )
+                    ''')
+                cursor.execute('CREATE INDEX IF NOT EXISTS idx_projects_name ON projects(name)')
+                cursor.execute('CREATE INDEX IF NOT EXISTS idx_projects_namespace ON projects(namespace)')
                 # 确保旧版本的表添加additions、deletions列
                 tables = ["mr_review_log", "push_review_log"]
                 columns = ["additions", "deletions"]
@@ -214,3 +235,236 @@ class SQLiteDatabase(BaseDatabase):
         except Exception as e:
             logger.error(f"SQLite connection test failed: {e}")
             return False
+
+    # ==================== 项目相关方法 ====================
+
+    def insert_project(self, project: ProjectEntity) -> int:
+        """插入或更新项目信息"""
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+                cursor.execute('''
+                    INSERT INTO projects
+                    (name, url, description, avatar_url, namespace, created_at, updated_at,
+                     last_activity_at, repository_url, default_branch, developers, stats)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(name) DO UPDATE SET
+                        url = excluded.url,
+                        description = excluded.description,
+                        avatar_url = excluded.avatar_url,
+                        namespace = excluded.namespace,
+                        updated_at = excluded.updated_at,
+                        last_activity_at = excluded.last_activity_at,
+                        repository_url = excluded.repository_url,
+                        default_branch = excluded.default_branch,
+                        developers = excluded.developers,
+                        stats = excluded.stats
+                ''', (
+                    project.name, project.url, project.description, project.avatar_url,
+                    project.namespace, project.created_at, project.updated_at,
+                    project.last_activity_at, project.repository_url, project.default_branch,
+                    json.dumps(project.developers, ensure_ascii=False),
+                    json.dumps(project.stats, ensure_ascii=False)
+                ))
+                conn.commit()
+                # 获取插入/更新的项目 ID
+                cursor.execute('SELECT id FROM projects WHERE name = ?', (project.name,))
+                result = cursor.fetchone()
+                return result[0] if result else 0
+        except sqlite3.DatabaseError as e:
+            logger.error(f"Error inserting project: {e}")
+            raise
+
+    def get_project(self, project_id: int) -> Optional[ProjectEntity]:
+        """根据 ID 获取项目"""
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+                cursor.execute('''
+                    SELECT id, name, url, description, avatar_url, namespace,
+                           created_at, updated_at, last_activity_at,
+                           repository_url, default_branch, developers, stats
+                    FROM projects
+                    WHERE id = ?
+                ''', (project_id,))
+                row = cursor.fetchone()
+                if row:
+                    return ProjectEntity(
+                        id=row[0],
+                        name=row[1],
+                        url=row[2],
+                        description=row[3],
+                        avatar_url=row[4],
+                        namespace=row[5],
+                        created_at=row[6],
+                        updated_at=row[7],
+                        last_activity_at=row[8],
+                        repository_url=row[9],
+                        default_branch=row[10],
+                        developers=json.loads(row[11]) if row[11] else [],
+                        stats=json.loads(row[12]) if row[12] else {}
+                    )
+                return None
+        except sqlite3.DatabaseError as e:
+            logger.error(f"Error getting project: {e}")
+            return None
+
+    def get_project_by_name(self, name: str) -> Optional[ProjectEntity]:
+        """根据名称获取项目"""
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+                cursor.execute('''
+                    SELECT id, name, url, description, avatar_url, namespace,
+                           created_at, updated_at, last_activity_at,
+                           repository_url, default_branch, developers, stats
+                    FROM projects
+                    WHERE name = ?
+                ''', (name,))
+                row = cursor.fetchone()
+                if row:
+                    return ProjectEntity(
+                        id=row[0],
+                        name=row[1],
+                        url=row[2],
+                        description=row[3],
+                        avatar_url=row[4],
+                        namespace=row[5],
+                        created_at=row[6],
+                        updated_at=row[7],
+                        last_activity_at=row[8],
+                        repository_url=row[9],
+                        default_branch=row[10],
+                        developers=json.loads(row[11]) if row[11] else [],
+                        stats=json.loads(row[12]) if row[12] else {}
+                    )
+                return None
+        except sqlite3.DatabaseError as e:
+            logger.error(f"Error getting project by name: {e}")
+            return None
+
+    def list_projects(
+        self,
+        limit: int = 50,
+        offset: int = 0,
+        search: Optional[str] = None
+    ) -> Tuple[pd.DataFrame, int]:
+        """获取项目列表"""
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                # 查询总数
+                count_query = "SELECT COUNT(*) FROM projects"
+                count_params = []
+
+                if search:
+                    count_query += " WHERE name LIKE ?"
+                    count_params.append(f"%{search}%")
+
+                cursor = conn.cursor()
+                cursor.execute(count_query, count_params)
+                total = cursor.fetchone()[0]
+
+                # 查询数据
+                query = '''
+                    SELECT id, name, url, description, avatar_url, namespace,
+                           created_at, updated_at, last_activity_at,
+                           repository_url, default_branch, developers, stats
+                    FROM projects
+                '''
+                params = []
+
+                if search:
+                    query += " WHERE name LIKE ?"
+                    params.append(f"%{search}%")
+
+                query += " ORDER BY updated_at DESC LIMIT ? OFFSET ?"
+                params.extend([limit, offset])
+
+                df = pd.read_sql_query(sql=query, con=conn, params=params)
+                return df, total
+        except sqlite3.DatabaseError as e:
+            logger.error(f"Error listing projects: {e}")
+            return pd.DataFrame(), 0
+
+    def update_project(self, project: ProjectEntity) -> bool:
+        """更新项目信息"""
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+                cursor.execute('''
+                    UPDATE projects
+                    SET url = ?, description = ?, avatar_url = ?, namespace = ?,
+                        updated_at = ?, last_activity_at = ?, repository_url = ?,
+                        default_branch = ?, developers = ?, stats = ?
+                    WHERE id = ?
+                ''', (
+                    project.url, project.description, project.avatar_url, project.namespace,
+                    project.updated_at, project.last_activity_at, project.repository_url,
+                    project.default_branch, json.dumps(project.developers, ensure_ascii=False),
+                    json.dumps(project.stats, ensure_ascii=False), project.id
+                ))
+                conn.commit()
+                return cursor.rowcount > 0
+        except sqlite3.DatabaseError as e:
+            logger.error(f"Error updating project: {e}")
+            return False
+
+    def get_project_stats(self, project_id: int) -> dict:
+        """获取项目统计信息"""
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                # 获取项目基本信息
+                project = self.get_project(project_id)
+                if not project:
+                    return {}
+
+                # 从 MR 审查记录统计
+                cursor = conn.cursor()
+                cursor.execute('''
+                    SELECT
+                        COUNT(*) as review_count,
+                        AVG(score) as average_score,
+                        SUM(additions) as total_additions,
+                        SUM(deletions) as total_deletions,
+                        COUNT(DISTINCT author) as author_count
+                    FROM mr_review_log
+                    WHERE project_name = ?
+                ''', (project.name,))
+                mr_stats = cursor.fetchone()
+
+                # 从 Push 审查记录统计
+                cursor.execute('''
+                    SELECT
+                        COUNT(*) as review_count,
+                        AVG(score) as average_score,
+                        SUM(additions) as total_additions,
+                        SUM(deletions) as total_deletions,
+                        COUNT(DISTINCT author) as author_count
+                    FROM push_review_log
+                    WHERE project_name = ?
+                ''', (project.name,))
+                push_stats = cursor.fetchone()
+
+                # 合并统计
+                total_reviews = (mr_stats[0] or 0) + (push_stats[0] or 0)
+                weighted_avg = 0
+                if total_reviews > 0:
+                    mr_avg = mr_stats[1] or 0
+                    push_avg = push_stats[1] or 0
+                    mr_count = mr_stats[0] or 0
+                    push_count = push_stats[0] or 0
+                    weighted_avg = (mr_avg * mr_count + push_avg * push_count) / total_reviews
+
+                return {
+                    'review_count': total_reviews,
+                    'average_score': round(weighted_avg, 2) if weighted_avg else 0,
+                    'total_additions': (mr_stats[2] or 0) + (push_stats[2] or 0),
+                    'total_deletions': (mr_stats[3] or 0) + (push_stats[3] or 0),
+                    'total_lines': (mr_stats[2] or 0) + (push_stats[2] or 0) + (mr_stats[3] or 0) + (push_stats[3] or 0),
+                    'author_count': max(mr_stats[4] or 0, push_stats[4] or 0),
+                    'mr_review_count': mr_stats[0] or 0,
+                    'push_review_count': push_stats[0] or 0
+                }
+        except sqlite3.DatabaseError as e:
+            logger.error(f"Error getting project stats: {e}")
+            return {}

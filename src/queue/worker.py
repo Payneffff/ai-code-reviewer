@@ -7,6 +7,7 @@ from src.event.event_manager import event_manager
 from src.gitlab.webhook_handler import filter_changes, MergeRequestHandler, PushHandler
 from src.github.webhook_handler import filter_changes as filter_github_changes, PullRequestHandler as GithubPullRequestHandler, PushHandler as GithubPushHandler
 from src.gitea.webhook_handler import filter_changes as filter_gitea_changes, PullRequestHandler as GiteaPullRequestHandler, PushHandler as GiteaPushHandler
+from src.service.project_service import ProjectService
 from src.utils.code_reviewer import CodeReviewer
 from src.utils.messaging import notifier
 from src.utils.log import logger
@@ -15,6 +16,16 @@ from src.utils.log import logger
 
 def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gitlab_url_slug: str):
     push_review_enabled = os.environ.get('PUSH_REVIEW_ENABLED', '0') == '1'
+
+    # 维护项目信息
+    try:
+        project_service = ProjectService()
+        project_service.create_or_update_project(webhook_data, platform='gitlab')
+        logger.info(f"Project {webhook_data.get('project', {}).get('name')} updated")
+    except Exception as e:
+        logger.error(f"Failed to update project info: {e}")
+        # 不中断主流程，项目信息更新失败不影响审查流程
+
     try:
         handler = PushHandler(webhook_data, gitlab_token, gitlab_url)
         logger.info('Push Hook event received')
@@ -75,6 +86,15 @@ def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitlab_url
     :param gitlab_url_slug:
     :return:
     '''
+    # 维护项目信息
+    try:
+        project_service = ProjectService()
+        project_service.create_or_update_project(webhook_data, platform='gitlab')
+        logger.info(f"Project {webhook_data.get('project', {}).get('name')} updated")
+    except Exception as e:
+        logger.error(f"Failed to update project info: {e}")
+        # 不中断主流程，项目信息更新失败不影响审查流程
+
     merge_review_only_protected_branches = os.environ.get('MERGE_REVIEW_ONLY_PROTECTED_BRANCHES_ENABLED', '0') == '1'
     try:
         # 解析Webhook数据

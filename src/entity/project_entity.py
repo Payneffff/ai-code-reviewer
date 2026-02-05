@@ -1,0 +1,72 @@
+from typing import Optional, List, Dict
+
+
+class ProjectEntity:
+    """项目实体类"""
+
+    def __init__(
+        self,
+        id: Optional[int] = None,
+        name: str = "",
+        url: str = "",
+        description: str = "",
+        avatar_url: str = "",
+        namespace: str = "",
+        created_at: int = 0,
+        updated_at: int = 0,
+        last_activity_at: int = 0,
+        repository_url: str = "",
+        default_branch: str = "",
+        developers: List[str] = None,
+        stats: Dict = None
+    ):
+        self.id = id
+        self.name = name
+        self.url = url
+        self.description = description
+        self.avatar_url = avatar_url
+        self.namespace = namespace
+        self.created_at = created_at
+        self.updated_at = updated_at
+        self.last_activity_at = last_activity_at
+        self.repository_url = repository_url
+        self.default_branch = default_branch
+        self.developers = developers or []
+        self.stats = stats or {}
+
+    def to_dict(self) -> dict:
+        """转换为字典"""
+        return {
+            'id': self.id,
+            'name': self.name,
+            'url': self.url,
+            'description': self.description,
+            'avatar_url': self.avatar_url,
+            'namespace': self.namespace,
+            'created_at': self.created_at,
+            'updated_at': self.updated_at,
+            'last_activity_at': self.last_activity_at,
+            'repository_url': self.repository_url,
+            'default_branch': self.default_branch,
+            'developers': self.developers,
+            'stats': self.stats
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict) -> 'ProjectEntity':
+        """从字典创建实例"""
+        return cls(
+            id=data.get('id'),
+            name=data.get('name', ''),
+            url=data.get('url', ''),
+            description=data.get('description', ''),
+            avatar_url=data.get('avatar_url', ''),
+            namespace=data.get('namespace', ''),
+            created_at=data.get('created_at', 0),
+            updated_at=data.get('updated_at', 0),
+            last_activity_at=data.get('last_activity_at', 0),
+            repository_url=data.get('repository_url', ''),
+            default_branch=data.get('default_branch', ''),
+            developers=data.get('developers', []),
+            stats=data.get('stats', {})
+        )
