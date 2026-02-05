@@ -67,6 +67,7 @@ class CodeReviewer(BaseReviewer):
             'javascript': 'javascript_review_prompt',
             'typescript': 'javascript_review_prompt',
             'java': 'java_review_prompt',
+            'springboot': 'springboot_review_prompt',  # SpringBoot
             'go': 'go_review_prompt',
             'php': 'php_review_prompt',
             'cpp': 'cpp_review_prompt',
@@ -208,6 +209,13 @@ class CodeReviewer(BaseReviewer):
         if language_counts:
             primary_language = max(language_counts, key=language_counts.get)
             logger.info(f"检测到主要编程语言: {primary_language}")
+
+            # 对于Java代码，进一步检测是否为SpringBoot
+            if primary_language == 'java':
+                if self._is_springboot_project(diffs_text):
+                    logger.info("检测到SpringBoot项目，使用SpringBoot专用审查")
+                    return 'springboot'
+
             return primary_language
 
         logger.info("未检测到特定编程语言，使用通用审查提示词")
@@ -421,6 +429,96 @@ class CodeReviewer(BaseReviewer):
             'version': version,
             'script_type': script_type
         }
+
+    def _is_springboot_project(self, content: str) -> bool:
+        """
+        检测Java代码是否为SpringBoot项目
+
+        检测策略：
+        1. 检查SpringBoot核心注解
+        2. 检查SpringBoot特有包名
+        3. 检查SpringBoot配置文件
+
+        Args:
+            content: 代码差异内容
+
+        Returns:
+            bool: 是否为SpringBoot项目
+        """
+        content_lower = content.lower()
+
+        # 强SpringBoot特征（权重高）
+        springboot_strong = [
+            '@springbootapplication',
+            '@restcontroller',
+            '@requestmapping',
+            '@getmapping',
+            '@postmapping',
+            '@putmapping',
+            '@deletemapping',
+            '@patchmapping',
+            '@requestbody',
+            '@requestparam',
+            '@pathvariable',
+            '@service',
+            '@repository',
+            '@configuration',
+            '@autowired',
+            '@value',
+            '@component',
+            '@controller',
+        ]
+
+        # SpringBoot核心包名
+        springboot_packages = [
+            'org.springframework.boot',
+            'org.springframework.web',
+            'org.springframework.stereotype',
+            'org.springframework.web.bind',
+            'org.springframework.context',
+            'org.springframework.beans',
+            'org.springframework.transaction',
+            'org.springframework.data',
+            'org.springframework.security',
+        ]
+
+        # SpringBoot配置文件
+        springboot_config_files = [
+            'application.yml',
+            'application.properties',
+            'application-',
+            'bootstrap.yml',
+            'bootstrap.properties',
+        ]
+
+        # 统计特征数量
+        springboot_score = 0
+
+        # 检查注解
+        for annotation in springboot_strong:
+            if annotation in content_lower:
+                springboot_score += 10
+
+        # 检查包名
+        for package in springboot_packages:
+            if package in content_lower:
+                springboot_score += 5
+
+        # 检查配置文件
+        for config in springboot_config_files:
+            if config in content_lower:
+                springboot_score += 3
+
+        # 阈值：至少15分才算SpringBoot项目
+        # （至少1个注解 + 其他特征）
+        is_springboot = springboot_score >= 15
+
+        if is_springboot:
+            logger.info(f"检测到SpringBoot项目 (分数: {springboot_score})")
+        else:
+            logger.info(f"不是SpringBoot项目 (分数: {springboot_score})")
+
+        return is_springboot
 
     def _get_appropriate_prompt(self, diffs_text: str) -> str:
         """根据代码内容选择合适的提示词"""
