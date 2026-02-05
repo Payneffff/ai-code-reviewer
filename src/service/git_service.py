@@ -1,0 +1,128 @@
+"""
+Git 服务层 - 统一处理 GitLab API 调用（MVP 仅支持 GitLab）
+"""
+import os
+from typing import List, Dict
+from urllib.parse import urljoin, urlparse
+import requests
+
+from src.utils.log import logger
+
+
+class GitLabPlatform:
+    """GitLab 平台实现"""
+
+    def __init__(self, project_info: dict):
+        self.project_info = project_info
+        self.url = project_info.get('url', '')
+        self.repository_url = project_info.get('repository_url', '')
+        self.default_branch = project_info.get('default_branch', 'main')
+        self.ssl_verify = os.getenv('SSL_VERIFY', 'true').lower() == 'true'
+        self.timeout = int(os.getenv('REQUEST_TIMEOUT', '30'))
+
+    def get_token(self) -> str:
+        """从环境变量获取 GitLab Access Token"""
+        return os.getenv('GITLAB_ACCESS_TOKEN', '')
+
+    def get_api_base_url(self) -> str:
+        """从项目 URL 中提取 GitLab 实例地址"""
+        parsed = urlparse(self.url)
+        return f"{parsed.scheme}://{parsed.netloc}"
+
+    def get_project_id(self) -> str:
+        """从 URL 中提取项目 ID (namespace/project_name)"""
+        parsed = urlparse(self.url)
+        project_path = parsed.path.strip('/').removesuffix('.git')
+        import urllib.parse
+        return urllib.parse.quote(project_path, safe='')
+
+    def get_branches(self) -> List[Dict]:
+        """获取分支列表"""
+        api_base = self.get_api_base_url()
+        project_id = self.get_project_id()
+        url = urljoin(api_base, f"/api/v4/projects/{project_id}/repository/branches")
+
+        headers = {'Private-Token': self.get_token()}
+        params = {'per_page': 100}
+
+        try:
+            response = requests.get(url, headers=headers, params=params,
+                                  verify=self.ssl_verify, timeout=self.timeout)
+            if response.status_code == 200:
+                branches = response.json()
+                return [{'name': b['name'], 'commit': b['commit']['id']}
+                       for b in branches]
+            else:
+                logger.error(f"获取 GitLab 分支失败: {response.status_code}")
+                return []
+        except Exception as e:
+            logger.error(f"获取 GitLab 分支异常: {e}")
+            return []
+
+    def get_file_tree(self, branch: str, path: str = '') -> List[Dict]:
+        """获取文件树"""
+        api_base = self.get_api_base_url()
+        project_id = self.get_project_id()
+        url = urljoin(api_base, f"/api/v4/projects/{project_id}/repository/tree")
+
+        headers = {'Private-Token': self.get_token()}
+        params = {
+            'ref': branch,
+            'path': path,
+            'per_page': 100,
+            'recursive': False  # 只获取当前目录
+        }
+
+        try:
+            response = requests.get(url, headers=headers, params=params,
+                                  verify=self.ssl_verify, timeout=self.timeout)
+            if response.status_code == 200:
+                items = response.json()
+
+                # 过滤只显示代码文件
+                supported_extensions = os.getenv('SUPPORTED_EXTENSIONS', '.java,.py,.php,.js,.ts,.vue').split(',')
+
+                return [
+                    {
+                        'name': item['name'],
+                        'path': item['path'],
+                        'type': item['type'],  # 'tree' or 'blob'
+                        'size': item.get('size', 0)
+                    }
+                    for item in items
+                    # 目录始终显示，文件根据扩展名过滤
+                    if item['type'] == 'tree' or
+                    any(item['name'].endswith(ext) for ext in supported_extensions)
+                ]
+            else:
+                logger.error(f"获取 GitLab 文件树失败: {response.status_code}")
+                return []
+        except Exception as e:
+            logger.error(f"获取 GitLab 文件树异常: {e}")
+            return []
+
+    def get_file_content(self, branch: str, file_path: str) -> str:
+        """获取文件内容"""
+        api_base = self.get_api_base_url()
+        project_id = self.get_project_id()
+
+        # URL 编码文件路径
+        import urllib.parse
+        encoded_path = urllib.parse.quote(file_path, safe='/')
+        url = urljoin(api_base,
+                     f"/api/v4/projects/{project_id}/repository/files/{encoded_path}/raw")
+
+        headers = {'Private-Token': self.get_token()}
+        params = {'ref': branch}
+
+        try:
+            response = requests.get(url, headers=headers, params=params,
+                                  verify=self.ssl_verify, timeout=self.timeout)
+            if response.status_code == 200:
+                return response.text
+            else:
+                logger.error(f"获取 GitLab 文件内容失败: {response.status_code}")
+                return ''
+        except Exception as e:
+            logger.error(f"获取 GitLab 文件内容异常: {e}")
+            return ''

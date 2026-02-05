@@ -471,6 +471,148 @@ def get_project_reviews(project_id):
         return jsonify({'error': str(e)}), 500
 
 
+# ==================== 文件审查相关 API ====================
+
+@ui_app.route('/api/projects/<int:project_id>/branches', methods=['GET'])
+@jwt_required()
+def get_project_branches(project_id):
+    """获取项目分支列表"""
+    try:
+        if project_id < 1:
+            return jsonify({'error': '无效的项目ID'}), 400
+
+        service = ProjectService()
+        project = service.get_project_detail(project_id)
+
+        if not project:
+            return jsonify({'error': '项目不存在'}), 404
+
+        # 创建 GitLab 平台客户端
+        from src.service.git_service import GitLabPlatform
+        platform = GitLabPlatform(project)
+        branches = platform.get_branches()
+
+        return jsonify({'branches': branches}), 200
+
+    except Exception as e:
+        logger.error(f"Failed to get project branches: {e}")
+        return jsonify({'error': str(e)}), 500
+
+
+@ui_app.route('/api/projects/<int:project_id>/filetree', methods=['GET'])
+@jwt_required()
+def get_project_filetree(project_id):
+    """获取项目文件树"""
+    try:
+        if project_id < 1:
+            return jsonify({'error': '无效的项目ID'}), 400
+
+        # 获取参数
+        branch = request.args.get('branch', '')
+        path = request.args.get('path', '')
+
+        if not branch:
+            return jsonify({'error': '分支参数不能为空'}), 400
+
+        service = ProjectService()
+        project = service.get_project_detail(project_id)
+
+        if not project:
+            return jsonify({'error': '项目不存在'}), 404
+
+        # 创建 GitLab 平台客户端
+        from src.service.git_service import GitLabPlatform
+        platform = GitLabPlatform(project)
+        file_tree = platform.get_file_tree(branch, path)
+
+        return jsonify({'file_tree': file_tree}), 200
+
+    except Exception as e:
+        logger.error(f"Failed to get project filetree: {e}")
+        return jsonify({'error': str(e)}), 500
+
+
+@ui_app.route('/api/projects/<int:project_id>/review/file', methods=['POST'])
+@jwt_required()
+def review_project_file(project_id):
+    """审查单个或多个文件"""
+    try:
+        if project_id < 1:
+            return jsonify({'error': '无效的项目ID'}), 400
+
+        # 获取参数
+        data = request.get_json()
+        branch = data.get('branch', '')
+        file_paths = data.get('file_paths', [])
+
+        if not branch:
+            return jsonify({'error': '分支参数不能为空'}), 400
+        if not file_paths or not isinstance(file_paths, list):
+            return jsonify({'error': '文件路径参数不能为空'}), 400
+        if len(file_paths) > 5:
+            return jsonify({'error': '最多只能选择5个文件'}), 400
+
+        service = ProjectService()
+        project = service.get_project_detail(project_id)
+
+        if not project:
+            return jsonify({'error': '项目不存在'}), 404
+
+        # 创建 GitLab 平台客户端
+        from src.service.git_service import GitLabPlatform
+        platform = GitLabPlatform(project)
+
+        # 调用代码审查器
+        from src.utils.code_reviewer import CodeReviewer
+        reviewer = CodeReviewer()
+
+        results = []
+        for file_path in file_paths:
+            # 路径遍历防护
+            from src.utils.security import validate_input
+            if not validate_input(file_path, max_length=500):
+                results.append({
+                    'file_path': file_path,
+                    'error': '文件路径参数非法'
+                })
+                continue
+
+            # 获取文件内容
+            content = platform.get_file_content(branch, file_path)
+            if not content:
+                results.append({
+                    'file_path': file_path,
+                    'error': '无法获取文件内容'
+                })
+                continue
+
+            # 构造 diff 格式的数据（用于语言检测）
+            import os
+            ext = os.path.splitext(file_path)[1]
+            diff_text = f"diff --git a/{file_path} b/{file_path}\nnew file mode 100644\n--- /dev/null\n+++ b/{file_path}\n@@ -0,0 +1,{len(content.splitlines())}@\n{''.join(f'+{line}\n' for line in content.splitlines())}"
+
+            # 使用 review_and_strip_code 方法进行审查
+            review_result = reviewer.review_and_strip_code(
+                changes_text=diff_text,
+                commits_text=f"文件路径: {file_path}\n分支: {branch}"
+            )
+
+            # 解析分数
+            score = CodeReviewer.parse_review_score(review_result)
+
+            results.append({
+                'file_path': file_path,
+                'content': review_result,
+                'score': score
+            })
+
+        return jsonify({'results': results}), 200
+
+    except Exception as e:
+        logger.error(f"Failed to review project file: {e}")
+        return jsonify({'error': str(e)}), 500
+
+
 # 前端路由 - 必须在 API 路由之后定义，避免冲突
 @ui_app.route('/')
 def index():
