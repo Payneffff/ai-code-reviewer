@@ -1,3 +1,5 @@
 .venv
 data
 log
+web-vue/
+node_modules/

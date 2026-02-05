@@ -142,9 +142,29 @@ class MySQLDatabase(BaseDatabase):
                     created_at BIGINT DEFAULT (UNIX_TIMESTAMP()),
                     INDEX idx_project (project_id),
                     INDEX idx_created (created_at DESC),
-                    INDEX idx_user (user_id)
+                    INDEX idx_user (user_id),
+                    INDEX idx_project_created (project_id, created_at DESC, user_id)
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
             ''')
+
+            # ===== 新增: 为现有表添加性能索引 =====
+            # MR 审查记录表索引
+            try:
+                cursor.execute('''
+                    CREATE INDEX idx_mr_updated ON mr_review_log(updated_at DESC)
+                    IF NOT EXISTS
+                ''')
+            except:
+                pass  # 索引可能已存在
+
+            # Push 审查记录表索引
+            try:
+                cursor.execute('''
+                    CREATE INDEX idx_push_updated ON push_review_log(updated_at DESC)
+                    IF NOT EXISTS
+                ''')
+            except:
+                pass  # 索引可能已存在
 
             conn.commit()
             conn.close()
@@ -179,45 +199,59 @@ class MySQLDatabase(BaseDatabase):
         authors: Optional[List[str]] = None,
         project_names: Optional[List[str]] = None,
         updated_at_gte: Optional[int] = None,
-        updated_at_lte: Optional[int] = None
-    ) -> pd.DataFrame:
-        """查询 MR 审查记录"""
+        updated_at_lte: Optional[int] = None,
+        limit: int = 50,
+        offset: int = 0
+    ) -> Tuple[pd.DataFrame, int]:
+        """查询 MR 审查记录（支持分页）"""
         try:
             conn = self._get_connection()
-            query = """
-                SELECT project_name, author, source_branch, target_branch, updated_at,
-                       commit_messages, score, url, review_result, additions, deletions
-                FROM mr_review_log
-                WHERE 1=1
-            """
+            cursor = conn.cursor()
+
+            # 构建查询条件
+            where_clause = "WHERE 1=1"
             params = []
 
             if authors:
                 placeholders = ','.join(['%s'] * len(authors))
-                query += f" AND author IN ({placeholders})"
+                where_clause += f" AND author IN ({placeholders})"
                 params.extend(authors)
 
             if project_names:
                 placeholders = ','.join(['%s'] * len(project_names))
-                query += f" AND project_name IN ({placeholders})"
+                where_clause += f" AND project_name IN ({placeholders})"
                 params.extend(project_names)
 
             if updated_at_gte is not None:
-                query += " AND updated_at >= %s"
+                where_clause += " AND updated_at >= %s"
                 params.append(updated_at_gte)
 
             if updated_at_lte is not None:
-                query += " AND updated_at <= %s"
+                where_clause += " AND updated_at <= %s"
                 params.append(updated_at_lte)
 
-            query += " ORDER BY updated_at DESC"
+            # 查询总数
+            count_query = f"SELECT COUNT(*) FROM mr_review_log {where_clause}"
+            cursor.execute(count_query, params)
+            total = cursor.fetchone()[0]
 
+            # 查询数据
+            query = f"""
+                SELECT project_name, author, source_branch, target_branch, updated_at,
+                       commit_messages, score, url, review_result, additions, deletions
+                FROM mr_review_log
+                {where_clause}
+                ORDER BY updated_at DESC
+                LIMIT %s OFFSET %s
+            """
+            params.extend([limit, offset])
             df = pd.read_sql_query(sql=query, con=conn, params=params)
             conn.close()
-            return df
+
+            return df, total
         except Exception as e:
             logger.error(f"Error retrieving MR review logs: {e}")
-            return pd.DataFrame()
+            return pd.DataFrame(), 0
 
     def insert_push_review_log(self, entity: PushReviewEntity) -> None:
         """插入 Push 审查记录"""
@@ -245,45 +279,59 @@ class MySQLDatabase(BaseDatabase):
         authors: Optional[List[str]] = None,
         project_names: Optional[List[str]] = None,
         updated_at_gte: Optional[int] = None,
-        updated_at_lte: Optional[int] = None
-    ) -> pd.DataFrame:
-        """查询 Push 审查记录"""
+        updated_at_lte: Optional[int] = None,
+        limit: int = 50,
+        offset: int = 0
+    ) -> Tuple[pd.DataFrame, int]:
+        """查询 Push 审查记录（支持分页）"""
         try:
             conn = self._get_connection()
-            query = """
-                SELECT project_name, author, branch, updated_at, commit_messages,
-                       score, review_result, additions, deletions
-                FROM push_review_log
-                WHERE 1=1
-            """
+            cursor = conn.cursor()
+
+            # 构建查询条件
+            where_clause = "WHERE 1=1"
             params = []
 
             if authors:
                 placeholders = ','.join(['%s'] * len(authors))
-                query += f" AND author IN ({placeholders})"
+                where_clause += f" AND author IN ({placeholders})"
                 params.extend(authors)
 
             if project_names:
                 placeholders = ','.join(['%s'] * len(project_names))
-                query += f" AND project_name IN ({placeholders})"
+                where_clause += f" AND project_name IN ({placeholders})"
                 params.extend(project_names)
 
             if updated_at_gte is not None:
-                query += " AND updated_at >= %s"
+                where_clause += " AND updated_at >= %s"
                 params.append(updated_at_gte)
 
             if updated_at_lte is not None:
-                query += " AND updated_at <= %s"
+                where_clause += " AND updated_at <= %s"
                 params.append(updated_at_lte)
 
-            query += " ORDER BY updated_at DESC"
+            # 查询总数
+            count_query = f"SELECT COUNT(*) FROM push_review_log {where_clause}"
+            cursor.execute(count_query, params)
+            total = cursor.fetchone()[0]
 
+            # 查询数据
+            query = f"""
+                SELECT project_name, author, branch, updated_at, commit_messages,
+                       score, url, review_result, additions, deletions
+                FROM push_review_log
+                {where_clause}
+                ORDER BY updated_at DESC
+                LIMIT %s OFFSET %s
+            """
+            params.extend([limit, offset])
             df = pd.read_sql_query(sql=query, con=conn, params=params)
             conn.close()
-            return df
+
+            return df, total
         except Exception as e:
             logger.error(f"Error retrieving push review logs: {e}")
-            return pd.DataFrame()
+            return pd.DataFrame(), 0
 
     def test_connection(self) -> bool:
         """测试数据库连接"""
@@ -639,35 +687,46 @@ class MySQLDatabase(BaseDatabase):
         project_id: Optional[int] = None,
         user_id: Optional[str] = None,
         branch: Optional[str] = None,
-        limit: int = 50
-    ) -> pd.DataFrame:
-        """获取文件审查记录"""
+        limit: int = 50,
+        offset: int = 0
+    ) -> Tuple[pd.DataFrame, int]:
+        """获取文件审查记录（支持分页）"""
         try:
             import json
             conn = self._get_connection()
-            query = """
-                SELECT id, project_id, project_name, user_id, branch, file_paths,
-                       review_result, score, file_count, additions, deletions, created_at
-                FROM file_review_log
-                WHERE 1=1
-            """
+            cursor = conn.cursor()
+
+            # 构建查询条件
+            where_clause = "WHERE 1=1"
             params = []
 
             if project_id is not None:
-                query += " AND project_id = %s"
+                where_clause += " AND project_id = %s"
                 params.append(project_id)
 
             if user_id:
-                query += " AND user_id = %s"
+                where_clause += " AND user_id = %s"
                 params.append(user_id)
 
             if branch:
-                query += " AND branch = %s"
+                where_clause += " AND branch = %s"
                 params.append(branch)
 
-            query += " ORDER BY created_at DESC LIMIT %s"
-            params.append(limit)
+            # 查询总数
+            count_query = f"SELECT COUNT(*) FROM file_review_log {where_clause}"
+            cursor.execute(count_query, params)
+            total = cursor.fetchone()[0]
 
+            # 查询数据
+            query = f"""
+                SELECT id, project_id, project_name, user_id, branch, file_paths,
+                       review_result, score, file_count, additions, deletions, created_at
+                FROM file_review_log
+                {where_clause}
+                ORDER BY created_at DESC
+                LIMIT %s OFFSET %s
+            """
+            params.extend([limit, offset])
             df = pd.read_sql_query(query, conn, params=params)
 
             # 解析 JSON 字段
@@ -675,7 +734,7 @@ class MySQLDatabase(BaseDatabase):
                 df['file_paths'] = df['file_paths'].apply(lambda x: json.loads(x) if x else [])
 
             conn.close()
-            return df
+            return df, total
         except Exception as e:
             logger.error(f"Error getting file review logs: {e}")
-            return pd.DataFrame()
+            return pd.DataFrame(), 0
