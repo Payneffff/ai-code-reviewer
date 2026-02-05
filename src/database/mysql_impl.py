@@ -738,3 +738,263 @@ class MySQLDatabase(BaseDatabase):
         except Exception as e:
             logger.error(f"Error getting file review logs: {e}")
             return pd.DataFrame(), 0
+
+    # ==================== 对话审查相关方法 ====================
+
+    def init_chat_review_db(self) -> None:
+        """初始化对话审查数据库表"""
+        try:
+            conn = self._get_connection()
+            cursor = conn.cursor()
+
+            # 创建会话表
+            cursor.execute('''
+                CREATE TABLE IF NOT EXISTS chat_review_sessions (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    session_id VARCHAR(255) UNIQUE NOT NULL,
+                    project_id INT NOT NULL,
+                    user_id VARCHAR(100) NOT NULL,
+                    branch VARCHAR(255),
+                    title VARCHAR(500),
+                    created_at BIGINT DEFAULT (UNIX_TIMESTAMP()),
+                    updated_at BIGINT DEFAULT (UNIX_TIMESTAMP()),
+                    message_count INT DEFAULT 0,
+                    INDEX idx_session_project (project_id),
+                    INDEX idx_session_user (user_id)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            ''')
+
+            # 创建消息表
+            cursor.execute('''
+                CREATE TABLE IF NOT EXISTS chat_review_messages (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    session_id VARCHAR(255) NOT NULL,
+                    role VARCHAR(50) NOT NULL,
+                    content TEXT NOT NULL,
+                    created_at BIGINT DEFAULT (UNIX_TIMESTAMP()),
+                    INDEX idx_message_session (session_id)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            ''')
+
+            conn.commit()
+            conn.close()
+            logger.info("MySQL 对话审查数据库表初始化成功")
+        except Exception as e:
+            logger.error(f"Chat review database initialization failed: {e}")
+            raise
+
+    def insert_chat_session(
+        self,
+        session_id: str,
+        project_id: int,
+        user_id: str,
+        branch: Optional[str] = None,
+        title: Optional[str] = None,
+        created_at: Optional[int] = None
+    ) -> None:
+        """插入对话会话"""
+        try:
+            conn = self._get_connection()
+            cursor = conn.cursor()
+            cursor.execute('''
+                INSERT INTO chat_review_sessions
+                (session_id, project_id, user_id, branch, title, created_at)
+                VALUES (%s, %s, %s, %s, %s, %s)
+            ''', (session_id, project_id, user_id, branch, title, created_at))
+            conn.commit()
+            conn.close()
+        except Exception as e:
+            logger.error(f"Error inserting chat session: {e}")
+            raise
+
+    def get_chat_session(self, session_id: str) -> Optional[Dict]:
+        """获取对话会话"""
+        try:
+            conn = self._get_connection()
+            cursor = conn.cursor()
+            cursor.execute('''
+                SELECT session_id, project_id, user_id, branch, title,
+                       created_at, updated_at, message_count
+                FROM chat_review_sessions
+                WHERE session_id = %s
+            ''', (session_id,))
+            row = cursor.fetchone()
+            conn.close()
+
+            if row:
+                return {
+                    'session_id': row[0],
+                    'project_id': row[1],
+                    'user_id': row[2],
+                    'branch': row[3],
+                    'title': row[4],
+                    'created_at': row[5],
+                    'updated_at': row[6],
+                    'message_count': row[7]
+                }
+            return None
+        except Exception as e:
+            logger.error(f"Error getting chat session: {e}")
+            return None
+
+    def get_chat_sessions(
+        self,
+        project_id: Optional[int] = None,
+        user_id: Optional[str] = None,
+        limit: int = 50
+    ) -> List[Dict]:
+        """获取对话会话列表"""
+        try:
+            conn = self._get_connection()
+            cursor = conn.cursor()
+
+            query = '''
+                SELECT session_id, project_id, user_id, branch, title,
+                       created_at, updated_at, message_count
+                FROM chat_review_sessions
+                WHERE 1=1
+            '''
+            params = []
+
+            if project_id is not None:
+                query += " AND project_id = %s"
+                params.append(project_id)
+
+            if user_id is not None:
+                query += " AND user_id = %s"
+                params.append(user_id)
+
+            query += " ORDER BY updated_at DESC LIMIT %s"
+            params.append(limit)
+
+            cursor.execute(query, params)
+
+            sessions = []
+            for row in cursor.fetchall():
+                sessions.append({
+                    'session_id': row[0],
+                    'project_id': row[1],
+                    'user_id': row[2],
+                    'branch': row[3],
+                    'title': row[4],
+                    'created_at': row[5],
+                    'updated_at': row[6],
+                    'message_count': row[7]
+                })
+
+            conn.close()
+            return sessions
+        except Exception as e:
+            logger.error(f"Error getting chat sessions: {e}")
+            return []
+
+    def update_chat_session(
+        self,
+        session_id: str,
+        title: Optional[str] = None,
+        updated_at: Optional[int] = None
+    ) -> None:
+        """更新对话会话"""
+        try:
+            conn = self._get_connection()
+            cursor = conn.cursor()
+
+            # 更新时间戳
+            if updated_at is not None:
+                cursor.execute('''
+                    UPDATE chat_review_sessions
+                    SET updated_at = %s
+                    WHERE session_id = %s
+                ''', (updated_at, session_id))
+
+            # 更新标题
+            if title is not None:
+                cursor.execute('''
+                    UPDATE chat_review_sessions
+                    SET title = %s
+                    WHERE session_id = %s
+                ''', (title, session_id))
+
+            # 更新消息数量
+            cursor.execute('''
+                UPDATE chat_review_sessions
+                SET message_count = (
+                    SELECT COUNT(*) FROM chat_review_messages
+                    WHERE session_id = %s
+                )
+                WHERE session_id = %s
+            ''', (session_id, session_id))
+
+            conn.commit()
+            conn.close()
+        except Exception as e:
+            logger.error(f"Error updating chat session: {e}")
+            raise
+
+    def delete_chat_session(self, session_id: str) -> None:
+        """删除对话会话及其所有消息"""
+        try:
+            conn = self._get_connection()
+            cursor = conn.cursor()
+            # 先删除消息
+            cursor.execute('DELETE FROM chat_review_messages WHERE session_id = %s', (session_id,))
+            # 再删除会话
+            cursor.execute('DELETE FROM chat_review_sessions WHERE session_id = %s', (session_id,))
+            conn.commit()
+            conn.close()
+        except Exception as e:
+            logger.error(f"Error deleting chat session: {e}")
+            raise
+
+    def insert_chat_message(
+        self,
+        session_id: str,
+        role: str,
+        content: str,
+        created_at: Optional[int] = None
+    ) -> None:
+        """插入对话消息"""
+        try:
+            conn = self._get_connection()
+            cursor = conn.cursor()
+            cursor.execute('''
+                INSERT INTO chat_review_messages
+                (session_id, role, content, created_at)
+                VALUES (%s, %s, %s, %s)
+            ''', (session_id, role, content, created_at))
+            conn.commit()
+            conn.close()
+        except Exception as e:
+            logger.error(f"Error inserting chat message: {e}")
+            raise
+
+    def get_chat_messages(
+        self,
+        session_id: str,
+        limit: int = 50
+    ) -> List[Dict]:
+        """获取会话的消息列表"""
+        try:
+            conn = self._get_connection()
+            cursor = conn.cursor()
+            cursor.execute('''
+                SELECT role, content, created_at
+                FROM chat_review_messages
+                WHERE session_id = %s
+                ORDER BY created_at ASC
+                LIMIT %s
+            ''', (session_id, limit))
+
+            messages = []
+            for row in cursor.fetchall():
+                messages.append({
+                    'role': row[0],
+                    'content': row[1],
+                    'created_at': row[2]
+                })
+
+            conn.close()
+            return messages
+        except Exception as e:
+            logger.error(f"Error getting chat messages: {e}")
+            return []
