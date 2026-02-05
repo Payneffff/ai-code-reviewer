@@ -8,7 +8,7 @@ logs/*
 data/*
 !data/.gitkeep
 
-conf/.env
+config/.env
 .pyc
 __pycache__/
 .cursorignore

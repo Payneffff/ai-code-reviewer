@@ -6,6 +6,11 @@ import fnmatch
 import requests
 
 from src.utils.log import logger
+from src.utils.security import sanitize_filename
+
+# 默认请求超时配置（秒）
+DEFAULT_TIMEOUT = int(os.getenv('REQUEST_TIMEOUT', '30'))
+CONNECT_TIMEOUT = int(os.getenv('CONNECT_TIMEOUT', '10'))
 
 
 def filter_changes(changes: list):
@@ -55,6 +60,8 @@ class PushHandler:
         self.webhook_data = webhook_data
         self.gitea_token = gitea_token
         self.gitea_url = gitea_url
+        # SSL 证书验证配置
+        self.ssl_verify = os.getenv('SSL_VERIFY', 'true').lower() == 'true'
         self.event_type = None
         self.repo_full_name = None
         self.branch_name = None
@@ -84,7 +91,7 @@ class PushHandler:
     def get_push_commits(self) -> list:
         # 检查是否为 Push 事件
         if self.event_type != 'push':
-            logger.warn(f"Invalid event type: {self.event_type}. Only 'push' event is supported now.")
+            logger.warning(f"Invalid event type: {self.event_type}. Only 'push' event is supported now.")
             return []
 
         # 提取提交信息
@@ -111,7 +118,7 @@ class PushHandler:
     def add_push_notes(self, message: str):
         # 添加评论到 Gitea Push 请求的提交中（此处假设是在最后一次提交上添加注释）
         if not self.commit_list:
-            logger.warn("No commits found to add notes to.")
+            logger.warning("No commits found to add notes to.")
             return
 
         # 获取最后一个提交的ID
@@ -139,7 +146,7 @@ class PushHandler:
         
         for url_path in possible_urls:
             url = urljoin(f"{self.gitea_url}/", url_path)
-            response = requests.post(url, headers=headers, json=data, verify=False)
+            response = requests.post(url, headers=headers, json=data, verify=self.ssl_verify, timeout=DEFAULT_TIMEOUT)
             logger.debug(f"Add comment to commit {last_commit_id} (trying {url_path}): {response.status_code}, {response.text[:200] if response.text else 'No response'}")
             if response.status_code == 201:
                 logger.info("Comment successfully added to push commit.")
@@ -160,7 +167,7 @@ class PushHandler:
                 return
         
         # 所有路径都失败
-        logger.warn(f"All commit comment API paths failed for commit {last_commit_id}. "
+        logger.warning(f"All commit comment API paths failed for commit {last_commit_id}. "
                    f"Gitea may not support commit comments in this version. "
                    f"Review results will still be saved to database and sent via IM notification.")
 
@@ -173,6 +180,15 @@ class PushHandler:
         :param parent_sha: 父提交 SHA（可选，如果不提供会尝试获取）
         """
         try:
+            # 路径遍历防护 - 验证文件名
+            try:
+                safe_filename = sanitize_filename(filename)
+                if safe_filename != filename:
+                    logger.warning(f'Filename sanitized: {filename} -> {safe_filename}')
+            except ValueError as e:
+                logger.error(f'Invalid filename {filename}: {e}')
+                return ''
+
             logger.debug(f"_get_file_diff called for {filename}, commit_sha={commit_sha}, parent_sha={parent_sha}")
             
             # 方法1: 优先尝试使用 commit diff API（最直接、最可靠的方法，不需要 parent_sha）
@@ -182,21 +198,21 @@ class PushHandler:
             headers = {
                 'Authorization': f'token {self.gitea_token}'
             }
-            response = requests.get(url, headers=headers, verify=False)
+            response = requests.get(url, headers=headers, verify=self.ssl_verify, timeout=DEFAULT_TIMEOUT)
             logger.debug(f"Getting diff from git/commits/{commit_sha}.diff API: {response.status_code}, URL: {url}")
             
             # 如果 .diff 格式失败，尝试使用 Accept header 指定格式
             if response.status_code != 200:
                 # 尝试格式2: 使用 Accept: text/plain header
                 headers['Accept'] = 'text/plain'
-                response = requests.get(url, headers=headers, verify=False)
+                response = requests.get(url, headers=headers, verify=self.ssl_verify, timeout=DEFAULT_TIMEOUT)
                 logger.debug(f"Retrying with Accept: text/plain header: {response.status_code}")
             
             # 如果还是失败，尝试格式3: 使用 patch 参数
             if response.status_code != 200:
                 url = urljoin(f"{self.gitea_url}/", f"api/v1/repos/{self.repo_full_name}/git/commits/{commit_sha}")
                 params = {'diff': 'true'}
-                response = requests.get(url, headers=headers, params=params, verify=False)
+                response = requests.get(url, headers=headers, params=params, verify=self.ssl_verify, timeout=DEFAULT_TIMEOUT)
                 logger.debug(f"Trying with diff=true parameter: {response.status_code}, URL: {url}")
             
             if response.status_code == 200:
@@ -211,17 +227,17 @@ class PushHandler:
                         logger.info(f"✅ Extracted diff for {filename} from commit diff API, length: {len(file_diff)}")
                         return file_diff
                     else:
-                        logger.warn(f"Could not extract diff for {filename} from full diff (diff text exists but extraction failed)")
+                        logger.warning(f"Could not extract diff for {filename} from full diff (diff text exists but extraction failed)")
                         # 如果提取失败，尝试直接返回完整 diff（如果只有一个文件或 diff 不太大）
                         if len(diff_text) < 50000:  # 如果 diff 不太大，直接返回
                             logger.debug(f"Returning full diff as fallback for {filename} (extraction failed)")
                             return diff_text
                 else:
-                    logger.warn(f"Diff API returned empty or invalid text for commit {commit_sha}")
+                    logger.warning(f"Diff API returned empty or invalid text for commit {commit_sha}")
             elif response.status_code == 404:
-                logger.warn(f"Commit diff API returned 404 for {commit_sha}, API endpoint may not exist or commit not found")
+                logger.warning(f"Commit diff API returned 404 for {commit_sha}, API endpoint may not exist or commit not found")
             else:
-                logger.warn(f"Commit diff API returned {response.status_code} for {commit_sha}: {response.text[:200] if response.text else 'No response'}")
+                logger.warning(f"Commit diff API returned {response.status_code} for {commit_sha}: {response.text[:200] if response.text else 'No response'}")
             
             # 方法2: 如果 commit diff API 失败，尝试使用 compare API（需要 parent_sha）
             # 如果没有提供 parent_sha，尝试获取
@@ -236,7 +252,7 @@ class PushHandler:
                 headers = {
                     'Authorization': f'token {self.gitea_token}'
                 }
-                response = requests.get(url, headers=headers, verify=False)
+                response = requests.get(url, headers=headers, verify=self.ssl_verify, timeout=DEFAULT_TIMEOUT)
                 logger.debug(f"Getting diff from compare API: {response.status_code}, URL: {url}")
                 if response.status_code == 200:
                     compare_data = response.json()
@@ -257,7 +273,7 @@ class PushHandler:
             headers = {
                 'Authorization': f'token {self.gitea_token}'
             }
-            response = requests.get(url, headers=headers, verify=False)
+            response = requests.get(url, headers=headers, verify=self.ssl_verify, timeout=DEFAULT_TIMEOUT)
             logger.debug(f"Getting file diff for {filename} from git/commits API: {response.status_code}")
             if response.status_code == 200:
                 commit_data = response.json()
@@ -275,7 +291,7 @@ class PushHandler:
             
             # 方法3: 尝试使用 commits API（不是 git/commits）
             url = urljoin(f"{self.gitea_url}/", f"api/v1/repos/{self.repo_full_name}/commits/{commit_sha}")
-            response = requests.get(url, headers=headers, verify=False)
+            response = requests.get(url, headers=headers, verify=self.ssl_verify, timeout=DEFAULT_TIMEOUT)
             logger.debug(f"Getting file diff for {filename} from commits API: {response.status_code}")
             if response.status_code == 200:
                 commit_data = response.json()
@@ -343,7 +359,7 @@ class PushHandler:
                 logger.debug(f"Extracted {len(file_diff_lines)} lines for {filename}, total length: {len(result)}")
                 return result
             else:
-                logger.warn(f"No diff lines extracted for {filename} from full diff")
+                logger.warning(f"No diff lines extracted for {filename} from full diff")
         except Exception as e:
             logger.error(f"Failed to extract file diff for {filename}: {str(e)}")
             import traceback
@@ -364,7 +380,7 @@ class PushHandler:
                 'Authorization': f'token {self.gitea_token}'
             }
             params = {'ref': commit_sha}
-            response = requests.get(url, headers=headers, params=params, verify=False)
+            response = requests.get(url, headers=headers, params=params, verify=self.ssl_verify, timeout=DEFAULT_TIMEOUT)
             logger.debug(f"Getting file content for {filename} at {commit_sha}: {response.status_code}, URL: {url}")
             
             if response.status_code == 200:
@@ -387,11 +403,11 @@ class PushHandler:
                         # 如果解码失败，尝试直接返回（可能不是 base64）
                         return content
                 else:
-                    logger.warn(f"No content field in response for {filename}")
+                    logger.warning(f"No content field in response for {filename}")
             elif response.status_code == 404:
                 logger.debug(f"File {filename} not found at commit {commit_sha} (404)")
             else:
-                logger.warn(f"Failed to get file content: {response.status_code}, {response.text[:200]}")
+                logger.warning(f"Failed to get file content: {response.status_code}, {response.text[:200]}")
         except Exception as e:
             logger.error(f"Failed to get file content for {filename} at {commit_sha}: {str(e)}")
             import traceback
@@ -426,7 +442,7 @@ class PushHandler:
         headers = {
             'Authorization': f'token {self.gitea_token}'
         }
-        response = requests.get(url, headers=headers, verify=False)
+        response = requests.get(url, headers=headers, verify=self.ssl_verify, timeout=DEFAULT_TIMEOUT)
         logger.debug(
             f"Get commit response from Gitea: {response.status_code}, URL: {url}")
 
@@ -440,7 +456,7 @@ class PushHandler:
             else:
                 logger.debug("No parents found for commit")
         else:
-            logger.warn(f"Failed to get parent commit: {response.status_code}")
+            logger.warning(f"Failed to get parent commit: {response.status_code}")
         return ""
 
     def repository_compare(self, base: str, head: str):
@@ -455,7 +471,7 @@ class PushHandler:
         headers = {
             'Authorization': f'token {self.gitea_token}'
         }
-        response = requests.get(url, headers=headers, verify=False)
+        response = requests.get(url, headers=headers, verify=self.ssl_verify, timeout=DEFAULT_TIMEOUT)
         logger.debug(
             f"Get changes response from Gitea for repository_compare: {response.status_code}, {response.text}, URL: {url}")
 
@@ -502,7 +518,7 @@ class PushHandler:
             
             # 如果还是没有 files，返回空
             if not files:
-                logger.warn("No files found in compare response")
+                logger.warning("No files found in compare response")
                 return []
             
             diffs = []
@@ -547,9 +563,9 @@ class PushHandler:
                         if patch:
                             logger.info(f"✅ Successfully retrieved patch for {filename} via _get_file_diff with base/head, length: {len(patch)}")
                         else:
-                            logger.warn(f"Could not retrieve patch for {filename} using base/head")
+                            logger.warning(f"Could not retrieve patch for {filename} using base/head")
                     else:
-                        logger.warn(f"Cannot get diff for {filename}: base={base}, head={head} (one or both are missing)")
+                        logger.warning(f"Cannot get diff for {filename}: base={base}, head={head} (one or both are missing)")
                 
                 # 如果还是没有 patch，尝试从最后一个 commit 中获取
                 if not patch and commits:
@@ -570,7 +586,7 @@ class PushHandler:
                     if patch:
                         logger.info(f"Successfully retrieved patch for {filename} via _get_file_diff, length: {len(patch)}")
                     else:
-                        logger.warn(f"Could not retrieve patch for {filename} even after trying all methods")
+                        logger.warning(f"Could not retrieve patch for {filename} even after trying all methods")
                 
                 # 从 stats 中获取 additions 和 deletions（如果文件对象中没有）
                 additions = file.get('additions', 0)
@@ -633,14 +649,14 @@ class PushHandler:
             
             logger.info(f"Extracted {len(diffs)} files from compare response")
             if not diffs:
-                logger.warn("No diffs extracted, this might indicate an issue with the API response format")
+                logger.warning("No diffs extracted, this might indicate an issue with the API response format")
             return diffs
         elif response.status_code == 404:
             # 如果 {base}...{head} 格式不工作，尝试查询参数格式
             logger.info("Trying query parameter format for compare API")
             url = urljoin(f"{self.gitea_url}/", f"api/v1/repos/{self.repo_full_name}/compare")
             params = {'base': base, 'head': head}
-            response = requests.get(url, headers=headers, params=params, verify=False)
+            response = requests.get(url, headers=headers, params=params, verify=self.ssl_verify, timeout=DEFAULT_TIMEOUT)
             logger.debug(
                 f"Get changes response from Gitea (query params): {response.status_code}, {response.text}, URL: {url}")
             if response.status_code == 200:
@@ -659,7 +675,7 @@ class PushHandler:
                         logger.debug(f"Found {len(files)} files in last commit (query params)")
                 
                 if not files:
-                    logger.warn("No files found in compare response (query params)")
+                    logger.warning("No files found in compare response (query params)")
                     return []
                 
                 diffs = []
@@ -694,14 +710,14 @@ class PushHandler:
                 logger.info(f"Extracted {len(diffs)} files from compare response (query params)")
                 return diffs
         else:
-            logger.warn(
+            logger.warning(
                 f"Failed to get changes for repository_compare: {response.status_code}, {response.text}")
             return []
 
     def get_push_changes(self) -> list:
         # 检查是否为 Push 事件
         if self.event_type != 'push':
-            logger.warn(f"Invalid event type: {self.event_type}. Only 'push' event is supported now.")
+            logger.warning(f"Invalid event type: {self.event_type}. Only 'push' event is supported now.")
             return []
 
         # 如果没有提交，返回空列表
@@ -733,7 +749,7 @@ class PushHandler:
                     if parent_commit_id:
                         before = parent_commit_id
                     else:
-                        logger.warn("Could not get parent commit for new branch.")
+                        logger.warning("Could not get parent commit for new branch.")
                         return []
             
             changes = self.repository_compare(before, after)
@@ -745,7 +761,7 @@ class PushHandler:
                 logger.info(f"Found {len(changes)} file changes in push event")
             return changes
         else:
-            logger.warn("before or after not found in webhook data.")
+            logger.warning("before or after not found in webhook data.")
             return []
 
     def create_or_get_review_issue(self, review_metadata: dict) -> int:
@@ -798,7 +814,7 @@ class PushHandler:
             return
         
         if not review_result:
-            logger.warn("review_result is empty, skipping comment")
+            logger.warning("review_result is empty, skipping comment")
             return
         
         url = urljoin(f"{self.gitea_url}/", 
@@ -816,7 +832,7 @@ class PushHandler:
         logger.info(f"Attempting to add comment to issue #{issue_number} in {self.repo_full_name}")
         
         try:
-            response = requests.post(url, headers=headers, json=data, verify=False, timeout=30)
+            response = requests.post(url, headers=headers, json=data, verify=self.ssl_verify, timeout=30)
             if response.status_code == 201:
                 logger.info(f"✅ Comment successfully added to issue #{issue_number}")
             else:
@@ -851,7 +867,7 @@ class PushHandler:
         }
         
         try:
-            response = requests.get(url, headers=headers, params=params, verify=False, timeout=30)
+            response = requests.get(url, headers=headers, params=params, verify=self.ssl_verify, timeout=30)
             if response.status_code == 200:
                 issues = response.json()
                 for issue in issues:
@@ -859,7 +875,7 @@ class PushHandler:
                         logger.debug(f"Found matching issue: #{issue.get('number')} - {issue.get('title')}")
                         return issue
             else:
-                logger.warn(f"Failed to search issues: {response.status_code}")
+                logger.warning(f"Failed to search issues: {response.status_code}")
             return None
         except Exception as e:
             logger.error(f"Exception when searching for issue: {str(e)}")
@@ -897,7 +913,7 @@ class PushHandler:
             data['labels'] = labels
         
         try:
-            response = requests.post(url, headers=headers, json=data, verify=False, timeout=30)
+            response = requests.post(url, headers=headers, json=data, verify=self.ssl_verify, timeout=30)
             if response.status_code == 201:
                 issue = response.json()
                 issue_number = issue.get('number')
@@ -958,6 +974,8 @@ class PullRequestHandler:
         self.webhook_data = webhook_data
         self.gitea_token = gitea_token
         self.gitea_url = gitea_url
+        # SSL 证书验证配置
+        self.ssl_verify = os.getenv('SSL_VERIFY', 'true').lower() == 'true'
         self.event_type = None
         self.repo_full_name = None
         self.action = None
@@ -992,14 +1010,14 @@ class PullRequestHandler:
         # 添加调试日志
         logger.debug(f"Parsed PR event: number={self.pull_request_number}, repo={self.repo_full_name}, action={self.action}")
         if not self.pull_request_number:
-            logger.warn("pull_request_number is None or missing in webhook data")
+            logger.warning("pull_request_number is None or missing in webhook data")
         if not self.repo_full_name:
-            logger.warn("repo_full_name is None or missing in webhook data")
+            logger.warning("repo_full_name is None or missing in webhook data")
 
     def get_pull_request_changes(self) -> list:
         # 检查是否为 Pull Request Hook 事件
         if self.event_type != 'pull_request':
-            logger.warn(f"Invalid event type: {self.event_type}. Only 'pull_request' event is supported now.")
+            logger.warning(f"Invalid event type: {self.event_type}. Only 'pull_request' event is supported now.")
             return []
 
         # Gitea pull request changes API可能存在延迟，多次尝试
@@ -1012,7 +1030,7 @@ class PullRequestHandler:
                 'Authorization': f'token {self.gitea_token}',
                 'Content-Type': 'application/json'
             }
-            response = requests.get(url, headers=headers, verify=False)
+            response = requests.get(url, headers=headers, verify=self.ssl_verify, timeout=DEFAULT_TIMEOUT)
             logger.debug(
                 f"Get changes response from Gitea (attempt {attempt + 1}): {response.status_code}, {response.text}, URL: {url}")
 
@@ -1052,7 +1070,7 @@ class PullRequestHandler:
                         f"Changes is empty, retrying in {retry_delay} seconds... (attempt {attempt + 1}/{max_retries}), URL: {url}")
                     time.sleep(retry_delay)
             else:
-                logger.warn(f"Failed to get changes from Gitea (URL: {url}): {response.status_code}, {response.text}")
+                logger.warning(f"Failed to get changes from Gitea (URL: {url}): {response.status_code}, {response.text}")
                 return []
 
         logger.warning(f"Max retries ({max_retries}) reached. Changes is still empty.")
@@ -1073,7 +1091,7 @@ class PullRequestHandler:
             headers = {
                 'Authorization': f'token {self.gitea_token}'
             }
-            response = requests.get(url, headers=headers, verify=False, timeout=30)
+            response = requests.get(url, headers=headers, verify=self.ssl_verify, timeout=30)
             
             if response.status_code == 200:
                 compare_data = response.json()
@@ -1102,7 +1120,7 @@ class PullRequestHandler:
                 logger.debug(f"Trying commit diff API for {filename}")
                 diff_url = urljoin(f"{self.gitea_url}/", 
                                    f"api/v1/repos/{self.repo_full_name}/git/commits/{head_sha}.diff")
-                diff_response = requests.get(diff_url, headers=headers, verify=False, timeout=30)
+                diff_response = requests.get(diff_url, headers=headers, verify=self.ssl_verify, timeout=30)
                 if diff_response.status_code == 200:
                     full_diff = diff_response.text
                     # 提取特定文件的 diff
@@ -1114,7 +1132,7 @@ class PullRequestHandler:
                         logger.debug(f"Extracted diff for {filename} from commit diff, length: {len(file_diff)}")
                         return file_diff
             else:
-                logger.warn(f"Compare API returned {response.status_code} for {filename}")
+                logger.warning(f"Compare API returned {response.status_code} for {filename}")
         except Exception as e:
             logger.error(f"Exception when getting file diff for {filename}: {str(e)}")
             import traceback
@@ -1163,7 +1181,7 @@ class PullRequestHandler:
             'Authorization': f'token {self.gitea_token}',
             'Content-Type': 'application/json'
         }
-        response = requests.get(url, headers=headers, verify=False)
+        response = requests.get(url, headers=headers, verify=self.ssl_verify, timeout=DEFAULT_TIMEOUT)
         logger.debug(f"Get commits response from Gitea: {response.status_code}, {response.text}")
         
         # 检查请求是否成功
@@ -1192,7 +1210,7 @@ class PullRequestHandler:
                 unified_commits.append(unified_commit)
             return unified_commits
         else:
-            logger.warn(f"Failed to get commits: {response.status_code}, {response.text}")
+            logger.warning(f"Failed to get commits: {response.status_code}, {response.text}")
             return []
 
     def add_pull_request_notes(self, review_result):
@@ -1209,7 +1227,7 @@ class PullRequestHandler:
             return
         
         if not review_result:
-            logger.warn("review_result is empty, skipping comment")
+            logger.warning("review_result is empty, skipping comment")
             return
         
         headers = {
@@ -1234,7 +1252,7 @@ class PullRequestHandler:
             logger.debug(f"Trying API endpoint: {url}")
             
             try:
-                response = requests.post(url, headers=headers, json=data, verify=False, timeout=30)
+                response = requests.post(url, headers=headers, json=data, verify=self.ssl_verify, timeout=30)
                 logger.info(f"Add comment to Gitea PR {url}: status_code={response.status_code}")
                 
                 if response.status_code == 201:
@@ -1316,7 +1334,7 @@ class PullRequestHandler:
             return
         
         if not review_result:
-            logger.warn("review_result is empty, skipping comment")
+            logger.warning("review_result is empty, skipping comment")
             return
         
         url = urljoin(f"{self.gitea_url}/", 
@@ -1334,7 +1352,7 @@ class PullRequestHandler:
         logger.info(f"Attempting to add comment to issue #{issue_number} in {self.repo_full_name}")
         
         try:
-            response = requests.post(url, headers=headers, json=data, verify=False, timeout=30)
+            response = requests.post(url, headers=headers, json=data, verify=self.ssl_verify, timeout=30)
             if response.status_code == 201:
                 logger.info(f"✅ Comment successfully added to issue #{issue_number}")
             else:
@@ -1370,7 +1388,7 @@ class PullRequestHandler:
         }
         
         try:
-            response = requests.get(url, headers=headers, params=params, verify=False, timeout=30)
+            response = requests.get(url, headers=headers, params=params, verify=self.ssl_verify, timeout=30)
             if response.status_code == 200:
                 issues = response.json()
                 # 精确匹配标题
@@ -1379,7 +1397,7 @@ class PullRequestHandler:
                         logger.debug(f"Found matching issue: #{issue.get('number')} - {issue.get('title')}")
                         return issue
             else:
-                logger.warn(f"Failed to search issues: {response.status_code}")
+                logger.warning(f"Failed to search issues: {response.status_code}")
             return None
         except Exception as e:
             logger.error(f"Exception when searching for issue: {str(e)}")
@@ -1419,7 +1437,7 @@ class PullRequestHandler:
             data['labels'] = labels
         
         try:
-            response = requests.post(url, headers=headers, json=data, verify=False, timeout=30)
+            response = requests.post(url, headers=headers, json=data, verify=self.ssl_verify, timeout=30)
             if response.status_code == 201:
                 issue = response.json()
                 issue_number = issue.get('number')
@@ -1485,7 +1503,7 @@ class PullRequestHandler:
             'Content-Type': 'application/json'
         }
 
-        response = requests.get(url, headers=headers, params=params, verify=False)
+        response = requests.get(url, headers=headers, params=params, verify=self.ssl_verify, timeout=DEFAULT_TIMEOUT)
         if response.status_code == 200:
             data = response.json()
             pull_request = self.webhook_data.get('pull_request', {})
@@ -1493,6 +1511,6 @@ class PullRequestHandler:
             # 遍历受保护分支列表，使用 fnmatch 匹配（支持通配符）
             return any(fnmatch.fnmatch(target_branch, item.get('name', '')) for item in data)
         else:
-            logger.warn(f"Failed to get protected branches: {response.status_code}, {response.text}")
+            logger.warning(f"Failed to get protected branches: {response.status_code}, {response.text}")
             return False
 

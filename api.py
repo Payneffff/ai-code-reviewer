@@ -23,10 +23,31 @@ from src.utils.messaging import notifier
 from src.utils.log import logger
 from src.utils.queue import handle_queue
 from src.utils.reporter import Reporter
+from src.utils.security import (
+    verify_webhook_signature, verify_webhook_token, validate_input,
+    check_ip_whitelist
+)
 
 from src.utils.config_checker import check_config
 
 api_app = Flask(__name__, static_folder='web', static_url_path='')
+
+# 配置请求大小限制
+max_request_size = int(os.environ.get('MAX_REQUEST_SIZE', '10'))  # MB
+api_app.config['MAX_CONTENT_LENGTH'] = max_request_size * 1024 * 1024
+
+
+# IP 白名单中间件
+@api_app.before_request
+def check_whitelist():
+    """在所有请求之前检查 IP 白名单（仅对 webhook 端点）"""
+    # 仅对 webhook 端点进行 IP 白名单检查
+    if request.path in ['/review/webhook', '/webhook/test']:
+        client_ip = request.remote_addr
+        if not check_ip_whitelist(client_ip):
+            logger.warning(f'IP {client_ip} 不在白名单中，拒绝访问')
+            return jsonify({"error": "Access denied"}), 403
+
 
 # Webhook 测试端点
 @api_app.route('/webhook/test', methods=['GET', 'POST'])
@@ -58,8 +79,26 @@ def get_review_logs():
     try:
         # 获取查询参数
         review_type = request.args.get('type', 'push')  # 'mr' 或 'push'
+
+        # 输入验证
+        if review_type not in ['push', 'mr']:
+            return jsonify({'error': 'Invalid review type. Must be "push" or "mr"'}), 400
+
         authors = request.args.getlist('authors') if request.args.get('authors') else None
         project_names = request.args.getlist('project_names') if request.args.get('project_names') else None
+
+        # 验证 author 和 project_name 参数
+        if authors:
+            for author in authors:
+                if not validate_input(author, max_length=100):
+                    logger.warning(f'Invalid author parameter: {author}')
+                    return jsonify({'error': 'Invalid author parameter'}), 400
+
+        if project_names:
+            for project_name in project_names:
+                if not validate_input(project_name, max_length=200):
+                    logger.warning(f'Invalid project_name parameter: {project_name}')
+                    return jsonify({'error': 'Invalid project_name parameter'}), 400
         
         # 时间范围
         updated_at_gte = request.args.get('updated_at_gte')
@@ -137,8 +176,27 @@ def get_review_stats():
     """获取统计数据用于图表"""
     try:
         review_type = request.args.get('type', 'mr')
+
+        # 输入验证
+        if review_type not in ['push', 'mr']:
+            return jsonify({'error': 'Invalid review type. Must be "push" or "mr"'}), 400
+
         authors = request.args.getlist('authors') if request.args.get('authors') else None
         project_names = request.args.getlist('project_names') if request.args.get('project_names') else None
+
+        # 验证 author 和 project_name 参数
+        if authors:
+            for author in authors:
+                if not validate_input(author, max_length=100):
+                    logger.warning(f'Invalid author parameter: {author}')
+                    return jsonify({'error': 'Invalid author parameter'}), 400
+
+        if project_names:
+            for project_name in project_names:
+                if not validate_input(project_name, max_length=200):
+                    logger.warning(f'Invalid project_name parameter: {project_name}')
+                    return jsonify({'error': 'Invalid project_name parameter'}), 400
+
         updated_at_gte = request.args.get('updated_at_gte')
         updated_at_lte = request.args.get('updated_at_lte')
         
@@ -252,8 +310,29 @@ def setup_scheduler():
     try:
         scheduler = BackgroundScheduler()
         crontab_expression = os.getenv('REPORT_CRONTAB_EXPRESSION', '0 18 * * 1-5')
+
+        # 验证和解析 crontab 表达式
         cron_parts = crontab_expression.split()
+        if len(cron_parts) != 5:
+            logger.error(f"Invalid crontab expression '{crontab_expression}'. Expected 5 parts, got {len(cron_parts)}.")
+            logger.error("Crontab format: 'minute hour day month day_of_week'")
+            logger.error("Example: '0 18 * * 1-5' means 6:00 PM on weekdays")
+            logger.error("Scheduler will NOT be started. Using default expression: '0 18 * * 1-5'")
+            cron_parts = '0 18 * * 1-5'.split()
+
         cron_minute, cron_hour, cron_day, cron_month, cron_day_of_week = cron_parts
+
+        # 验证每个部分是否为有效值
+        valid_parts = all([
+            cron_minute != '*',
+            cron_hour != '*',
+            cron_day != '*',
+            cron_month != '*',
+            cron_day_of_week != '*'
+        ])
+
+        if not valid_parts:
+            logger.warning(f"Crontab expression contains wildcards: '{crontab_expression}'. This is allowed but may cause frequent executions.")
 
         # Schedule the task based on the crontab expression
         scheduler.add_job(
@@ -270,9 +349,14 @@ def setup_scheduler():
         # Start the scheduler
         scheduler.start()
         logger.info("Scheduler started successfully.")
+        logger.info(f"Crontab schedule: {cron_minute} {cron_hour} {cron_day} {cron_month} {cron_day_of_week}")
 
         # Shut down the scheduler when exiting the app
         atexit.register(lambda: scheduler.shutdown())
+    except ValueError as e:
+        logger.error(f"Invalid crontab expression format: {e}")
+        logger.error(f"REPORT_CRONTAB_EXPRESSION: {crontab_expression}")
+        logger.error("Scheduler will NOT be started due to invalid crontab format.")
     except Exception as e:
         logger.error(f"Error setting up scheduler: {e}")
         logger.error(traceback.format_exc())
@@ -286,7 +370,8 @@ def handle_webhook():
     logger.info('收到 Webhook 请求')
     logger.info(f'请求来源: {request.remote_addr}')
     logger.info(f'Content-Type: {request.content_type}')
-    logger.info(f'请求头: {dict(request.headers)}')
+    # 不记录完整的请求头，避免泄露敏感信息
+    logger.debug(f'请求头 keys: {list(request.headers.keys())}')
 
     # 获取请求的JSON数据
     # 尝试多种方式获取 JSON 数据
@@ -309,30 +394,78 @@ def handle_webhook():
         logger.error('请求数据为空')
         return jsonify({"error": "Invalid JSON or empty data"}), 400
 
-    logger.info(f'Webhook 数据类型: {data.get("object_kind", "unknown")}')
-    logger.info(f'Webhook 数据 keys: {list(data.keys())}')
-
-    # 判断 webhook 来源
+    # 判断 webhook 来源并验证签名
     # 注意：Gitea 为了兼容性会同时发送 X-GitHub-Event 和 X-Gitea-Event
     # 所以需要优先检查 X-Gitea-Event（如果存在，一定是 Gitea）
     github_event = request.headers.get('X-GitHub-Event')
     gitea_event = request.headers.get('X-Gitea-Event')
-    
+
     logger.debug(f'GitHub event: {github_event}, Gitea event: {gitea_event}')
 
     # 优先识别 Gitea（因为 Gitea 会同时发送两种 header，但 GitHub 不会发送 Gitea header）
     if gitea_event:  # Gitea webhook（优先）
+        # 验证 Gitea 签名
+        signature = request.headers.get('X-Gitea-Signature')
+        secret = os.getenv('GITEA_WEBHOOK_SECRET')
+
+        if secret:
+            if not signature:
+                logger.warning('Gitea webhook 签名缺失，但配置了密钥')
+                return jsonify({"error": "Missing signature"}), 401
+
+            if not verify_webhook_signature(request.data, signature, secret):
+                logger.warning('Gitea webhook 签名验证失败')
+                return jsonify({"error": "Invalid signature"}), 401
+            logger.info('Gitea webhook 签名验证成功')
+        else:
+            logger.warning('未配置 GITEA_WEBHOOK_SECRET，跳过签名验证（不安全）')
+
         return handle_gitea_webhook(gitea_event, data)
+
     elif github_event:  # GitHub webhook
+        # 验证 GitHub 签名
+        signature = request.headers.get('X-Hub-Signature-256')
+        secret = os.getenv('GITHUB_WEBHOOK_SECRET')
+
+        if secret:
+            if not signature:
+                logger.warning('GitHub webhook 签名缺失，但配置了密钥')
+                return jsonify({"error": "Missing signature"}), 401
+
+            if not verify_webhook_signature(request.data, signature, secret):
+                logger.warning('GitHub webhook 签名验证失败')
+                return jsonify({"error": "Invalid signature"}), 401
+            logger.info('GitHub webhook 签名验证成功')
+        else:
+            logger.warning('未配置 GITHUB_WEBHOOK_SECRET，跳过签名验证（不安全）')
+
         return handle_github_webhook(github_event, data)
+
     else:  # GitLab webhook（默认）
+        # 验证 GitLab Token
+        token = request.headers.get('X-Gitlab-Token')
+        expected_token = os.getenv('GITLAB_WEBHOOK_SECRET')
+
+        if expected_token:
+            if not token:
+                logger.warning('GitLab webhook token 缺失，但配置了密钥')
+                return jsonify({"error": "Missing token"}), 401
+
+            if not verify_webhook_token(token, expected_token):
+                logger.warning('GitLab webhook token 验证失败')
+                return jsonify({"error": "Invalid token"}), 401
+            logger.info('GitLab webhook token 验证成功')
+        else:
+            logger.warning('未配置 GITLAB_WEBHOOK_SECRET，跳过 token 验证（不安全）')
+
         return handle_gitlab_webhook(data)
 
 
 def handle_github_webhook(event_type, data):
-    # 获取GitHub配置
-    github_token = os.getenv('GITHUB_ACCESS_TOKEN') or request.headers.get('X-GitHub-Token')
+    # 获取GitHub配置 - 只从环境变量读取 Token
+    github_token = os.getenv('GITHUB_ACCESS_TOKEN')
     if not github_token:
+        logger.error('GitHub access token 未配置（环境变量 GITHUB_ACCESS_TOKEN）')
         return jsonify({'message': 'Missing GitHub access token'}), 400
 
     github_url = os.getenv('GITHUB_URL') or 'https://github.com'
@@ -378,10 +511,11 @@ def handle_gitlab_webhook(data):
         except Exception as e:
             return jsonify({"error": f"Failed to parse homepage URL: {str(e)}"}), 400
 
-    # 优先从环境变量获取，如果没有，则从请求头获取
-    gitlab_token = os.getenv('GITLAB_ACCESS_TOKEN') or request.headers.get('X-Gitlab-Token')
+    # 只从环境变量获取 Token（移除从请求头读取）
+    gitlab_token = os.getenv('GITLAB_ACCESS_TOKEN')
     # 如果gitlab_token为空，返回错误
     if not gitlab_token:
+        logger.error('GitLab access token 未配置（环境变量 GITLAB_ACCESS_TOKEN）')
         return jsonify({'message': 'Missing GitLab access token'}), 400
 
     gitlab_url_slug = slugify_url(gitlab_url)
@@ -412,11 +546,11 @@ def handle_gitlab_webhook(data):
 
 def handle_gitea_webhook(event_type, data):
     logger.info(f'Processing Gitea webhook, event_type: {event_type}')
-    
-    # 获取 Gitea 配置
-    gitea_token = os.getenv('GITEA_ACCESS_TOKEN') or request.headers.get('X-Gitea-Token')
+
+    # 获取 Gitea 配置 - 只从环境变量读取 Token
+    gitea_token = os.getenv('GITEA_ACCESS_TOKEN')
     if not gitea_token:
-        error_msg = 'Missing Gitea access token. Please set GITEA_ACCESS_TOKEN environment variable or provide X-Gitea-Token header.'
+        error_msg = 'Missing Gitea access token. Please set GITEA_ACCESS_TOKEN environment variable.'
         logger.error(error_msg)
         return jsonify({'message': error_msg}), 400
 

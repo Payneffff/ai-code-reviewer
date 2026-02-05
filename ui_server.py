@@ -2,15 +2,18 @@
 前端服务 - 在 5002 端口提供前端页面和 API
 """
 from flask import Flask, send_from_directory, request, jsonify
+from flask_jwt_extended import JWTManager, create_access_token, jwt_required, get_jwt_identity
+from datetime import datetime, timedelta
+from urllib.parse import unquote
 import os
 import sys
-from datetime import datetime
 import pandas as pd
 
 # 导入 API 相关模块
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from src.service.review_service import ReviewService
 from src.utils.log import logger
+from src.utils.security import validate_input, validate_review_params, check_ip_whitelist
 
 # 创建 Flask 应用
 # 获取项目根目录
@@ -31,27 +34,133 @@ else:
 
 ui_app = Flask(__name__, static_folder=WEB_DIR, static_url_path='')
 
+# JWT 配置 - 从环境变量读取密钥
+jwt_secret_key = os.environ.get('JWT_SECRET_KEY')
+
+# 安全检查：如果未配置 JWT 密钥，生成警告并使用临时密钥
+if not jwt_secret_key:
+    logger.warning('⚠️  JWT_SECRET_KEY 未配置！使用临时密钥，生产环境请立即配置！')
+    logger.warning('⚠️  配置方法: python -c "import secrets; print(secrets.token_urlsafe(32))"')
+    logger.warning('⚠️  然后在 config/.env 中设置: JWT_SECRET_KEY=<生成的密钥>')
+    # 生成一个临时密钥（每次重启都会变化）
+    import secrets
+    jwt_secret_key = secrets.token_urlsafe(32)
+    logger.warning(f'⚠️  当前临时密钥: {jwt_secret_key}')
+
+ui_app.config['JWT_SECRET_KEY'] = jwt_secret_key
+ui_app.config['JWT_ACCESS_TOKEN_EXPIRES'] = timedelta(hours=24)
+
+jwt = JWTManager(ui_app)
+
+# 配置请求大小限制
+max_request_size = int(os.environ.get('MAX_REQUEST_SIZE', '10'))  # MB
+ui_app.config['MAX_CONTENT_LENGTH'] = max_request_size * 1024 * 1024
+
+
+# IP 白名单中间件
+@ui_app.before_request
+def check_whitelist():
+    """在所有请求之前检查 IP 白名单（仅对 API 端点）"""
+    # 仅对需要认证的 API 端点进行 IP 白名单检查
+    if request.path.startswith('/api/') and request.path != '/api/auth/login':
+        client_ip = request.remote_addr
+        if not check_ip_whitelist(client_ip):
+            logger.warning(f'IP {client_ip} 不在白名单中，拒绝访问')
+            return jsonify({'error': 'Access denied'}), 403
+
+
+# 认证相关接口
+@ui_app.route('/api/auth/login', methods=['POST'])
+def login():
+    """用户登录"""
+    try:
+        data = request.get_json()
+        username = data.get('username')
+        password = data.get('password')
+
+        if not username or not password:
+            return jsonify({'error': '用户名和密码不能为空'}), 400
+
+        # 从环境变量获取配置的用户名和密码
+        config_username = os.environ.get('DASHBOARD_USER', 'admin')
+        config_password = os.environ.get('DASHBOARD_PASSWORD', 'admin')
+
+        # 验证用户名和密码
+        if username == config_username and password == config_password:
+            # 创建访问令牌
+            access_token = create_access_token(identity=username)
+            return jsonify({
+                'access_token': access_token,
+                'username': username
+            }), 200
+        else:
+            return jsonify({'error': '用户名或密码错误'}), 401
+
+    except Exception as e:
+        logger.error(f"Login failed: {e}")
+        return jsonify({'error': '登录失败'}), 500
+
+
+@ui_app.route('/api/auth/verify', methods=['GET'])
+@jwt_required()
+def verify_token():
+    """验证 Token 有效性"""
+    try:
+        current_user = get_jwt_identity()
+        return jsonify({
+            'valid': True,
+            'username': current_user
+        }), 200
+    except Exception as e:
+        return jsonify({'valid': False}), 401
+
+
 # API 路由
 @ui_app.route('/api/review/logs', methods=['GET'])
+@jwt_required()
 def get_review_logs():
     """获取审查日志数据"""
     try:
-        # 获取查询参数
+        # 获取查询参数并进行验证
         review_type = request.args.get('type', 'push')  # 'mr' 或 'push'
+
+        # 输入验证
+        if review_type not in ['push', 'mr']:
+            return jsonify({'error': 'Invalid review type'}), 400
+
         authors = request.args.getlist('authors') if request.args.get('authors') else None
         project_names = request.args.getlist('project_names') if request.args.get('project_names') else None
-        
+
+        # 验证 author 和 project_name 参数
+        if authors:
+            for author in authors:
+                if not validate_input(author, max_length=100):
+                    logger.warning(f'Invalid author parameter: {author}')
+                    return jsonify({'error': 'Invalid author parameter'}), 400
+
+        if project_names:
+            for project_name in project_names:
+                if not validate_input(project_name, max_length=200):
+                    logger.warning(f'Invalid project_name parameter: {project_name}')
+                    return jsonify({'error': 'Invalid project_name parameter'}), 400
+
         # 时间范围
         updated_at_gte = request.args.get('updated_at_gte')
         updated_at_lte = request.args.get('updated_at_lte')
-        
+
         if updated_at_gte:
-            updated_at_gte = int(updated_at_gte)
+            try:
+                updated_at_gte = int(updated_at_gte)
+            except ValueError:
+                return jsonify({'error': 'Invalid updated_at_gte parameter'}), 400
         else:
             updated_at_gte = None
-            
+
         if updated_at_lte:
-            updated_at_lte = int(updated_at_lte)
+            try:
+                updated_at_lte = int(updated_at_lte)
+            except ValueError:
+                return jsonify({'error': 'Invalid updated_at_lte parameter'}), 400
         else:
             updated_at_lte = None
         
@@ -113,6 +222,7 @@ def get_review_logs():
 
 
 @ui_app.route('/api/review/stats', methods=['GET'])
+@jwt_required()
 def get_review_stats():
     """获取统计数据用于图表"""
     try:
@@ -193,6 +303,7 @@ def get_review_stats():
 
 
 @ui_app.route('/api/review/filter-options', methods=['GET'])
+@jwt_required()
 def get_filter_options():
     """获取所有可用的筛选选项（用户名和项目名）"""
     try:
@@ -229,14 +340,71 @@ def index():
 
 @ui_app.route('/<path:path>')
 def serve_static(path):
-    """提供静态文件"""
+    """
+    提供静态文件（安全增强版）
+
+    安全措施：
+    1. 使用 os.path.abspath 和 realpath 防止路径遍历
+    2. URL 解码后再次检查
+    3. 限制可访问的文件类型
+    4. 检查符号链接
+    """
     # 排除 API 路由
     if path.startswith('api/'):
         return None
-    # 确保路径安全
-    if '..' in path or path.startswith('/'):
-        return None
-    return send_from_directory(WEB_DIR, path)
+
+    try:
+        # URL 解码（防止 %2e%2e%2f 等编码绕过）
+        decoded_path = unquote(path)
+
+        # 安全的路径拼接，防止路径遍历攻击
+        # 移除开头的斜杠并拼接路径
+        if decoded_path.startswith('/'):
+            decoded_path = decoded_path[1:]
+
+        safe_path = os.path.abspath(os.path.join(WEB_DIR, decoded_path))
+
+        # 检查路径是否在 WEB_DIR 内（防止路径遍历）
+        real_dir = os.path.realpath(WEB_DIR)
+        real_path = os.path.realpath(safe_path)
+
+        if not real_path.startswith(real_dir):
+            logger.warning(f"Path traversal attempt detected: {path}")
+            return None, 403
+
+        # 检查文件是否存在
+        if not os.path.exists(safe_path):
+            return None, 404
+
+        # 检查是否为文件（不允许目录遍历）
+        if not os.path.isfile(safe_path):
+            return None, 404
+
+        # 限制可访问的文件类型（防止访问敏感文件）
+        allowed_extensions = {
+            '.html', '.htm', '.css', '.js', '.json', '.png', '.jpg', '.jpeg',
+            '.gif', '.svg', '.ico', '.woff', '.woff2', '.ttf', '.eot',
+            '.map', '.txt', '.md', '.xml', '.webmanifest'
+        }
+        file_ext = os.path.splitext(safe_path)[1].lower()
+        if file_ext not in allowed_extensions:
+            logger.warning(f"Attempted to access forbidden file type: {path} ({file_ext})")
+            return None, 403
+
+        # 检查文件大小（防止大文件下载攻击，从环境变量读取）
+        file_size = os.path.getsize(safe_path)
+        max_file_size = int(os.environ.get('MAX_FILE_SIZE', '50'))  # MB，默认 50MB
+        MAX_FILE_SIZE = max_file_size * 1024 * 1024
+        if file_size > MAX_FILE_SIZE:
+            logger.warning(f"File too large: {path} ({file_size} bytes)")
+            return None, 403
+
+        # 所有检查通过，返回文件
+        return send_from_directory(WEB_DIR, decoded_path)
+
+    except Exception as e:
+        logger.error(f"Error serving static file {path}: {e}")
+        return None, 500
 
 if __name__ == '__main__':
     port = int(os.environ.get('UI_PORT', 5002))

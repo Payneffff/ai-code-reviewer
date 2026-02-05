@@ -7,7 +7,6 @@ from src.event.event_manager import event_manager
 from src.gitlab.webhook_handler import filter_changes, MergeRequestHandler, PushHandler
 from src.github.webhook_handler import filter_changes as filter_github_changes, PullRequestHandler as GithubPullRequestHandler, PushHandler as GithubPushHandler
 from src.gitea.webhook_handler import filter_changes as filter_gitea_changes, PullRequestHandler as GiteaPullRequestHandler, PushHandler as GiteaPushHandler
-from src.gitea.webhook_handler import filter_changes as filter_gitea_changes, PullRequestHandler as GiteaPullRequestHandler, PushHandler as GiteaPushHandler
 from src.utils.code_reviewer import CodeReviewer
 from src.utils.messaging import notifier
 from src.utils.log import logger
@@ -111,8 +110,8 @@ def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitlab_url
             logger.error('Failed to get commits')
             return
 
-        # review 代码
-        commits_text = ';'.join(commit['title'] for commit in commits)
+        # review 代码 - 使用 .get() 方法避免 KeyError
+        commits_text = ';'.join(commit.get('title', commit.get('message', '')) for commit in commits)
         review_result = CodeReviewer().review_and_strip_code(changes, commits_text, changes)
 
         # 将review结果提交到Gitlab的 notes
@@ -312,19 +311,25 @@ def handle_gitea_push_event(webhook_data: dict, gitea_token: str, gitea_url: str
                 for item in changes:
                     additions += item.get('additions', 0)
                     deletions += item.get('deletions', 0)
-            
+
             # 检查是否启用 Issue 模式（默认开启）
             use_issue_mode = os.environ.get('GITEA_USE_ISSUE_MODE', '1') == '1'
-            
+
             if use_issue_mode and len(changes) > 0:
                 # Issue 模式：创建/获取 Issue 并添加评论
                 try:
-                    # 准备审核元数据
-                    last_commit = commits[-1] if commits else {}
-                    commit_sha = last_commit.get('url', '').split('/')[-1] if last_commit.get('url') else ''
-                    if not commit_sha and handler.commit_list:
+                    # 准备审核元数据 - 添加安全的空列表检查
+                    commit_sha = ''
+                    if commits and len(commits) > 0:
+                        last_commit = commits[-1]
+                        if last_commit and isinstance(last_commit, dict):
+                            url = last_commit.get('url', '')
+                            commit_sha = url.split('/')[-1] if url else ''
+
+                    # 如果从 commits 中获取失败，尝试从 handler.commit_list 获取
+                    if not commit_sha and handler.commit_list and len(handler.commit_list) > 0:
                         commit_sha = handler.commit_list[-1].get('id', '')
-                    
+
                     review_metadata = {
                         'author': author or 'unknown',
                         'commit_sha': commit_sha,
@@ -334,7 +339,7 @@ def handle_gitea_push_event(webhook_data: dict, gitea_token: str, gitea_url: str
                         'deletions': deletions,
                         'files': [change.get('new_path', '') for change in changes]
                     }
-                    
+
                     issue_number = handler.create_or_get_review_issue(review_metadata)
                     handler.add_issue_comment(issue_number, review_result)
                     logger.info(f"Review result added to issue #{issue_number}")
@@ -424,8 +429,12 @@ def handle_gitea_pull_request_event(webhook_data: dict, gitea_token: str, gitea_
             logger.error('Failed to get commits')
             return
 
-        # review 代码
-        commits_text = ';'.join(commit.get('title', commit.get('message', '')).split('\n')[0] for commit in commits)
+        # review 代码 - 使用 .get() 方法并添加空值检查
+        commits_text = ';'.join(
+            (commit.get('title') or commit.get('message', '')).split('\n')[0]
+            for commit in commits
+            if commit  # 确保commit不为None
+        )
         review_result = CodeReviewer().review_and_strip_code(changes, commits_text, changes)
 
         # 检查是否启用 Issue 模式（默认开启）
@@ -457,18 +466,12 @@ def handle_gitea_pull_request_event(webhook_data: dict, gitea_token: str, gitea_
             # 传统模式：直接在 PR 上添加评论
             handler.add_pull_request_notes(f'Auto Review Result: \n{review_result}')
 
-        # 提取项目信息
-        pull_request = webhook_data.get('pull_request', {})
-        repository = webhook_data.get('repository', {})
-        project_name = repository.get('name', '')
-        sender = webhook_data.get('sender', {})
-        author = sender.get('login', '') if isinstance(sender, dict) else ''
-        
+        # 提取分支信息（pull_request 已在函数开头提取）
         base = pull_request.get('base', {})
         head = pull_request.get('head', {})
         source_branch = head.get('ref', '')
         target_branch = base.get('ref', '')
-        
+
         # 获取 PR URL
         html_url = pull_request.get('html_url', '')
         if not html_url:

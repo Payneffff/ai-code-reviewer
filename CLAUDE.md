@@ -66,6 +66,7 @@ src/
 **位置**: `src/llm/factory.py`
 
 支持的 LLM 提供商通过 `LLM_PROVIDER` 环境变量配置：
+
 - `openai`: OpenAI 客户端
 - `deepseek`: DeepSeek 客户端
 - `qwen`: 通义千问客户端
@@ -90,6 +91,7 @@ src/
 使用 SQLite 存储，数据库文件：`data/data.db`
 
 表结构：
+
 - `mr_review_log`: Merge Request 审查记录
 - `push_review_log`: Push 事件审查记录
 
@@ -104,6 +106,7 @@ src/
 - **废弃**: `ui.py` (Streamlit 实现) 已不再使用
 
 API 端点：
+
 - `GET /api/review/logs`: 获取审查日志
 - `GET /api/review/stats`: 获取统计数据
 - `GET /api/review/filter-options`: 获取筛选选项
@@ -113,6 +116,7 @@ API 端点：
 **位置**: `src/utils/messaging/`
 
 支持多个 IM 平台：
+
 - 钉钉 (`dingtalk.py`)
 - 企业微信 (`wecom.py`)
 - 飞书 (`feishu.py`)
@@ -132,6 +136,7 @@ Issue 模式更稳定可靠，提供可审计、可追踪、可工单化管理�
 ### 功能开关
 
 环境变量控制：
+
 - `PUSH_REVIEW_ENABLED`: 是否启用 Push 事件审查
 - `MERGE_REVIEW_ONLY_PROTECTED_BRANCHES_ENABLED`: 是否仅审查受保护分支
 - `REVIEW_MAX_TOKENS`: 发送给 LLM 的最大 Token 数
@@ -150,3 +155,4 @@ Issue 模式更稳定可靠，提供可审计、可追踪、可工单化管理�
 3. **代码过滤**: 只有 `SUPPORTED_EXTENSIONS` 中的文件类型会被审查
 4. **URL Slug**: 用于队列隔离和日志标识，通过 `slugify_url()` 函数生成
 5. **前端与后端**: API 服务和 UI 服务是两个独立的 Flask 应用，分别运行在 5001 和 5002 端口
+6. **git操作**: 每次操作前先提交
