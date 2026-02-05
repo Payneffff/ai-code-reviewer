@@ -468,3 +468,253 @@ class SQLiteDatabase(BaseDatabase):
         except sqlite3.DatabaseError as e:
             logger.error(f"Error getting project stats: {e}")
             return {}
+
+    # ==================== 对话审查相关方法 ====================
+
+    def init_chat_review_db(self) -> None:
+        """初始化对话审查数据库表"""
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+                # 创建会话表
+                cursor.execute('''
+                    CREATE TABLE IF NOT EXISTS chat_review_sessions (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        session_id TEXT UNIQUE NOT NULL,
+                        project_id INTEGER NOT NULL,
+                        user_id TEXT NOT NULL,
+                        branch TEXT,
+                        title TEXT,
+                        created_at INTEGER DEFAULT (strftime('%s', 'now')),
+                        updated_at INTEGER DEFAULT (strftime('%s', 'now')),
+                        message_count INTEGER DEFAULT 0,
+                        FOREIGN KEY (project_id) REFERENCES projects(id)
+                    )
+                ''')
+                # 创建消息表
+                cursor.execute('''
+                    CREATE TABLE IF NOT EXISTS chat_review_messages (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        session_id TEXT NOT NULL,
+                        role TEXT NOT NULL,
+                        content TEXT NOT NULL,
+                        created_at INTEGER DEFAULT (strftime('%s', 'now')),
+                        FOREIGN KEY (session_id) REFERENCES chat_review_sessions(session_id)
+                    )
+                ''')
+                # 创建索引
+                cursor.execute('CREATE INDEX IF NOT EXISTS idx_chat_sessions_project ON chat_review_sessions(project_id)')
+                cursor.execute('CREATE INDEX IF NOT EXISTS idx_chat_sessions_user ON chat_review_sessions(user_id)')
+                cursor.execute('CREATE INDEX IF NOT EXISTS idx_chat_messages_session ON chat_review_messages(session_id)')
+                conn.commit()
+                logger.info("SQLite 对话审查数据库表初始化成功")
+        except sqlite3.DatabaseError as e:
+            logger.error(f"Chat review database initialization failed: {e}")
+            raise
+
+    def insert_chat_session(
+        self,
+        session_id: str,
+        project_id: int,
+        user_id: str,
+        branch: Optional[str] = None,
+        title: Optional[str] = None,
+        created_at: Optional[int] = None
+    ) -> None:
+        """插入对话会话"""
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+                cursor.execute('''
+                    INSERT INTO chat_review_sessions
+                    (session_id, project_id, user_id, branch, title, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                ''', (session_id, project_id, user_id, branch, title, created_at))
+                conn.commit()
+        except sqlite3.DatabaseError as e:
+            logger.error(f"Error inserting chat session: {e}")
+            raise
+
+    def get_chat_session(self, session_id: str) -> Optional[Dict]:
+        """获取对话会话"""
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+                cursor.execute('''
+                    SELECT session_id, project_id, user_id, branch, title,
+                           created_at, updated_at, message_count
+                    FROM chat_review_sessions
+                    WHERE session_id = ?
+                ''', (session_id,))
+                row = cursor.fetchone()
+                if row:
+                    return {
+                        'session_id': row[0],
+                        'project_id': row[1],
+                        'user_id': row[2],
+                        'branch': row[3],
+                        'title': row[4],
+                        'created_at': row[5],
+                        'updated_at': row[6],
+                        'message_count': row[7]
+                    }
+                return None
+        except sqlite3.DatabaseError as e:
+            logger.error(f"Error getting chat session: {e}")
+            return None
+
+    def get_chat_sessions(
+        self,
+        project_id: Optional[int] = None,
+        user_id: Optional[str] = None,
+        limit: int = 50
+    ) -> List[Dict]:
+        """获取对话会话列表"""
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                query = '''
+                    SELECT session_id, project_id, user_id, branch, title,
+                           created_at, updated_at, message_count
+                    FROM chat_review_sessions
+                    WHERE 1=1
+                '''
+                params = []
+
+                if project_id is not None:
+                    query += " AND project_id = ?"
+                    params.append(project_id)
+
+                if user_id is not None:
+                    query += " AND user_id = ?"
+                    params.append(user_id)
+
+                query += " ORDER BY updated_at DESC LIMIT ?"
+                params.append(limit)
+
+                cursor = conn.cursor()
+                cursor.execute(query, params)
+
+                sessions = []
+                for row in cursor.fetchall():
+                    sessions.append({
+                        'session_id': row[0],
+                        'project_id': row[1],
+                        'user_id': row[2],
+                        'branch': row[3],
+                        'title': row[4],
+                        'created_at': row[5],
+                        'updated_at': row[6],
+                        'message_count': row[7]
+                    })
+
+                return sessions
+        except sqlite3.DatabaseError as e:
+            logger.error(f"Error getting chat sessions: {e}")
+            return []
+
+    def update_chat_session(
+        self,
+        session_id: str,
+        title: Optional[str] = None,
+        updated_at: Optional[int] = None
+    ) -> None:
+        """更新对话会话"""
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+
+                # 更新时间戳
+                if updated_at is not None:
+                    cursor.execute('''
+                        UPDATE chat_review_sessions
+                        SET updated_at = ?
+                        WHERE session_id = ?
+                    ''', (updated_at, session_id))
+
+                # 更新标题
+                if title is not None:
+                    cursor.execute('''
+                        UPDATE chat_review_sessions
+                        SET title = ?
+                        WHERE session_id = ?
+                    ''', (title, session_id))
+
+                # 更新消息数量
+                cursor.execute('''
+                    UPDATE chat_review_sessions
+                    SET message_count = (
+                        SELECT COUNT(*) FROM chat_review_messages
+                        WHERE session_id = ?
+                    )
+                    WHERE session_id = ?
+                ''', (session_id, session_id))
+
+                conn.commit()
+        except sqlite3.DatabaseError as e:
+            logger.error(f"Error updating chat session: {e}")
+            raise
+
+    def delete_chat_session(self, session_id: str) -> None:
+        """删除对话会话及其所有消息"""
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+                # 先删除消息
+                cursor.execute('DELETE FROM chat_review_messages WHERE session_id = ?', (session_id,))
+                # 再删除会话
+                cursor.execute('DELETE FROM chat_review_sessions WHERE session_id = ?', (session_id,))
+                conn.commit()
+        except sqlite3.DatabaseError as e:
+            logger.error(f"Error deleting chat session: {e}")
+            raise
+
+    def insert_chat_message(
+        self,
+        session_id: str,
+        role: str,
+        content: str,
+        created_at: Optional[int] = None
+    ) -> None:
+        """插入对话消息"""
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+                cursor.execute('''
+                    INSERT INTO chat_review_messages
+                    (session_id, role, content, created_at)
+                    VALUES (?, ?, ?, ?)
+                ''', (session_id, role, content, created_at))
+                conn.commit()
+        except sqlite3.DatabaseError as e:
+            logger.error(f"Error inserting chat message: {e}")
+            raise
+
+    def get_chat_messages(
+        self,
+        session_id: str,
+        limit: int = 50
+    ) -> List[Dict]:
+        """获取会话的消息列表"""
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+                cursor.execute('''
+                    SELECT role, content, created_at
+                    FROM chat_review_messages
+                    WHERE session_id = ?
+                    ORDER BY created_at ASC
+                    LIMIT ?
+                ''', (session_id, limit))
+
+                messages = []
+                for row in cursor.fetchall():
+                    messages.append({
+                        'role': row[0],
+                        'content': row[1],
+                        'created_at': row[2]
+                    })
+
+                return messages
+        except sqlite3.DatabaseError as e:
+            logger.error(f"Error getting chat messages: {e}")
+            return []

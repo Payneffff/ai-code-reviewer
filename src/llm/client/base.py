@@ -1,5 +1,5 @@
 from abc import abstractmethod
-from typing import List, Dict, Optional, Union
+from typing import List, Dict, Optional, Union, Generator
 
 from src.llm.types import NotGiven, NOT_GIVEN
 from src.utils.log import logger
@@ -24,3 +24,19 @@ class BaseClient:
                     ) -> str:
         """Chat with the model.
         """
+
+    def stream_completions(self,
+                          messages: List[Dict[str, str]],
+                          model: Union[Optional[str], NotGiven] = NOT_GIVEN,
+                          ) -> Generator[str, None, None]:
+        """Stream completions from the model.
+
+        Default implementation falls back to non-streaming mode.
+        Subclasses can override this for true streaming support.
+
+        Yields:
+            str: Chunks of the response content
+        """
+        # Default implementation: yield entire response at once
+        response = self.completions(messages, model)
+        yield response

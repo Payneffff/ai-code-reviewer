@@ -192,3 +192,140 @@ class BaseDatabase(ABC):
             dict: 统计信息
         """
         pass
+
+    # ==================== 对话审查相关方法 ====================
+
+    @abstractmethod
+    def init_chat_review_db(self) -> None:
+        """
+        初始化对话审查数据库表
+        Initialize chat review database tables
+        """
+        pass
+
+    @abstractmethod
+    def insert_chat_session(
+        self,
+        session_id: str,
+        project_id: int,
+        user_id: str,
+        branch: Optional[str] = None,
+        title: Optional[str] = None,
+        created_at: Optional[int] = None
+    ) -> None:
+        """
+        插入对话会话
+        Insert chat session
+
+        Args:
+            session_id: 会话 ID
+            project_id: 项目 ID
+            user_id: 用户 ID
+            branch: 分支名称
+            title: 会话标题
+            created_at: 创建时间戳
+        """
+        pass
+
+    @abstractmethod
+    def get_chat_session(self, session_id: str) -> Optional[Dict]:
+        """
+        获取对话会话
+        Get chat session by ID
+
+        Args:
+            session_id: 会话 ID
+
+        Returns:
+            Optional[Dict]: 会话信息，不存在返回 None
+        """
+        pass
+
+    @abstractmethod
+    def get_chat_sessions(
+        self,
+        project_id: Optional[int] = None,
+        user_id: Optional[str] = None,
+        limit: int = 50
+    ) -> List[Dict]:
+        """
+        获取对话会话列表
+        Get chat sessions with filters
+
+        Args:
+            project_id: 项目 ID（可选）
+            user_id: 用户 ID（可选）
+            limit: 最大数量
+
+        Returns:
+            List[Dict]: 会话列表
+        """
+        pass
+
+    @abstractmethod
+    def update_chat_session(
+        self,
+        session_id: str,
+        title: Optional[str] = None,
+        updated_at: Optional[int] = None
+    ) -> None:
+        """
+        更新对话会话
+        Update chat session
+
+        Args:
+            session_id: 会话 ID
+            title: 新标题
+            updated_at: 更新时间戳
+        """
+        pass
+
+    @abstractmethod
+    def delete_chat_session(self, session_id: str) -> None:
+        """
+        删除对话会话及其所有消息
+        Delete chat session and all messages
+
+        Args:
+            session_id: 会话 ID
+        """
+        pass
+
+    @abstractmethod
+    def insert_chat_message(
+        self,
+        session_id: str,
+        role: str,
+        content: str,
+        created_at: Optional[int] = None
+    ) -> None:
+        """
+        插入对话消息
+        Insert chat message
+
+        Args:
+            session_id: 会话 ID
+            role: 角色 ('user' or 'assistant')
+            content: 消息内容
+            created_at: 创建时间戳
+        """
+        pass
+
+    @abstractmethod
+    def get_chat_messages(
+        self,
+        session_id: str,
+        limit: int = 50
+    ) -> List[Dict]:
+        """
+        获取会话的消息列表
+        Get chat messages for a session
+
+        Args:
+            session_id: 会话 ID
+            limit: 最大消息数量
+
+        Returns:
+            List[Dict]: 消息列表
+        """
+        pass

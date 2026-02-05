@@ -1,5 +1,5 @@
 import os
-from typing import Dict, List, Optional, Union
+from typing import Dict, List, Optional, Union, Generator
 
 from openai import OpenAI
 
@@ -26,18 +26,18 @@ class DeepSeekClient(BaseClient):
         try:
             model = model or self.default_model
             logger.debug(f"Sending request to DeepSeek API. Model: {model}, Messages: {messages}")
-            
+
             completion = self.client.chat.completions.create(
                 model=model,
                 messages=messages
             )
-            
+
             if not completion or not completion.choices:
                 logger.error("Empty response from DeepSeek API")
                 return "AI服务返回为空，请稍后重试"
-                
+
             return completion.choices[0].message.content
-            
+
         except Exception as e:
             logger.error(f"DeepSeek API error: {str(e)}")
             # 检查是否是认证错误
@@ -47,3 +47,35 @@ class DeepSeekClient(BaseClient):
                 return "DeepSeek API接口未找到，请检查API地址是否正确"
             else:
                 return f"调用DeepSeek API时出错: {str(e)}"
+
+    def stream_completions(self,
+                          messages: List[Dict[str, str]],
+                          model: Union[Optional[str], NotGiven] = NOT_GIVEN,
+                          ) -> Generator[str, None, None]:
+        """Stream completion request to DeepSeek.
+
+        Yields:
+            str: Chunks of the response content
+        """
+        try:
+            model = model or self.default_model
+            logger.debug(f"Sending streaming request to DeepSeek API. Model: {model}")
+
+            stream = self.client.chat.completions.create(
+                model=model,
+                messages=messages,
+                stream=True
+            )
+
+            for chunk in stream:
+                if chunk.choices and chunk.choices[0].delta.content:
+                    yield chunk.choices[0].delta.content
+
+        except Exception as e:
+            logger.error(f"DeepSeek streaming API error: {str(e)}")
+            if "401" in str(e):
+                yield "DeepSeek API认证失败，请检查API密钥是否正确"
+            elif "404" in str(e):
+                yield "DeepSeek API接口未找到，请检查API地址是否正确"
+            else:
+                yield f"调用 DeepSeek API 时出错: {str(e)}"
