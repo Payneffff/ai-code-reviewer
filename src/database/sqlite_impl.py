@@ -6,7 +6,7 @@ SQLite 数据库实现，封装现有的 SQLite 逻辑
 import sqlite3
 import os
 import json
-from typing import Optional, List, Tuple
+from typing import Optional, List, Tuple, Dict
 import pandas as pd
 
 from src.database.base import BaseDatabase

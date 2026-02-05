@@ -5,7 +5,7 @@ MySQL 数据库实现，处理 MySQL 特定语法
 
 import pymysql
 import json
-from typing import Optional, List, Tuple
+from typing import Optional, List, Tuple, Dict
 import pandas as pd
 
 from src.database.base import BaseDatabase
