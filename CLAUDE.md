@@ -23,7 +23,10 @@ Easy-AI-CodeReview 是一个基于大模型的自动化代码审查工具，通�
 python api.py
 
 # 启动 Dashboard 服务（端口 5002）
-python ui_server.py
+python server.py
+
+# 或者同时启动两个服务
+python main.py
 
 # 前端开发（Vue 3）
 cd web
@@ -141,7 +144,7 @@ docs/                # 项目文档
 
 - **技术栈**: Vue 3 + Vite + Element Plus + Pinia + Vue Router
 - **构建工具**: Vite 7.x
-- **服务端**: `ui_server.py` (Flask, 端口 5002)
+- **服务端**: `server.py` (Flask, 端口 5002)
 - **开发服务器**: `npm run dev` (端口 5173)
 
 **主要页面**:
@@ -424,7 +427,7 @@ npm run build
 tail -f log/api.log
 
 # UI 服务日志
-tail -f log/ui_server.log
+tail -f log/server.log
 ```
 
 ## 提交规范

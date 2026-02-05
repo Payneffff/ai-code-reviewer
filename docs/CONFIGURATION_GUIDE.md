@@ -47,7 +47,10 @@ DATABASE_TYPE=sqlite
 python api.py
 
 # 启动 Dashboard 服务
-python ui_server.py
+python server.py
+
+# 或者同时启动两个服务
+python main.py
 ```
 
 ## 📖 配置项详解

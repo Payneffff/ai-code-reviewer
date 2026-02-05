@@ -33,7 +33,7 @@
 | 变量名 | 实现位置 | 说明 |
 |--------|----------|------|
 | `SERVER_PORT` | [api.py:603](../api.py#L603) | API 服务端口 |
-| `UI_PORT` | [ui_server.py:388](../ui_server.py#L388) | Dashboard 服务端口 |
+| `UI_PORT` | [server.py:388](../server.py#L388) | Dashboard 服务端口 |
 | `TZ` | ⚠️ **未实现** | 时区设置（未来规划） |
 
 ### 🤖 LLM 配置
@@ -123,9 +123,9 @@
 
 | 变量名 | 实现位置 | 说明 |
 |--------|----------|------|
-| `FRONTEND_MODE` | [ui_server.py:26](../ui_server.py#L26) | 前端模式（legacy/vue） |
-| `DASHBOARD_USER` | [ui_server.py:57](../ui_server.py#L57) | Dashboard 用户名 |
-| `DASHBOARD_PASSWORD` | [ui_server.py:58](../ui_server.py#L58) | Dashboard 密码 |
+| `FRONTEND_MODE` | [server.py:26](../server.py#L26) | 前端模式（legacy/vue） |
+| `DASHBOARD_USER` | [server.py:57](../server.py#L57) | Dashboard 用户名 |
+| `DASHBOARD_PASSWORD` | [server.py:58](../server.py#L58) | Dashboard 密码 |
 
 ### 📢 消息推送配置
 
@@ -247,7 +247,7 @@
 - ✅ 实现 `MAX_FILE_SIZE` - 文件大小限制
   - 用于静态文件服务
   - 从环境变量读取，默认 50MB
-  - 实现位置：[ui_server.py:374](../ui_server.py#L374)
+  - 实现位置：[server.py:374](../server.py#L374)
 
 **优化改进**：
 - ✅ `LOG_MAX_BYTES` 和 `LOG_BACKUP_COUNT` 已从硬编码改为环境变量读取

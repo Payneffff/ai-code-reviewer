@@ -16,16 +16,16 @@ pip install flask-jwt-extended bcrypt
 
 ### 2. JWT 配置
 
-**文件**: [ui_server.py](ui_server.py)
+**文件**: [app.py](app.py)
 
 ```python
 from flask_jwt_extended import JWTManager, create_access_token, jwt_required, get_jwt_identity
 
 # JWT 配置
-ui_app.config['JWT_SECRET_KEY'] = os.environ.get('JWT_SECRET_KEY', 'your-secret-key-change-this')
-ui_app.config['JWT_ACCESS_TOKEN_EXPIRES'] = timedelta(hours=24)
+app.config['JWT_SECRET_KEY'] = os.environ.get('JWT_SECRET_KEY', 'your-secret-key-change-this')
+app.config['JWT_ACCESS_TOKEN_EXPIRES'] = timedelta(hours=24)
 
-jwt = JWTManager(ui_app)
+jwt = JWTManager(app)
 ```
 
 ### 3. 登录接口
