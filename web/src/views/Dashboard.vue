@@ -1,0 +1,229 @@
+<template>
+  <div class="dashboard">
+    <el-space direction="vertical" :size="24" fill style="width: 100%">
+      <!-- 统计卡片 -->
+      <el-row :gutter="16">
+        <el-col :xs="12" :sm="12" :md="6">
+          <StatCard label="总项目数" :value="stats.totalProjects" />
+        </el-col>
+        <el-col :xs="12" :sm="12" :md="6">
+          <StatCard label="总审查数" :value="stats.totalReviews" />
+        </el-col>
+        <el-col :xs="12" :sm="12" :md="6">
+          <StatCard label="平均分数" :value="formatScore(stats.averageScore)" />
+        </el-col>
+        <el-col :xs="12" :sm="12" :md="6">
+          <StatCard label="开发者数" :value="stats.totalDevelopers" />
+        </el-col>
+      </el-row>
+
+      <!-- 项目列表 -->
+      <el-card class="project-list-card">
+        <template #header>
+          <div class="card-header">
+            <span>项目列表</span>
+            <el-input
+              v-model="searchText"
+              placeholder="搜索项目..."
+              clearable
+              style="width: 200px"
+              @input="handleSearch"
+            >
+              <template #prefix>
+                <el-icon><IconEpSearch /></el-icon>
+              </template>
+            </el-input>
+          </div>
+        </template>
+
+        <div v-loading="loading">
+          <div v-if="!loading && projects.length > 0">
+            <el-row :gutter="16" :xs="24" :sm="12" :md="8">
+              <el-col
+                v-for="project in projects"
+                :key="project.id"
+                :xs="24"
+                :sm="12"
+                :md="8"
+                style="margin-bottom: 16px"
+              >
+                <ProjectCard
+                  :project="project"
+                  @click="goToProject(project.id)"
+                />
+              </el-col>
+            </el-row>
+
+            <!-- 分页 -->
+            <el-pagination
+              v-if="pagination.total > 0"
+              v-model:current-page="pagination.page"
+              v-model:page-size="pagination.pageSize"
+              :page-sizes="[12, 24, 48]"
+              :total="pagination.total"
+              layout="total, sizes, prev, pager, next, jumper"
+              @current-change="handlePageChange"
+              @size-change="handlePageSizeChange"
+              style="display: flex; justify-content: center; margin-top: 16px"
+            />
+          </div>
+
+          <!-- 空状态 -->
+          <el-empty
+            v-if="!loading && projects.length === 0"
+            description="暂无项目数据"
+            :image-size="80"
+          >
+            <template #image>
+              <el-icon :size="80" color="#909399"><IconEpFolderOpened /></el-icon>
+            </template>
+          </el-empty>
+        </div>
+      </el-card>
+    </el-space>
+  </div>
+</template>
+
+<script setup>
+import { ref, onMounted } from "vue";
+import { useRouter } from "vue-router";
+import StatCard from "@/components/common/StatCard.vue";
+import ProjectCard from "@/components/projects/ProjectCard.vue";
+import { useProjectStore } from "@/stores/projects";
+import { useReviewStore } from "@/stores/review";
+import { reviewApi } from "@/api/review";
+
+const router = useRouter();
+const projectStore = useProjectStore();
+const reviewStore = useReviewStore();
+
+const loading = ref(false);
+const searchText = ref("");
+
+// 统计数据
+const stats = ref({
+  totalProjects: 0,
+  totalReviews: 0,
+  averageScore: 0,
+  totalDevelopers: 0,
+});
+
+// 项目列表
+const projects = ref([]);
+const pagination = ref({
+  page: 1,
+  pageSize: 12,
+  total: 0,
+});
+
+const formatScore = (score) => {
+  if (typeof score !== "number" || isNaN(score)) return "-";
+  return score.toFixed(1);
+};
+
+// 加载统计数据
+const loadStats = async () => {
+  try {
+    // 获取审查日志统计
+    await reviewStore.fetchLogs({ type: "push" });
+
+    stats.value = {
+      totalProjects: projectStore.pagination.total || 0,
+      totalReviews: reviewStore.total || 0,
+      averageScore: reviewStore.averageScore || 0,
+      totalDevelopers: 0, // 从 filter options 中获取
+    };
+
+    // 获取开发者数量
+    const filterOptions = await reviewApi.getFilterOptions({ type: "push" });
+    stats.value.totalDevelopers = filterOptions.authors?.length || 0;
+  } catch (error) {
+    console.error("Failed to load stats:", error);
+  }
+};
+
+// 加载项目列表
+const loadProjects = async () => {
+  loading.value = true;
+  try {
+    await projectStore.fetchProjects({
+      page: pagination.value.page,
+      page_size: pagination.value.pageSize,
+      search: searchText.value || undefined,
+    });
+
+    projects.value = projectStore.projects;
+    pagination.value = projectStore.pagination;
+
+    // 更新统计中的项目总数
+    stats.value.totalProjects = projectStore.pagination.total;
+  } catch (error) {
+    ElMessage.error("加载项目列表失败：" + error.message);
+  } finally {
+    loading.value = false;
+  }
+};
+
+// 搜索处理（防抖）
+let searchTimer = null;
+const handleSearch = () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    pagination.value.page = 1;
+    loadProjects();
+  }, 500);
+};
+
+// 分页处理
+const handlePageChange = (page) => {
+  pagination.value.page = page;
+  loadProjects();
+};
+
+const handlePageSizeChange = (pageSize) => {
+  pagination.value.pageSize = pageSize;
+  pagination.value.page = 1;
+  loadProjects();
+};
+
+// 跳转到项目详情
+const goToProject = (projectId) => {
+  router.push(`/project/${projectId}`);
+};
+
+// 初始化
+onMounted(async () => {
+  await Promise.all([loadStats(), loadProjects()]);
+  ElMessage.success("数据加载成功");
+});
+</script>
+
+<style scoped>
+.dashboard {
+  padding: 20px;
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.project-list-card {
+  min-height: 400px;
+}
+
+:deep(.el-col) {
+  margin-bottom: 16px;
+}
+
+:deep(.el-stat-card) {
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+
+:deep(.el-stat-card:hover) {
+  transform: translateY(-2px);
+}
+</style>

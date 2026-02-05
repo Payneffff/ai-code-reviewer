@@ -1,0 +1,96 @@
+import { createRouter, createWebHashHistory } from "vue-router";
+import { useAuthStore } from "@/stores/auth";
+
+// 布局组件
+import MainLayout from "@/layouts/MainLayout.vue";
+
+const routes = [
+  {
+    path: "/login",
+    name: "Login",
+    component: () => import("@/views/Login.vue"),
+    meta: { requiresAuth: false },
+  },
+  {
+    path: "/",
+    component: MainLayout,
+    meta: { requiresAuth: true },
+    children: [
+      {
+        path: "",
+        name: "Dashboard",
+        component: () => import("@/views/Dashboard.vue"),
+      },
+      {
+        path: "logs",
+        name: "ReviewLogs",
+        component: () => import("@/views/ReviewLogs.vue"),
+      },
+      {
+        path: "statistics",
+        name: "Statistics",
+        component: () => import("@/views/Statistics.vue"),
+      },
+      {
+        path: "project/:id",
+        name: "ProjectDetail",
+        component: () => import("@/views/ProjectDetail.vue"),
+        meta: { title: "项目详情" },
+      },
+      {
+        path: "project/:id/file-review",
+        name: "FileReview",
+        component: () => import("@/views/FileReview.vue"),
+        meta: { title: "文件审查" },
+      },
+      {
+        path: "project/:id/chat-review",
+        name: "ChatReview",
+        component: () => import("@/views/ChatReview.vue"),
+        meta: { title: "对话审查" },
+      },
+    ],
+  },
+];
+
+const router = createRouter({
+  history: createWebHashHistory(),
+  routes,
+});
+
+// 路由守卫 - 验证认证状态
+router.beforeEach((to, _from, next) => {
+  const authStore = useAuthStore();
+
+  // 设置页面标题
+  document.title = to.meta.title
+    ? `${to.meta.title} - Easy-AI-CodeReview`
+    : "Easy-AI-CodeReview";
+
+  // 不需要认证的页面（登录页）
+  if (to.meta.requiresAuth === false) {
+    // 如果已登录，访问登录页时重定向到首页
+    if (authStore.isAuthenticated && to.name === "Login") {
+      next("/");
+    } else {
+      next();
+    }
+    return;
+  }
+
+  // 需要认证的页面
+  if (to.meta.requiresAuth !== false) {
+    if (authStore.isAuthenticated) {
+      // 已登录，直接放行（Token 有效性在 API 调用时验证）
+      next();
+    } else {
+      // 未登录，跳转到登录页
+      next("/login");
+    }
+    return;
+  }
+
+  next();
+});
+
+export default router;

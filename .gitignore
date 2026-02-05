@@ -14,5 +14,7 @@ __pycache__/
 .cursorignore
 test_*.py
 
-# 旧的前端目录
+# 旧的前端目录（已迁移到 web）
 web-vue/
+node_modules/
+dist/
