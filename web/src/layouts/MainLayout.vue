@@ -13,6 +13,10 @@
           <el-menu-item index="/">仪表盘</el-menu-item>
           <el-menu-item index="/logs">审查日志</el-menu-item>
           <el-menu-item index="/statistics">统计分析</el-menu-item>
+          <el-sub-menu index="settings">
+            <template #title>设置</template>
+            <el-menu-item index="/settings/notification">通知配置</el-menu-item>
+          </el-sub-menu>
         </el-menu>
         <div class="user-info">
           <span class="username">{{ authStore.username || "Guest" }}</span>

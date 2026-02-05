@@ -49,6 +49,12 @@ const routes = [
         component: () => import("@/views/ChatReview.vue"),
         meta: { title: "对话审查" },
       },
+      {
+        path: "settings/notification",
+        name: "NotificationSettings",
+        component: () => import("@/views/NotificationSettings.vue"),
+        meta: { title: "通知配置" },
+      },
     ],
   },
 ];
