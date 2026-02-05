@@ -256,7 +256,7 @@ python scripts/migrate_push_urls.py
 
 ```bash
 pip install -r requirements.txt
-cd web-vue
+cd web
 npm install
 ```
 
@@ -267,7 +267,7 @@ npm install
 python api.py
 
 # 前端服务
-cd web-vue
+cd web
 npm run dev
 ```
 

@@ -36,9 +36,9 @@
 - [x] 路由配置
 
 **文件**：
-- [web-vue/src/views/FileReview.vue](../web-vue/src/views/FileReview.vue)
-- [web-vue/src/views/ProjectDetail.vue](../web-vue/src/views/ProjectDetail.vue)
-- [web-vue/src/router/index.js](../web-vue/src/router/index.js)
+- [web/src/views/FileReview.vue](../web/src/views/FileReview.vue)
+- [web/src/views/ProjectDetail.vue](../web/src/views/ProjectDetail.vue)
+- [web/src/router/index.js](../web/src/router/index.js)
 
 #### 4. AI 代码审查 ✅
 - [x] 集成现有 CodeReviewer
@@ -126,8 +126,8 @@
 | 文件路径 | 说明 | 行数 |
 |---------|------|-----|
 | `src/service/git_service.py` | Git 服务层（GitLab 平台） | 139 |
-| `web-vue/src/api/fileReview.js` | 前端 API 模块 | 18 |
-| `web-vue/src/views/FileReview.vue` | 文件审查页面 | 934 |
+| `web/src/api/fileReview.js` | 前端 API 模块 | 18 |
+| `web/src/views/FileReview.vue` | 文件审查页面 | 934 |
 | `docs/FILE_REVIEW_GUIDE.md` | 使用指南文档 | 279 |
 
 ### 修改文件
@@ -135,8 +135,8 @@
 | 文件路径 | 修改内容 | 新增行数 |
 |---------|---------|---------|
 | `ui_server.py` | 添加 3 个 API 端点 | +140 |
-| `web-vue/src/router/index.js` | 添加路由配置 | +6 |
-| `web-vue/src/views/ProjectDetail.vue` | 添加入口按钮 | +11 |
+| `web/src/router/index.js` | 添加路由配置 | +6 |
+| `web/src/views/ProjectDetail.vue` | 添加入口按钮 | +11 |
 
 ### 依赖文件
 
@@ -194,7 +194,7 @@
 
 2. **Node.js 依赖**：
    ```bash
-   cd web-vue
+   cd web
    npm install
    ```
 
@@ -217,7 +217,7 @@
 
 2. **前端服务**：
    ```bash
-   cd web-vue
+   cd web
    npm run dev
    # 运行在 http://localhost:5173
    ```

@@ -40,7 +40,7 @@ python ui_server.py
 #### 启动前端服务
 ```bash
 # 在 web-vue 目录
-cd web-vue
+cd web
 npm run dev
 
 # 看到以下输出表示启动成功：
@@ -317,7 +317,7 @@ npm run dev
    python ui_server.py
 
    # 重启前端
-   cd web-vue
+   cd web
    npm run dev
    ```
 

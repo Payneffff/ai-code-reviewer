@@ -21,21 +21,19 @@ from src.utils.security import validate_input, validate_review_params, check_ip_
 # 创建 Flask 应用
 # 获取项目根目录
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-WEB_DIR_LEGACY = os.path.join(BASE_DIR, 'web')
-WEB_DIR_VUE = os.path.join(BASE_DIR, 'web-vue', 'dist')
+WEB_DIR = os.path.join(BASE_DIR, 'web', 'dist')
 
-# 前端模式：legacy（旧版）或 vue（新版）
-frontend_mode = os.environ.get('FRONTEND_MODE', 'legacy').lower()
+# 前端模式（保留环境变量兼容性，但默认使用 Vue）
+frontend_mode = os.environ.get('FRONTEND_MODE', 'vue').lower()
 
-# 根据前端模式选择静态文件目录
-if frontend_mode == 'vue':
-    WEB_DIR = WEB_DIR_VUE if os.path.exists(WEB_DIR_VUE) else WEB_DIR_LEGACY
-    logger.info(f"使用 Vue 前端: {WEB_DIR}")
-else:
-    WEB_DIR = WEB_DIR_LEGACY
-    logger.info(f"使用旧版前端: {WEB_DIR}")
+# 使用 Vue 前端
+if not os.path.exists(WEB_DIR):
+    logger.warning(f"Vue 前端构建目录不存在: {WEB_DIR}")
+    logger.info("请先运行 'cd web && npm install && npm run build' 构建前端")
 
 ui_app = Flask(__name__, static_folder=WEB_DIR, static_url_path='')
+logger.info(f"使用 Vue 前端: {WEB_DIR}")
+
 
 # JWT 配置 - 从环境变量读取密钥
 jwt_secret_key = os.environ.get('JWT_SECRET_KEY')
