@@ -227,12 +227,13 @@ class MySQLDatabase(BaseDatabase):
             cursor.execute('''
                 INSERT INTO push_review_log
                 (project_name, author, branch, updated_at, commit_messages,
-                 score, review_result, additions, deletions)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                 score, review_result, additions, deletions, url)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             ''',
             (entity.project_name, entity.author, entity.branch,
              entity.updated_at, entity.commit_messages, entity.score,
-             entity.review_result, entity.additions, entity.deletions))
+             entity.review_result, entity.additions, entity.deletions,
+             entity.url))  # 新增 url 字段
             conn.commit()
             conn.close()
         except Exception as e:

@@ -57,6 +57,9 @@ def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gi
             # 将review结果提交到Gitlab的 notes
             handler.add_push_notes(f'Auto Review Result: \n{review_result}')
 
+        # 生成 Push 事件 URL（使用最新提交的 URL）
+        push_url = commits[0].get('url', '') if commits else ''
+
         event_manager['push_reviewed'].send(PushReviewEntity(
             project_name=webhook_data['project']['name'],
             author=webhook_data['user_username'],
@@ -69,6 +72,7 @@ def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gi
             webhook_data=webhook_data,
             additions=additions,
             deletions=deletions,
+            url=push_url  # 新增: Push 事件 URL
         ))
 
     except Exception as e:
