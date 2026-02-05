@@ -92,6 +92,38 @@ class SQLiteDatabase(BaseDatabase):
                     for column in columns:
                         if column not in current_columns:
                             cursor.execute(f"ALTER TABLE {table} ADD COLUMN {column} INTEGER DEFAULT 0")
+
+                # ===== 新增: 为 push_review_log 添加 url 字段 =====
+                cursor.execute("PRAGMA table_info(push_review_log)")
+                push_columns = [col[1] for col in cursor.fetchall()]
+                if 'url' not in push_columns:
+                    cursor.execute("ALTER TABLE push_review_log ADD COLUMN url TEXT")
+                    logger.info("Added url column to push_review_log table")
+
+                # ===== 新增: 创建 file_review_log 表 =====
+                cursor.execute('''
+                    CREATE TABLE IF NOT EXISTS file_review_log (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        project_id INTEGER NOT NULL,
+                        project_name TEXT NOT NULL,
+                        user_id TEXT NOT NULL,
+                        branch TEXT NOT NULL,
+                        file_paths TEXT NOT NULL,
+                        review_result TEXT,
+                        score REAL,
+                        file_count INTEGER DEFAULT 1,
+                        additions INTEGER DEFAULT 0,
+                        deletions INTEGER DEFAULT 0,
+                        created_at INTEGER DEFAULT (strftime('%s', 'now')),
+                        FOREIGN KEY (project_id) REFERENCES projects(id)
+                    )
+                ''')
+
+                # 为 file_review_log 创建索引
+                cursor.execute('CREATE INDEX IF NOT EXISTS idx_file_review_project ON file_review_log(project_id)')
+                cursor.execute('CREATE INDEX IF NOT EXISTS idx_file_review_created ON file_review_log(created_at DESC)')
+                cursor.execute('CREATE INDEX IF NOT EXISTS idx_file_review_user ON file_review_log(user_id)')
+
                 conn.commit()
                 logger.info(f"SQLite 数据库初始化成功: {self.db_path}")
         except sqlite3.DatabaseError as e:
@@ -718,3 +750,125 @@ class SQLiteDatabase(BaseDatabase):
         except sqlite3.DatabaseError as e:
             logger.error(f"Error getting chat messages: {e}")
             return []
+
+    # ==================== 文件审查记录相关方法 ====================
+
+    def get_review_log_detail(self, review_type: str, log_id: int) -> Optional[Dict]:
+        """获取审查记录详情"""
+        try:
+            import json
+            with sqlite3.connect(self.db_path) as conn:
+                if review_type == 'mr':
+                    query = "SELECT * FROM mr_review_log WHERE id = ?"
+                elif review_type == 'push':
+                    query = "SELECT * FROM push_review_log WHERE id = ?"
+                elif review_type == 'file':
+                    query = "SELECT * FROM file_review_log WHERE id = ?"
+                else:
+                    return None
+
+                cursor = conn.cursor()
+                cursor.execute(query, (log_id,))
+                row = cursor.fetchone()
+
+                if not row:
+                    return None
+
+                # 获取列名
+                cursor.execute(f"PRAGMA table_info({review_type}_review_log)")
+                columns = [col[1] for col in cursor.fetchall()]
+                detail = dict(zip(columns, row))
+
+                # 解析 JSON 字段
+                if review_type == 'file' and 'file_paths' in detail:
+                    try:
+                        detail['file_paths'] = json.loads(detail['file_paths'])
+                    except:
+                        detail['file_paths'] = []
+
+                return detail
+
+        except Exception as e:
+            logger.error(f"Error getting review log detail: {e}")
+            return None
+
+    def insert_file_review_log(
+        self,
+        project_id: int,
+        project_name: str,
+        user_id: str,
+        branch: str,
+        file_paths: List[str],
+        review_result: str,
+        score: float,
+        additions: int = 0,
+        deletions: int = 0,
+        created_at: Optional[int] = None
+    ) -> int:
+        """插入文件审查记录"""
+        try:
+            import json
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+                if created_at is None:
+                    from datetime import datetime
+                    created_at = int(datetime.now().timestamp())
+
+                cursor.execute('''
+                    INSERT INTO file_review_log
+                    (project_id, project_name, user_id, branch, file_paths,
+                     review_result, score, file_count, additions, deletions, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ''', (project_id, project_name, user_id, branch,
+                      json.dumps(file_paths), review_result, score,
+                      len(file_paths), additions, deletions, created_at))
+                conn.commit()
+                return cursor.lastrowid
+        except sqlite3.DatabaseError as e:
+            logger.error(f"Error inserting file review log: {e}")
+            raise
+
+    def get_file_review_logs(
+        self,
+        project_id: Optional[int] = None,
+        user_id: Optional[str] = None,
+        branch: Optional[str] = None,
+        limit: int = 50
+    ) -> pd.DataFrame:
+        """获取文件审查记录"""
+        try:
+            import json
+            with sqlite3.connect(self.db_path) as conn:
+                query = """
+                    SELECT id, project_id, project_name, user_id, branch, file_paths,
+                           review_result, score, file_count, additions, deletions, created_at
+                    FROM file_review_log
+                    WHERE 1=1
+                """
+                params = []
+
+                if project_id is not None:
+                    query += " AND project_id = ?"
+                    params.append(project_id)
+
+                if user_id:
+                    query += " AND user_id = ?"
+                    params.append(user_id)
+
+                if branch:
+                    query += " AND branch = ?"
+                    params.append(branch)
+
+                query += " ORDER BY created_at DESC LIMIT ?"
+                params.append(limit)
+
+                df = pd.read_sql_query(sql=query, con=conn, params=params)
+
+                # 解析 JSON 字段
+                if 'file_paths' in df.columns:
+                    df['file_paths'] = df['file_paths'].apply(lambda x: json.loads(x) if x else [])
+
+                return df
+        except Exception as e:
+            logger.error(f"Error getting file review logs: {e}")
+            return pd.DataFrame()

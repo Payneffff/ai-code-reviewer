@@ -1,4 +1,6 @@
 import pandas as pd
+from typing import List, Dict, Optional
+from datetime import datetime
 
 from src.database.factory import DatabaseFactory
 from src.database.base import BaseDatabase
@@ -87,6 +89,97 @@ class ReviewService:
             updated_at_gte=updated_at_gte,
             updated_at_lte=updated_at_lte
         )
+
+    # ==================== 文件审查记录管理方法 ====================
+
+    def insert_file_review_log(
+        self,
+        project_id: int,
+        project_name: str,
+        user_id: str,
+        branch: str,
+        file_paths: List[str],
+        review_result: str,
+        score: float,
+        additions: int = 0,
+        deletions: int = 0
+    ) -> int:
+        """
+        插入文件审查记录
+        Insert file review log
+
+        Args:
+            project_id: 项目 ID
+            project_name: 项目名称
+            user_id: 用户 ID
+            branch: 分支名称
+            file_paths: 文件路径列表
+            review_result: 审查结果（Markdown 格式）
+            score: 评分
+            additions: 新增行数
+            deletions: 删除行数
+
+        Returns:
+            int: 记录 ID
+        """
+        created_at = int(datetime.now().timestamp())
+        return self.db.insert_file_review_log(
+            project_id=project_id,
+            project_name=project_name,
+            user_id=user_id,
+            branch=branch,
+            file_paths=file_paths,
+            review_result=review_result,
+            score=score,
+            additions=additions,
+            deletions=deletions,
+            created_at=created_at
+        )
+
+    def get_file_review_logs(
+        self,
+        project_id: Optional[int] = None,
+        user_id: Optional[str] = None,
+        branch: Optional[str] = None,
+        limit: int = 50
+    ) -> pd.DataFrame:
+        """
+        获取文件审查记录
+        Get file review logs with filters
+
+        Args:
+            project_id: 项目 ID（可选）
+            user_id: 用户 ID（可选）
+            branch: 分支名称（可选）
+            limit: 最大数量
+
+        Returns:
+            pd.DataFrame: 审查记录列表
+        """
+        return self.db.get_file_review_logs(
+            project_id=project_id,
+            user_id=user_id,
+            branch=branch,
+            limit=limit
+        )
+
+    def get_review_log_detail(
+        self,
+        review_type: str,
+        log_id: int
+    ) -> Optional[Dict]:
+        """
+        获取审查记录详情
+        Get review log detail
+
+        Args:
+            review_type: 审查类型 ('mr', 'push', 'file')
+            log_id: 记录 ID
+
+        Returns:
+            Optional[Dict]: 详情数据
+        """
+        return self.db.get_review_log_detail(review_type, log_id)
 
 
 # Initialize database on module import

@@ -224,6 +224,56 @@ def get_review_logs():
         return jsonify({'error': str(e)}), 500
 
 
+@ui_app.route('/api/review/logs/<int:log_id>', methods=['GET'])
+@jwt_required()
+def get_review_log_detail(log_id):
+    """获取审查记录详情
+
+    Query Params:
+        type: 审查类型 ('mr', 'push', 'file')
+    """
+    try:
+        review_type = request.args.get('type', 'mr')
+
+        if review_type not in ['mr', 'push', 'file']:
+            return jsonify({'error': 'Invalid review type'}), 400
+
+        from src.service.review_service import ReviewService
+        service = ReviewService()
+
+        detail = service.get_review_log_detail(review_type, log_id)
+
+        if not detail:
+            return jsonify({'error': 'Review log not found'}), 404
+
+        # 格式化时间戳
+        if 'updated_at' in detail and detail['updated_at']:
+            from datetime import datetime
+            detail['updated_at'] = datetime.fromtimestamp(
+                detail['updated_at']
+            ).strftime("%Y-%m-%d %H:%M:%S")
+
+        if 'created_at' in detail and detail['created_at']:
+            from datetime import datetime
+            detail['created_at'] = datetime.fromtimestamp(
+                detail['created_at']
+            ).strftime("%Y-%m-%d %H:%M:%S")
+
+        # 解析 file_paths JSON（如果是文件审查）
+        if review_type == 'file' and 'file_paths' in detail:
+            try:
+                import json
+                detail['file_paths'] = json.loads(detail['file_paths'])
+            except:
+                detail['file_paths'] = []
+
+        return jsonify(detail), 200
+
+    except Exception as e:
+        logger.error(f"Failed to get review log detail: {e}")
+        return jsonify({'error': str(e)}), 500
+
+
 @ui_app.route('/api/review/stats', methods=['GET'])
 @jwt_required()
 def get_review_stats():
@@ -608,10 +658,103 @@ def review_project_file(project_id):
                 'score': score
             })
 
+        # ===== 新增: 保存文件审查记录到数据库 =====
+        try:
+            from src.service.review_service import ReviewService
+            review_service = ReviewService()
+
+            # 获取当前用户
+            current_user = get_jwt_identity()
+
+            # 合并所有文件路径
+            all_file_paths = [r['file_path'] for r in results if 'file_path' in r]
+
+            # 合并审查结果
+            combined_review = "\n\n".join([
+                f"## {r.get('file_path', 'Unknown')}\n\n{r.get('content', '')}"
+                for r in results if 'content' in r
+            ])
+
+            # 计算平均分
+            scores = [r.get('score', 0) for r in results if r.get('score', 0) > 0]
+            avg_score = sum(scores) / len(scores) if scores else 0
+
+            # 保存到数据库
+            log_id = review_service.insert_file_review_log(
+                project_id=project_id,
+                project_name=project.name,
+                user_id=current_user,
+                branch=branch,
+                file_paths=all_file_paths,
+                review_result=combined_review,
+                score=avg_score,
+                additions=0,  # 文件审查不计算增删行数
+                deletions=0
+            )
+
+            logger.info(f"File review saved to database: log_id={log_id}, project={project.name}, files={len(all_file_paths)}")
+
+        except Exception as e:
+            logger.error(f"Failed to save file review log: {e}")
+            # 不影响返回结果，只记录错误
+
         return jsonify({'results': results}), 200
 
     except Exception as e:
         logger.error(f"Failed to review project file: {e}")
+        return jsonify({'error': str(e)}), 500
+
+
+@ui_app.route('/api/projects/<int:project_id>/file-review/logs', methods=['GET'])
+@jwt_required()
+def get_file_review_logs(project_id):
+    """获取项目的文件审查记录"""
+    try:
+        from src.service.review_service import ReviewService
+        service = ReviewService()
+
+        # 获取查询参数
+        branch = request.args.get('branch')
+        limit = int(request.args.get('limit', 50))
+
+        # 验证 limit
+        if limit > 100:
+            limit = 100
+
+        df = service.get_file_review_logs(
+            project_id=project_id,
+            branch=branch,
+            limit=limit
+        )
+
+        # 转换数据格式
+        if df.empty:
+            return jsonify({
+                'data': [],
+                'total': 0
+            })
+
+        # 格式化时间戳
+        if 'created_at' in df.columns:
+            df['created_at'] = df['created_at'].apply(
+                lambda ts: datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M:%S")
+                if isinstance(ts, (int, float)) else ts
+            )
+
+        # 解析 file_paths JSON
+        if 'file_paths' in df.columns:
+            import json
+            df['file_paths'] = df['file_paths'].apply(
+                lambda x: json.loads(x) if x else []
+            )
+
+        return jsonify({
+            'data': df.to_dict(orient='records'),
+            'total': len(df)
+        }), 200
+
+    except Exception as e:
+        logger.error(f"Failed to get file review logs: {e}")
         return jsonify({'error': str(e)}), 500
 
 

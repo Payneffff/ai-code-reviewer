@@ -329,3 +329,82 @@ class BaseDatabase(ABC):
             List[Dict]: 消息列表
         """
         pass
+
+    # ==================== 文件审查记录相关方法 ====================
+
+    @abstractmethod
+    def get_review_log_detail(
+        self,
+        review_type: str,
+        log_id: int
+    ) -> Optional[Dict]:
+        """
+        获取审查记录详情
+        Get review log detail by ID and type
+
+        Args:
+            review_type: 审查类型 ('mr', 'push', 'file')
+            log_id: 记录 ID
+
+        Returns:
+            Optional[Dict]: 详情数据，不存在返回 None
+        """
+        pass
+
+    @abstractmethod
+    def insert_file_review_log(
+        self,
+        project_id: int,
+        project_name: str,
+        user_id: str,
+        branch: str,
+        file_paths: List[str],
+        review_result: str,
+        score: float,
+        additions: int = 0,
+        deletions: int = 0,
+        created_at: Optional[int] = None
+    ) -> int:
+        """
+        插入文件审查记录
+        Insert file review log
+
+        Args:
+            project_id: 项目 ID
+            project_name: 项目名称
+            user_id: 用户 ID
+            branch: 分支名称
+            file_paths: 文件路径列表
+            review_result: 审查结果（Markdown 格式）
+            score: 评分
+            additions: 新增行数
+            deletions: 删除行数
+            created_at: 创建时间戳
+
+        Returns:
+            int: 记录 ID
+        """
+        pass
+
+    @abstractmethod
+    def get_file_review_logs(
+        self,
+        project_id: Optional[int] = None,
+        user_id: Optional[str] = None,
+        branch: Optional[str] = None,
+        limit: int = 50
+    ) -> pd.DataFrame:
+        """
+        获取文件审查记录列表
+        Get file review logs with filters
+
+        Args:
+            project_id: 项目 ID（可选）
+            user_id: 用户 ID（可选）
+            branch: 分支名称（可选）
+            limit: 最大数量
+
+        Returns:
+            pd.DataFrame: 审查记录列表
+        """
+        pass
