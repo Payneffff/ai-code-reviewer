@@ -217,125 +217,205 @@ class CodeReviewer(BaseReviewer):
         """
         检测Vue代码的版本（Vue2/Vue3）和脚本类型（JS/TS）
 
+        检测策略：
+        1. 强特征优先级高于弱特征
+        2. 先检查明确的API，再检查模糊的特征
+        3. TypeScript检测更严格，避免误判
+
         Returns:
             dict: {'version': 'vue2'|'vue3', 'script_type': 'js'|'ts'}
         """
         content_lower = content.lower()
 
-        # 检测脚本类型（JS vs TS）
-        has_typescript = False
-        ts_indicators = [
-            'lang="ts"', 'lang="typescript"',  # 模板中
+        # ============== 第一步：检测脚本类型（JS vs TS）=============
+        # 强TypeScript特征（权重高）
+        ts_strong_indicators = [
+            'lang="ts"', 'lang="typescript"',
             "lang='ts'", "lang='typescript'",
-            '<script setup lang="ts">',  # Vue3 setup语法
+            '<script setup lang="ts">',
             '<script lang="ts">',
-            ': ',  # TypeScript类型注解
-            'interface ',  # TypeScript接口
-            'type ',  # TypeScript类型别名
-            'implements ',  # TypeScript实现
+            '<script lang="typescript">',
         ]
 
-        for indicator in ts_indicators:
-            if indicator in content_lower or indicator in content:
+        # 中等TypeScript特征
+        ts_medium_indicators = [
+            'interface ',
+            'type ',
+            'enum ',
+            'implements ',
+            'extends ',  # 类继承时可能有泛型
+            ': import(',  # 类型导入
+            ': require(',  # 类型导入
+        ]
+
+        # 泛型语法特征
+        ts_generic_indicators = [
+            '<',  # 配合>使用
+            'function<',
+            'class<',
+            '<T>', '<T extends', '<T =',
+        ]
+
+        has_typescript = False
+        ts_score = 0
+
+        # 检查强特征（直接命中）
+        for indicator in ts_strong_indicators:
+            if indicator in content_lower:
+                ts_score += 10
                 has_typescript = True
                 break
 
+        # 如果没有强特征，检查中等特征
+        if not has_typescript:
+            for indicator in ts_medium_indicators:
+                if indicator in content_lower:
+                    ts_score += 3
+
+            # 检查泛型特征（需要配合其他证据）
+            for indicator in ts_generic_indicators:
+                if indicator in content:
+                    ts_score += 1
+
+            # 需要至少3分才算TypeScript
+            if ts_score >= 3:
+                has_typescript = True
+
         script_type = 'ts' if has_typescript else 'js'
 
-        # 检测Vue版本
-        vue3_indicators = [
-            # Vue3 Composition API 特征
-            '<script setup>',
-            'setup()',  # Options API中的setup
-            'defineprops',
-            'defineemits',
-            'defineexpose',
-            'definemodel',
-            'ref(',  # Composition API响应式
-            'reactive(',
-            'computed(',
-            'watch(',
-            'watcheffect(',
+        # ============== 第二步：检测Vue版本 ==============
+        # 强Vue3特征（优先级最高，权重=10）
+        vue3_strong = [
+            '<script setup>',  # Vue3 setup语法糖
+            'defineprops(',
+            'defineemits(',
+            'defineexpose(',
+            'definemodel(',
+            '<script setup lang=',  # TypeScript setup
+            'createrapp',  # Vue3创建方式
+            'vue.createapp',
+            '<teleport>',  # Vue3组件
+            '<suspense>',
+        ]
+
+        # 中等Vue3特征（优先级中等，权重=5）
+        vue3_medium = [
+            'watcheffect(',  # Vue3独有
             'onmounted(',
             'onunmounted(',
-            'oncreated(',
             'onbeforemount(',
             'onbeforeunmount(',
             'onupdated(',
             'onbeforeupdate(',
-            'usestore',  # Pinia
+            'usestore(',
             'createpinia',
             'composition api',
-            # Vue3 特有API
-            'createrapp',
-            'vue.createapp',
-            'v-model:',  # Vue3参数v-model
-            'emits:',  # Vue3 emits选项
-            # Vue3 特征
-            '<teleport>',
-            '<suspense>',
-            '<fragment>',
+            'v-model:',  # Vue3参数语法
+            'emits:',    # Vue3 emits选项
         ]
 
-        vue2_indicators = [
-            # Vue2 Options API 特征（排除Vue3也支持的）
-            'new vue(',
+        # 弱Vue3特征（优先级低，权重=2，Vue2可能也有）
+        vue3_weak = [
+            'ref(',
+            'reactive(',
+            'computed(',
+            'watch(',
+            'setup(',
+        ]
+
+        # 强Vue2特征（优先级最高，权重=10）
+        vue2_strong = [
+            'new vue(',  # Vue2创建方式
             'vue.component(',
             'vue.mixin(',
-            'vue.use(',
-            'vue.directive(',
             'vue.filter(',
-            'v-decorator',  # vue-property-decorator
-            '@component',  # Vue Class Component
+            '@component',  # 类组件装饰器
             '@prop',
             '@watch',
             '@vue/component',
-            # Vue2 特有API
-            'beforecreate:',  # Vue2生命周期（大写）
-            'created:',
-            'beforemount:',
-            'mounted:',
-            'beforeupdate:',
-            'updated:',
+        ]
+
+        # 中等Vue2特征（优先级中等，权重=5）
+        vue2_medium = [
+            'beforecreate:',  # Vue2生命周期
             'beforedestroy:',
             'destroyed:',
             '$on(',  # Vue2事件总线
             '$once(',
             '$off(',
-            '$emit(',
             'vue.set(',
             'vue.delete(',
-            'vue.nexttick(',
             'filters:',  # Vue2过滤器
-            'v-model.lazy',  # Vue2修饰符
-            '.sync',  # Vue2 .sync修饰符
+            '.sync',     # Vue2 .sync修饰符
             'slot-scope',  # Vue2作用域插槽
-            'template slot-scope',
         ]
 
-        vue3_count = 0
-        vue2_count = 0
+        # 弱Vue2特征（优先级低，权重=2）
+        vue2_weak = [
+            'created:',
+            'beforemount:',
+            'mounted:',
+            'beforeupdate:',
+            'updated:',
+            'vue.use(',
+            'vue.directive(',
+            'v-model.lazy',
+        ]
 
-        for indicator in vue3_indicators:
-            if indicator in content_lower or indicator in content:
-                vue3_count += content_lower.count(indicator.lower())
+        # 计算加权分数
+        vue3_score = 0
+        vue2_score = 0
 
-        for indicator in vue2_indicators:
-            if indicator in content_lower or indicator in content:
-                vue2_count += content_lower.count(indicator.lower())
+        # 统计强特征
+        for indicator in vue3_strong:
+            count = content_lower.count(indicator.lower())
+            vue3_score += count * 10
 
-        # 判断Vue版本
-        if vue3_count > vue2_count:
+        for indicator in vue2_strong:
+            count = content_lower.count(indicator.lower())
+            vue2_score += count * 10
+
+        # 统计中等特征
+        for indicator in vue3_medium:
+            count = content_lower.count(indicator.lower())
+            vue3_score += count * 5
+
+        for indicator in vue2_medium:
+            count = content_lower.count(indicator.lower())
+            vue2_score += count * 5
+
+        # 统计弱特征
+        for indicator in vue3_weak:
+            count = content_lower.count(indicator.lower())
+            vue3_score += count * 2
+
+        for indicator in vue2_weak:
+            count = content_lower.count(indicator.lower())
+            vue2_score += count * 2
+
+        # 判断Vue版本（考虑分数差异）
+        score_diff = abs(vue3_score - vue2_score)
+        threshold = 5  # 分数差异阈值
+
+        if vue3_score > vue2_score and score_diff > threshold:
             version = 'vue3'
-        elif vue2_count > vue3_count:
+        elif vue2_score > vue3_score and score_diff > threshold:
             version = 'vue2'
         else:
-            # 如果无法明确判断，默认为Vue2（因为更保守）
-            # 可以根据项目需求调整这个默认值
-            version = 'vue2'
-            logger.info(f"无法明确判断Vue版本，默认使用Vue2 (Vue3特征: {vue3_count}, Vue2特征: {vue2_count})")
+            # 如果分数接近或相等，检查强特征
+            has_vue3_strong = any(ind in content_lower for ind in vue3_strong)
+            has_vue2_strong = any(ind in content_lower for ind in vue2_strong)
 
-        logger.info(f"Vue版本检测结果: {version}, 脚本类型: {script_type} (Vue3特征: {vue3_count}, Vue2特征: {vue2_count}, TypeScript: {has_typescript})")
+            if has_vue3_strong and not has_vue2_strong:
+                version = 'vue3'
+            elif has_vue2_strong and not has_vue3_strong:
+                version = 'vue2'
+            else:
+                # 确实无法判断，默认为Vue2（保守策略）
+                version = 'vue2'
+                logger.info(f"无法明确判断Vue版本，默认使用Vue2 (Vue3分数: {vue3_score}, Vue2分数: {vue2_score}, 差异: {score_diff})")
+
+        logger.info(f"Vue版本检测结果: {version}, 脚本类型: {script_type} (Vue3分数: {vue3_score}, Vue2分数: {vue2_score}, TS分数: {ts_score})")
 
         return {
             'version': version,
