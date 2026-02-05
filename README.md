@@ -587,6 +587,39 @@ DINGTALK_ENABLED=1
 DINGTALK_WEBHOOK_URL=your_dingtalk_webhook_url
 ```
 
+## 📚 文档
+
+### 文档目录
+
+详细的文档请查看 [docs/](docs/) 目录，包含以下内容：
+
+#### 功能实现报告
+- **[功能测试报告](docs/FUNCTIONALITY_TEST_REPORT.md)** - 从2025-02-05 20:00后开发功能的完整测试报告
+- **[优化功能总结](docs/OPTIMIZATION_SUMMARY.md)** - 数据库持久化、性能优化、趋势分析等功能的详细说明
+- **[MySQL对话审查实现总结](docs/MYSQL_CHAT_IMPLEMENTATION_SUMMARY.md)** - MySQL 对话审查功能的实现细节
+
+#### 快速上手指南
+- **[文件审查快速指南](docs/FILE_REVIEW_QUICKSTART.md)** - 文件审查功能快速上手
+- **[文件审查详细指南](docs/FILE_REVIEW_GUIDE.md)** - 完整的文件审查功能使用说明
+- **[文件审查测试清单](docs/FILE_REVIEW_TEST_CHECKLIST.md)** - 功能测试清单
+
+#### 配置指南
+- **[配置指南](docs/CONFIGURATION_GUIDE.md)** - 环境变量和功能配置说明
+- **[优化功能指南](docs/OPTIMIZATION_GUIDE.md)** - 性能优化和趋势分析使用指南
+- **[环境变量状态](docs/ENVIRONMENT_VARIABLES_STATUS.md)** - 环境变量配置状态说明
+
+#### 安全相关
+- **[安全修复记录](docs/SECURITY_FIXES.md)** - 安全问题修复记录
+- **[安全审计报告](docs/SECURITY_AUDIT_REPORT.md)** - 安全审计报告
+
+#### 认证相关
+- **[认证实现文档](docs/AUTH_IMPLEMENTATION.md)** - JWT 认证功能实现说明
+
+#### 其他
+- **[平台对比分析](docs/PLATFORM_COMPARISON.md)** - GitLab/GitHub/Gitea 平台对比
+- **[场景分析](docs/SCENARIO_ANALYSIS.md)** - 使用场景分析
+- **[常见问题](docs/faq.md)** - 常见问题解答
+
 <!-- ## 其它
 
 **1.如何对整个代码库进行Review?**
