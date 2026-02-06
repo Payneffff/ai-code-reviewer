@@ -37,6 +37,7 @@ class BaseDatabase(ABC):
         self,
         authors: Optional[List[str]] = None,
         project_names: Optional[List[str]] = None,
+        status: Optional[str] = None,
         updated_at_gte: Optional[int] = None,
         updated_at_lte: Optional[int] = None,
         limit: int = 50,
@@ -49,6 +50,7 @@ class BaseDatabase(ABC):
         Args:
             authors: 作者列表过滤
             project_names: 项目名称列表过滤
+            status: 状态过滤 ('pending', 'processed')
             updated_at_gte: 更新时间大于等于
             updated_at_lte: 更新时间小于等于
             limit: 每页数量
@@ -75,6 +77,7 @@ class BaseDatabase(ABC):
         self,
         authors: Optional[List[str]] = None,
         project_names: Optional[List[str]] = None,
+        status: Optional[str] = None,
         updated_at_gte: Optional[int] = None,
         updated_at_lte: Optional[int] = None,
         limit: int = 50,
@@ -87,6 +90,7 @@ class BaseDatabase(ABC):
         Args:
             authors: 作者列表过滤
             project_names: 项目名称列表过滤
+            status: 状态过滤 ('pending', 'processed')
             updated_at_gte: 更新时间大于等于
             updated_at_lte: 更新时间小于等于
             limit: 每页数量
@@ -400,6 +404,7 @@ class BaseDatabase(ABC):
         project_id: Optional[int] = None,
         user_id: Optional[str] = None,
         branch: Optional[str] = None,
+        status: Optional[str] = None,
         limit: int = 50,
         offset: int = 0
     ) -> Tuple[pd.DataFrame, int]:
@@ -411,6 +416,7 @@ class BaseDatabase(ABC):
             project_id: 项目 ID（可选）
             user_id: 用户 ID（可选）
             branch: 分支名称（可选）
+            status: 状态过滤 ('pending', 'processed')
             limit: 每页数量
             offset: 偏移量
 

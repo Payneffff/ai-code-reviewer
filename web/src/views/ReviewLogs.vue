@@ -1,7 +1,11 @@
 <template>
   <div class="review-logs">
     <div class="page-header">
-      <n-tabs v-model:value="filters.type" @update:value="handleTypeChange" size="small">
+      <n-tabs
+        v-model:value="filters.type"
+        @update:value="handleTypeChange"
+        size="small"
+      >
         <n-tab name="push">Push</n-tab>
         <n-tab name="mr">Merge Request</n-tab>
         <n-tab name="file">文件</n-tab>
@@ -38,10 +42,20 @@
       </n-space>
     </n-card>
 
-    <n-card v-if="selectedLogs.length > 0" :bordered="false" size="small" class="batch-card">
+    <n-card
+      v-if="selectedLogs.length > 0"
+      :bordered="false"
+      size="small"
+      class="batch-card"
+    >
       <n-space>
         <span>已选 {{ selectedLogs.length }}</span>
-        <n-button type="success" size="small" @click="handleBatchProcess" :loading="batchLoading">
+        <n-button
+          type="success"
+          size="small"
+          @click="handleBatchProcess"
+          :loading="batchLoading"
+        >
           标记已处理
         </n-button>
         <n-button size="small" @click="clearSelection">取消</n-button>
@@ -144,7 +158,8 @@ const columns = computed(() => {
   ];
 
   if (filters.value.type !== "file") {
-    const branchKey = filters.value.type === "push" ? "branch" : "source_branch";
+    const branchKey =
+      filters.value.type === "push" ? "branch" : "source_branch";
     base.push({ title: "分支", key: branchKey, width: 120, ellipsis: true });
   }
 
@@ -174,7 +189,7 @@ const columns = computed(() => {
       return h(
         NTag,
         { type: processed ? "success" : "warning", size: "small" },
-        { default: () => processed ? "已处理" : "未处理" },
+        { default: () => (processed ? "已处理" : "未处理") },
       );
     },
   });
@@ -183,7 +198,7 @@ const columns = computed(() => {
     title: "时间",
     key: "time",
     width: 150,
-    render: (row) => formatDate(row.updated_at || row.created_at),
+    render: (row) => row.updated_at,
   });
 
   base.push({
@@ -193,7 +208,12 @@ const columns = computed(() => {
     render: (row) =>
       h(
         NButton,
-        { size: "small", text: true, type: "primary", onClick: () => showDetail(row) },
+        {
+          size: "small",
+          text: true,
+          type: "primary",
+          onClick: () => showDetail(row),
+        },
         { default: () => "详情" },
       ),
   });
@@ -208,8 +228,10 @@ const fetchLogs = async () => {
       type: filters.value.type,
       page: pagination.value.page,
       page_size: pagination.value.pageSize,
+      ...(filters.value.status && { status: filters.value.status }),
       ...(filters.value.author && {
-        [filters.value.type === "file" ? "user_ids" : "authors"]: filters.value.author,
+        [filters.value.type === "file" ? "user_ids" : "authors"]:
+          filters.value.author,
       }),
       ...(filters.value.project && { project_names: filters.value.project }),
     };
@@ -261,7 +283,9 @@ const clearSelection = () => {
 };
 
 const handleBatchProcess = async () => {
-  const pending = selectedLogs.value.filter((log) => log.status !== "processed");
+  const pending = selectedLogs.value.filter(
+    (log) => log.status !== "processed",
+  );
   if (pending.length === 0) {
     message.warning("没有待处理的记录");
     return;
@@ -305,7 +329,9 @@ const showDetail = async (log) => {
   detailDialogVisible.value = true;
   currentDetail.value = null;
   try {
-    const data = await reviewApi.getLogDetail(log.id, { type: filters.value.type });
+    const data = await reviewApi.getLogDetail(log.id, {
+      type: filters.value.type,
+    });
     currentDetail.value = data;
   } catch (error) {
     message.error("获取详情失败");

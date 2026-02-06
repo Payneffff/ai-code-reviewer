@@ -36,8 +36,9 @@ class ReviewService:
         """
         self.db.insert_mr_review_log(entity)
 
-    def get_mr_review_logs(self, authors=None, project_names=None, updated_at_gte=None,
-                           updated_at_lte=None, limit=50, offset=0) -> Tuple[pd.DataFrame, int]:
+    def get_mr_review_logs(self, authors=None, project_names=None, status=None,
+                           updated_at_gte=None, updated_at_lte=None,
+                           limit=50, offset=0) -> Tuple[pd.DataFrame, int]:
         """
         获取符合条件的合并请求审核日志（支持分页）
         Get merge request review logs with filters
@@ -45,6 +46,7 @@ class ReviewService:
         Args:
             authors: 作者列表
             project_names: 项目名称列表
+            status: 状态 ('pending', 'processed')
             updated_at_gte: 更新时间大于等于
             updated_at_lte: 更新时间小于等于
             limit: 每页数量
@@ -56,6 +58,7 @@ class ReviewService:
         return self.db.get_mr_review_logs(
             authors=authors,
             project_names=project_names,
+            status=status,
             updated_at_gte=updated_at_gte,
             updated_at_lte=updated_at_lte,
             limit=limit,
@@ -72,8 +75,9 @@ class ReviewService:
         """
         self.db.insert_push_review_log(entity)
 
-    def get_push_review_logs(self, authors=None, project_names=None, updated_at_gte=None,
-                             updated_at_lte=None, limit=50, offset=0) -> Tuple[pd.DataFrame, int]:
+    def get_push_review_logs(self, authors=None, project_names=None, status=None,
+                             updated_at_gte=None, updated_at_lte=None,
+                             limit=50, offset=0) -> Tuple[pd.DataFrame, int]:
         """
         获取符合条件的推送审核日志（支持分页）
         Get push review logs with filters
@@ -81,6 +85,7 @@ class ReviewService:
         Args:
             authors: 作者列表
             project_names: 项目名称列表
+            status: 状态 ('pending', 'processed')
             updated_at_gte: 更新时间大于等于
             updated_at_lte: 更新时间小于等于
             limit: 每页数量
@@ -92,6 +97,7 @@ class ReviewService:
         return self.db.get_push_review_logs(
             authors=authors,
             project_names=project_names,
+            status=status,
             updated_at_gte=updated_at_gte,
             updated_at_lte=updated_at_lte,
             limit=limit,
@@ -149,6 +155,7 @@ class ReviewService:
         project_id: Optional[int] = None,
         user_id: Optional[str] = None,
         branch: Optional[str] = None,
+        status: Optional[str] = None,
         limit: int = 50,
         offset: int = 0
     ) -> Tuple[pd.DataFrame, int]:
@@ -160,6 +167,7 @@ class ReviewService:
             project_id: 项目 ID（可选）
             user_id: 用户 ID（可选）
             branch: 分支名称（可选）
+            status: 状态 ('pending', 'processed')
             limit: 每页数量
             offset: 偏移量
 
@@ -170,6 +178,7 @@ class ReviewService:
             project_id=project_id,
             user_id=user_id,
             branch=branch,
+            status=status,
             limit=limit,
             offset=offset
         )

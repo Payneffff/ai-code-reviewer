@@ -23,7 +23,7 @@
             @select="handleUserCommand"
           >
             <div class="user-trigger">
-              <n-avatar round :size="28" style="background: #F97316">
+              <n-avatar round :size="28" style="background: #f97316">
                 <n-icon><Person /></n-icon>
               </n-avatar>
             </div>
@@ -137,7 +137,6 @@ const handleLogout = () => {
   align-items: center;
   height: 100%;
   padding: 0 24px;
-  max-width: 1400px;
   margin: 0 auto;
 }
 
@@ -178,7 +177,6 @@ const handleLogout = () => {
   flex: 1;
   width: 100%;
   padding: 20px;
-  max-width: 1400px;
   margin: 0 auto;
   background: #f9fafb;
 }

@@ -244,6 +244,7 @@ class MySQLDatabase(BaseDatabase):
         self,
         authors: Optional[List[str]] = None,
         project_names: Optional[List[str]] = None,
+        status: Optional[str] = None,
         updated_at_gte: Optional[int] = None,
         updated_at_lte: Optional[int] = None,
         limit: int = 50,
@@ -267,6 +268,10 @@ class MySQLDatabase(BaseDatabase):
                 placeholders = ','.join(['%s'] * len(project_names))
                 where_clause += f" AND project_name IN ({placeholders})"
                 params.extend(project_names)
+
+            if status:
+                where_clause += " AND status = %s"
+                params.append(status)
 
             if updated_at_gte is not None:
                 where_clause += " AND updated_at >= %s"
@@ -325,6 +330,7 @@ class MySQLDatabase(BaseDatabase):
         self,
         authors: Optional[List[str]] = None,
         project_names: Optional[List[str]] = None,
+        status: Optional[str] = None,
         updated_at_gte: Optional[int] = None,
         updated_at_lte: Optional[int] = None,
         limit: int = 50,
@@ -348,6 +354,10 @@ class MySQLDatabase(BaseDatabase):
                 placeholders = ','.join(['%s'] * len(project_names))
                 where_clause += f" AND project_name IN ({placeholders})"
                 params.extend(project_names)
+
+            if status:
+                where_clause += " AND status = %s"
+                params.append(status)
 
             if updated_at_gte is not None:
                 where_clause += " AND updated_at >= %s"
@@ -748,6 +758,7 @@ class MySQLDatabase(BaseDatabase):
         project_id: Optional[int] = None,
         user_id: Optional[str] = None,
         branch: Optional[str] = None,
+        status: Optional[str] = None,
         limit: int = 50,
         offset: int = 0
     ) -> Tuple[pd.DataFrame, int]:
@@ -772,6 +783,10 @@ class MySQLDatabase(BaseDatabase):
             if branch:
                 where_clause += " AND branch = %s"
                 params.append(branch)
+
+            if status:
+                where_clause += " AND status = %s"
+                params.append(status)
 
             # 查询总数
             count_query = f"SELECT COUNT(*) FROM file_review_log {where_clause}"

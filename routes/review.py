@@ -30,6 +30,10 @@ def get_review_logs():
         authors = request.args.getlist('authors') if request.args.get('authors') else None
         project_names = request.args.getlist('project_names') if request.args.get('project_names') else None
         user_ids = request.args.getlist('user_ids') if request.args.get('user_ids') else None
+        status = request.args.get('status')
+
+        if status and status not in ['pending', 'processed']:
+            return jsonify({'error': 'Invalid status parameter'}), 400
 
         # 分页参数
         try:
@@ -84,6 +88,7 @@ def get_review_logs():
             df, total = ReviewService().get_push_review_logs(
                 authors=authors,
                 project_names=project_names,
+                status=status,
                 updated_at_gte=updated_at_gte,
                 updated_at_lte=updated_at_lte,
                 limit=page_size,
@@ -93,15 +98,16 @@ def get_review_logs():
             df, total = ReviewService().get_mr_review_logs(
                 authors=authors,
                 project_names=project_names,
+                status=status,
                 updated_at_gte=updated_at_gte,
                 updated_at_lte=updated_at_lte,
                 limit=page_size,
                 offset=offset
             )
         else:  # file
-            # 文件审查使用不同的参数
             df, total = ReviewService().get_file_review_logs(
                 user_id=user_ids[0] if user_ids else None,
+                status=status,
                 limit=page_size,
                 offset=offset
             )
