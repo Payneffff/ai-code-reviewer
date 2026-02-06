@@ -443,6 +443,10 @@ class TrendService:
                 'project_name': 'count'
             }).reset_index()
             trend_data.columns = ['period', 'additions', 'deletions', 'count']
+            
+            trend_data['period'] = trend_data['period'].apply(
+                lambda x: str(x) if hasattr(x, 'strftime') else x
+            )
 
             return {
                 'interval': interval,
@@ -518,12 +522,19 @@ class TrendService:
                 'period', 'avg_score', 'review_count', 'min_score', 'max_score',
                 'total_additions', 'total_deletions'
             ]
+            
+            trend_data['period'] = trend_data['period'].apply(
+                lambda x: str(x) if hasattr(x, 'strftime') else x
+            )
 
             type_stats = combined_df.groupby([groupby_col, 'review_type']).agg({
                 'score': 'mean',
                 'project_name': 'count'
             }).reset_index()
             type_stats.columns = ['period', 'review_type', 'avg_score', 'count']
+            type_stats['period'] = type_stats['period'].apply(
+                lambda x: str(x) if hasattr(x, 'strftime') else x
+            )
 
             return {
                 'interval': interval,
