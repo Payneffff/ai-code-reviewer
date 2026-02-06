@@ -30,7 +30,12 @@ class GitLabPlatform:
         return f"{parsed.scheme}://{parsed.netloc}"
 
     def get_project_id(self) -> str:
-        """从 URL 中提取项目 ID (namespace/project_name)"""
+        """获取项目 ID，优先使用数字 ID，否则使用路径"""
+        # 优先使用数字 ID（如果存在）
+        if 'id' in self.project_info and self.project_info['id']:
+            return str(self.project_info['id'])
+
+        # 否则从 URL 中提取项目路径
         parsed = urlparse(self.url)
         project_path = parsed.path.strip('/').removesuffix('.git')
         import urllib.parse
@@ -115,25 +120,34 @@ class GitLabPlatform:
         headers = {'Private-Token': self.get_token()}
         params = {'ref': branch}
 
-        logger.info(f"正在获取文件内容: project_id={project_id}, branch={branch}, file_path={file_path}")
+        logger.info(f"正在获取文件: project_id={project_id}, branch={branch}, file_path='{file_path}'")
 
         try:
             response = requests.get(url, headers=headers, params=params,
                                   verify=self.ssl_verify, timeout=self.timeout)
             if response.status_code == 200:
-                logger.info(f"成功获取文件内容: {file_path}, 大小={len(response.text)} 字符")
+                logger.info(f"✅ 成功获取文件: {file_path}, 大小={len(response.text)} 字符")
                 return response.text
             elif response.status_code == 404:
                 # 404 错误通常意味着文件路径不正确或文件不存在
-                logger.error(f"❌ 文件不存在(404): project_id={project_id}, branch={branch}, file_path='{file_path}', "
-                           f"编码后路径='{encoded_path}', 请求URL={url}")
+                logger.error(f"❌ 文件不存在(404):\n"
+                           f"  项目ID: {project_id}\n"
+                           f"  分支: {branch}\n"
+                           f"  文件路径: {file_path}\n"
+                           f"  编码后路径: {encoded_path}\n"
+                           f"  请求URL: {url}\n"
+                           f"  提示: 请确认该分支中是否存在此文件")
                 return ''
             else:
-                logger.error(f"获取 GitLab 文件内容失败: {response.status_code}, "
-                           f"project_id={project_id}, branch={branch}, file_path='{file_path}', "
-                           f"url={url}, response={response.text[:200]}")
+                logger.error(f"❌ 获取文件失败({response.status_code}):\n"
+                           f"  project_id={project_id}\n"
+                           f"  branch={branch}\n"
+                           f"  file_path='{file_path}'\n"
+                           f"  response={response.text[:200]}")
                 return ''
         except Exception as e:
-            logger.error(f"获取 GitLab 文件内容异常: {e}, project_id={project_id}, "
-                       f"branch={branch}, file_path='{file_path}'")
+            logger.error(f"❌ 获取文件异常: {e}\n"
+                       f"  project_id={project_id}\n"
+                       f"  branch={branch}\n"
+                       f"  file_path='{file_path}'")
             return ''
