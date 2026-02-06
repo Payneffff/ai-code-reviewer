@@ -124,15 +124,17 @@ const formatScore = (score) => {
 
 const loadStats = async () => {
   try {
-    await reviewStore.fetchLogs({ type: "push" });
-    stats.value = {
-      totalProjects: projectStore.pagination.total || 0,
-      totalReviews: reviewStore.total || 0,
-      averageScore: reviewStore.averageScore || 0,
-      totalDevelopers: 0,
-    };
-    const filterOptions = await reviewApi.getFilterOptions({ type: "push" });
-    stats.value.totalDevelopers = filterOptions.authors?.length || 0;
+    // 使用统计 API 获取概览数据（包含 MR 和 Push 的总数）
+    const response = await reviewApi.getStatistics({
+      dimension: "overview",
+      days: 30,
+    });
+
+    if (response?.data) {
+      stats.value.totalReviews = response.data.total_reviews || 0;
+      stats.value.averageScore = response.data.avg_score || 0;
+      stats.value.totalDevelopers = response.data.active_authors || 0;
+    }
   } catch (error) {
     console.error("Failed to load stats:", error);
   }
