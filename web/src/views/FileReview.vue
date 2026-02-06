@@ -3,14 +3,18 @@
     <div class="page-header">
       <div class="header-left">
         <n-button text @click="goBack">
-          <template #icon><n-icon><ArrowBack /></n-icon></template>
+          <template #icon
+            ><n-icon><ArrowBack /></n-icon
+          ></template>
           返回
         </n-button>
         <span class="title">文件审查 - {{ project?.name }}</span>
       </div>
       <n-space>
         <n-button @click="showHistoryDialog">历史</n-button>
-        <n-button @click="exportResults" :disabled="chatMessages.length === 0">导出</n-button>
+        <n-button @click="exportResults" :disabled="chatMessages.length === 0"
+          >导出</n-button
+        >
       </n-space>
     </div>
 
@@ -40,7 +44,9 @@
             clearable
             style="margin-bottom: 12px"
           >
-            <template #prefix><n-icon><Search /></n-icon></template>
+            <template #prefix
+              ><n-icon><Search /></n-icon
+            ></template>
           </n-input>
 
           <div class="file-tree-wrapper">
@@ -70,7 +76,10 @@
             >
               开始审查 ({{ selectedFiles.length }})
             </n-button>
-            <n-button @click="clearSelection" :disabled="selectedFiles.length === 0">
+            <n-button
+              @click="clearSelection"
+              :disabled="selectedFiles.length === 0"
+            >
               清空
             </n-button>
           </div>
@@ -82,9 +91,17 @@
           <template #header>
             <div class="card-header">
               <span>审查结果</span>
-              <n-space v-if="chatMessages.length > 0 || errorMessages.length > 0">
-                <n-tag type="success" size="small">{{ chatMessages.length }} 成功</n-tag>
-                <n-tag v-if="errorMessages.length > 0" type="error" size="small">
+              <n-space
+                v-if="chatMessages.length > 0 || errorMessages.length > 0"
+              >
+                <n-tag type="success" size="small"
+                  >{{ chatMessages.length }} 成功</n-tag
+                >
+                <n-tag
+                  v-if="errorMessages.length > 0"
+                  type="error"
+                  size="small"
+                >
                   {{ errorMessages.length }} 失败
                 </n-tag>
               </n-space>
@@ -92,7 +109,14 @@
           </template>
 
           <div class="result-list">
-            <div v-if="chatMessages.length === 0 && errorMessages.length === 0 && !reviewing" class="empty">
+            <div
+              v-if="
+                chatMessages.length === 0 &&
+                errorMessages.length === 0 &&
+                !reviewing
+              "
+              class="empty"
+            >
               <n-empty description="选择文件后开始审查" />
             </div>
 
@@ -107,7 +131,10 @@
                   {{ msg.score?.toFixed(1) || "-" }}分
                 </n-tag>
               </div>
-              <div class="result-content" v-html="renderMarkdown(msg.content)" />
+              <div
+                class="result-content"
+                v-html="renderMarkdown(msg.content)"
+              />
             </div>
 
             <div
@@ -131,7 +158,12 @@
       </div>
     </div>
 
-    <n-modal v-model:show="historyDialogVisible" preset="card" title="历史记录" style="width: 60%">
+    <n-modal
+      v-model:show="historyDialogVisible"
+      preset="card"
+      title="历史记录"
+      style="width: 60%"
+    >
       <n-spin :show="historyLoading">
         <n-timeline v-if="reviewHistory.length > 0">
           <n-timeline-item
@@ -143,7 +175,9 @@
             <n-card size="small">
               <div class="history-item">
                 <div class="history-header">
-                  <n-tag size="small" type="info">用户：{{ item.user_id }}</n-tag>
+                  <n-tag size="small" type="info"
+                    >用户：{{ item.user_id }}</n-tag
+                  >
                   <n-tag size="small">分支：{{ item.branch }}</n-tag>
                   <n-tag :type="getScoreType(item.score)" size="small">
                     {{ item.score?.toFixed(1) || "-" }}分
@@ -158,11 +192,20 @@
                   >
                     {{ file }}
                   </n-tag>
-                  <n-tag v-if="(item.file_paths || []).length > 3" size="small" type="info">
+                  <n-tag
+                    v-if="(item.file_paths || []).length > 3"
+                    size="small"
+                    type="info"
+                  >
                     +{{ (item.file_paths || []).length - 3 }} 更多
                   </n-tag>
                 </div>
-                <n-button size="small" text type="primary" @click="showHistoryDetail(item)">
+                <n-button
+                  size="small"
+                  text
+                  type="primary"
+                  @click="showHistoryDetail(item)"
+                >
                   查看详情
                 </n-button>
               </div>
@@ -187,12 +230,7 @@ import { useRoute, useRouter } from "vue-router";
 import { useProjectStore } from "@/stores/projects";
 import { fileReviewApi } from "@/api/fileReview";
 import { useMessage, NIcon } from "naive-ui";
-import {
-  ArrowBack,
-  Search,
-  DocumentTextOutline,
-  WarningOutline,
-} from "@vicons/ionicons5";
+import { ArrowBack, Search } from "@vicons/ionicons5";
 import MarkdownIt from "markdown-it";
 import hljs from "highlight.js";
 import "highlight.js/styles/github-dark.css";
@@ -201,7 +239,9 @@ import ReviewDetailDialog from "@/components/ReviewDetailDialog.vue";
 const md = new MarkdownIt({
   highlight: (str, lang) => {
     if (lang && hljs.getLanguage(lang)) {
-      try { return hljs.highlight(str, { language: lang }).value; } catch (__) {}
+      try {
+        return hljs.highlight(str, { language: lang }).value;
+      } catch (__) {}
     }
     return "";
   },
@@ -233,7 +273,7 @@ const branchCache = ref({});
 const fileTreeCache = ref({});
 
 const branchOptions = computed(() =>
-  branches.value.map((b) => ({ label: b.name, value: b.name }))
+  branches.value.map((b) => ({ label: b.name, value: b.name })),
 );
 
 const treeNodeProps = ({ option }) => ({
@@ -275,7 +315,8 @@ const loadBranches = async () => {
       branchCache.value[cacheKey] = branches.value;
     }
     if (!project.value) project.value = projectStore.currentProject;
-    selectedBranch.value = project.value?.default_branch || branches.value[0]?.name;
+    selectedBranch.value =
+      project.value?.default_branch || branches.value[0]?.name;
     if (selectedBranch.value) await loadRootFileTree();
   } catch (error) {
     message.error("加载分支失败");
@@ -291,11 +332,20 @@ const handleLoad = async (node) => {
       const cacheKey = `project_${pid}_branch_${selectedBranch.value}_path_${node.key}`;
       let items = fileTreeCache.value[cacheKey];
       if (!items) {
-        const resp = await fileReviewApi.getFileTree(pid, { branch: selectedBranch.value, path: node.key });
+        const resp = await fileReviewApi.getFileTree(pid, {
+          branch: selectedBranch.value,
+          path: node.key,
+        });
         items = resp.file_tree || [];
         fileTreeCache.value[cacheKey] = items;
       }
-      node.children = items.map((i) => ({ ...i, key: i.path, label: i.name, isLeaf: i.type === "blob", children: undefined }));
+      node.children = items.map((i) => ({
+        ...i,
+        key: i.path,
+        label: i.name,
+        isLeaf: i.type === "blob",
+        children: undefined,
+      }));
     } catch (error) {
       node.children = [];
     }
@@ -308,11 +358,20 @@ const loadRootFileTree = async () => {
     const cacheKey = `project_${pid}_branch_${selectedBranch.value}_path_`;
     let items = fileTreeCache.value[cacheKey];
     if (!items) {
-      const resp = await fileReviewApi.getFileTree(pid, { branch: selectedBranch.value, path: "" });
+      const resp = await fileReviewApi.getFileTree(pid, {
+        branch: selectedBranch.value,
+        path: "",
+      });
       items = resp.file_tree || [];
       fileTreeCache.value[cacheKey] = items;
     }
-    fileTreeData.value = items.map((i) => ({ ...i, key: i.path, label: i.name, isLeaf: i.type === "blob", children: undefined }));
+    fileTreeData.value = items.map((i) => ({
+      ...i,
+      key: i.path,
+      label: i.name,
+      isLeaf: i.type === "blob",
+      children: undefined,
+    }));
     filteredFileTreeData.value = fileTreeData.value;
   } catch (error) {
     message.error("加载文件树失败");
@@ -359,9 +418,16 @@ const startReview = async () => {
   errorMessages.value = [];
   try {
     const pid = parseInt(route.params.id);
-    const resp = await fileReviewApi.reviewFiles(pid, { branch: selectedBranch.value, file_paths: selectedFiles.value });
-    resp.results.forEach((r) => r.error ? errorMessages.value.push(r) : chatMessages.value.push(r));
-    message.success(`完成：${chatMessages.value.length} 成功，${errorMessages.value.length} 失败`);
+    const resp = await fileReviewApi.reviewFiles(pid, {
+      branch: selectedBranch.value,
+      file_paths: selectedFiles.value,
+    });
+    resp.results.forEach((r) =>
+      r.error ? errorMessages.value.push(r) : chatMessages.value.push(r),
+    );
+    message.success(
+      `完成：${chatMessages.value.length} 成功，${errorMessages.value.length} 失败`,
+    );
   } catch (error) {
     message.error("审查失败");
   } finally {
@@ -416,28 +482,185 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.file-review { padding: 0; }
-.page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-.header-left { display: flex; align-items: center; gap: 12px; }
-.title { font-size: 16px; font-weight: 600; }
-.main-content { display: grid; grid-template-columns: 480px 1fr; gap: 16px; }
-.card-header { display: flex; justify-content: space-between; align-items: center; width: 100%; }
-.file-tree-wrapper { max-height: 400px; overflow: auto; margin: 12px 0; border: 1px solid #e5e7eb; border-radius: 6px; padding: 8px; }
-.action-bar { display: flex; gap: 8px; padding-top: 12px; border-top: 1px solid #e5e7eb; }
-.result-list { max-height: 500px; overflow: auto; }
-.empty { padding: 40px; display: flex; justify-content: center; }
-.result-item { padding: 12px; border: 1px solid #e5e7eb; border-radius: 8px; margin-bottom: 12px; }
-.result-item.success { background: #f0fdf4; border-color: #bbf7d0; }
-.result-item.error { background: #fef2f2; border-color: #fecaca; }
-.result-item.loading { display: flex; align-items: center; gap: 8px; }
-.result-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-.file-name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; }
-.result-content { font-size: 13px; line-height: 1.6; }
-.error-text { color: #dc2626; }
-.history-item { display: flex; flex-direction: column; gap: 8px; }
-.history-header { display: flex; gap: 8px; flex-wrap: wrap; }
-.history-files { display: flex; flex-wrap: wrap; gap: 4px; }
-.icon-folder::before { content: "📁"; }
-.icon-doc::before { content: "📄"; }
-@media (max-width: 768px) { .main-content { grid-template-columns: 1fr; } }
+.file-review {
+  padding: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 16px;
+  height: 44px;
+  flex-shrink: 0;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.main-content {
+  display: grid;
+  grid-template-columns: 400px 1fr;
+  gap: 12px;
+  flex: 1;
+  overflow: hidden;
+  padding: 0 16px 16px 16px;
+  min-height: 0;
+}
+
+.left-panel,
+.right-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.left-panel :deep(.n-card),
+.right-panel :deep(.n-card) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  margin: 0;
+}
+
+.left-panel :deep(.n-card__content),
+.right-panel :deep(.n-card__content) {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 12px;
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  flex-shrink: 0;
+}
+
+.file-tree-wrapper {
+  flex: 1;
+  overflow: auto;
+  margin: 8px 0;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  padding: 6px;
+  min-height: 0;
+}
+
+.file-tree-wrapper :deep(.n-tree) {
+  max-height: none;
+}
+
+.action-bar {
+  display: flex;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #e5e7eb;
+  flex-shrink: 0;
+}
+
+.result-list {
+  flex: 1;
+  overflow: auto;
+  min-height: 0;
+  padding: 4px;
+}
+
+.empty {
+  padding: 20px;
+  display: flex;
+  justify-content: center;
+  height: 100%;
+  align-items: center;
+}
+
+.result-item {
+  padding: 10px;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  margin-bottom: 8px;
+}
+
+.result-item.success {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+.result-item.error {
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+.result-item.loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.result-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.file-name {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 200px;
+}
+
+.result-content {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.error-text {
+  color: #dc2626;
+}
+
+.history-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.history-header {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.history-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.icon-folder::before {
+  content: "📁";
+}
+.icon-doc::before {
+  content: "📄";
+}
+
+@media (max-width: 768px) {
+  .main-content {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+}
 </style>

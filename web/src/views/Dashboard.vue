@@ -191,30 +191,32 @@ onMounted(async () => {
 <style scoped>
 .dashboard {
   padding: 0;
+  overflow-y: auto;
+  height: 100%;
 }
 
 .stats-row {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
+  gap: 12px;
 }
 
 .stat-card {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 20px;
-  border-radius: 12px;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 10px;
   background: white;
 }
 
 .stat-icon {
-  width: 48px;
-  height: 48px;
+  width: 42px;
+  height: 42px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 12px;
+  border-radius: 10px;
 }
 
 .stat-card.orange {
@@ -250,14 +252,14 @@ onMounted(async () => {
 }
 
 .stat-value {
-  font-size: 24px;
+  font-size: 22px;
   font-weight: 700;
   color: #1f2937;
   line-height: 1.2;
 }
 
 .stat-label {
-  font-size: 13px;
+  font-size: 12px;
   color: #6b7280;
   margin-top: 2px;
 }
@@ -269,14 +271,15 @@ onMounted(async () => {
 }
 
 .card-header span {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
 }
 
 .pagination-wrapper {
   display: flex;
   justify-content: center;
-  margin-top: 20px;
+  margin-top: 12px;
+  padding-bottom: 12px;
 }
 
 @media (max-width: 1024px) {
@@ -291,7 +294,7 @@ onMounted(async () => {
   }
 
   .stat-card {
-    padding: 16px;
+    padding: 12px;
   }
 }
 </style>

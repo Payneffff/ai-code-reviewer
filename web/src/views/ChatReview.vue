@@ -83,14 +83,10 @@
 </template>
 
 <script setup>
-import { ref, onMounted, nextTick, computed } from "vue";
+import { ref, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { useDialog, useMessage, NIcon } from "naive-ui";
-import {
-  ArrowBack,
-  ChatbubblesOutline,
-  PersonOutline,
-} from "@vicons/ionicons5";
+import { useMessage, NIcon } from "naive-ui";
+import { ArrowBack } from "@vicons/ionicons5";
 import { projectApi } from "@/api/projects";
 import { fileReviewApi } from "@/api/fileReview";
 import { chatReviewApi } from "@/api/chatReview";
@@ -109,7 +105,6 @@ const md = new MarkdownIt({
 
 const route = useRoute();
 const router = useRouter();
-const dialog = useDialog();
 const message = useMessage();
 
 const projectId = parseInt(route.params.id);
@@ -223,6 +218,11 @@ const sendMessage = async () => {
 const startNewChat = async () => {
   currentSessionId.value = await createSession();
   messages.value = [];
+  // 添加欢迎消息
+  messages.value.push({
+    role: "assistant",
+    content: "👋 你好！我是你的代码审查助手。\n\n我可以帮助你：\n- 🔍 审查代码质量和潜在问题\n- 💡 提供优化建议和最佳实践\n- 📖 解释代码逻辑和设计模式\n- 🐛 帮助定位和修复 Bug\n\n请告诉我你的需求，或者直接粘贴代码开始审查！"
+  });
   message.success("新对话已创建");
 };
 
@@ -251,27 +251,129 @@ onMounted(async () => {
   await loadProject();
   await loadBranches();
   currentSessionId.value = await createSession();
+  // 添加欢迎消息
+  messages.value.push({
+    role: "assistant",
+    content: "👋 你好！我是你的代码审查助手。\n\n我可以帮助你：\n- 🔍 审查代码质量和潜在问题\n- 💡 提供优化建议和最佳实践\n- 📖 解释代码逻辑和设计模式\n- 🐛 帮助定位和修复 Bug\n\n请告诉我你的需求，或者直接粘贴代码开始审查！"
+  });
 });
 </script>
 
 <style scoped>
-.chat-review { padding: 0; display: flex; flex-direction: column; height: 100vh; }
-.page-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #e5e7eb; }
-.header-left { display: flex; align-items: center; gap: 12px; }
-.title { font-size: 16px; font-weight: 600; }
-.chat-container { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
-.messages-area { flex: 1; overflow: auto; padding: 16px; }
-.welcome { display: flex; justify-content: center; align-items: center; height: 100%; }
-.msg { margin-bottom: 12px; display: flex; }
-.msg.user { justify-content: flex-end; }
-.msg.assistant { justify-content: flex-start; }
-.msg-content { max-width: 70%; padding: 12px 16px; border-radius: 12px; }
-.msg.user .msg-content { background: #3b82f6; color: white; }
-.msg.assistant .msg-content { background: #f3f4f6; border: 1px solid #e5e7eb; }
-.msg-header { font-size: 12px; color: #9ca3af; margin-bottom: 6px; }
-.msg-body { font-size: 14px; line-height: 1.6; }
-.input-area { padding: 12px 16px; border-top: 1px solid #e5e7eb; background: #f9fafb; }
-.input-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
-.hint { font-size: 12px; color: #9ca3af; }
-.session-item { display: flex; justify-content: space-between; align-items: center; }
+.chat-review {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 16px;
+  border-bottom: 1px solid #e5e7eb;
+  height: 46px;
+  flex-shrink: 0;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.chat-container {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.messages-area {
+  flex: 1;
+  overflow: auto;
+  padding: 12px 16px;
+  min-height: 0;
+}
+
+.welcome {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+}
+
+.msg {
+  margin-bottom: 10px;
+  display: flex;
+}
+
+.msg.user {
+  justify-content: flex-end;
+}
+
+.msg.assistant {
+  justify-content: flex-start;
+}
+
+.msg-content {
+  max-width: 70%;
+  padding: 10px 14px;
+  border-radius: 10px;
+}
+
+.msg.user .msg-content {
+  background: #3b82f6;
+  color: white;
+}
+
+.msg.assistant .msg-content {
+  background: #f3f4f6;
+  border: 1px solid #e5e7eb;
+}
+
+.msg-header {
+  font-size: 11px;
+  color: #9ca3af;
+  margin-bottom: 4px;
+}
+
+.msg-body {
+  font-size: 14px;
+  line-height: 1.5;
+  word-break: break-word;
+}
+
+.input-area {
+  padding: 10px 16px;
+  border-top: 1px solid #e5e7eb;
+  background: #f9fafb;
+  flex-shrink: 0;
+}
+
+.input-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 6px;
+}
+
+.hint {
+  font-size: 12px;
+  color: #9ca3af;
+}
+
+.session-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
 </style>

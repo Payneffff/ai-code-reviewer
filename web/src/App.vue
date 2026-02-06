@@ -3,7 +3,9 @@
     <n-message-provider>
       <n-dialog-provider>
         <n-notification-provider>
-          <router-view />
+          <div class="app-wrapper">
+            <router-view />
+          </div>
         </n-notification-provider>
       </n-dialog-provider>
     </n-message-provider>
@@ -11,11 +13,8 @@
 </template>
 
 <script setup>
-import { computed } from "vue";
-import { darkTheme } from "naive-ui";
-
 // 主题配置
-const theme = null; // 使用亮色主题，设置为 darkTheme 可切换到深色主题
+const theme = null; // 使用亮色主题
 
 // 主题覆盖 - 自定义颜色
 const themeOverrides = {
@@ -34,14 +33,29 @@ const themeOverrides = {
 </script>
 
 <style>
-* {
+*,
+*::before,
+*::after {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+}
+
 #app {
-  min-height: 100vh;
+  height: 100%;
   background-color: #f5f7fa;
+  overflow: hidden;
+}
+
+.app-wrapper {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
 }
 </style>

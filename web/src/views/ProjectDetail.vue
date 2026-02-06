@@ -342,7 +342,9 @@ onMounted(() => {
 
 <style scoped>
 .project-detail {
-  padding: 24px;
+  padding: 16px;
+  overflow-y: auto;
+  height: 100%;
 }
 
 .card-header {

@@ -1,44 +1,48 @@
 <template>
-  <n-layout class="main-layout" position="absolute">
-    <n-layout-header class="app-header" bordered>
-      <div class="header-content">
-        <div class="logo-section">
-          <n-icon :size="24" color="#F97316">
-            <CodeSlash />
-          </n-icon>
-          <span class="app-title">AI Code Review</span>
+  <n-layout position="absolute">
+    <div class="main-layout">
+      <n-layout-header class="app-header" bordered>
+        <div class="header-content">
+          <div class="logo-section">
+            <n-icon :size="24" color="#F97316">
+              <CodeSlash />
+            </n-icon>
+            <span class="app-title">AI Code Review</span>
+          </div>
+
+          <n-menu
+            v-model:value="activeMenu"
+            mode="horizontal"
+            :options="menuOptions"
+            class="app-nav"
+          />
+
+          <div class="user-section">
+            <n-dropdown
+              trigger="click"
+              :options="userDropdownOptions"
+              @select="handleUserCommand"
+            >
+              <div class="user-trigger">
+                <n-avatar round :size="28" style="background: #f97316">
+                  <n-icon><Person /></n-icon>
+                </n-avatar>
+              </div>
+            </n-dropdown>
+          </div>
         </div>
+      </n-layout-header>
 
-        <n-menu
-          v-model:value="activeMenu"
-          mode="horizontal"
-          :options="menuOptions"
-          class="app-nav"
-        />
-
-        <div class="user-section">
-          <n-dropdown
-            trigger="click"
-            :options="userDropdownOptions"
-            @select="handleUserCommand"
-          >
-            <div class="user-trigger">
-              <n-avatar round :size="28" style="background: #f97316">
-                <n-icon><Person /></n-icon>
-              </n-avatar>
+      <n-layout-content class="app-main">
+        <router-view v-slot="{ Component }">
+          <transition name="fade" mode="out-in">
+            <div class="app-content">
+              <component :is="Component" />
             </div>
-          </n-dropdown>
-        </div>
-      </div>
-    </n-layout-header>
-
-    <n-layout-content class="app-main" content-style="padding: 0;">
-      <router-view v-slot="{ Component }">
-        <transition name="fade" mode="out-in">
-          <component :is="Component" />
-        </transition>
-      </router-view>
-    </n-layout-content>
+          </transition>
+        </router-view>
+      </n-layout-content>
+    </div>
   </n-layout>
 </template>
 
@@ -116,9 +120,10 @@ const handleLogout = () => {
 
 <style scoped>
 .main-layout {
-  min-height: 100vh;
+  height: 100vh;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .app-header {
@@ -129,6 +134,7 @@ const handleLogout = () => {
   padding: 0;
   background: #fff;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  flex-shrink: 0;
 }
 
 .header-content {
@@ -176,9 +182,17 @@ const handleLogout = () => {
 .app-main {
   flex: 1;
   width: 100%;
-  padding: 20px;
   margin: 0 auto;
   background: #f9fafb;
+  overflow: hidden;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-content {
+  padding: 24px;
+  height: 100%;
 }
 
 .fade-enter-active,
