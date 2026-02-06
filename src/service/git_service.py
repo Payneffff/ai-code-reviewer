@@ -106,7 +106,7 @@ class GitLabPlatform:
         api_base = self.get_api_base_url()
         project_id = self.get_project_id()
 
-        # URL 编码文件路径
+        # URL 编码文件路径（GitLab API 需要完整路径）
         import urllib.parse
         encoded_path = urllib.parse.quote(file_path, safe='/')
         url = urljoin(api_base,
@@ -115,14 +115,25 @@ class GitLabPlatform:
         headers = {'Private-Token': self.get_token()}
         params = {'ref': branch}
 
+        logger.info(f"正在获取文件内容: project_id={project_id}, branch={branch}, file_path={file_path}")
+
         try:
             response = requests.get(url, headers=headers, params=params,
                                   verify=self.ssl_verify, timeout=self.timeout)
             if response.status_code == 200:
+                logger.info(f"成功获取文件内容: {file_path}, 大小={len(response.text)} 字符")
                 return response.text
+            elif response.status_code == 404:
+                # 404 错误通常意味着文件路径不正确或文件不存在
+                logger.error(f"❌ 文件不存在(404): project_id={project_id}, branch={branch}, file_path='{file_path}', "
+                           f"编码后路径='{encoded_path}', 请求URL={url}")
+                return ''
             else:
-                logger.error(f"获取 GitLab 文件内容失败: {response.status_code}")
+                logger.error(f"获取 GitLab 文件内容失败: {response.status_code}, "
+                           f"project_id={project_id}, branch={branch}, file_path='{file_path}', "
+                           f"url={url}, response={response.text[:200]}")
                 return ''
         except Exception as e:
-            logger.error(f"获取 GitLab 文件内容异常: {e}")
+            logger.error(f"获取 GitLab 文件内容异常: {e}, project_id={project_id}, "
+                       f"branch={branch}, file_path='{file_path}'")
             return ''
