@@ -111,9 +111,9 @@ class GitLabPlatform:
         api_base = self.get_api_base_url()
         project_id = self.get_project_id()
 
-        # URL 编码文件路径（GitLab API 需要完整路径）
+        # URL 编码文件路径（GitLab API 需要将所有 / 编码为 %2F）
         import urllib.parse
-        encoded_path = urllib.parse.quote(file_path, safe='/')
+        encoded_path = urllib.parse.quote(file_path, safe='')  # safe='' 确保所有特殊字符包括 / 都被编码
         url = urljoin(api_base,
                      f"/api/v4/projects/{project_id}/repository/files/{encoded_path}/raw")
 
@@ -121,6 +121,8 @@ class GitLabPlatform:
         params = {'ref': branch}
 
         logger.info(f"正在获取文件: project_id={project_id}, branch={branch}, file_path='{file_path}'")
+        logger.info(f"编码后路径: {encoded_path}")
+        logger.info(f"请求URL: {url}?ref={branch}")
 
         try:
             response = requests.get(url, headers=headers, params=params,
@@ -135,7 +137,7 @@ class GitLabPlatform:
                            f"  分支: {branch}\n"
                            f"  文件路径: {file_path}\n"
                            f"  编码后路径: {encoded_path}\n"
-                           f"  请求URL: {url}\n"
+                           f"  请求URL: {url}?ref={branch}\n"
                            f"  提示: 请确认该分支中是否存在此文件")
                 return ''
             else:
