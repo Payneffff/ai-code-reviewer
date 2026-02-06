@@ -3,7 +3,7 @@ import vue from "@vitejs/plugin-vue";
 import { fileURLToPath, URL } from "node:url";
 import AutoImport from "unplugin-auto-import/vite";
 import Components from "unplugin-vue-components/vite";
-import { ElementPlusResolver } from "unplugin-vue-components/resolvers";
+import { NaiveUiResolver } from "unplugin-vue-components/resolvers";
 import Icons from "unplugin-icons/vite";
 import IconsResolver from "unplugin-icons/resolver";
 
@@ -12,21 +12,29 @@ export default defineConfig({
   plugins: [
     vue(),
     AutoImport({
-      resolvers: [
-        ElementPlusResolver(),
-        IconsResolver({
-          prefix: "Icon",
-        }),
+      imports: [
+        "vue",
+        "vue-router",
+        "pinia",
+        {
+          "naive-ui": [
+            "useDialog",
+            "useMessage",
+            "useNotification",
+            "useLoadingBar",
+          ],
+        },
       ],
+      dts: "src/auto-imports.d.ts",
     }),
     Components({
       resolvers: [
-        ElementPlusResolver({ importStyle: "sass" }),
+        NaiveUiResolver(),
         IconsResolver({
-          enabledCollections: ["ep"],
           componentPrefix: "Icon",
         }),
       ],
+      dts: "src/components.d.ts",
     }),
     Icons({
       autoInstall: true,
@@ -41,7 +49,7 @@ export default defineConfig({
     port: 5173,
     proxy: {
       "/api": {
-        target: "http://localhost:5002",
+        target: "http://localhost:5001",
         changeOrigin: true,
       },
     },

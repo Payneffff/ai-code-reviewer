@@ -1,128 +1,117 @@
 <template>
   <div class="dashboard">
-    <el-space direction="vertical" :size="24" fill style="width: 100%">
+    <n-space vertical :size="24" fill style="width: 100%">
       <!-- 统计卡片 -->
-      <el-row :gutter="16">
-        <el-col :xs="12" :sm="12" :md="6">
+      <n-grid :cols="1" :x-gap="16" :y-gap="16" responsive="screen" item-responsive>
+        <n-grid-item span="1 s:6 m:6">
           <StatCard
             label="总项目数"
             :value="stats.totalProjects"
             type="primary"
-            :icon="IconEpFolderOpened"
           />
-        </el-col>
-        <el-col :xs="12" :sm="12" :md="6">
+        </n-grid-item>
+        <n-grid-item span="1 s:6 m:6">
           <StatCard
             label="总审查数"
             :value="stats.totalReviews"
             type="success"
-            :icon="IconEpDocumentChecked"
           />
-        </el-col>
-        <el-col :xs="12" :sm="12" :md="6">
+        </n-grid-item>
+        <n-grid-item span="1 s:6 m:6">
           <StatCard
             label="平均分数"
             :value="formatScore(stats.averageScore)"
             type="warning"
-            :icon="IconEpStar"
           />
-        </el-col>
-        <el-col :xs="12" :sm="12" :md="6">
+        </n-grid-item>
+        <n-grid-item span="1 s:6 m:6">
           <StatCard
             label="开发者数"
             :value="stats.totalDevelopers"
             type="info"
-            :icon="IconEpUser"
           />
-        </el-col>
-      </el-row>
+        </n-grid-item>
+      </n-grid>
 
       <!-- 项目列表 -->
-      <el-card class="project-list-card">
+      <n-card class="project-list-card" :bordered="false">
         <template #header>
           <div class="card-header">
             <span>项目列表</span>
-            <el-input
-              v-model="searchText"
+            <n-input
+              v-model:value="searchText"
               placeholder="搜索项目..."
               clearable
               style="width: 200px"
-              @input="handleSearch"
+              @update:value="handleSearch"
             >
               <template #prefix>
-                <el-icon><IconEpSearch /></el-icon>
+                <n-icon><IconSearch /></n-icon>
               </template>
-            </el-input>
+            </n-input>
           </div>
         </template>
 
-        <div v-loading="loading">
+        <n-spin :show="loading">
           <div v-if="!loading && projects.length > 0">
-            <el-row :gutter="16" :xs="24" :sm="12" :md="8">
-              <el-col
+            <n-grid :cols="1" :x-gap="16" :y-gap="16" responsive="screen" item-responsive>
+              <n-grid-item
                 v-for="project in projects"
                 :key="project.id"
-                :xs="24"
-                :sm="12"
-                :md="8"
-                style="margin-bottom: 16px"
+                span="1 s:12 m:8"
               >
                 <ProjectCard
                   :project="project"
                   @click="goToProject(project.id)"
                 />
-              </el-col>
-            </el-row>
+              </n-grid-item>
+            </n-grid>
 
             <!-- 分页 -->
-            <el-pagination
+            <n-pagination
               v-if="pagination.total > 0"
-              v-model:current-page="pagination.page"
+              v-model:page="pagination.page"
               v-model:page-size="pagination.pageSize"
               :page-sizes="[12, 24, 48]"
-              :total="pagination.total"
-              layout="total, sizes, prev, pager, next, jumper"
-              @current-change="handlePageChange"
-              @size-change="handlePageSizeChange"
+              :item-count="pagination.total"
+              show-size-picker
               style="display: flex; justify-content: center; margin-top: 16px"
+              @update:page="handlePageChange"
+              @update:page-size="handlePageSizeChange"
             />
           </div>
 
           <!-- 空状态 -->
-          <el-empty
+          <n-empty
             v-if="!loading && projects.length === 0"
             description="暂无项目数据"
-            :image-size="80"
+            :size="80"
           >
-            <template #image>
-              <el-icon :size="80" color="#909399"><IconEpFolderOpened /></el-icon>
+            <template #icon>
+              <n-icon :size="80" color="#909399"><IconFolder /></n-icon>
             </template>
-          </el-empty>
-        </div>
-      </el-card>
-    </el-space>
+          </n-empty>
+        </n-spin>
+      </n-card>
+    </n-space>
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted } from "vue";
 import { useRouter } from "vue-router";
-import { ElMessage } from "element-plus";
+import { useMessage } from "naive-ui";
+import { IconSearch, IconFolder } from "@vicons/ionicons5";
 import StatCard from "@/components/common/StatCard.vue";
 import ProjectCard from "@/components/projects/ProjectCard.vue";
 import { useProjectStore } from "@/stores/projects";
 import { useReviewStore } from "@/stores/review";
 import { reviewApi } from "@/api/review";
 
-// 图标导入
-import IconEpFolderOpened from "~icons/ep/folder-opened";
-import IconEpDocumentChecked from "~icons/ep/document-checked";
-import IconEpStar from "~icons/ep/star";
-import IconEpUser from "~icons/ep/user";
-
 const router = useRouter();
 const projectStore = useProjectStore();
 const reviewStore = useReviewStore();
+const message = useMessage();
 
 const loading = ref(false);
 const searchText = ref("");
@@ -185,7 +174,7 @@ const loadProjects = async () => {
     // 更新统计中的项目总数
     stats.value.totalProjects = projectStore.pagination.total;
   } catch (error) {
-    ElMessage.error("加载项目列表失败：" + error.message);
+    message.error("加载项目列表失败：" + error.message);
   } finally {
     loading.value = false;
   }
@@ -221,7 +210,7 @@ const goToProject = (projectId) => {
 // 初始化
 onMounted(async () => {
   await Promise.all([loadStats(), loadProjects()]);
-  ElMessage.success("数据加载成功");
+  message.success("数据加载成功");
 });
 </script>
 

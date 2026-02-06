@@ -1,137 +1,180 @@
 <template>
   <div class="data-table-container">
-    <el-table
+    <n-data-table
       :data="reviewStore.logs"
-      v-loading="reviewStore.loading"
-      stripe
-      size="small"
-      style="width: 100%"
+      :loading="reviewStore.loading"
       :row-key="(row) => row.id || row.project_name + row.author + row.updated_at"
-    >
-      <el-table-column prop="project_name" label="项目名" width="200" show-overflow-tooltip />
-      <el-table-column prop="author" label="作者" width="120" show-overflow-tooltip />
-      <el-table-column
-        :prop="filterStore.reviewType === 'push' ? 'branch' : 'source_branch'"
-        :label="filterStore.reviewType === 'push' ? '分支' : '源分支'"
-        width="180"
-        show-overflow-tooltip
-      />
-
-      <!-- MR类型显示目标分支 -->
-      <el-table-column
-        v-if="filterStore.reviewType === 'mr'"
-        prop="target_branch"
-        label="目标分支"
-        width="180"
-        show-overflow-tooltip
-      />
-
-      <el-table-column label="更新时间" width="180">
-        <template #default="{ row }">
-          {{ formatTime(row.updated_at) }}
-        </template>
-      </el-table-column>
-
-      <el-table-column prop="commit_messages" label="提交信息" width="300" show-overflow-tooltip />
-
-      <el-table-column label="代码变更" width="120">
-        <template #default="{ row }">
-          <span v-if="row.additions || row.deletions">
-            <span style="color: #67c23a;">+{{ row.additions || 0 }}</span>
-            <span style="color: #f56c6c;"> / -{{ row.deletions || 0 }}</span>
-          </span>
-          <span v-else>-</span>
-        </template>
-      </el-table-column>
-
-      <el-table-column label="分数" width="100">
-        <template #default="{ row }">
-          <el-tag :type="reviewStore.getScoreColor(row.score)" size="small">
-            {{ row.score?.toFixed(1) || '-' }}
-          </el-tag>
-        </template>
-      </el-table-column>
-
-      <!-- MR类型显示链接 -->
-      <el-table-column
-        v-if="filterStore.reviewType === 'mr'"
-        label="链接"
-        width="100"
-      >
-        <template #default="{ row }">
-          <el-button
-            v-if="row.url"
-            type="primary"
-            size="small"
-            link
-            @click="openUrl(row.url)"
-          >
-            查看
-          </el-button>
-          <span v-else>-</span>
-        </template>
-      </el-table-column>
-    </el-table>
-
-    <!-- 分页 -->
-    <el-pagination
-      v-model:current-page="currentPage"
-      v-model:page-size="pageSize"
-      :page-sizes="[10, 20, 50, 100]"
-      :total="reviewStore.total"
-      layout="total, sizes, prev, pager, next, jumper"
-      @current-change="handlePageChange"
-      @size-change="handleSizeChange"
-      style="margin-top: 16px; display: flex; justify-content: center"
+      :columns="columns"
+      :striped="true"
+      size="small"
+      :pagination="pagination"
     />
   </div>
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import { useFilterStore } from '@/stores/filter'
-import { useReviewStore } from '@/stores/review'
+import { computed, h, ref } from "vue";
+import { useFilterStore } from "@/stores/filter";
+import { useReviewStore } from "@/stores/review";
+import { NButton, NTag } from "naive-ui";
+import { IconOpen } from "@vicons/ionicons5";
 
-const filterStore = useFilterStore()
-const reviewStore = useReviewStore()
+const filterStore = useFilterStore();
+const reviewStore = useReviewStore();
 
-const currentPage = ref(1)
-const pageSize = ref(20)
+const currentPage = ref(1);
+const pageSize = ref(20);
 
 const formatTime = (timestamp) => {
-  if (!timestamp) return '-'
-  const date = new Date(timestamp * 1000)
-  return date.toLocaleString('zh-CN')
-}
+  if (!timestamp) return "-";
+  const date = new Date(timestamp * 1000);
+  return date.toLocaleString("zh-CN");
+};
 
 const openUrl = (url) => {
-  window.open(url, '_blank')
-}
+  window.open(url, "_blank");
+};
 
-const handlePageChange = (page) => {
-  currentPage.value = page
-  // 触发store的分页变化
-  reviewStore.fetchLogs({
-    page,
-    page_size: pageSize.value
-  })
-}
+const pagination = computed(() => ({
+  page: currentPage.value,
+  pageSize: pageSize.value,
+  pageSizes: [10, 20, 50, 100],
+  showSizePicker: true,
+  itemCount: reviewStore.total,
+  onChange: (page) => {
+    currentPage.value = page;
+    reviewStore.fetchLogs({
+      page,
+      page_size: pageSize.value,
+    });
+  },
+  onUpdatePageSize: (size) => {
+    pageSize.value = size;
+    currentPage.value = 1;
+    reviewStore.fetchLogs({
+      page: 1,
+      page_size: size,
+    });
+  },
+}));
 
-const handleSizeChange = (size) => {
-  pageSize.value = size
-  currentPage.value = 1
-  reviewStore.fetchLogs({
-    page: 1,
-    page_size: size
-  })
-}
+const columns = computed(() => {
+  const baseColumns = [
+    {
+      title: "项目名",
+      key: "project_name",
+      width: 200,
+      ellipsis: {
+        tooltip: true,
+      },
+    },
+    {
+      title: "作者",
+      key: "author",
+      width: 120,
+      ellipsis: {
+        tooltip: true,
+      },
+    },
+    {
+      title: filterStore.reviewType === "push" ? "分支" : "源分支",
+      key: filterStore.reviewType === "push" ? "branch" : "source_branch",
+      width: 180,
+      ellipsis: {
+        tooltip: true,
+      },
+    },
+    {
+      title: "更新时间",
+      key: "updated_at",
+      width: 180,
+      render: (row) => formatTime(row.updated_at),
+    },
+    {
+      title: "提交信息",
+      key: "commit_messages",
+      width: 300,
+      ellipsis: {
+        tooltip: true,
+      },
+    },
+    {
+      title: "代码变更",
+      key: "changes",
+      width: 120,
+      render: (row) => {
+        if (row.additions || row.deletions) {
+          return h("span", null, [
+            h("span", { style: { color: "#13c2c2" } }, `+${row.additions || 0}`),
+            h("span", { style: { color: "#f5222d" } }, ` / -${row.deletions || 0}`),
+          ]);
+        }
+        return "-";
+      },
+    },
+    {
+      title: "分数",
+      key: "score",
+      width: 100,
+      render: (row) => {
+        const score = row.score?.toFixed(1) || "-";
+        const scoreNum = parseFloat(score);
+        let type = "default";
+        if (!isNaN(scoreNum)) {
+          if (scoreNum >= 80) type = "success";
+          else if (scoreNum >= 60) type = "warning";
+          else if (scoreNum < 60) type = "error";
+        }
+        return h(NTag, { type, size: "small", bordered: false }, { default: () => score });
+      },
+    },
+  ];
+
+  // MR 类型显示目标分支和链接
+  if (filterStore.reviewType === "mr") {
+    baseColumns.splice(3, 0, {
+      title: "目标分支",
+      key: "target_branch",
+      width: 180,
+      ellipsis: {
+        tooltip: true,
+      },
+    });
+
+    baseColumns.push({
+      title: "链接",
+      key: "url",
+      width: 100,
+      render: (row) => {
+        if (row.url) {
+          return h(
+            NButton,
+            {
+              size: "small",
+              text: true,
+              type: "primary",
+              onClick: () => openUrl(row.url),
+            },
+            {
+              icon: () => h(IconOpen),
+              default: () => "查看",
+            }
+          );
+        }
+        return "-";
+      },
+    });
+  }
+
+  return baseColumns;
+});
 </script>
 
 <style scoped>
 .data-table-container {
   padding: 1rem;
   background: white;
-  border-radius: 0.5rem;
+  border-radius: 8px;
   box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
 }
 </style>

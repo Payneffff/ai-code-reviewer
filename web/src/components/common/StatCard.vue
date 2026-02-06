@@ -1,18 +1,18 @@
 <template>
   <div class="stat-card" :class="`stat-card-${type}`">
     <div class="stat-icon">
-      <el-icon :size="32">
+      <n-icon :size="32">
         <component :is="icon" />
-      </el-icon>
+      </n-icon>
     </div>
     <div class="stat-content">
       <div class="stat-label">{{ label }}</div>
       <div class="stat-value">{{ displayValue }}</div>
       <div v-if="trend" class="stat-trend" :class="trendClass">
-        <el-icon :size="14">
-          <IconEpCaretTop v-if="trend > 0" />
-          <IconEpCaretBottom v-else />
-        </el-icon>
+        <n-icon :size="14">
+          <IconCaretUp v-if="trend > 0" />
+          <IconCaretDown v-else />
+        </n-icon>
         <span>{{ Math.abs(trend) }}%</span>
       </div>
     </div>
@@ -20,62 +20,64 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed } from "vue";
+import { IconCaretUp, IconCaretDown } from "@vicons/ionicons5";
 
 const props = defineProps({
   label: {
     type: String,
-    required: true
+    required: true,
   },
   value: {
     type: [String, Number],
-    default: '-'
+    default: "-",
   },
   type: {
     type: String,
-    default: 'primary',
-    validator: (value) => ['primary', 'success', 'warning', 'danger', 'info'].includes(value)
+    default: "primary",
+    validator: (value) =>
+      ["primary", "success", "warning", "danger", "info"].includes(value),
   },
   icon: {
     type: [String, Object],
-    default: null
+    default: null,
   },
   trend: {
     type: Number,
-    default: null
-  }
-})
+    default: null,
+  },
+});
 
 const displayValue = computed(() => {
-  if (typeof props.value === 'number') {
-    return props.value.toLocaleString()
+  if (typeof props.value === "number") {
+    return props.value.toLocaleString();
   }
-  return props.value
-})
+  return props.value;
+});
 
 const trendClass = computed(() => {
-  if (!props.trend) return ''
-  return props.trend > 0 ? 'trend-up' : 'trend-down'
-})
+  if (!props.trend) return "";
+  return props.trend > 0 ? "trend-up" : "trend-down";
+});
 </script>
 
 <style scoped>
 .stat-card {
   position: relative;
-  padding: var(--spacing-lg);
+  padding: 20px;
   background: white;
-  border-radius: var(--radius-lg);
+  border-radius: 12px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-  border: 1px solid var(--border-color-light);
+  border: 1px solid #e4e7ed;
   display: flex;
   align-items: center;
-  gap: var(--spacing-md);
+  gap: 16px;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   overflow: hidden;
 }
 
 .stat-card::before {
-  content: '';
+  content: "";
   position: absolute;
   top: 0;
   left: 0;
@@ -85,29 +87,29 @@ const trendClass = computed(() => {
 }
 
 .stat-card-primary::before {
-  background: linear-gradient(180deg, var(--primary-color) 0%, #66b1ff 100%);
+  background: linear-gradient(180deg, #009688 0%, #33a99e 100%);
 }
 
 .stat-card-success::before {
-  background: linear-gradient(180deg, #67c23a 0%, #85ce61 100%);
+  background: linear-gradient(180deg, #13c2c2 0%, #3fc9c9 100%);
 }
 
 .stat-card-warning::before {
-  background: linear-gradient(180deg, #e6a23c 0%, #f0c78a 100%);
+  background: linear-gradient(180deg, #fa8c16 0%, #fb9d42 100%);
 }
 
 .stat-card-danger::before {
-  background: linear-gradient(180deg, #f56c6c 0%, #f89898 100%);
+  background: linear-gradient(180deg, #f5222d 0%, #f64c4c 100%);
 }
 
 .stat-card-info::before {
-  background: linear-gradient(180deg, #909399 0%, #b1b3b8 100%);
+  background: linear-gradient(180deg, #909399 0%, #a6a9ad 100%);
 }
 
 .stat-card:hover {
   transform: translateY(-4px);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
-  border-color: var(--primary-color);
+  border-color: #009688;
 }
 
 .stat-icon {
@@ -122,27 +124,27 @@ const trendClass = computed(() => {
 }
 
 .stat-card-primary .stat-icon {
-  background: linear-gradient(135deg, rgba(64, 158, 255, 0.1) 0%, rgba(102, 177, 255, 0.1) 100%);
-  color: var(--primary-color);
+  background: linear-gradient(135deg, rgba(0, 150, 136, 0.1) 0%, rgba(51, 169, 158, 0.1) 100%);
+  color: #009688;
 }
 
 .stat-card-success .stat-icon {
-  background: linear-gradient(135deg, rgba(103, 194, 58, 0.1) 0%, rgba(133, 206, 97, 0.1) 100%);
-  color: #67c23a;
+  background: linear-gradient(135deg, rgba(19, 194, 194, 0.1) 0%, rgba(63, 201, 201, 0.1) 100%);
+  color: #13c2c2;
 }
 
 .stat-card-warning .stat-icon {
-  background: linear-gradient(135deg, rgba(230, 162, 60, 0.1) 0%, rgba(240, 199, 138, 0.1) 100%);
-  color: #e6a23c;
+  background: linear-gradient(135deg, rgba(250, 140, 22, 0.1) 0%, rgba(251, 157, 66, 0.1) 100%);
+  color: #fa8c16;
 }
 
 .stat-card-danger .stat-icon {
-  background: linear-gradient(135deg, rgba(245, 108, 108, 0.1) 0%, rgba(248, 152, 152, 0.1) 100%);
-  color: #f56c6c;
+  background: linear-gradient(135deg, rgba(245, 34, 45, 0.1) 0%, rgba(246, 76, 76, 0.1) 100%);
+  color: #f5222d;
 }
 
 .stat-card-info .stat-icon {
-  background: linear-gradient(135deg, rgba(144, 147, 153, 0.1) 0%, rgba(177, 179, 184, 0.1) 100%);
+  background: linear-gradient(135deg, rgba(144, 147, 153, 0.1) 0%, rgba(166, 169, 173, 0.1) 100%);
   color: #909399;
 }
 
@@ -158,14 +160,14 @@ const trendClass = computed(() => {
 .stat-label {
   font-size: 13px;
   font-weight: 500;
-  color: var(--text-secondary);
+  color: #909399;
   margin-bottom: 4px;
 }
 
 .stat-value {
   font-size: 28px;
   font-weight: 700;
-  color: var(--text-primary);
+  color: #303133;
   line-height: 1.2;
   margin-bottom: 4px;
 }
@@ -181,19 +183,18 @@ const trendClass = computed(() => {
 }
 
 .stat-trend.trend-up {
-  color: #67c23a;
-  background: rgba(103, 194, 58, 0.1);
+  color: #13c2c2;
+  background: rgba(19, 194, 194, 0.1);
 }
 
 .stat-trend.trend-down {
-  color: #f56c6c;
-  background: rgba(245, 108, 108, 0.1);
+  color: #f5222d;
+  background: rgba(245, 34, 45, 0.1);
 }
 
-/* 响应式 */
 @media (max-width: 768px) {
   .stat-card {
-    padding: var(--spacing-md);
+    padding: 16px;
   }
 
   .stat-icon {

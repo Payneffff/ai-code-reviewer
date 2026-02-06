@@ -1,94 +1,86 @@
 <template>
-  <el-card class="project-card" shadow="hover" @click="$emit('click')">
+  <n-card class="project-card" hoverable @click="$emit('click')">
     <template #header>
-      <el-space alignment="center" :size="12">
-        <el-avatar :src="project.avatar_url" :size="48" class="project-avatar">
-          <el-icon :size="24"><IconEpFolder /></el-icon>
-        </el-avatar>
+      <n-space align="center" :size="12">
+        <n-avatar :src="project.avatar_url" :size="48" class="project-avatar" round>
+          <n-icon :size="24"><IconFolder /></n-icon>
+        </n-avatar>
         <div class="project-header">
           <div class="project-name">
-            <el-tooltip :content="project.name || '未命名项目'" placement="top">
+            <n-tooltip :content="project.name || '未命名项目'" placement="top">
               <span>{{ project.name || "未命名项目" }}</span>
-            </el-tooltip>
+            </n-tooltip>
           </div>
           <div class="project-namespace">
             {{ project.namespace || "无命名空间" }}
           </div>
         </div>
-      </el-space>
+      </n-space>
     </template>
 
-    <el-space direction="vertical" :size="12" style="width: 100%">
+    <n-space vertical :size="12" style="width: 100%">
       <div class="project-description">
         {{ project.description || "暂无描述" }}
       </div>
 
-      <el-space wrap :size="8">
-        <el-tag size="small" type="info" effect="plain">
-          <el-icon><IconEpDocumentChecked /></el-icon>
-          <span style="margin-left: 4px"
-            >审查: {{ project.review_count || 0 }}</span
-          >
-        </el-tag>
-        <el-tag
-          size="small"
-          :type="getScoreType(project.average_score)"
-          effect="plain"
-        >
-          <el-icon><IconEpStar /></el-icon>
-          <span style="margin-left: 4px">{{
-            formatScore(project.average_score)
-          }}</span>
-        </el-tag>
-        <el-tag size="small" type="success" effect="plain">
-          <el-icon><IconEpUser /></el-icon>
-          <span style="margin-left: 4px">{{
-            project.developer_count || project.developers?.length || 0
-          }}</span>
-        </el-tag>
-      </el-space>
+      <n-space wrap :size="8">
+        <n-tag size="small" type="info" :bordered="false">
+          <template #icon>
+            <n-icon><IconDocumentText /></n-icon>
+          </template>
+          审查: {{ project.review_count || 0 }}
+        </n-tag>
+        <n-tag size="small" :type="getScoreType(project.average_score)" :bordered="false">
+          <template #icon>
+            <n-icon><IconStar /></n-icon>
+          </template>
+          {{ formatScore(project.average_score) }}
+        </n-tag>
+        <n-tag size="small" type="success" :bordered="false">
+          <template #icon>
+            <n-icon><IconPerson /></n-icon>
+          </template>
+          {{ project.developer_count || project.developers?.length || 0 }}
+        </n-tag>
+      </n-space>
 
-      <el-space
+      <n-space
         v-if="project.developers && project.developers.length > 0"
         wrap
         :size="6"
       >
-        <el-tag
+        <n-tag
           v-for="dev in project.developers.slice(0, 3)"
           :key="dev"
           size="small"
           type="success"
-          effect="plain"
+          :bordered="false"
         >
           {{ dev }}
-        </el-tag>
-        <el-tag
+        </n-tag>
+        <n-tag
           v-if="project.developers.length > 3"
           size="small"
           type="info"
-          effect="plain"
+          :bordered="false"
         >
           +{{ project.developers.length - 3 }}
-        </el-tag>
-      </el-space>
+        </n-tag>
+      </n-space>
 
       <div class="project-footer" v-if="project.updated_at">
-        <el-icon :size="13" style="color: #909399"><IconEpClock /></el-icon>
-        <span
-          style="
-            font-size: 12px;
-            color: var(--text-secondary);
-            margin-left: 4px;
-          "
-        >
+        <n-icon :size="13" color="#909399"><IconTime /></n-icon>
+        <span style="font-size: 12px; color: #909399; margin-left: 4px">
           更新于 {{ formatTime(project.updated_at) }}
         </span>
       </div>
-    </el-space>
-  </el-card>
+    </n-space>
+  </n-card>
 </template>
 
 <script setup>
+import { IconFolder, IconDocumentText, IconStar, IconPerson, IconTime } from "@vicons/ionicons5";
+
 const props = defineProps({
   project: {
     type: Object,
@@ -104,10 +96,10 @@ const formatScore = (score) => {
 };
 
 const getScoreType = (score) => {
-  if (typeof score !== "number" || isNaN(score)) return "info";
+  if (typeof score !== "number" || isNaN(score)) return "default";
   if (score >= 80) return "success";
   if (score >= 60) return "warning";
-  return "danger";
+  return "error";
 };
 
 const formatTime = (timestamp) => {
@@ -130,8 +122,7 @@ const formatTime = (timestamp) => {
   cursor: pointer;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   height: 100%;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border-color-light);
+  border-radius: 12px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
   overflow: hidden;
 }
@@ -139,11 +130,10 @@ const formatTime = (timestamp) => {
 .project-card:hover {
   transform: translateY(-4px);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-  border-color: var(--primary-color);
 }
 
 .project-avatar {
-  background: linear-gradient(135deg, var(--primary-color) 0%, #66b1ff 100%);
+  background: linear-gradient(135deg, #009688 0%, #33a99e 100%);
   color: white;
   font-weight: 600;
   flex-shrink: 0;
@@ -157,7 +147,7 @@ const formatTime = (timestamp) => {
 .project-name {
   font-size: 16px;
   font-weight: 600;
-  color: var(--text-primary);
+  color: #303133;
   margin-bottom: 4px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -166,7 +156,7 @@ const formatTime = (timestamp) => {
 
 .project-namespace {
   font-size: 12px;
-  color: var(--text-secondary);
+  color: #909399;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -174,7 +164,7 @@ const formatTime = (timestamp) => {
 
 .project-description {
   font-size: 14px;
-  color: var(--text-regular);
+  color: #606266;
   line-height: 1.6;
   min-height: 42px;
   display: -webkit-box;
@@ -186,8 +176,8 @@ const formatTime = (timestamp) => {
 .project-footer {
   display: flex;
   align-items: center;
-  margin-top: var(--spacing-sm);
-  padding-top: var(--spacing-sm);
-  border-top: 1px solid var(--border-color-lighter);
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #ebeef5;
 }
 </style>

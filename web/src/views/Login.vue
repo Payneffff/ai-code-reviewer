@@ -1,74 +1,67 @@
 <template>
   <div class="login-container">
-    <el-card class="login-card" shadow="always">
+    <n-card class="login-card" :bordered="false">
       <div class="login-header">
         <h1>AI Code Review</h1>
         <p>智能代码质量分析平台</p>
       </div>
 
-      <el-form
+      <n-form
         ref="formRef"
         :model="formData"
         :rules="formRules"
         @submit.prevent="handleLogin"
         class="login-form"
-        label-position="top"
+        label-placement="top"
+        size="large"
       >
-        <el-form-item label="用户名" prop="username">
-          <el-input
-            v-model="formData.username"
+        <n-form-item label="用户名" path="username">
+          <n-input
+            v-model:value="formData.username"
             placeholder="请输入用户名"
             :disabled="loading"
             autocomplete="username"
-            size="large"
             clearable
           >
             <template #prefix>
-              <el-icon><IconEpUser /></el-icon>
+              <n-icon><IconPerson /></n-icon>
             </template>
-          </el-input>
-        </el-form-item>
+          </n-input>
+        </n-form-item>
 
-        <el-form-item label="密码" prop="password">
-          <el-input
-            v-model="formData.password"
+        <n-form-item label="密码" path="password">
+          <n-input
+            v-model:value="formData.password"
             type="password"
             placeholder="请输入密码"
             :disabled="loading"
             autocomplete="current-password"
-            size="large"
-            show-password
+            show-password-on="click"
           >
             <template #prefix>
-              <el-icon><IconEpLock /></el-icon>
+              <n-icon><IconLockClosed /></n-icon>
             </template>
-          </el-input>
-        </el-form-item>
+          </n-input>
+        </n-form-item>
 
-        <el-alert
-          v-if="error"
-          :title="error"
-          type="error"
-          :closable="false"
-          show-icon
-          style="margin-bottom: 20px"
-        />
+        <n-alert v-if="error" :title="error" type="error" :closable="false" style="margin-bottom: 20px" />
 
-        <el-form-item>
-          <el-button
+        <n-form-item>
+          <n-button
             type="primary"
-            native-type="submit"
+            attr-type="submit"
             :loading="loading"
             size="large"
-            style="width: 100%"
+            block
+            strong
           >
             {{ loading ? "登录中..." : "登录" }}
-          </el-button>
-        </el-form-item>
-      </el-form>
+          </n-button>
+        </n-form-item>
+      </n-form>
 
       <div class="login-footer"></div>
-    </el-card>
+    </n-card>
   </div>
 </template>
 
@@ -76,9 +69,12 @@
 import { ref, reactive } from "vue";
 import { useRouter } from "vue-router";
 import { useAuthStore } from "@/stores/auth";
+import { useMessage } from "naive-ui";
+import { IconPerson, IconLockClosed } from "@vicons/ionicons5";
 
 const router = useRouter();
 const authStore = useAuthStore();
+const message = useMessage();
 
 const formRef = ref();
 const loading = ref(false);
@@ -110,7 +106,7 @@ const handleLogin = async () => {
     const success = await authStore.login(formData.username, formData.password);
 
     if (success) {
-      ElMessage.success("登录成功");
+      message.success("登录成功");
       router.push("/");
     } else {
       error.value = authStore.error || "用户名或密码错误";

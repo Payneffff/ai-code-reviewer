@@ -1,123 +1,153 @@
 <template>
-  <el-container class="main-layout">
+  <n-layout class="main-layout" position="absolute">
     <!-- 顶部导航栏 -->
-    <el-header class="app-header">
+    <n-layout-header class="app-header" bordered>
       <div class="header-content">
         <!-- Logo 和标题 -->
         <div class="logo-section">
-          <el-icon class="logo-icon" :size="28" color="#409EFF">
-            <IconEpPlatform />
-          </el-icon>
+          <n-icon class="logo-icon" :size="28" color="#009688">
+            <IconCodeSlash />
+          </n-icon>
           <h1 class="app-title">AI Code Review</h1>
         </div>
 
         <!-- 导航菜单 -->
-        <el-menu
-          :default-active="activeMenu"
+        <n-menu
+          v-model:value="activeMenu"
           mode="horizontal"
-          :ellipsis="false"
-          router
+          :options="menuOptions"
           class="app-nav"
-        >
-          <el-menu-item index="/">
-            <el-icon><IconEpHomeFilled /></el-icon>
-            <span>仪表盘</span>
-          </el-menu-item>
-          <el-menu-item index="/logs">
-            <el-icon><IconEpDocument /></el-icon>
-            <span>审查日志</span>
-          </el-menu-item>
-          <el-menu-item index="/statistics">
-            <el-icon><IconEpDataAnalysis /></el-icon>
-            <span>统计分析</span>
-          </el-menu-item>
-        </el-menu>
+        />
 
         <!-- 用户信息 -->
         <div class="user-section">
-          <el-dropdown @command="handleUserCommand" trigger="click">
+          <n-dropdown trigger="click" :options="userDropdownOptions" @select="handleUserCommand">
             <div class="user-info">
-              <el-avatar class="user-avatar" :size="32">
-                <el-icon><IconEpUser /></el-icon>
-              </el-avatar>
+              <n-avatar class="user-avatar" round :size="32">
+                <n-icon><IconPerson /></n-icon>
+              </n-avatar>
               <span class="username">{{ authStore.username || "Guest" }}</span>
-              <el-icon class="dropdown-icon"><IconEpArrowDown /></el-icon>
+              <n-icon class="dropdown-icon"><IconChevronDown /></n-icon>
             </div>
-            <template #dropdown>
-              <el-dropdown-menu>
-                <el-dropdown-item disabled>
-                  <el-icon><IconEpUser /></el-icon>
-                  <span>当前用户</span>
-                  <span
-                    style="color: var(--text-secondary); margin-left: 8px"
-                    >{{ authStore.username || "Guest" }}</span
-                  >
-                </el-dropdown-item>
-                <el-dropdown-item divided command="logout">
-                  <el-icon><IconEpSwitchButton /></el-icon>
-                  <span>退出登录</span>
-                </el-dropdown-item>
-              </el-dropdown-menu>
-            </template>
-          </el-dropdown>
+          </n-dropdown>
         </div>
       </div>
-    </el-header>
+    </n-layout-header>
 
     <!-- 主内容区 -->
-    <el-main class="app-main">
+    <n-layout-content class="app-main" content-style="padding: 0;">
       <router-view v-slot="{ Component }">
         <transition name="fade" mode="out-in">
           <component :is="Component" />
         </transition>
       </router-view>
-    </el-main>
+    </n-layout-content>
 
     <!-- 页脚 -->
-    <el-footer class="app-footer">
+    <n-layout-footer class="app-footer" bordered>
       <div class="footer-content">
-        <p>&copy; 2026 Easy-AI-CodeReview. All rights reserved.</p>
-        <p class="footer-links">
-          <a href="https://github.com" target="_blank">Documentation</a>
-          <span>•</span>
-          <a href="https://github.com" target="_blank">Support</a>
-        </p>
+        <n-text depth="3">&copy; 2026 Easy-AI-CodeReview. All rights reserved.</n-text>
+        <div class="footer-links">
+          <n-a href="https://github.com" target="_blank">Documentation</n-a>
+          <n-text depth="3">•</n-text>
+          <n-a href="https://github.com" target="_blank">Support</n-a>
+        </div>
       </div>
-    </el-footer>
-  </el-container>
+    </n-layout-footer>
+  </n-layout>
 </template>
 
 <script setup>
-import { computed } from "vue";
+import { computed, h } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { useAuthStore } from "@/stores/auth";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { useDialog, useMessage } from "naive-ui";
+import {
+  IconHome,
+  IconDocument,
+  IconBarChart,
+  IconCodeSlash,
+  IconPerson,
+  IconChevronDown,
+  IconLogout,
+} from "@vicons/ionicons5";
 
 const router = useRouter();
 const route = useRoute();
 const authStore = useAuthStore();
+const dialog = useDialog();
+const message = useMessage();
 
 const activeMenu = computed(() => route.path);
 
-const handleUserCommand = async (command) => {
-  if (command === "logout") {
+// 菜单选项
+const menuOptions = computed(() => [
+  {
+    label: "仪表盘",
+    key: "/",
+    icon: () => h(IconHome),
+  },
+  {
+    label: "审查日志",
+    key: "/logs",
+    icon: () => h(IconDocument),
+  },
+  {
+    label: "统计分析",
+    key: "/statistics",
+    icon: () => h(IconBarChart),
+  },
+]);
+
+// 用户下拉菜单选项
+const userDropdownOptions = computed(() => [
+  {
+    label: "当前用户",
+    key: "current-user",
+    disabled: true,
+    type: "group",
+    children: [
+      {
+        label: authStore.username || "Guest",
+        key: "username",
+        disabled: true,
+      },
+    ],
+  },
+  {
+    type: "divider",
+    key: "d1",
+  },
+  {
+    label: "退出登录",
+    key: "logout",
+    icon: () => h(IconLogout),
+    props: {
+      style: {
+        color: "#f5222d",
+      },
+    },
+  },
+]);
+
+const handleUserCommand = (key) => {
+  if (key === "logout") {
     handleLogout();
   }
 };
 
-const handleLogout = async () => {
-  try {
-    await ElMessageBox.confirm("确定要退出登录吗？", "提示", {
-      confirmButtonText: "确定",
-      cancelButtonText: "取消",
-      type: "warning",
-    });
-    authStore.logout();
-    ElMessage.success("已退出登录");
-    router.push("/login");
-  } catch {
-    // 用户取消
-  }
+const handleLogout = () => {
+  dialog.warning({
+    title: "提示",
+    content: "确定要退出登录吗？",
+    positiveText: "确定",
+    negativeText: "取消",
+    onPositiveClick: () => {
+      authStore.logout();
+      message.success("已退出登录");
+      router.push("/login");
+    },
+  });
 };
 </script>
 
@@ -126,17 +156,15 @@ const handleLogout = async () => {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background-color: #f5f7fa;
 }
 
 .app-header {
-  background-color: #ffffff;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  padding: 0;
-  height: 64px;
   position: sticky;
   top: 0;
   z-index: 1000;
+  height: 64px;
+  padding: 0;
+  background-color: #ffffff;
 }
 
 .header-content {
@@ -161,8 +189,13 @@ const handleLogout = async () => {
 }
 
 @keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.7; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.7;
+  }
 }
 
 .app-title {
@@ -215,6 +248,7 @@ const handleLogout = async () => {
   padding: 24px;
   max-width: 1600px;
   margin: 0 auto;
+  background-color: #f5f7fa;
 }
 
 .fade-enter-active,
@@ -229,35 +263,21 @@ const handleLogout = async () => {
 }
 
 .app-footer {
-  background-color: #ffffff;
-  border-top: 1px solid #e4e7ed;
   padding: 20px 0;
   margin-top: auto;
+  background-color: #ffffff;
 }
 
 .footer-content {
   text-align: center;
 }
 
-.app-footer p {
-  margin: 0;
-  font-size: 14px;
-  color: #909399;
-}
-
 .footer-links {
   margin-top: 8px;
-}
-
-.footer-links a {
-  color: #909399;
-  text-decoration: none;
-  margin: 0 8px;
-  transition: color 0.2s ease;
-}
-
-.footer-links a:hover {
-  color: #009688;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 }
 
 @media (max-width: 768px) {

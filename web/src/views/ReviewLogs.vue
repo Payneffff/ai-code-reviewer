@@ -1,177 +1,102 @@
 <template>
   <div class="review-logs">
-    <el-page-header title="代码审查日志" class="page-header" />
+    <n-page-header title="代码审查日志" class="page-header" />
 
     <!-- 筛选器 -->
-    <el-card shadow="never" class="filter-card">
-      <el-form :inline="true" :model="filters">
-        <el-form-item label="类型">
-          <el-select v-model="filters.type" @change="handleTypeChange" style="width: 150px">
-            <el-option label="Push 事件" value="push" />
-            <el-option label="Merge Request" value="mr" />
-            <el-option label="文件审查" value="file" />
-          </el-select>
-        </el-form-item>
+    <n-card :bordered="false" class="filter-card">
+      <n-form inline :model="filters">
+        <n-form-item label="类型">
+          <n-select v-model:value="filters.type" @update:value="handleTypeChange" style="width: 150px">
+            <n-option label="Push 事件" value="push" />
+            <n-option label="Merge Request" value="mr" />
+            <n-option label="文件审查" value="file" />
+          </n-select>
+        </n-form-item>
 
-        <el-form-item label="状态">
-          <el-select v-model="filters.status" @change="fetchLogs" clearable style="width: 120px" placeholder="全部">
-            <el-option label="未处理" value="pending" />
-            <el-option label="已处理" value="processed" />
-          </el-select>
-        </el-form-item>
+        <n-form-item label="状态">
+          <n-select v-model:value="filters.status" @update:value="fetchLogs" clearable style="width: 120px" placeholder="全部">
+            <n-option label="未处理" value="pending" />
+            <n-option label="已处理" value="processed" />
+          </n-select>
+        </n-form-item>
 
-        <el-form-item label="作者">
-          <el-select
-            v-model="filters.author"
+        <n-form-item label="作者">
+          <n-select
+            v-model:value="filters.author"
             placeholder="全部"
             clearable
-            @change="fetchLogs"
+            @update:value="fetchLogs"
             style="width: 150px"
           >
-            <el-option
+            <n-option
               v-for="author in authors"
               :key="author"
               :label="author"
               :value="author"
             />
-          </el-select>
-        </el-form-item>
+          </n-select>
+        </n-form-item>
 
-        <el-form-item label="项目">
-          <el-select
-            v-model="filters.project"
+        <n-form-item label="项目">
+          <n-select
+            v-model:value="filters.project"
             placeholder="全部"
             clearable
-            @change="fetchLogs"
+            @update:value="fetchLogs"
             style="width: 200px"
           >
-            <el-option
+            <n-option
               v-for="project in projects"
               :key="project"
               :label="project"
               :value="project"
             />
-          </el-select>
-        </el-form-item>
+          </n-select>
+        </n-form-item>
 
-        <el-form-item>
-          <el-button @click="resetFilters">重置</el-button>
-        </el-form-item>
-      </el-form>
-    </el-card>
+        <n-form-item>
+          <n-button @click="resetFilters">重置</n-button>
+        </n-form-item>
+      </n-form>
+    </n-card>
 
     <!-- 批量操作栏 -->
-    <el-card v-if="selectedLogs.length > 0" shadow="never" class="batch-action-card">
-      <el-space>
+    <n-card v-if="selectedLogs.length > 0" :bordered="false" class="batch-action-card">
+      <n-space>
         <span class="batch-info">已选择 {{ selectedLogs.length }} 项</span>
-        <el-button type="success" size="small" @click="handleBatchProcess" :loading="batchLoading">
-          <el-icon><Check /></el-icon>
+        <n-button type="success" size="small" @click="handleBatchProcess" :loading="batchLoading">
+          <template #icon>
+            <n-icon><IconCheckmark /></n-icon>
+          </template>
           批量标记为已处理
-        </el-button>
-        <el-button size="small" @click="clearSelection">
+        </n-button>
+        <n-button size="small" @click="clearSelection">
           取消选择
-        </el-button>
-      </el-space>
-    </el-card>
+        </n-button>
+      </n-space>
+    </n-card>
 
     <!-- 数据表格 -->
-    <el-card shadow="never" v-loading="loading" element-loading-text="加载中..." class="table-card">
-      <el-table
-        v-if="logs.length > 0"
-        :data="logs"
-        stripe
-        style="width: 100%"
-        @selection-change="handleSelectionChange"
-        row-key="id"
-      >
-        <el-table-column type="selection" width="55" reserve-selection />
-        <el-table-column prop="project_name" label="项目" width="200" show-overflow-tooltip />
-        <el-table-column label="作者/用户" width="120">
-          <template #default="{ row }">
-            {{ row.author || row.user_id || '-' }}
-          </template>
-        </el-table-column>
-        <el-table-column
-          v-if="filters.type !== 'file'"
-          :prop="filters.type === 'push' ? 'branch' : 'source_branch'"
-          :label="filters.type === 'push' ? '分支' : '源分支'"
-          width="180"
-          show-overflow-tooltip
+    <n-card :bordered="false" class="table-card">
+      <n-spin :show="loading" description="加载中...">
+        <n-data-table
+          v-if="logs.length > 0"
+          :data="logs"
+          :columns="columns"
+          :row-key="(row) => row.id"
+          :pagination="paginationConfig"
+          :checked-row-keys="checkedRowKeys"
+          @update:checked-row-keys="handleSelectionChange"
         />
-        <el-table-column label="时间" width="180">
-          <template #default="{ row }">
-            {{ formatDate(row.updated_at || row.created_at) }}
-          </template>
-        </el-table-column>
-        <el-table-column label="分数" width="100">
-          <template #default="{ row }">
-            <el-tag :type="getScoreType(row.score)" size="small">
-              {{ row.score?.toFixed(1) || '-' }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="状态" width="100">
-          <template #default="{ row }">
-            <el-tag :type="getStatusType(row.status)" size="small">
-              {{ getStatusText(row.status) }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column
-          v-if="filters.type !== 'file'"
-          label="链接"
-          width="100"
-        >
-          <template #default="{ row }">
-            <el-button
-              v-if="row.url"
-              type="primary"
-              size="small"
-              link
-              :icon="Right"
-              @click="openUrl(row.url)"
-            >
-              跳转
-            </el-button>
-            <span v-else style="color: #909399;">-</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" width="100" fixed="right">
-          <template #default="{ row }">
-            <!-- Push 和 MR 事件：如果有 URL，显示"查看详情"按钮，点击后跳转 -->
-            <!-- 文件审查：显示"查看详情"按钮，点击后打开对话框 -->
-            <el-button
-              type="primary"
-              size="small"
-              link
-              @click="handleDetailAction(row)"
-            >
-              查看详情
-            </el-button>
-          </template>
-        </el-table-column>
-      </el-table>
 
-      <!-- 分页 -->
-      <div v-if="logs.length > 0" class="pagination-container">
-        <el-pagination
-          v-model:current-page="pagination.page"
-          v-model:page-size="pagination.pageSize"
-          :page-sizes="[10, 20, 50, 100]"
-          :total="pagination.total"
-          layout="total, sizes, prev, pager, next, jumper"
-          @size-change="handleSizeChange"
-          @current-change="handlePageChange"
+        <!-- 空状态 -->
+        <n-empty
+          v-if="!loading && logs.length === 0"
+          description="暂无数据"
+          :size="100"
         />
-      </div>
-
-      <!-- 空状态 -->
-      <el-empty
-        v-if="!loading && logs.length === 0"
-        description="暂无数据"
-        :image-size="100"
-      />
-    </el-card>
+      </n-spin>
+    </n-card>
 
     <!-- 审查详情对话框 -->
     <ReviewDetailDialog
@@ -184,244 +109,321 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
-import { reviewApi } from '@/api/review'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { Right, Check } from '@element-plus/icons-vue'
-import ReviewDetailDialog from '@/components/ReviewDetailDialog.vue'
+import { ref, onMounted, computed, h } from "vue";
+import { reviewApi } from "@/api/review";
+import { useMessage, useDialog } from "naive-ui";
+import { IconCheckmark, IconArrowForward, IconOpen } from "@vicons/ionicons5";
+import { NButton, NTag } from "naive-ui";
+import ReviewDetailDialog from "@/components/ReviewDetailDialog.vue";
 
-const logs = ref([])
-const authors = ref([])
-const projects = ref([])
-const loading = ref(false)
-const batchLoading = ref(false)
-const detailDialogVisible = ref(false)
-const currentDetail = ref(null)
-const selectedLogs = ref([])
-const tableRef = ref(null)
+const message = useMessage();
+const dialog = useDialog();
+
+const logs = ref([]);
+const authors = ref([]);
+const projects = ref([]);
+const loading = ref(false);
+const batchLoading = ref(false);
+const detailDialogVisible = ref(false);
+const currentDetail = ref(null);
+const selectedLogs = ref([]);
+const checkedRowKeys = ref([]);
 const pagination = ref({
   page: 1,
   pageSize: 20,
   total: 0,
-  totalPages: 0
-})
+  totalPages: 0,
+});
 
 const filters = ref({
-  type: 'push',
-  status: '',
-  author: '',
-  project: ''
-})
+  type: "push",
+  status: "",
+  author: "",
+  project: "",
+});
+
+const paginationConfig = computed(() => ({
+  page: pagination.value.page,
+  pageSize: pagination.value.pageSize,
+  pageSizes: [10, 20, 50, 100],
+  showSizePicker: true,
+  itemCount: pagination.value.total,
+  onChange: (page) => {
+    pagination.value.page = page;
+    fetchLogs();
+  },
+  onUpdatePageSize: (pageSize) => {
+    pagination.value.pageSize = pageSize;
+    pagination.value.page = 1;
+    fetchLogs();
+  },
+}));
+
+const columns = computed(() => {
+  const baseColumns = [
+    { type: "selection" },
+    {
+      title: "项目",
+      key: "project_name",
+      width: 200,
+      ellipsis: { tooltip: true },
+    },
+    {
+      title: "作者/用户",
+      key: "author_user",
+      width: 120,
+      render: (row) => row.author || row.user_id || "-",
+    },
+    {
+      title: "分数",
+      key: "score",
+      width: 100,
+      render: (row) => {
+        const score = row.score?.toFixed(1) || "-";
+        const scoreNum = parseFloat(score);
+        let type = "default";
+        if (!isNaN(scoreNum)) {
+          if (scoreNum >= 80) type = "success";
+          else if (scoreNum >= 60) type = "warning";
+          else if (scoreNum < 60) type = "error";
+        }
+        return h(NTag, { type, size: "small", bordered: false }, { default: () => score });
+      },
+    },
+    {
+      title: "状态",
+      key: "status",
+      width: 100,
+      render: (row) => {
+        const isProcessed = row.status === "processed";
+        return h(NTag, { type: isProcessed ? "success" : "warning", size: "small", bordered: false }, {
+          default: () => isProcessed ? "已处理" : "未处理",
+        });
+      },
+    },
+    {
+      title: "操作",
+      key: "actions",
+      width: 100,
+      fixed: "right",
+      render: (row) => {
+        return h(
+          NButton,
+          {
+            size: "small",
+            text: true,
+            type: "primary",
+            onClick: () => handleDetailAction(row),
+          },
+          { default: () => "查看详情" }
+        );
+      },
+    },
+  ];
+
+  // 根据 type 添加不同列
+  const branchIndex = 3;
+  if (filters.value.type !== "file") {
+    baseColumns.splice(branchIndex, 0, {
+      title: filters.value.type === "push" ? "分支" : "源分支",
+      key: filters.value.type === "push" ? "branch" : "source_branch",
+      width: 180,
+      ellipsis: { tooltip: true },
+    });
+  }
+
+  // 时间列
+  baseColumns.splice(branchIndex + (filters.value.type !== "file" ? 1 : 0), 0, {
+    title: "时间",
+    key: "time",
+    width: 180,
+    render: (row) => formatDate(row.updated_at || row.created_at),
+  });
+
+  // 链接列（仅 Push 和 MR）
+  if (filters.value.type !== "file") {
+    baseColumns.splice(-2, 0, {
+      title: "链接",
+      key: "url",
+      width: 100,
+      render: (row) => {
+        if (row.url) {
+          return h(
+            NButton,
+            {
+              size: "small",
+              text: true,
+              type: "primary",
+              onClick: () => openUrl(row.url),
+            },
+            { icon: () => h(IconOpen), default: () => "跳转" }
+          );
+        }
+        return h("span", { style: { color: "#909399" } }, "-");
+      },
+    });
+  }
+
+  return baseColumns;
+});
 
 const fetchLogs = async () => {
-  loading.value = true
+  loading.value = true;
   try {
     const params = {
       type: filters.value.type,
       page: pagination.value.page,
       page_size: pagination.value.pageSize,
       ...(filters.value.author && {
-        // 文件审查使用 user_ids，其他使用 authors
-        [filters.value.type === 'file' ? 'user_ids' : 'authors']: filters.value.author
+        [filters.value.type === "file" ? "user_ids" : "authors"]: filters.value.author,
       }),
-      ...(filters.value.project && { project_names: filters.value.project })
-    }
+      ...(filters.value.project && { project_names: filters.value.project }),
+    };
 
-    const data = await reviewApi.getLogs(params)
+    const data = await reviewApi.getLogs(params);
 
     if (data.data) {
-      logs.value = data.data
-      pagination.value.total = data.total || 0
-      pagination.value.totalPages = data.total_pages || 0
+      logs.value = data.data;
+      pagination.value.total = data.total || 0;
+      pagination.value.totalPages = data.total_pages || 0;
     }
   } catch (error) {
-    console.error('获取日志失败:', error)
-    ElMessage.error('获取日志失败')
+    console.error("获取日志失败:", error);
+    message.error("获取日志失败");
   } finally {
-    loading.value = false
+    loading.value = false;
   }
-}
-
-// 分页处理函数
-const handlePageChange = (page) => {
-  pagination.value.page = page
-  fetchLogs()
-}
-
-const handleSizeChange = (pageSize) => {
-  pagination.value.pageSize = pageSize
-  pagination.value.page = 1
-  fetchLogs()
-}
+};
 
 const fetchFilterOptions = async () => {
   try {
-    const data = await reviewApi.getFilterOptions({ type: filters.value.type })
-    authors.value = data.authors || []
-    projects.value = data.projects || []
+    const data = await reviewApi.getFilterOptions({ type: filters.value.type });
+    authors.value = data.authors || [];
+    projects.value = data.projects || [];
   } catch (error) {
-    console.error('获取筛选选项失败:', error)
+    console.error("获取筛选选项失败:", error);
   }
-}
+};
 
 const handleTypeChange = () => {
-  // 类型切换时重新获取筛选选项并清空其他筛选
-  filters.value.author = ''
-  filters.value.project = ''
-  pagination.value.page = 1  // 重置到第一页
-  fetchFilterOptions()
-  fetchLogs()
-}
+  filters.value.author = "";
+  filters.value.project = "";
+  pagination.value.page = 1;
+  fetchFilterOptions();
+  fetchLogs();
+};
 
 const resetFilters = () => {
   filters.value = {
-    type: 'push',
-    status: '',
-    author: '',
-    project: ''
-  }
-  pagination.value.page = 1  // 重置到第一页
-  fetchLogs()
-}
+    type: "push",
+    status: "",
+    author: "",
+    project: "",
+  };
+  pagination.value.page = 1;
+  fetchLogs();
+};
 
-// 处理选择变化
-const handleSelectionChange = (selection) => {
-  selectedLogs.value = selection
-}
+const handleSelectionChange = (keys) => {
+  checkedRowKeys.value = keys;
+  selectedLogs.value = logs.value.filter((log) => keys.includes(log.id));
+};
 
-// 清除选择
 const clearSelection = () => {
-  selectedLogs.value = []
-  if (tableRef.value) {
-    tableRef.value.clearSelection()
-  }
-}
+  selectedLogs.value = [];
+  checkedRowKeys.value = [];
+};
 
-// 批量处理
 const handleBatchProcess = async () => {
   if (selectedLogs.value.length === 0) {
-    ElMessage.warning('请先选择要处理的记录')
-    return
+    message.warning("请先选择要处理的记录");
+    return;
   }
 
-  // 过滤出未处理的记录
-  const pendingLogs = selectedLogs.value.filter(log => log.status !== 'processed')
+  const pendingLogs = selectedLogs.value.filter((log) => log.status !== "processed");
   if (pendingLogs.length === 0) {
-    ElMessage.warning('选中的记录已全部处理')
-    return
+    message.warning("选中的记录已全部处理");
+    return;
   }
 
-  try {
-    await ElMessageBox.confirm(
-      `确定要将选中的 ${pendingLogs.length} 条记录标记为已处理吗？`,
-      '批量处理确认',
-      {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'warning'
+  dialog.warning({
+    title: "批量处理确认",
+    content: `确定要将选中的 ${pendingLogs.length} 条记录标记为已处理吗？`,
+    positiveText: "确定",
+    negativeText: "取消",
+    onPositiveClick: async () => {
+      batchLoading.value = true;
+      let successCount = 0;
+      let failCount = 0;
+
+      for (const log of pendingLogs) {
+        try {
+          await reviewApi.updateLogStatus(log.id, {
+            type: filters.value.type,
+            status: "processed",
+            process_note: "批量处理",
+          });
+          successCount++;
+        } catch (error) {
+          console.error(`处理记录 ${log.id} 失败:`, error);
+          failCount++;
+        }
       }
-    )
 
-    batchLoading.value = true
-    let successCount = 0
-    let failCount = 0
-
-    // 逐个处理
-    for (const log of pendingLogs) {
-      try {
-        await reviewApi.updateLogStatus(log.id, {
-          type: filters.value.type,
-          status: 'processed',
-          process_note: '批量处理'
-        })
-        successCount++
-      } catch (error) {
-        console.error(`处理记录 ${log.id} 失败:`, error)
-        failCount++
+      if (successCount > 0) {
+        message.success(`成功标记 ${successCount} 条记录为已处理`);
       }
-    }
+      if (failCount > 0) {
+        message.error(`${failCount} 条记录处理失败`);
+      }
 
-    if (successCount > 0) {
-      ElMessage.success(`成功标记 ${successCount} 条记录为已处理`)
-    }
-    if (failCount > 0) {
-      ElMessage.error(`${failCount} 条记录处理失败`)
-    }
-
-    // 清除选择并刷新列表
-    clearSelection()
-    fetchLogs()
-  } catch (error) {
-    if (error !== 'cancel') {
-      console.error('批量处理失败:', error)
-      ElMessage.error('批量处理失败')
-    }
-  } finally {
-    batchLoading.value = false
-  }
-}
+      clearSelection();
+      fetchLogs();
+      batchLoading.value = false;
+    },
+  });
+};
 
 const formatDate = (timestamp) => {
-  if (!timestamp) return '-'
-  // 检查是否已经是格式化的字符串（YYYY-MM-DD HH:MM:SS）
-  if (typeof timestamp === 'string' && timestamp.includes('-')) {
-    return timestamp
+  if (!timestamp) return "-";
+  if (typeof timestamp === "string" && timestamp.includes("-")) {
+    return timestamp;
   }
-  // 如果是时间戳（数字或字符串数字），进行转换
-  const ts = typeof timestamp === 'string' ? parseInt(timestamp) : timestamp
-  if (isNaN(ts)) return '-'
-  return new Date(ts * 1000).toLocaleString('zh-CN')
-}
-
-const getScoreType = (score) => {
-  if (typeof score !== 'number' || isNaN(score)) return 'info'
-  if (score >= 80) return 'success'
-  if (score >= 60) return 'warning'
-  return 'danger'
-}
-
-const getStatusType = (status) => {
-  if (status === 'processed') return 'success'
-  return 'warning'  // pending
-}
-
-const getStatusText = (status) => {
-  if (status === 'processed') return '已处理'
-  return '未处理'
-}
+  const ts = typeof timestamp === "string" ? parseInt(timestamp) : timestamp;
+  if (isNaN(ts)) return "-";
+  return new Date(ts * 1000).toLocaleString("zh-CN");
+};
 
 const openUrl = (url) => {
   if (url) {
-    window.open(url, '_blank')
+    window.open(url, "_blank");
   }
-}
+};
 
-// 处理"查看详情"按钮点击事件
 const handleDetailAction = (row) => {
-  // 所有类型都通过弹窗查看详情
-  showDetail(row)
-}
+  showDetail(row);
+};
 
 const showDetail = async (log) => {
-  detailDialogVisible.value = true
-  currentDetail.value = null
+  detailDialogVisible.value = true;
+  currentDetail.value = null;
 
   try {
     const data = await reviewApi.getLogDetail(log.id, {
-      type: filters.value.type
-    })
-    currentDetail.value = data
+      type: filters.value.type,
+    });
+    currentDetail.value = data;
   } catch (error) {
-    console.error('获取详情失败:', error)
-    ElMessage.error('获取详情失败')
-    detailDialogVisible.value = false
+    console.error("获取详情失败:", error);
+    message.error("获取详情失败");
+    detailDialogVisible.value = false;
   }
-}
+};
 
 onMounted(() => {
-  fetchLogs()
-  fetchFilterOptions()
-})
+  fetchLogs();
+  fetchFilterOptions();
+});
 </script>
 
 <style scoped>
@@ -429,9 +431,11 @@ onMounted(() => {
   padding: 20px;
 }
 
-.pagination-container {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 20px;
+.batch-action-card {
+  margin-bottom: 16px;
+}
+
+.batch-info {
+  font-weight: 500;
 }
 </style>

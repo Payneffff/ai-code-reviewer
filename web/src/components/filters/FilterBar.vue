@@ -1,152 +1,129 @@
 <template>
   <div class="filter-bar">
-    <el-space direction="vertical" :size="16" style="width: 100%">
+    <n-space vertical :size="16" style="width: 100%">
       <!-- 审查类型选择 -->
-      <el-space>
-        <el-radio-group
-          v-model="reviewType"
-          @change="handleTypeChange"
-        >
-          <el-radio-button value="mr">
+      <n-space>
+        <n-radio-group v-model:value="reviewType" @update:value="handleTypeChange">
+          <n-radio-button value="mr">
             Merge Request
-          </el-radio-button>
-          <el-radio-button value="push">
+          </n-radio-button>
+          <n-radio-button value="push">
             Push
-          </el-radio-button>
-        </el-radio-group>
-      </el-space>
+          </n-radio-button>
+        </n-radio-group>
+      </n-space>
 
       <!-- 筛选条件 -->
-      <el-space wrap>
-        <el-date-picker
-          v-model="dateRange"
+      <n-space wrap>
+        <n-date-picker
+          v-model:value="dateRange"
           type="daterange"
-          range-separator="-"
-          start-placeholder="开始日期"
-          end-placeholder="结束日期"
           clearable
-          @change="handleDateChange"
+          @update:value="handleDateChange"
           style="width: 280px"
         />
 
-        <el-select
-          v-model="filterStore.authors"
+        <n-select
+          v-model:value="filterStore.authors"
           :options="authorOptions"
           multiple
-          multiple-limit="3"
-          collapse-tags
-          collapse-tags-tooltip
+          :max-tag-count="3"
           placeholder="选择作者"
           clearable
           style="width: 200px"
-        >
-          <el-option
-            v-for="option in authorOptions"
-            :key="option.value"
-            :label="option.label"
-            :value="option.value"
-          />
-        </el-select>
+        />
 
-        <el-select
-          v-model="filterStore.projectNames"
+        <n-select
+          v-model:value="filterStore.projectNames"
+          :options="projectOptions"
           multiple
-          multiple-limit="3"
-          collapse-tags
-          collapse-tags-tooltip
+          :max-tag-count="3"
           placeholder="选择项目"
           clearable
           style="width: 200px"
-        >
-          <el-option
-            v-for="option in projectOptions"
-            :key="option.value"
-            :label="option.label"
-            :value="option.value"
-          />
-        </el-select>
+        />
 
-        <el-button type="primary" @click="handleApply" :loading="loading">
+        <n-button type="primary" @click="handleApply" :loading="loading">
           应用筛选
-        </el-button>
+        </n-button>
 
-        <el-button @click="handleReset">
+        <n-button @click="handleReset">
           重置
-        </el-button>
-      </el-space>
-    </el-space>
+        </n-button>
+      </n-space>
+    </n-space>
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue'
-import { useFilterStore } from '@/stores/filter'
+import { computed } from "vue";
+import { useFilterStore } from "@/stores/filter";
 
 const props = defineProps({
   loading: {
     type: Boolean,
-    default: false
-  }
-})
+    default: false,
+  },
+});
 
-const emit = defineEmits(['apply'])
+const emit = defineEmits(["apply"]);
 
-const filterStore = useFilterStore()
+const filterStore = useFilterStore();
 
 // 审查类型
 const reviewType = computed({
   get: () => filterStore.reviewType,
   set: (val) => {
-    filterStore.setReviewType(val)
-  }
-})
+    filterStore.setReviewType(val);
+  },
+});
 
 // 日期范围
 const dateRange = computed({
   get: () => filterStore.dateRange,
   set: (val) => {
-    filterStore.dateRange = val
-  }
-})
+    filterStore.dateRange = val;
+  },
+});
 
 // 作者选项
 const authorOptions = computed(() =>
-  filterStore.availableAuthors.map(name => ({ label: name, value: name }))
-)
+  filterStore.availableAuthors.map((name) => ({ label: name, value: name }))
+);
 
 // 项目选项
 const projectOptions = computed(() =>
-  filterStore.availableProjects.map(name => ({ label: name, value: name }))
-)
+  filterStore.availableProjects.map((name) => ({ label: name, value: name }))
+);
 
 // 审查类型变化
 const handleTypeChange = () => {
   // 重新获取筛选选项
-  filterStore.fetchFilterOptions()
-}
+  filterStore.fetchFilterOptions();
+};
 
 // 日期变化
 const handleDateChange = () => {
   // 可以在这里添加日期变化的处理逻辑
-}
+};
 
 // 应用筛选
 const handleApply = () => {
-  emit('apply')
-}
+  emit("apply");
+};
 
 // 重置筛选
 const handleReset = () => {
-  filterStore.reset()
-  emit('apply')
-}
+  filterStore.reset();
+  emit("apply");
+};
 </script>
 
 <style scoped>
 .filter-bar {
   padding: 1.5rem;
   background: white;
-  border-radius: 0.5rem;
+  border-radius: 8px;
   box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
 }
 </style>
