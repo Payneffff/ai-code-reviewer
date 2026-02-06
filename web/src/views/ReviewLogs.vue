@@ -13,6 +13,13 @@
           </el-select>
         </el-form-item>
 
+        <el-form-item label="状态">
+          <el-select v-model="filters.status" @change="fetchLogs" clearable style="width: 120px" placeholder="全部">
+            <el-option label="未处理" value="pending" />
+            <el-option label="已处理" value="processed" />
+          </el-select>
+        </el-form-item>
+
         <el-form-item label="作者">
           <el-select
             v-model="filters.author"
@@ -53,14 +60,31 @@
       </el-form>
     </el-card>
 
+    <!-- 批量操作栏 -->
+    <el-card v-if="selectedLogs.length > 0" shadow="never" class="batch-action-card">
+      <el-space>
+        <span class="batch-info">已选择 {{ selectedLogs.length }} 项</span>
+        <el-button type="success" size="small" @click="handleBatchProcess" :loading="batchLoading">
+          <el-icon><Check /></el-icon>
+          批量标记为已处理
+        </el-button>
+        <el-button size="small" @click="clearSelection">
+          取消选择
+        </el-button>
+      </el-space>
+    </el-card>
+
     <!-- 数据表格 -->
-    <el-card shadow="never" v-loading="loading" element-loading-text="加载中...">
+    <el-card shadow="never" v-loading="loading" element-loading-text="加载中..." class="table-card">
       <el-table
         v-if="logs.length > 0"
         :data="logs"
         stripe
         style="width: 100%"
+        @selection-change="handleSelectionChange"
+        row-key="id"
       >
+        <el-table-column type="selection" width="55" reserve-selection />
         <el-table-column prop="project_name" label="项目" width="200" show-overflow-tooltip />
         <el-table-column label="作者/用户" width="120">
           <template #default="{ row }">
@@ -162,16 +186,19 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { reviewApi } from '@/api/review'
-import { ElMessage } from 'element-plus'
-import { Right } from '@element-plus/icons-vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { Right, Check } from '@element-plus/icons-vue'
 import ReviewDetailDialog from '@/components/ReviewDetailDialog.vue'
 
 const logs = ref([])
 const authors = ref([])
 const projects = ref([])
 const loading = ref(false)
+const batchLoading = ref(false)
 const detailDialogVisible = ref(false)
 const currentDetail = ref(null)
+const selectedLogs = ref([])
+const tableRef = ref(null)
 const pagination = ref({
   page: 1,
   pageSize: 20,
@@ -181,6 +208,7 @@ const pagination = ref({
 
 const filters = ref({
   type: 'push',
+  status: '',
   author: '',
   project: ''
 })
@@ -248,11 +276,89 @@ const handleTypeChange = () => {
 const resetFilters = () => {
   filters.value = {
     type: 'push',
+    status: '',
     author: '',
     project: ''
   }
   pagination.value.page = 1  // 重置到第一页
   fetchLogs()
+}
+
+// 处理选择变化
+const handleSelectionChange = (selection) => {
+  selectedLogs.value = selection
+}
+
+// 清除选择
+const clearSelection = () => {
+  selectedLogs.value = []
+  if (tableRef.value) {
+    tableRef.value.clearSelection()
+  }
+}
+
+// 批量处理
+const handleBatchProcess = async () => {
+  if (selectedLogs.value.length === 0) {
+    ElMessage.warning('请先选择要处理的记录')
+    return
+  }
+
+  // 过滤出未处理的记录
+  const pendingLogs = selectedLogs.value.filter(log => log.status !== 'processed')
+  if (pendingLogs.length === 0) {
+    ElMessage.warning('选中的记录已全部处理')
+    return
+  }
+
+  try {
+    await ElMessageBox.confirm(
+      `确定要将选中的 ${pendingLogs.length} 条记录标记为已处理吗？`,
+      '批量处理确认',
+      {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }
+    )
+
+    batchLoading.value = true
+    let successCount = 0
+    let failCount = 0
+
+    // 逐个处理
+    for (const log of pendingLogs) {
+      try {
+        await reviewApi.updateLogStatus(log.id, {
+          type: filters.value.type,
+          status: 'processed',
+          process_note: '批量处理'
+        })
+        successCount++
+      } catch (error) {
+        console.error(`处理记录 ${log.id} 失败:`, error)
+        failCount++
+      }
+    }
+
+    if (successCount > 0) {
+      ElMessage.success(`成功标记 ${successCount} 条记录为已处理`)
+    }
+    if (failCount > 0) {
+      ElMessage.error(`${failCount} 条记录处理失败`)
+    }
+
+    // 清除选择并刷新列表
+    clearSelection()
+    fetchLogs()
+  } catch (error) {
+    if (error !== 'cancel') {
+      console.error('批量处理失败:', error)
+      ElMessage.error('批量处理失败')
+    }
+  } finally {
+    batchLoading.value = false
+  }
 }
 
 const formatDate = (timestamp) => {
@@ -321,14 +427,68 @@ onMounted(() => {
 <style scoped>
 .review-logs {
   padding: 20px;
+  background-color: #f5f7fa;
+  min-height: 100vh;
 }
 
 .page-header {
   margin-bottom: 20px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  padding: 20px;
+  border-radius: 8px;
+  color: white;
+}
+
+.page-header :deep(.el-page-header__title) {
+  color: white;
+  font-size: 20px;
+  font-weight: 600;
 }
 
 .filter-card {
   margin-bottom: 20px;
+  border-radius: 8px;
+  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+}
+
+.batch-action-card {
+  margin-bottom: 16px;
+  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  border: none;
+  border-radius: 8px;
+}
+
+.batch-action-card :deep(.el-card__body) {
+  padding: 12px 20px;
+}
+
+.batch-info {
+  color: white;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.table-card {
+  border-radius: 8px;
+  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+}
+
+.table-card :deep(.el-table) {
+  border-radius: 8px;
+}
+
+.table-card :deep(.el-table__header) {
+  background-color: #f5f7fa;
+}
+
+.table-card :deep(.el-table__row) {
+  transition: all 0.3s ease;
+}
+
+.table-card :deep(.el-table__row:hover) {
+  background-color: #ecf5ff;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
 .pagination-container {
@@ -336,5 +496,34 @@ onMounted(() => {
   justify-content: flex-end;
   margin-top: 20px;
   padding: 16px 0;
+}
+
+/* 标签样式优化 */
+:deep(.el-tag) {
+  border-radius: 12px;
+  padding: 0 12px;
+  height: 24px;
+  line-height: 22px;
+  font-weight: 500;
+}
+
+/* 按钮样式优化 */
+:deep(.el-button--primary) {
+  border-radius: 6px;
+}
+
+:deep(.el-button--success) {
+  border-radius: 6px;
+}
+
+/* 空状态样式 */
+:deep(.el-empty) {
+  padding: 60px 0;
+}
+
+:deep(.el-empty__description) {
+  color: #909399;
+  font-size: 14px;
+  margin-top: 16px;
 }
 </style>
