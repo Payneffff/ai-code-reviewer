@@ -545,41 +545,6 @@ DINGTALK_WEBHOOK_URL=https://oapi.dingtalk.com/robot/send?access_token=default_t
 
 ---
 
-### 问题 15: 代码审查语言检测不准确
-
-**问题描述**
-
-系统没有使用正确的语言特定审查提示词，导致审查质量不佳。
-
-**解决方案**
-
-1. **确认语言检测功能已启用**
-   ```bash
-   ENABLE_LANGUAGE_DETECTION=1
-   ```
-
-2. **检查支持的语言**
-   
-   系统支持自动检测以下语言：
-   - Python (.py)
-   - JavaScript/TypeScript (.js, .ts, .jsx, .tsx)
-   - Java (.java)
-   - Go (.go)
-   - PHP (.php)
-   - C/C++ (.c, .cpp, .h, .hpp)
-   - Vue (.vue)
-   - 其他语言使用通用审查提示词
-
-3. **查看语言检测日志**
-   ```bash
-   grep -i "检测到" logs/app.log
-   ```
-
-4. **手动指定语言（高级）**
-   
-   如果需要，可以修改代码强制使用特定语言的审查提示词。
-
----
 
 ### 问题 16: Push 事件未触发代码审查
 
@@ -1060,26 +1025,21 @@ python -m src.cmd.review
    QUEUE_DRIVER=rq
    ```
 
-2. **调整并发数**
-   ```bash
-   MAX_CONCURRENT_REVIEWS=5  # 根据服务器性能调整
-   ```
-
-3. **优化 Token 限制**
+2. **优化 Token 限制**
    ```bash
    # 平衡审查详细程度和性能
    REVIEW_MAX_TOKENS=10000  # 不要设置过大
    ```
 
-4. **使用更快的模型**
+3. **使用更快的模型**
    - 选择响应速度更快的模型
    - 考虑使用本地部署的模型
 
-5. **数据库优化**
+4. **数据库优化**
    - 定期清理历史数据
    - 考虑使用更快的数据库（如 PostgreSQL）
 
-6. **网络优化**
+5. **网络优化**
    - 使用离 API 服务器更近的部署位置
    - 配置 CDN（如果适用）
 
