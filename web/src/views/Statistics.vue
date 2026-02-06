@@ -401,7 +401,7 @@ const branchChartData = computed(() => {
 })
 
 const trendChartData = computed(() => {
-  const data = trends.value.trend_data
+  const data = trends.value.data || trends.value.trend_data
   if (!data || data.length === 0) return null
 
   const labels = data.map(d => {
@@ -413,16 +413,24 @@ const trendChartData = computed(() => {
     labels,
     datasets: [
       {
-        label: '平均分数',
-        data: data.map(d => d.avg_score?.toFixed(1) || 0),
-        borderColor: '#F97316',
-        backgroundColor: 'rgba(249, 115, 22, 0.1)',
+        label: '代码增加',
+        data: data.map(d => d.additions || 0),
+        borderColor: '#22C55E',
+        backgroundColor: 'rgba(34, 197, 94, 0.1)',
+        fill: true,
+        tension: 0.4
+      },
+      {
+        label: '代码删除',
+        data: data.map(d => d.deletions || 0),
+        borderColor: '#EF4444',
+        backgroundColor: 'rgba(239, 68, 68, 0.1)',
         fill: true,
         tension: 0.4
       },
       {
         label: '审查次数',
-        data: data.map(d => d.count || d.review_count),
+        data: data.map(d => d.count || 0),
         borderColor: '#3B82F6',
         backgroundColor: 'rgba(59, 130, 246, 0.1)',
         fill: true,
