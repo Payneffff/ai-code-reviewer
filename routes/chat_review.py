@@ -1,61 +1,116 @@
-from flask import Blueprint, request, jsonify, Response, stream_with_context
-from flask_jwt_extended import jwt_required, get_jwt_identity
-from datetime import datetime
-import pandas as pd
+"""
+对话审查相关路由
+"""
 import json
-import os
+from typing import List, Optional
 
-from src.service.review_service import ReviewService
-from src.service.project_service import ProjectService
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field
+
+from dependencies import get_current_user_async
 from src.service.chat_review_service import ChatReviewService
 from src.utils.log import logger
-from src.utils.security import validate_input, validate_review_params
 
-bp = Blueprint('chat_review', __name__)
+router = APIRouter()
 
 
-# ==================== 对话审查相关接口 ====================
+# ==================== 请求/响应模型 ====================
 
-@bp.route('/api/projects/<int:project_id>/chat/session', methods=['POST'])
-@jwt_required()
-def create_chat_session(project_id):
-    """创建新的对话会话"""
+class CreateSessionRequest(BaseModel):
+    """创建对话会话请求模型"""
+    branch: Optional[str] = Field(default=None, description="分支名称")
+    title: Optional[str] = Field(default=None, description="会话标题")
+
+
+class CreateSessionResponse(BaseModel):
+    """创建对话会话响应模型"""
+    session_id: str = Field(..., description="会话 ID")
+
+
+class ChatSessionsResponse(BaseModel):
+    """对话会话列表响应模型"""
+    sessions: List[dict] = Field(default=[], description="会话列表")
+
+
+class ChatHistoryResponse(BaseModel):
+    """对话历史响应模型"""
+    messages: List[dict] = Field(default=[], description="消息列表")
+
+
+class ChatReviewRequest(BaseModel):
+    """对话审查请求模型"""
+    message: str = Field(..., min_length=1, description="用户消息")
+    session_id: str = Field(..., description="会话 ID")
+
+
+# ==================== API 路由 ====================
+
+@router.post("/api/projects/{project_id}/chat/session", response_model=CreateSessionResponse, summary="创建对话会话")
+async def create_chat_session(
+    project_id: int,
+    request_data: CreateSessionRequest,
+    current_user: str = Depends(get_current_user_async)
+):
+    """创建新的对话会话
+
+    Args:
+        project_id: 项目 ID
+        request_data: 请求数据
+        current_user: 当前登录用户
+
+    Returns:
+        会话 ID
+    """
     try:
         if project_id < 1:
-            return jsonify({'error': '无效的项目ID'}), 400
-
-        data = request.get_json()
-        branch = data.get('branch', None)
-        title = data.get('title', None)
-
-        # 获取当前用户
-        current_user = get_jwt_identity()
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="无效的项目ID"
+            )
 
         service = ChatReviewService()
         session_id = service.create_session(
             project_id=project_id,
             user_id=current_user,
-            branch=branch,
-            title=title
+            branch=request_data.branch,
+            title=request_data.title
         )
 
-        return jsonify({'session_id': session_id}), 201
+        logger.info(f"用户 {current_user} 创建了对话会话 {session_id}")
 
+        return {"session_id": session_id}
+
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Failed to create chat session: {e}")
-        return jsonify({'error': str(e)}), 500
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(e)
+        )
 
 
-@bp.route('/api/projects/<int:project_id>/chat/sessions', methods=['GET'])
-@jwt_required()
-def get_chat_sessions(project_id):
-    """获取项目的对话会话列表"""
+@router.get("/api/projects/{project_id}/chat/sessions", response_model=ChatSessionsResponse, summary="获取对话会话列表")
+async def get_chat_sessions(
+    project_id: int,
+    current_user: str = Depends(get_current_user_async)
+):
+    """获取项目的对话会话列表
+
+    Args:
+        project_id: 项目 ID
+        current_user: 当前登录用户
+
+    Returns:
+        会话列表
+    """
     try:
         if project_id < 1:
-            return jsonify({'error': '无效的项目ID'}), 400
-
-        # 获取当前用户
-        current_user = get_jwt_identity()
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="无效的项目ID"
+            )
 
         service = ChatReviewService()
         sessions = service.get_user_sessions(
@@ -64,70 +119,107 @@ def get_chat_sessions(project_id):
             limit=50
         )
 
-        return jsonify({'sessions': sessions}), 200
+        return {"sessions": sessions}
 
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Failed to get chat sessions: {e}")
-        return jsonify({'error': str(e)}), 500
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(e)
+        )
 
 
-@bp.route('/api/projects/<int:project_id>/chat/history/<session_id>', methods=['GET'])
-@jwt_required()
-def get_chat_history(project_id, session_id):
-    """获取会话的历史消息"""
+@router.get("/api/projects/{project_id}/chat/history/{session_id}", response_model=ChatHistoryResponse, summary="获取对话历史")
+async def get_chat_history(
+    project_id: int,
+    session_id: str,
+    current_user: str = Depends(get_current_user_async)
+):
+    """获取会话的历史消息
+
+    Args:
+        project_id: 项目 ID
+        session_id: 会话 ID
+        current_user: 当前登录用户
+
+    Returns:
+        消息历史
+    """
     try:
         if project_id < 1:
-            return jsonify({'error': '无效的项目ID'}), 400
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="无效的项目ID"
+            )
 
         service = ChatReviewService()
 
         # 验证会话是否存在
         session = service.get_session(session_id)
         if not session or session['project_id'] != project_id:
-            return jsonify({'error': '会话不存在'}), 404
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="会话不存在"
+            )
 
         # 获取消息历史
         messages = service.get_session_messages(session_id, limit=50)
 
-        return jsonify({'messages': messages}), 200
+        return {"messages": messages}
 
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Failed to get chat history: {e}")
-        return jsonify({'error': str(e)}), 500
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(e)
+        )
 
 
-@bp.route('/api/projects/<int:project_id>/chat/review', methods=['POST'])
-@jwt_required()
-def chat_review_stream(project_id):
-    """SSE 流式对话审查"""
+@router.post("/api/projects/{project_id}/chat/review", summary="对话审查（SSE 流式响应）")
+async def chat_review_stream(
+    project_id: int,
+    request_data: ChatReviewRequest,
+    current_user: str = Depends(get_current_user_async)
+):
+    """SSE 流式对话审查
+
+    Args:
+        project_id: 项目 ID
+        request_data: 请求数据（包含消息和会话 ID）
+        current_user: 当前登录用户
+
+    Returns:
+        SSE 流式响应
+    """
     try:
         if project_id < 1:
-            return jsonify({'error': '无效的项目ID'}), 400
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="无效的项目ID"
+            )
 
-        data = request.get_json()
-        message = data.get('message', '')
-        session_id = data.get('session_id')
-
-        if not message:
-            return jsonify({'error': '消息不能为空'}), 400
-
-        if not session_id:
-            return jsonify({'error': '会话ID不能为空'}), 400
-
-        # 获取当前用户
-        current_user = get_jwt_identity()
+        message = request_data.message
+        session_id = request_data.session_id
 
         service = ChatReviewService()
 
         # 验证会话是否存在
         session = service.get_session(session_id)
         if not session or session['project_id'] != project_id:
-            return jsonify({'error': '会话不存在'}), 404
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="会话不存在"
+            )
 
         # 保存用户消息
         service.save_message(session_id, "user", message)
 
-        def generate():
+        async def generate():
+            """生成 SSE 流式响应"""
             try:
                 # 构建上下文（包含历史消息）
                 context = service.build_context(session_id, project_id, max_messages=10)
@@ -154,17 +246,21 @@ def chat_review_stream(project_id):
                 logger.error(f"Chat error: {e}")
                 yield f"data: {json.dumps({'type': 'error', 'message': str(e)})}\n\n"
 
-        return Response(
-            stream_with_context(generate()),
-            mimetype='text/event-stream',
+        return StreamingResponse(
+            generate(),
+            media_type="text/event-stream",
             headers={
-                'Cache-Control': 'no-cache',
-                'Connection': 'keep-alive',
-                'X-Accel-Buffering': 'no'  # 禁用 Nginx 缓冲
+                "Cache-Control": "no-cache",
+                "Connection": "keep-alive",
+                "X-Accel-Buffering": "no"  # 禁用 Nginx 缓冲
             }
         )
 
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Failed to start chat stream: {e}")
-        return jsonify({'error': str(e)}), 500
-
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(e)
+        )

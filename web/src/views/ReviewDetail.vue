@@ -395,7 +395,7 @@ const loadDetail = async () => {
     const data = await reviewApi.getLogDetail(logId.value, {
       type: detailType.value,
     });
-    detail.value = data;
+    detail.value = data.log;
   } catch (error) {
     console.error("获取详情失败:", error);
     message.error("获取详情失败");

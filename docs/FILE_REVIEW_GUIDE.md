@@ -180,7 +180,7 @@
 - **代码高亮**：highlight.js（github-dark 主题）
 
 ### 后端技术栈
-- **API 服务**：Flask
+- **API 服务**：FastAPI
 - **Git 平台**：GitLab（使用 python-gitlab）
 - **代码审查**：LLM（通过 CodeReviewer）
 

@@ -141,7 +141,7 @@ docs/                # 项目文档
 
 - **技术栈**: Vue 3 + Vite + Element Plus + Pinia + Vue Router
 - **构建工具**: Vite 7.x
-- **服务端**: `app.py` (Flask, 端口 5001)
+- **服务端**: `app.py` (FastAPI, 端口 5001)
 - **开发服务器**: `npm run dev` (端口 5173)
 
 **主要页面**:
@@ -250,6 +250,14 @@ Issue 模式更稳定可靠，提供可审计、可追踪、可工单化管理�
 
 ## 最新功能（2025-02-06）
 
+### 0. FastAPI 框架迁移
+
+- ✅ 从 Flask 迁移到 FastAPI 框架
+- ✅ 使用 `python-jose` 实现 JWT 认证
+- ✅ 异步路由支持，提升并发性能
+- ✅ 自动生成 OpenAPI 文档 (`/docs`)
+- ✅ 移除 Redis Queue 依赖，简化架构
+
 ### 1. 数据库持久化增强
 
 - ✅ 文件审查记录保存到数据库（file_review_log 表）
@@ -304,7 +312,7 @@ Issue 模式更稳定可靠，提供可审计、可追踪、可工单化管理�
 ## 关键注意事项
 
 1. **Webhook Header 识别**: Gitea 会同时发送 `X-GitHub-Event` 和 `X-Gitea-Event`，需要优先检查 `X-Gitea-Event`
-2. **异步队列**: 使用 `QUEUE_DRIVER=async` 或 Redis（`rq`）进行异步处理
+2. **异步队列**: 使用多进程进行异步处理（通过 `src/utils/queue.py`）
 3. **代码过滤**: 只有 `SUPPORTED_EXTENSIONS` 中的文件类型会被审查
 4. **URL Slug**: 用于队列隔离和日志标识，通过 `slugify_url()` 函数生成
 5. **双数据库**: 支持 SQLite 和 MySQL，通过 `DB_TYPE` 环境变量切换

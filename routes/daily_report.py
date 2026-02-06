@@ -1,30 +1,31 @@
 """
-日报和定时任务蓝图
+日报和定时任务路由
 
 提供代码日报生成和定时调度功能
 """
-import atexit
 import json
 import os
+import atexit
 from datetime import datetime
+from typing import Dict
 
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
-from flask import Blueprint, jsonify
+from fastapi import APIRouter, HTTPException, status
 
 from src.service.review_service import ReviewService
 from src.utils.messaging import notifier
 from src.utils.log import logger
 from src.utils.reporter import Reporter
 
-bp = Blueprint('daily_report', __name__)
+router = APIRouter()
 
 push_review_enabled = os.environ.get('PUSH_REVIEW_ENABLED', '0') == '1'
 _scheduler = None  # 全局调度器实例
 
 
-@bp.route('/review/daily_report', methods=['GET'])
-def daily_report():
+@router.get("/review/daily_report", include_in_schema=False)
+async def daily_report():
     """生成并发送每日代码日报"""
     # 获取当前日期0点和23点59分59秒的时间戳
     start_time = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
@@ -38,7 +39,8 @@ def daily_report():
 
         if df.empty:
             logger.info("No data to process.")
-            return jsonify({'message': 'No data to process.'}), 200
+            return {'message': 'No data to process.'}
+
         # 去重：基于 (author, message) 组合
         df_unique = df.drop_duplicates(subset=["author", "commit_messages"])
         # 按照 author 排序
@@ -51,17 +53,21 @@ def daily_report():
         notifier.send_notification(content=report_txt, msg_type="markdown", title="代码提交日报")
 
         # 返回生成的日报内容
-        return json.dumps(report_txt, ensure_ascii=False, indent=4)
+        return report_txt
+
     except Exception as e:
         logger.error(f"Failed to generate daily report: {e}")
-        return jsonify({'message': f"Failed to generate daily report: {e}"}), 500
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to generate daily report: {e}"
+        )
 
 
 def setup_scheduler():
     """
     配置并启动定时任务调度器
 
-    在 app.py 的 create_app() 末尾调用此函数
+    在 app_fastapi.py 的 lifespan 中调用此函数
 
     返回:
         bool: True 表示调度器启动成功，False 表示未启动或失败
@@ -102,8 +108,18 @@ def setup_scheduler():
             logger.warning(f"Crontab expression contains wildcards: '{crontab_expression}'. This is allowed but may cause frequent executions.")
 
         # Schedule the task based on the crontab expression
+        # 注意：需要将异步函数包装成同步函数
+        def sync_daily_report():
+            import asyncio
+            try:
+                loop = asyncio.get_event_loop()
+            except RuntimeError:
+                loop = asyncio.new_event_loop()
+                asyncio.set_event_loop(loop)
+            loop.run_until_complete(daily_report())
+
         _scheduler.add_job(
-            daily_report,
+            sync_daily_report,
             trigger=CronTrigger(
                 minute=cron_minute,
                 hour=cron_hour,
@@ -121,6 +137,7 @@ def setup_scheduler():
         # Shut down the scheduler when exiting the app
         atexit.register(lambda: _scheduler.shutdown())
         return True
+
     except ValueError as e:
         logger.error(f"Invalid crontab expression format: {e}")
         logger.error(f"REPORT_CRONTAB_EXPRESSION: {crontab_expression}")

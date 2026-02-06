@@ -15,9 +15,10 @@ RUN pip install --no-cache-dir --timeout 300 --retries 3 -i https://pypi.tuna.ts
 
 RUN mkdir -p logs data config web
 COPY src ./src
-COPY api.py ./api.py
-COPY ui.py ./ui.py
-COPY ui_server.py ./ui_server.py
+COPY app.py ./app.py
+COPY main.py ./main.py
+COPY dependencies.py ./dependencies.py
+COPY routes ./routes
 COPY web ./web
 COPY config/prompt_templates.yml ./config/prompt_templates.yml
 
@@ -26,7 +27,7 @@ CMD ["/usr/bin/supervisord", "-c", "/etc/supervisor/conf.d/supervisord.conf"]
 
 FROM base AS app
 COPY config/supervisord.app.conf /etc/supervisor/conf.d/supervisord.conf
-# 暴露 Flask的端口
+# 暴露 FastAPI 的端口
 EXPOSE 5001
 
 FROM base AS worker

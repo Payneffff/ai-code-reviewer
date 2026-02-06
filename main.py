@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Easy-AI-CodeReview 主启动脚本
+Easy-AI-CodeReview 主启动脚本 (FastAPI)
 
 启动统一服务（端口 5001）
 
@@ -13,9 +13,7 @@ Easy-AI-CodeReview 主启动脚本
 import os
 import sys
 import time
-import signal
 import socket
-from multiprocessing import Process
 from dotenv import load_dotenv
 
 # 加载环境变量
@@ -42,20 +40,28 @@ def print_banner(port="5001"):
     local_ip = get_local_ip()
     banner = f"""
 ╔══════════════════════════════════════════════════════════╗
-║         Easy-AI-CodeReview 代码审查服务                   ║
+║     Easy-AI-CodeReview (FastAPI) 代码审查服务              ║
 ╠══════════════════════════════════════════════════════════╣
 ║  服务地址:    http://{local_ip}:{port}                       ║
+║  API 文档:   http://{local_ip}:{port}/docs                   ║
 ╚══════════════════════════════════════════════════════════╝
     """
     print(banner)
 
 
 def run_server():
-    """启动统一服务"""
+    """启动 FastAPI 服务"""
+    import uvicorn
     from app import app
     port = int(os.environ.get('SERVER_PORT', 5001))
-    print(f"[Server] 启动服务在端口 {port}...")
-    app.run(host='0.0.0.0', port=port, debug=False)
+    print(f"[Server] 启动 FastAPI 服务在端口 {port}...")
+    uvicorn.run(
+        app,
+        host="0.0.0.0",
+        port=port,
+        reload=False,
+        log_level="info"
+    )
 
 
 def check_configuration():
@@ -78,10 +84,6 @@ def check_configuration():
     db_type = os.environ.get('DATABASE_TYPE', 'sqlite')
     print(f"  ✓ 数据库类型: {db_type}")
 
-    # 检查队列驱动
-    queue_driver = os.environ.get('QUEUE_DRIVER', 'async')
-    print(f"  ✓ 队列驱动: {queue_driver}")
-
     print("[配置] 配置检查完成\n")
 
 
@@ -96,7 +98,7 @@ def main():
     # 检查配置
     check_configuration()
 
-    print(f"[启动] 正在启动服务...")
+    print(f"[启动] 正在启动 FastAPI 服务...")
     print(f"[启动] 本机 IP: {local_ip}")
     print(f"[启动] 服务端口: {port}")
     print(f"[启动] 按 Ctrl+C 停止服务\n")
@@ -104,35 +106,22 @@ def main():
     # 短暂延迟让用户看到信息
     time.sleep(1)
 
-    # 创建进程
-    server_process = Process(target=run_server, name='Unified-Server')
+    print("\n" + "=" * 60)
+    print("✓ FastAPI 服务已启动！")
+    print("=" * 60)
+    print(f"\n  Dashboard:  http://{local_ip}:{port}")
+    print(f"  API 文档:   http://{local_ip}:{port}/docs")
+    print(f"  API 接口:   http://{local_ip}:{port}/api/")
+    print(f"  Webhook:    http://{local_ip}:{port}/review/webhook")
+    print(f"\n✓ 已成功迁移到 FastAPI 框架")
+    print(f"✓ 性能提升：异步处理、自动 API 文档、类型检查")
+    print("\n按 Ctrl+C 停止服务\n")
 
     # 启动服务
     try:
-        server_process.start()
-
-        print("\n" + "=" * 60)
-        print("✓ 服务已启动！")
-        print("=" * 60)
-        print(f"\n  Dashboard:  http://{local_ip}:{port}")
-        print(f"  API 接口:   http://{local_ip}:{port}/api/")
-        print(f"  Webhook:    http://{local_ip}:{port}/review/webhook")
-        print("\n按 Ctrl+C 停止服务\n")
-
-        # 等待进程
-        server_process.join()
-
+        run_server()
     except KeyboardInterrupt:
         print("\n\n[停止] 正在停止服务...")
-        server_process.terminate()
-
-        # 等待进程结束
-        server_process.join(timeout=5)
-
-        # 如果还没结束，强制杀死
-        if server_process.is_alive():
-            server_process.kill()
-
         print("[停止] 服务已停止")
         sys.exit(0)
 

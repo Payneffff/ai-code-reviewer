@@ -79,7 +79,7 @@ def check_imports():
     print_section("检查依赖...")
 
     dependencies = [
-        ('flask', 'Flask'),
+        ('fastapi', 'FastAPI'),
         ('pandas', 'pandas'),
     ]
 
@@ -178,7 +178,7 @@ def check_server():
         try:
             with open('app.py', 'r', encoding='utf-8') as f:
                 content = f.read()
-            checks.append(('Flask' in content and 'create_app' in content, "app.py 包含 Flask 应用工厂"))
+            checks.append(('FastAPI' in content and 'create_app' in content, "app.py 包含 FastAPI 应用工厂"))
         except FileNotFoundError:
             checks.append((False, "app.py 文件存在"))
 

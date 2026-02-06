@@ -280,9 +280,6 @@ LOG_LEVEL=INFO
 
 ```bash
 # config/.env
-# Windows 必须使用 async 队列
-QUEUE_DRIVER=async
-
 # 推荐使用 SQLite（更简单）
 DATABASE_TYPE=sqlite
 

@@ -7,7 +7,13 @@
       "Bash(npm run build:*)",
       "Bash(curl:*)",
       "Bash(ENABLE_DAILY_REPORT=0 python:*)",
-      "Bash(unset ENABLE_DAILY_REPORT)"
+      "Bash(unset ENABLE_DAILY_REPORT)",
+      "Bash(pip install:*)",
+      "Bash(set:*)",
+      "Bash(netstat:*)",
+      "Bash(findstr:*)",
+      "Bash(cmd:*)",
+      "Bash(git add:*)"
     ]
   },
   "enabledPlugins": {

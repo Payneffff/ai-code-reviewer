@@ -63,7 +63,6 @@
               label-field="name"
               :render-label="renderTreeLabel"
               :cascade="true"
-              style="max-height: calc(100vh - 340px); overflow: auto"
             />
           </div>
 

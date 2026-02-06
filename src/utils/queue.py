@@ -1,64 +1,39 @@
-import os
+"""
+异步队列处理模块
+使用多进程模式处理后台任务
+"""
+
 import atexit
 from multiprocessing import Process
 from typing import Dict, List
 
-from redis import Redis
-from rq import Queue
-
 from src.utils.log import logger
 
-queue_driver = os.getenv('QUEUE_DRIVER', 'async')
-
-if queue_driver == 'rq':
-    queues = {}
-else:
-    # 跟踪所有活动的子进程，用于资源清理
-    active_processes: Dict[str, List[Process]] = {}
+# 跟踪所有活动的子进程，用于资源清理
+active_processes: Dict[str, List[Process]] = {}
 
 
 def handle_queue(function: callable, data: any, token: str, url: str, url_slug: str):
-    if queue_driver == 'rq':
-        if url_slug not in queues:
-            redis_host = os.getenv('REDIS_HOST', '127.0.0.1')
-            redis_port = os.getenv('REDIS_PORT', 6379)
-            redis_password = os.getenv('REDIS_PASSWORD', None)
-            redis_db = os.getenv('REDIS_DB', 0)
+    """将任务放入队列（多进程模式）
 
-            logger.info(f'REDIS_HOST: {redis_host}，REDIS_PORT: {redis_port}，REDIS_DB: {redis_db}')
+    Args:
+        function: 要执行的函数
+        data: 函数参数
+        token: 访问令牌
+        url: Git 平台 URL
+        url_slug: URL 标识符
+    """
+    # 使用守护进程，避免僵尸进程
+    process = Process(target=function, args=(data, token, url, url_slug), daemon=True)
+    process.start()
 
-            # 创建 Redis 连接，支持密码认证
-            if redis_password:
-                redis_conn = Redis(
-                    host=redis_host,
-                    port=int(redis_port),
-                    password=redis_password,
-                    db=int(redis_db),
-                    decode_responses=False
-                )
-            else:
-                redis_conn = Redis(
-                    host=redis_host,
-                    port=int(redis_port),
-                    db=int(redis_db),
-                    decode_responses=False
-                )
+    # 跟踪进程，用于监控和清理
+    if url_slug not in active_processes:
+        active_processes[url_slug] = []
+    active_processes[url_slug].append(process)
 
-            queues[url_slug] = Queue(url_slug, connection=redis_conn)
-
-        queues[url_slug].enqueue(function, data, token, url, url_slug)
-    else:
-        # 使用守护进程，避免僵尸进程
-        process = Process(target=function, args=(data, token, url, url_slug), daemon=True)
-        process.start()
-
-        # 跟踪进程，用于监控和清理
-        if url_slug not in active_processes:
-            active_processes[url_slug] = []
-        active_processes[url_slug].append(process)
-
-        # 定期清理已完成的进程
-        _cleanup_finished_processes(url_slug)
+    # 定期清理已完成的进程
+    _cleanup_finished_processes(url_slug)
 
 
 def _cleanup_finished_processes(url_slug: str = None):
@@ -76,8 +51,7 @@ def _cleanup_finished_processes(url_slug: str = None):
 
         # 移除已完成的进程
         active_processes[slug] = [
-            p for p in active_processes[slug]
-            if p.is_alive() and p.exitcode is None
+            p for p in active_processes[slug] if p.is_alive() and p.exitcode is None
         ]
 
         # 如果列表为空，删除该 key

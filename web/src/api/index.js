@@ -63,8 +63,9 @@ class ApiClient {
     localStorage.removeItem("token");
     localStorage.removeItem("username");
 
-    if (!window.location.pathname.includes("/login")) {
-      window.location.href = "/login";
+    // 使用 hash 路由跳转到登录页
+    if (!window.location.hash.includes("#/login")) {
+      window.location.href = "#/login";
     }
   }
 
@@ -136,7 +137,9 @@ class ApiClient {
     } catch (error) {
       if (error.name === "AbortError") {
         console.error("[API Request Timeout]", url);
-        throw new Error("请求超时（3分钟）。文件审查已提交，请稍后在历史记录中查看结果。");
+        throw new Error(
+          "请求超时（3分钟）。文件审查已提交，请稍后在历史记录中查看结果。",
+        );
       }
       console.error("[API Request Error]", error);
       throw error;

@@ -1,26 +1,49 @@
-from flask import Blueprint, request, jsonify, Response, stream_with_context
-from flask_jwt_extended import jwt_required, get_jwt_identity
-from datetime import datetime
-import pandas as pd
-import json
+"""
+设置相关路由
+"""
 import os
+from typing import Dict, List
 
-from src.service.review_service import ReviewService
-from src.service.project_service import ProjectService
-from src.service.chat_review_service import ChatReviewService
+from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, Field
+
+from dependencies import get_current_user_async
 from src.utils.log import logger
-from src.utils.security import validate_input, validate_review_params
 
-bp = Blueprint('settings', __name__)
-
+router = APIRouter()
 
 
-# ==================== 通知配置相关接口 ====================
+# ==================== 请求/响应模型 ====================
 
-@bp.route('/api/settings/notification', methods=['GET'])
-@jwt_required()
-def get_notification_settings():
-    """获取通知配置"""
+class NotificationSettingsResponse(BaseModel):
+    """通知配置响应模型"""
+    dingtalk: dict = Field(..., description="钉钉配置")
+    wecom: dict = Field(..., description="企业微信配置")
+    feishu: dict = Field(..., description="飞书配置")
+
+
+class TestNotificationRequest(BaseModel):
+    """测试通知请求模型"""
+    platform: str = Field(..., description="平台 (dingtalk/wecom/feishu)")
+    webhook_url: str = Field(..., description="Webhook URL")
+    msg_type: str = Field(default="text", description="消息类型")
+    title: str = Field(default="测试消息", description="消息标题")
+
+
+# ==================== API 路由 ====================
+
+@router.get("/api/settings/notification", response_model=NotificationSettingsResponse, summary="获取通知配置")
+async def get_notification_settings(
+    current_user: str = Depends(get_current_user_async)
+):
+    """获取通知配置
+
+    Args:
+        current_user: 当前登录用户
+
+    Returns:
+        通知配置
+    """
     try:
         settings = {
             'dingtalk': {
@@ -48,25 +71,35 @@ def get_notification_settings():
                 }
             }
         }
-        return jsonify(settings), 200
+        return settings
+
     except Exception as e:
         logger.error(f"Failed to get notification settings: {e}")
-        return jsonify({'error': str(e)}), 500
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(e)
+        )
 
 
-@bp.route('/api/settings/notification/test', methods=['POST'])
-@jwt_required()
-def test_notification():
-    """测试通知发送"""
+@router.post("/api/settings/notification/test", summary="测试通知发送")
+async def test_notification(
+    request_data: TestNotificationRequest,
+    current_user: str = Depends(get_current_user_async)
+):
+    """测试通知发送
+
+    Args:
+        request_data: 测试请求数据
+        current_user: 当前登录用户
+
+    Returns:
+        发送结果
+    """
     try:
-        data = request.get_json()
-        platform = data.get('platform', 'dingtalk')  # dingtalk, wecom, feishu
-        webhook_url = data.get('webhook_url')
-        msg_type = data.get('msg_type', 'text')
-        title = data.get('title', '测试消息')
-
-        if not webhook_url:
-            return jsonify({'error': 'webhook_url 不能为空'}), 400
+        platform = request_data.platform
+        webhook_url = request_data.webhook_url
+        msg_type = request_data.msg_type
+        title = request_data.title
 
         # 导入通知模块
         from src.utils.messaging.dingtalk import DingTalkNotifier
@@ -86,11 +119,18 @@ def test_notification():
             notifier = FeishuNotifier(webhook_url=webhook_url)
             notifier.send_message(content=content, msg_type=msg_type, title=title)
         else:
-            return jsonify({'error': f'不支持的平台: {platform}'}), 400
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f'不支持的平台: {platform}'
+            )
 
-        return jsonify({'message': '测试消息已发送'}), 200
+        return {'message': '测试消息已发送'}
+
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Failed to send test notification: {e}")
-        return jsonify({'error': str(e)}), 500
-
-
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(e)
+        )

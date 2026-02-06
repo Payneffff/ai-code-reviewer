@@ -180,8 +180,8 @@ python main.py
 项目采用统一服务架构，所有功能（Dashboard、API、Webhook）通过单一端口提供：
 
 - **主启动脚本**: `main.py`
-- **应用工厂**: `app.py`
-- **路由蓝图**: `routes/` 目录
+- **应用工厂**: `app.py` (FastAPI)
+- **路由模块**: `routes/` 目录 (FastAPI APIRouter)
 - **默认端口**: 5001
 
 ### 目录结构
@@ -200,7 +200,7 @@ src/
 ├── utils/           # 工具类
 └── cmd/             # 命令行工具（已废弃）
 
-routes/              # Flask 蓝图（路由模块）
+routes/              # FastAPI 路由模块
 ├── auth.py          # JWT 认证
 ├── review.py        # 审查记录 API
 ├── projects.py      # 项目管理 API
@@ -222,13 +222,6 @@ web/                 # Vue 3 前端
 - **MySQL**: 生产环境推荐
 
 通过 `DATABASE_TYPE` 环境变量选择。
-
-### 队列驱动
-
-- **async**: 多进程异步（Windows 推荐）
-- **rq**: Redis Queue（Linux/Mac 推荐）
-
-通过 `QUEUE_DRIVER` 环境变量选择。
 
 ## 前端 Dashboard
 

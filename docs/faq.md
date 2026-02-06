@@ -10,7 +10,6 @@
 - [消息推送问题](#消息推送问题)
 - [代码审查问题](#代码审查问题)
 - [大模型相关问题](#大模型相关问题)
-- [队列相关问题](#队列相关问题)
 - [其他问题](#其他问题)
 
 ---
@@ -741,15 +740,7 @@ Push 代码后没有进行代码审查。
    - 将大的变更拆分为多个小的 Merge Request
    - 调整 `REVIEW_MAX_TOKENS` 限制
 
-4. **使用异步队列处理**
-
-   启用 Redis Queue 进行异步处理，避免阻塞 Webhook 响应：
-
-   ```bash
-   QUEUE_DRIVER=rq
-   ```
-
-5. **检查 API 服务状态**
+4. **检查 API 服务状态**
 
    某些 API 服务可能在高峰期响应较慢，可以：
    - 使用更高性能的模型
@@ -787,110 +778,6 @@ REVIEW_STYLE=professional
 ```bash
 docker-compose restart app
 ```
-
----
-
-## 队列相关问题
-
-### 问题 21: 如何配置和使用 Redis Queue
-
-**问题描述**
-
-希望使用 Redis Queue 进行异步任务处理，提高系统性能。
-
-**解决方案**
-
-**1. 启动 Redis Queue 服务**
-
-开发调试模式：
-
-```bash
-docker compose -f docker-compose.rq.yml up -d
-```
-
-生产模式（如果存在）：
-
-```bash
-docker compose -f docker-compose.prod.yml up -d
-```
-
-**2. 配置队列驱动**
-
-在 `.env` 文件中配置：
-
-```bash
-# 使用 Redis Queue
-QUEUE_DRIVER=rq
-
-# Redis 连接配置
-REDIS_HOST=127.0.0.1
-REDIS_PORT=6379
-```
-
-**3. 配置队列名称**
-
-为不同的 GitLab 服务器配置不同的队列（可选）：
-
-```bash
-# 将 GitLab 域名中的点替换为下划线
-# 例如: gitlab.test.cn -> gitlab_test_cn
-WORKER_QUEUE=gitlab_test_cn
-```
-
-**4. 验证队列工作状态**
-
-查看队列日志：
-
-```bash
-docker-compose logs worker
-```
-
-**优势**
-
-- 异步处理，不阻塞 Webhook 响应
-- 支持任务重试
-- 更好的错误处理和日志记录
-- 支持多 Worker 并发处理
-
----
-
-### 问题 22: Redis 连接失败
-
-**问题描述**
-
-使用 Redis Queue 时提示无法连接 Redis。
-
-**解决方案**
-
-1. **检查 Redis 服务状态**
-
-   ```bash
-   # 检查 Redis 容器是否运行
-   docker-compose ps redis
-
-   # 测试 Redis 连接
-   redis-cli -h 127.0.0.1 -p 6379 ping
-   ```
-
-2. **检查 Redis 配置**
-
-   ```bash
-   REDIS_HOST=127.0.0.1  # 或 Redis 容器的服务名
-   REDIS_PORT=6379
-   ```
-
-3. **检查网络连接**
-
-   如果 Redis 在 Docker 网络中，使用服务名而非 localhost：
-
-   ```bash
-   REDIS_HOST=redis  # Docker Compose 服务名
-   ```
-
-4. **查看 Redis 日志**
-   ```bash
-   docker-compose logs redis
-   ```
 
 ---
 
@@ -1069,13 +956,7 @@ python -m src.cmd.review
 
 **优化建议**
 
-1. **使用 Redis Queue**
-
-   ```bash
-   QUEUE_DRIVER=rq
-   ```
-
-2. **优化 Token 限制**
+1. **优化 Token 限制**
 
    ```bash
    # 平衡审查详细程度和性能
