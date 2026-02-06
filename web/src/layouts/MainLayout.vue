@@ -22,13 +22,15 @@
         <!-- 用户信息 -->
         <div class="user-section">
           <n-dropdown trigger="click" :options="userDropdownOptions" @select="handleUserCommand">
-            <div class="user-info">
-              <n-avatar class="user-avatar" round :size="32">
-                <n-icon><Person /></n-icon>
-              </n-avatar>
-              <span class="username">{{ authStore.username || "Guest" }}</span>
-              <n-icon class="dropdown-icon"><ChevronDown /></n-icon>
-            </div>
+            <template #trigger>
+              <div class="user-info">
+                <n-avatar class="user-avatar" round :size="32">
+                  <n-icon><Person /></n-icon>
+                </n-avatar>
+                <span class="username">{{ authStore.username || "Guest" }}</span>
+                <n-icon class="dropdown-icon"><ChevronDown /></n-icon>
+              </div>
+            </template>
           </n-dropdown>
         </div>
       </div>
