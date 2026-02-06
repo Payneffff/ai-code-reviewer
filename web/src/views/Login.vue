@@ -129,7 +129,7 @@ const handleLogin = async () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background-color: #f5f7fa;
   padding: 1rem;
 }
 
@@ -146,13 +146,13 @@ const handleLogin = async () => {
 .login-header h1 {
   margin: 0 0 0.5rem 0;
   font-size: 1.75rem;
-  color: #2c3e50;
+  color: #303133;
   font-weight: 700;
 }
 
 .login-header p {
   margin: 0;
-  color: #7f8c8d;
+  color: #606266;
   font-size: 0.875rem;
 }
 
@@ -164,12 +164,12 @@ const handleLogin = async () => {
   margin-top: 2rem;
   text-align: center;
   padding-top: 1.5rem;
-  border-top: 1px solid #ecf0f1;
+  border-top: 1px solid #ebeef5;
 }
 
 .login-footer p {
   margin: 0;
   font-size: 0.75rem;
-  color: #95a5a6;
+  color: #909399;
 }
 </style>

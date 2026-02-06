@@ -2,8 +2,8 @@ import { createApp } from "vue";
 import { createPinia } from "pinia";
 import router from "./router";
 
-// 导入主题和全局样式
-import "@/styles/element-plus.scss";
+// 导入 Element Plus 样式和全局样式
+import "element-plus/dist/index.css";
 import "@/styles/global.scss";
 
 import App from "./App.vue";

@@ -126,12 +126,11 @@ const handleLogout = async () => {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background-color: var(--bg-color, #f5f7fa);
+  background-color: #f5f7fa;
 }
 
-/* ==================== 顶部导航栏 ==================== */
 .app-header {
-  background: linear-gradient(135deg, #1e3a8a 0%, #2c3e50 100%);
+  background-color: #ffffff;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   padding: 0;
   height: 64px;
@@ -151,7 +150,6 @@ const handleLogout = async () => {
   width: 100%;
 }
 
-/* Logo 区域 */
 .logo-section {
   display: flex;
   align-items: center;
@@ -163,28 +161,17 @@ const handleLogout = async () => {
 }
 
 @keyframes pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.7;
-  }
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
 }
 
 .app-title {
   margin: 0;
   font-size: 20px;
   font-weight: 700;
-  color: white;
-  letter-spacing: 0.5px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: #303133;
 }
 
-/* 导航菜单 */
 .app-nav {
   flex: 1;
   margin: 0 32px;
@@ -192,43 +179,6 @@ const handleLogout = async () => {
   border-bottom: none;
 }
 
-:deep(.app-nav .el-menu-item) {
-  color: #ecf0f1;
-  border-bottom: 2px solid transparent;
-  padding: 0 20px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 64px;
-  line-height: 64px;
-  transition: all 0.3s ease;
-}
-
-:deep(.app-nav .el-menu-item .el-icon) {
-  font-size: 18px;
-}
-
-:deep(.app-nav .el-menu-item:hover) {
-  background-color: rgba(52, 152, 219, 0.1);
-  color: #66b1ff;
-}
-
-:deep(.app-nav .el-menu-item.is-active) {
-  background-color: rgba(52, 152, 219, 0.15);
-  color: #66b1ff;
-  border-bottom-color: #66b1ff;
-}
-
-/* 子菜单 */
-:deep(.app-nav .el-sub-menu__title) {
-  padding: 0 20px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: #ecf0f1;
-}
-
-/* 用户区域 */
 .user-section {
   display: flex;
   align-items: center;
@@ -245,26 +195,20 @@ const handleLogout = async () => {
 }
 
 .user-info:hover {
-  background-color: rgba(255, 255, 255, 0.1);
-}
-
-.user-avatar {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background-color: #f5f7fa;
 }
 
 .username {
   font-size: 14px;
-  color: #ecf0f1;
+  color: #606266;
   font-weight: 500;
 }
 
 .dropdown-icon {
   font-size: 12px;
   color: #909399;
-  transition: transform 0.3s ease;
 }
 
-/* ==================== 主内容区 ==================== */
 .app-main {
   flex: 1;
   width: 100%;
@@ -273,12 +217,9 @@ const handleLogout = async () => {
   margin: 0 auto;
 }
 
-/* 页面切换动画 */
 .fade-enter-active,
 .fade-leave-active {
-  transition:
-    opacity 0.3s ease,
-    transform 0.3s ease;
+  transition: opacity 0.3s ease, transform 0.3s ease;
 }
 
 .fade-enter-from,
@@ -287,10 +228,9 @@ const handleLogout = async () => {
   transform: translateY(10px);
 }
 
-/* ==================== 页脚 ==================== */
 .app-footer {
-  background-color: white;
-  border-top: 1px solid var(--border-color-light);
+  background-color: #ffffff;
+  border-top: 1px solid #e4e7ed;
   padding: 20px 0;
   margin-top: auto;
 }
@@ -302,7 +242,7 @@ const handleLogout = async () => {
 .app-footer p {
   margin: 0;
   font-size: 14px;
-  color: var(--text-secondary);
+  color: #909399;
 }
 
 .footer-links {
@@ -310,17 +250,16 @@ const handleLogout = async () => {
 }
 
 .footer-links a {
-  color: var(--text-secondary);
+  color: #909399;
   text-decoration: none;
   margin: 0 8px;
   transition: color 0.2s ease;
 }
 
 .footer-links a:hover {
-  color: var(--primary-color);
+  color: #009688;
 }
 
-/* ==================== 响应式设计 ==================== */
 @media (max-width: 768px) {
   .header-content {
     padding: 0 16px;
@@ -336,7 +275,6 @@ const handleLogout = async () => {
 
   .app-nav {
     margin: 0 16px;
-    display: none; /* 移动端可以改为汉堡菜单 */
   }
 
   .user-info {
@@ -344,15 +282,11 @@ const handleLogout = async () => {
   }
 
   .username {
-    display: none; /* 移动端隐藏用户名 */
+    display: none;
   }
 
   .app-main {
     padding: 16px;
-  }
-
-  .footer-content {
-    padding: 0 16px;
   }
 }
 </style>

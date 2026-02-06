@@ -230,7 +230,6 @@ onMounted(async () => {
   padding: 0;
 }
 
-/* 卡片头部 */
 .card-header {
   display: flex;
   justify-content: space-between;
@@ -240,99 +239,21 @@ onMounted(async () => {
 .card-header span {
   font-size: 18px;
   font-weight: 600;
-  color: var(--text-primary);
 }
 
-/* 项目列表卡片 */
 .project-list-card {
   min-height: 500px;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border-color-light);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 
-:deep(.project-list-card .el-card__header) {
-  padding: var(--spacing-lg) var(--spacing-lg);
-  border-bottom: 1px solid var(--border-color-light);
-  background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
-}
-
-:deep(.project-list-card .el-card__body) {
-  padding: var(--spacing-lg);
-}
-
-/* 搜索输入框 */
-:deep(.el-input__wrapper) {
-  border-radius: var(--radius-md);
-  transition: all 0.3s ease;
-}
-
-:deep(.el-input__wrapper:hover) {
-  box-shadow: 0 0 0 1px var(--primary-color) inset;
-}
-
-:deep(.el-input__wrapper.is-focus) {
-  box-shadow: 0 0 0 1px var(--primary-color) inset;
-}
-
-/* 项目卡片布局 */
-:deep(.el-col) {
-  margin-bottom: var(--spacing-md);
-}
-
-/* 空状态优化 */
-:deep(.el-empty) {
-  padding: var(--spacing-xxl) 0;
-}
-
-:deep(.el-empty__description p) {
-  color: var(--text-secondary);
-  font-size: 14px;
-}
-
-/* 分页器优化 */
-:deep(.el-pagination) {
-  padding: var(--spacing-md) 0;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
-:deep(.el-pagination button) {
-  border-radius: var(--radius-sm);
-}
-
-:deep(.el-pagination .el-pager li) {
-  border-radius: var(--radius-sm);
-  margin: 0 2px;
-}
-
-:deep(.el-pagination .el-pager li.is-active) {
-  background: linear-gradient(135deg, var(--primary-color) 0%, #66b1ff 100%);
-  color: white;
-}
-
-/* 加载动画优化 */
-:deep(.el-loading-mask) {
-  border-radius: var(--radius-lg);
-  background-color: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(2px);
-}
-
-/* 响应式 */
 @media (max-width: 768px) {
   .card-header {
     flex-direction: column;
     align-items: flex-start;
-    gap: var(--spacing-sm);
+    gap: 12px;
   }
 
   .card-header span {
     font-size: 16px;
-  }
-
-  :deep(.el-input) {
-    width: 100% !important;
   }
 }
 </style>

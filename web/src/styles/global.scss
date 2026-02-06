@@ -1,7 +1,78 @@
-// 全局样式 - 极简版
-// 只保留业务必需的工具类，不覆盖 Element Plus 组件样式
+/* Element Plus CSS 变量主题配置 */
+:root {
+  /* ===== 主色调 ===== */
+  --el-color-primary: #009688;
+  --el-color-primary-light-3: #33a99e;
+  --el-color-primary-light-5: #4db3a5;
+  --el-color-primary-light-7: #66bdaa;
+  --el-color-primary-light-8: #80c7bf;
+  --el-color-primary-light-9: #99d1d4;
+  --el-color-primary-dark-2: #00796b;
 
-/* ==================== 基础布局 ==================== */
+  /* ===== 成功 ===== */
+  --el-color-success: #13C2C2;
+  --el-color-success-light-3: #3fc9c9;
+  --el-color-success-light-5: #5fd0d0;
+  --el-color-success-light-7: #7fd7d7;
+  --el-color-success-light-8: #8fdddd;
+  --el-color-success-light-9: #bfe3e3;
+  --el-color-success-dark-2: #0fafaf;
+
+  /* ===== 警告 ===== */
+  --el-color-warning: #fa8c16;
+  --el-color-warning-light-3: #fb9d42;
+  --el-color-warning-light-5: #fbae5e;
+  --el-color-warning-light-7: #fcbf7a;
+  --el-color-warning-light-8: #fccf96;
+  --el-color-warning-light-9: #fddfb2;
+  --el-color-warning-dark-2: #d97400;
+
+  /* ===== 危险 ===== */
+  --el-color-danger: #f5222d;
+  --el-color-danger-light-3: #f64c4c;
+  --el-color-danger-light-5: #f76666;
+  --el-color-danger-light-7: #f88080;
+  --el-color-danger-light-8: #f99999;
+  --el-color-danger-light-9: #fab3b3;
+  --el-color-danger-dark-2: #c41a1f;
+
+  /* ===== 信息 ===== */
+  --el-color-info: #909399;
+  --el-color-info-light-3: #a6a9ad;
+  --el-color-info-light-5: #babbbf;
+  --el-color-info-light-7: #cfd0d2;
+  --el-color-info-light-8: #dcdfe0;
+  --el-color-info-light-9: #e9e9eb;
+  --el-color-info-dark-2: #73767a;
+
+  /* ===== 圆角 ===== */
+  --el-border-radius-base: 8px;
+  --el-border-radius-small: 4px;
+  --el-border-radius-round: 20px;
+  --el-border-radius-circle: 100%;
+
+  /* ===== 阴影 ===== */
+  --el-box-shadow-base: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+  --el-box-shadow-light: 0 2px 4px rgba(0, 0, 0, 0.12);
+  --el-box-shadow-lighter: 0 2px 8px rgba(0, 0, 0, 0.08);
+
+  /* ===== 文字颜色 ===== */
+  --el-text-color-primary: #303133;
+  --el-text-color-regular: #606266;
+  --el-text-color-secondary: #909399;
+  --el-text-color-placeholder: #c0c4cc;
+
+  /* ===== 边框颜色 ===== */
+  --el-border-color: #dcdfe6;
+  --el-border-color-light: #e4e7ed;
+  --el-border-color-lighter: #ebeef5;
+
+  /* ===== 背景色 ===== */
+  --el-bg-color: #f5f7fa;
+  --el-bg-color-overlay: #ffffff;
+}
+
+/* ===== 基础布局 ===== */
 html,
 body,
 #app {
@@ -14,10 +85,11 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background-color: #f5f7fa;
+  background-color: var(--el-bg-color);
+  color: var(--el-text-color-primary);
 }
 
-/* ==================== 页面布局工具类 ==================== */
+/* ===== 页面布局工具类 ===== */
 .page-container {
   padding: 20px;
   min-height: calc(100vh - 60px);
@@ -27,7 +99,7 @@ body {
   margin-bottom: 20px;
 }
 
-/* ==================== Flex 布局工具类 ==================== */
+/* ===== Flex 布局工具类 ===== */
 .flex {
   display: flex;
 }
@@ -56,7 +128,7 @@ body {
   gap: 16px;
 }
 
-/* ==================== 间距工具类 ==================== */
+/* ===== 间距工具类 ===== */
 .m-0 { margin: 0; }
 .m-2 { margin: 8px; }
 .m-4 { margin: 16px; }
@@ -77,53 +149,23 @@ body {
 .p-2 { padding: 8px; }
 .p-4 { padding: 16px; }
 
-/* ==================== 文字工具类 ==================== */
-.text-center {
-  text-align: center;
-}
+/* ===== 文字工具类 ===== */
+.text-center { text-align: center; }
+.text-left { text-align: left; }
+.text-right { text-align: right; }
 
-.text-left {
-  text-align: left;
-}
+.font-bold { font-weight: 600; }
 
-.text-right {
-  text-align: right;
-}
+.text-sm { font-size: 12px; }
+.text-base { font-size: 14px; }
+.text-lg { font-size: 16px; }
+.text-xl { font-size: 18px; }
 
-.font-bold {
-  font-weight: 600;
-}
+.text-primary { color: var(--el-text-color-primary); }
+.text-regular { color: var(--el-text-color-regular); }
+.text-secondary { color: var(--el-text-color-secondary); }
 
-.text-sm {
-  font-size: 12px;
-}
-
-.text-base {
-  font-size: 14px;
-}
-
-.text-lg {
-  font-size: 16px;
-}
-
-.text-xl {
-  font-size: 18px;
-}
-
-/* ==================== 颜色工具类 ==================== */
-.text-primary {
-  color: #303133;
-}
-
-.text-regular {
-  color: #606266;
-}
-
-.text-secondary {
-  color: #909399;
-}
-
-/* ==================== 滚动条美化 ==================== */
+/* ===== 滚动条美化 ===== */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -143,7 +185,7 @@ body {
   background: #a8a8a8;
 }
 
-/* ==================== 动画 ==================== */
+/* ===== 动画 ===== */
 @keyframes fadeIn {
   from {
     opacity: 0;

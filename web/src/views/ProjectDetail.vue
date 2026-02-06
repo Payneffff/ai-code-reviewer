@@ -299,7 +299,7 @@ onMounted(() => {
 
 <style scoped>
 .project-detail {
-  padding: 20px;
+  padding: 24px;
 }
 
 .card-header {
@@ -307,19 +307,5 @@ onMounted(() => {
   justify-content: space-between;
   align-items: center;
   width: 100%;
-}
-
-:deep(.el-statistic__head) {
-  font-size: 14px;
-  color: #909399;
-}
-
-:deep(.el-statistic__number) {
-  font-size: 28px;
-  font-weight: 600;
-}
-
-:deep(.el-descriptions__label) {
-  font-weight: 600 !important;
 }
 </style>

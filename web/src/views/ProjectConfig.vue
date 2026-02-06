@@ -277,9 +277,4 @@ onMounted(() => {
 .font-600 {
   font-weight: 600;
 }
-
-:deep(.el-page-header__content) {
-  display: flex;
-  align-items: center;
-}
 </style>
