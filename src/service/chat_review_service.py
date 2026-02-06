@@ -6,7 +6,7 @@ Chat Review Service - Manages chat review sessions and messages
 import json
 import uuid
 from typing import List, Dict, Optional, Tuple
-from datetime import datetime
+from datetime import datetime, timezone
 
 from src.database.factory import DatabaseFactory
 from src.database.base import BaseDatabase
@@ -71,7 +71,7 @@ class ChatReviewService:
 
         # 如果没有提供标题，生成默认标题
         if not title:
-            title = f"对话审查 - {datetime.fromtimestamp(created_at).strftime('%Y-%m-%d %H:%M')}"
+            title = f"对话审查 - {datetime.fromtimestamp(created_at, tz=timezone.utc).strftime('%Y-%m-%d %H:%M')}"
 
         self.db.insert_chat_session(
             session_id=session_id,
