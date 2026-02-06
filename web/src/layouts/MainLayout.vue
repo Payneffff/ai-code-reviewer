@@ -23,13 +23,13 @@
         <div class="user-section">
           <n-dropdown trigger="click" :options="userDropdownOptions" @select="handleUserCommand">
             <template #trigger>
-              <div class="user-info">
+              <n-button text class="user-info">
                 <n-avatar class="user-avatar" round :size="32">
                   <n-icon><Person /></n-icon>
                 </n-avatar>
                 <span class="username">{{ authStore.username || "Guest" }}</span>
                 <n-icon class="dropdown-icon"><ChevronDown /></n-icon>
-              </div>
+              </n-button>
             </template>
           </n-dropdown>
         </div>
@@ -220,7 +220,7 @@ const handleLogout = () => {
 }
 
 .user-info {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
   padding: 6px 12px;
@@ -230,6 +230,18 @@ const handleLogout = () => {
 }
 
 .user-info:hover {
+  background-color: #f5f7fa;
+}
+
+/* 覆盖 n-button 的默认样式 */
+.user-info.n-button {
+  height: auto;
+  padding: 6px 12px;
+  border: none;
+  background-color: transparent;
+}
+
+.user-info.n-button:hover {
   background-color: #f5f7fa;
 }
 
