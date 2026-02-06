@@ -226,7 +226,7 @@ const welcomeMessage = computed(() => {
 // 加载项目信息
 const loadProject = async () => {
   try {
-    const data = await projectApi.getProjectDetail(projectId.value)
+    const data = await projectApi.getDetail(projectId.value)
     project.value = data
 
     // 设置默认分支
