@@ -21,7 +21,10 @@ class ProjectEntity:
         stats: Dict = None,
         gitlab_project_id: Optional[int] = None,
         language: Optional[str] = None,
-        architecture: Optional[str] = None
+        architecture: Optional[str] = None,
+        custom_system_prompt: Optional[str] = None,
+        custom_user_prompt: Optional[str] = None,
+        use_custom_prompt: bool = False
     ):
         self.id = id
         self.name = name
@@ -39,6 +42,9 @@ class ProjectEntity:
         self.gitlab_project_id = gitlab_project_id
         self.language = language  # 项目主要编程语言
         self.architecture = architecture  # 项目架构类型（如 monolith, microservice 等）
+        self.custom_system_prompt = custom_system_prompt  # 项目自定义 System Prompt
+        self.custom_user_prompt = custom_user_prompt  # 项目自定义 User Prompt
+        self.use_custom_prompt = use_custom_prompt  # 是否启用自定义提示词
 
     def to_dict(self) -> dict:
         """转换为字典"""
@@ -58,7 +64,10 @@ class ProjectEntity:
             'stats': self.stats,
             'gitlab_project_id': self.gitlab_project_id,
             'language': self.language,
-            'architecture': self.architecture
+            'architecture': self.architecture,
+            'custom_system_prompt': self.custom_system_prompt,
+            'custom_user_prompt': self.custom_user_prompt,
+            'use_custom_prompt': self.use_custom_prompt
         }
 
     @classmethod
@@ -80,5 +89,8 @@ class ProjectEntity:
             stats=data.get('stats', {}),
             gitlab_project_id=data.get('gitlab_project_id'),
             language=data.get('language'),
-            architecture=data.get('architecture')
+            architecture=data.get('architecture'),
+            custom_system_prompt=data.get('custom_system_prompt'),
+            custom_user_prompt=data.get('custom_user_prompt'),
+            use_custom_prompt=bool(data.get('use_custom_prompt', False))
         )

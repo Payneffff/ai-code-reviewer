@@ -791,9 +791,50 @@ class CodeReviewer(BaseReviewer):
             commits_text: 提交信息文本
             pre_detected_language: 预先检测到的语言（已弃用，建议使用 project_config）
             changes_data: 变更数据列表
-            project_config: 项目配置，包含 language 和 architecture 信息
+            project_config: 项目配置，包含 language、architecture 和自定义提示词信息
+
+        优先级：
+            1. 项目自定义提示词
+            2. 项目配置（language + architecture）匹配
+            3. 预检测语言
+            4. 自动检测语言
         """
-        # 智能选择提示词 - 优先级：项目配置 > 预检测语言 > 自动检测
+        # 【优先级 1】检查项目自定义提示词
+        if project_config and project_config.get('use_custom_prompt'):
+            custom_system = project_config.get('custom_system_prompt', '').strip()
+            custom_user = project_config.get('custom_user_prompt', '').strip()
+
+            if custom_system or custom_user:
+                logger.info("✅ 使用项目自定义提示词")
+                style = os.getenv("REVIEW_STYLE", "professional")
+
+                # System prompt：优先使用自定义，否则使用通用模板
+                if custom_system:
+                    system_prompt = custom_system
+                else:
+                    system_prompt = self._load_fallback_prompts(style)["system_message"]["content"]
+
+                # User prompt：优先使用自定义，否则使用通用模板
+                if custom_user:
+                    try:
+                        user_prompt = custom_user.format(diffs_text=diffs_text, commits_text=commits_text)
+                    except KeyError as e:
+                        logger.warning(f"自定义 user_prompt 缺少变量 {e}，使用通用模板")
+                        user_prompt = self._load_fallback_prompts(style)["user_message"]["content"].format(
+                            diffs_text=diffs_text, commits_text=commits_text
+                        )
+                else:
+                    user_prompt = self._load_fallback_prompts(style)["user_message"]["content"].format(
+                        diffs_text=diffs_text, commits_text=commits_text
+                    )
+
+                messages = [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
+                ]
+                return self.call_llm(messages)
+
+        # 【优先级 2-4】智能选择提示词 - 项目配置 > 预检测语言 > 自动检测
         detected_lang = None
 
         # 1. 优先使用项目配置

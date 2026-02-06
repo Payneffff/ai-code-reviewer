@@ -84,6 +84,66 @@
             </div>
           </n-form-item>
 
+          <!-- 自定义提示词配置 -->
+          <n-divider title-placement="left">自定义提示词配置</n-divider>
+
+          <n-form-item label="启用自定义提示词" path="use_custom_prompt">
+            <div style="width: 100%">
+              <n-switch v-model:value="formData.use_custom_prompt">
+                <template #checked>启用</template>
+                <template #unchecked>禁用</template>
+              </n-switch>
+              <div class="form-tip">
+                启用后将使用以下自定义提示词，覆盖全局配置和语言/框架匹配规则
+              </div>
+            </div>
+          </n-form-item>
+
+          <template v-if="formData.use_custom_prompt">
+            <n-form-item label="System Prompt" path="custom_system_prompt">
+              <div style="width: 100%">
+                <n-input
+                  v-model:value="formData.custom_system_prompt"
+                  type="textarea"
+                  placeholder="定义 AI 的角色和行为准则（留空则使用通用模板）"
+                  :autosize="{ minRows: 6, maxRows: 15 }"
+                  show-count
+                  :maxlength="10000"
+                />
+                <div class="form-tip">
+                  System Prompt 定义 AI 的审查风格、关注重点和输出格式。建议基于全局模板修改
+                </div>
+              </div>
+            </n-form-item>
+
+            <n-form-item label="User Prompt" path="custom_user_prompt">
+              <div style="width: 100%">
+                <n-input
+                  v-model:value="formData.custom_user_prompt"
+                  type="textarea"
+                  placeholder="定义审查任务的具体要求（支持 {diffs_text} 和 {commits_text} 变量）"
+                  :autosize="{ minRows: 4, maxRows: 10 }"
+                  show-count
+                  :maxlength="10000"
+                />
+                <div class="form-tip">
+                  可用变量：{'{diffs_text}'} - 代码差异内容，{'{commits_text}'} - 提交信息
+                </div>
+              </div>
+            </n-form-item>
+
+            <n-form-item>
+              <n-space>
+                <n-button size="small" @click="loadDefaultPrompts">
+                  加载默认模板
+                </n-button>
+                <n-button size="small" type="warning" @click="clearCustomPrompts">
+                  清空自定义
+                </n-button>
+              </n-space>
+            </n-form-item>
+          </template>
+
           <n-form-item>
             <n-space>
               <n-button
@@ -125,6 +185,9 @@ const formRef = ref(null);
 const formData = reactive({
   languages: [],
   frameworks: [],
+  use_custom_prompt: false,
+  custom_system_prompt: "",
+  custom_user_prompt: "",
 });
 
 // 辅助函数:将字符串或数组转换为数组
@@ -199,6 +262,10 @@ const loadProjectDetail = async () => {
     // 初始化表单数据 - 从字符串解析为数组
     formData.languages = parseStringToArray(project.value.language);
     formData.frameworks = parseStringToArray(project.value.architecture);
+    // 初始化自定义提示词字段
+    formData.use_custom_prompt = project.value.use_custom_prompt || false;
+    formData.custom_system_prompt = project.value.custom_system_prompt || "";
+    formData.custom_user_prompt = project.value.custom_user_prompt || "";
   } catch (error) {
     console.error("加载项目详情失败:", error);
     message.error(error.response?.data?.error || "加载项目详情失败");
@@ -223,6 +290,9 @@ const handleSubmit = async () => {
         formData.frameworks.length > 0
           ? JSON.stringify(formData.frameworks)
           : null,
+      use_custom_prompt: formData.use_custom_prompt,
+      custom_system_prompt: formData.custom_system_prompt || null,
+      custom_user_prompt: formData.custom_user_prompt || null,
     });
 
     message.success("配置保存成功");
@@ -246,7 +316,26 @@ const handleSubmit = async () => {
 const handleReset = () => {
   formData.languages = parseStringToArray(project.value?.language);
   formData.frameworks = parseStringToArray(project.value?.architecture);
+  formData.use_custom_prompt = project.value?.use_custom_prompt || false;
+  formData.custom_system_prompt = project.value?.custom_system_prompt || "";
+  formData.custom_user_prompt = project.value?.custom_user_prompt || "";
   message.info("表单已重置");
+};
+
+// 加载默认提示词模板
+const loadDefaultPrompts = () => {
+  formData.custom_system_prompt =
+    "你是一位经验丰富的代码审查专家，负责审查代码变更。请详细分析代码的质量、可维护性、安全性和性能，并提供具体的改进建议。";
+  formData.custom_user_prompt =
+    "请详细审查以下代码变更：\n\n{diffs_text}\n\n提交信息：\n{commits_text}\n\n请从以下几个方面进行审查：\n1. 代码质量和可维护性\n2. 潜在的bug或问题\n3. 安全性考虑\n4. 性能优化建议\n5. 最佳实践建议";
+  message.success("已加载默认模板");
+};
+
+// 清空自定义提示词
+const clearCustomPrompts = () => {
+  formData.custom_system_prompt = "";
+  formData.custom_user_prompt = "";
+  message.info("已清空自定义提示词");
 };
 
 onMounted(() => {

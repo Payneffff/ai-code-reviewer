@@ -142,6 +142,16 @@ class MySQLDatabase(BaseDatabase):
             if 'architecture' not in project_columns:
                 cursor.execute("ALTER TABLE projects ADD COLUMN architecture VARCHAR(100)")
                 logger.info("Added architecture column to projects table")
+            # 新增: 自定义提示词字段
+            if 'custom_system_prompt' not in project_columns:
+                cursor.execute("ALTER TABLE projects ADD COLUMN custom_system_prompt TEXT")
+                logger.info("Added custom_system_prompt column to projects table")
+            if 'custom_user_prompt' not in project_columns:
+                cursor.execute("ALTER TABLE projects ADD COLUMN custom_user_prompt TEXT")
+                logger.info("Added custom_user_prompt column to projects table")
+            if 'use_custom_prompt' not in project_columns:
+                cursor.execute("ALTER TABLE projects ADD COLUMN use_custom_prompt TINYINT(1) DEFAULT 0")
+                logger.info("Added use_custom_prompt column to projects table")
 
             # ===== 新增: 创建 file_review_log 表 =====
             cursor.execute('''

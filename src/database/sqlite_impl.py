@@ -105,6 +105,16 @@ class SQLiteDatabase(BaseDatabase):
                 if 'architecture' not in project_columns:
                     cursor.execute("ALTER TABLE projects ADD COLUMN architecture TEXT")
                     logger.info("Added architecture column to projects table")
+                # 新增: 自定义提示词字段
+                if 'custom_system_prompt' not in project_columns:
+                    cursor.execute("ALTER TABLE projects ADD COLUMN custom_system_prompt TEXT")
+                    logger.info("Added custom_system_prompt column to projects table")
+                if 'custom_user_prompt' not in project_columns:
+                    cursor.execute("ALTER TABLE projects ADD COLUMN custom_user_prompt TEXT")
+                    logger.info("Added custom_user_prompt column to projects table")
+                if 'use_custom_prompt' not in project_columns:
+                    cursor.execute("ALTER TABLE projects ADD COLUMN use_custom_prompt BOOLEAN DEFAULT 0")
+                    logger.info("Added use_custom_prompt column to projects table")
 
                 # 确保旧版本的表添加additions、deletions列
                 tables = ["mr_review_log", "push_review_log"]

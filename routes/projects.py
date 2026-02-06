@@ -30,6 +30,9 @@ class UpdateProjectConfigRequest(BaseModel):
     """更新项目配置请求模型"""
     language: Optional[str] = Field(default=None, description="编程语言")
     architecture: Optional[str] = Field(default=None, description="架构类型")
+    custom_system_prompt: Optional[str] = Field(default=None, description="自定义系统提示词")
+    custom_user_prompt: Optional[str] = Field(default=None, description="自定义用户提示词")
+    use_custom_prompt: Optional[bool] = Field(default=None, description="是否启用自定义提示词")
 
 
 # ==================== API 路由 ====================
@@ -286,6 +289,16 @@ async def update_project_config(
 
         if request_data.architecture is not None:
             project.architecture = request_data.architecture
+
+        # 新增：更新自定义提示词字段
+        if request_data.custom_system_prompt is not None:
+            project.custom_system_prompt = request_data.custom_system_prompt
+
+        if request_data.custom_user_prompt is not None:
+            project.custom_user_prompt = request_data.custom_user_prompt
+
+        if request_data.use_custom_prompt is not None:
+            project.use_custom_prompt = request_data.use_custom_prompt
 
         project.updated_at = int(time.time())
 
