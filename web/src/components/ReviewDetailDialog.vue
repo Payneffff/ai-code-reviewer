@@ -1,69 +1,72 @@
 <template>
-  <el-dialog
-    v-model="visible"
+  <n-modal
+    v-model:show="visible"
+    :mask-closable="false"
+    preset="card"
     title="审查详情"
-    width="80%"
-    :close-on-click-modal="false"
+    style="width: 80%"
     @close="handleClose"
   >
     <div v-if="detail" v-loading="loading">
       <!-- 基本信息 -->
-      <el-descriptions :column="2" border>
-        <el-descriptions-item label="项目名称">
+      <n-descriptions :column="2" bordered>
+        <n-descriptions-item label="项目名称">
           {{ detail.project_name }}
-        </el-descriptions-item>
-        <el-descriptions-item label="作者/用户">
+        </n-descriptions-item>
+        <n-descriptions-item label="作者/用户">
           {{ detail.author || detail.user_id || '-' }}
-        </el-descriptions-item>
-        <el-descriptions-item v-if="detailType !== 'file'" label="分支">
+        </n-descriptions-item>
+        <n-descriptions-item v-if="detailType !== 'file'" label="分支">
           {{ detail.source_branch || detail.branch || '-' }}
-        </el-descriptions-item>
-        <el-descriptions-item v-if="detail.target_branch" label="目标分支">
+        </n-descriptions-item>
+        <n-descriptions-item v-if="detail.target_branch" label="目标分支">
           {{ detail.target_branch }}
-        </el-descriptions-item>
-        <el-descriptions-item label="时间">
+        </n-descriptions-item>
+        <n-descriptions-item label="时间">
           {{ detail.updated_at || detail.created_at || '-' }}
-        </el-descriptions-item>
-        <el-descriptions-item label="分数">
-          <el-tag :type="getScoreType(detail.score)">
+        </n-descriptions-item>
+        <n-descriptions-item label="分数">
+          <n-tag :type="getScoreType(detail.score)">
             {{ detail.score?.toFixed(1) || '-' }}
-          </el-tag>
-        </el-descriptions-item>
-        <el-descriptions-item v-if="detail.url" label="链接" :span="2">
-          <el-link :href="detail.url" target="_blank" type="primary">
+          </n-tag>
+        </n-descriptions-item>
+        <n-descriptions-item v-if="detail.url" label="链接" :span="2">
+          <n-a :href="detail.url" target="_blank">
             {{ detail.url }}
-            <el-icon><Right /></el-icon>
-          </el-link>
-        </el-descriptions-item>
+            <template #icon>
+              <n-icon :component="ArrowForward" />
+            </template>
+          </n-a>
+        </n-descriptions-item>
         <!-- 文件审查特有: 新增/删除行数 -->
-        <el-descriptions-item v-if="detailType === 'file' && detail.additions !== undefined" label="新增行数">
+        <n-descriptions-item v-if="detailType === 'file' && detail.additions !== undefined" label="新增行数">
           {{ detail.additions || 0 }}
-        </el-descriptions-item>
-        <el-descriptions-item v-if="detailType === 'file' && detail.deletions !== undefined" label="删除行数">
+        </n-descriptions-item>
+        <n-descriptions-item v-if="detailType === 'file' && detail.deletions !== undefined" label="删除行数">
           {{ detail.deletions || 0 }}
-        </el-descriptions-item>
+        </n-descriptions-item>
         <!-- 状态信息 -->
-        <el-descriptions-item label="状态">
-          <el-tag :type="getStatusType(detail.status)">
+        <n-descriptions-item label="状态">
+          <n-tag :type="getStatusType(detail.status)">
             {{ getStatusText(detail.status) }}
-          </el-tag>
-        </el-descriptions-item>
-        <el-descriptions-item v-if="detail.processed_by" label="处理人">
+          </n-tag>
+        </n-descriptions-item>
+        <n-descriptions-item v-if="detail.processed_by" label="处理人">
           {{ detail.processed_by }}
-        </el-descriptions-item>
-        <el-descriptions-item v-if="detail.process_note" label="处理备注" :span="2">
+        </n-descriptions-item>
+        <n-descriptions-item v-if="detail.process_note" label="处理备注" :span="2">
           {{ detail.process_note }}
-        </el-descriptions-item>
-      </el-descriptions>
+        </n-descriptions-item>
+      </n-descriptions>
 
       <!-- 文件审查特有: 文件列表 -->
       <div v-if="detailType === 'file' && detail.file_paths && detail.file_paths.length > 0" style="margin-top: 20px;">
         <h4>审查文件</h4>
-        <el-space wrap>
-          <el-tag v-for="file in detail.file_paths" :key="file" style="margin: 5px;">
+        <n-space wrap>
+          <n-tag v-for="file in detail.file_paths" :key="file" style="margin: 5px;">
             {{ file }}
-          </el-tag>
-        </el-space>
+          </n-tag>
+        </n-space>
       </div>
 
       <!-- 提交信息 -->
@@ -81,51 +84,58 @@
       <!-- 处理表单 -->
       <div v-if="detail.status !== 'processed'" style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #e4e7ed;">
         <h4>标记为已处理</h4>
-        <el-form :model="processForm" label-width="80px">
-          <el-form-item label="备注">
-            <el-input
-              v-model="processForm.note"
+        <n-form :model="processForm" label-width="80px">
+          <n-form-item label="备注">
+            <n-input
+              v-model:value="processForm.note"
               type="textarea"
               :rows="3"
               placeholder="请输入处理备注（可选）"
             />
-          </el-form-item>
-        </el-form>
+          </n-form-item>
+        </n-form>
       </div>
     </div>
 
     <template #footer>
-      <el-space>
-        <el-button @click="handleClose">关闭</el-button>
-        <el-button
+      <n-space>
+        <n-button @click="handleClose">关闭</n-button>
+        <n-button
           v-if="detail && detail.url"
           type="info"
           @click="openUrl(detail.url)"
         >
           查看源链接
-        </el-button>
-        <el-button type="primary" @click="exportDetail" :icon="Download">导出</el-button>
-        <el-button
+        </n-button>
+        <n-button type="primary" @click="exportDetail">
+          <template #icon>
+            <n-icon :component="Download" />
+          </template>
+          导出
+        </n-button>
+        <n-button
           v-if="detail && detail.status !== 'processed'"
           type="success"
           @click="handleProcessReview"
           :loading="processLoading"
         >
           标记为已处理
-        </el-button>
-      </el-space>
+        </n-button>
+      </n-space>
     </template>
-  </el-dialog>
+  </n-modal>
 </template>
 
 <script setup>
 import { ref, watch, computed } from 'vue'
-import { Right, Download } from '@element-plus/icons-vue'
-import { ElMessage } from 'element-plus'
+import { useMessage } from 'naive-ui'
+import { ArrowForward, Download } from '@vicons/ionicons5'
 import { reviewApi } from '@/api/review'
 import MarkdownIt from 'markdown-it'
 import hljs from 'highlight.js'
 import 'highlight.js/styles/github-dark.css'
+
+const message = useMessage()
 
 // Markdown 渲染器
 const md = new MarkdownIt({
@@ -183,10 +193,10 @@ const openUrl = (url) => {
 }
 
 const getScoreType = (score) => {
-  if (typeof score !== 'number' || isNaN(score)) return 'info'
+  if (typeof score !== 'number' || isNaN(score)) return 'default'
   if (score >= 80) return 'success'
   if (score >= 60) return 'warning'
-  return 'danger'
+  return 'error'
 }
 
 const getStatusType = (status) => {
@@ -210,7 +220,7 @@ const handleProcessReview = async () => {
       process_note: processForm.value.note
     })
 
-    ElMessage.success('已标记为已处理')
+    message.success('已标记为已处理')
 
     // 关闭弹窗
     visible.value = false
@@ -219,7 +229,7 @@ const handleProcessReview = async () => {
     emit('processed')
   } catch (error) {
     console.error('更新状态失败:', error)
-    ElMessage.error('更新状态失败')
+    message.error('更新状态失败')
   } finally {
     processLoading.value = false
   }
@@ -288,10 +298,7 @@ ${detail.review_result || '无'}
   link.click()
   URL.revokeObjectURL(url)
 
-  // 使用 ElMessage 提示（需要导入）
-  if (window.ElMessage) {
-    window.ElMessage.success('导出成功')
-  }
+  message.success('导出成功')
 }
 </script>
 

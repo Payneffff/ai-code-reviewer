@@ -29,15 +29,17 @@ REQUEST_TIMEOUT=30
 ### 2. 服务启动
 
 #### 启动后端服务
+
 ```bash
 # 在项目根目录
-python ui_main.py
+python main.py
 
 # 看到以下输出表示启动成功：
-#  * Running on http://0.0.0.0:5002
+#  * Running on http://0.0.0.0:5001
 ```
 
 #### 启动前端服务
+
 ```bash
 # 在 web-vue 目录
 cd web
@@ -106,6 +108,7 @@ npm run dev
 - **代码高亮**：自动识别编程语言并高亮
 
 **评分颜色**：
+
 - 🟢 绿色（≥80 分）：优秀
 - 🟠 橙色（60-79 分）：良好
 - 🔴 红色（<60 分）：需改进
@@ -293,6 +296,7 @@ npm run dev
 遇到问题？试试以下方法：
 
 1. **查看日志**：
+
    ```bash
    # 后端日志
    tail -f logs/app.log
@@ -302,6 +306,7 @@ npm run dev
    ```
 
 2. **检查配置**：
+
    ```bash
    # 查看环境变量
    cat config/.env
@@ -312,9 +317,10 @@ npm run dev
    ```
 
 3. **重启服务**：
+
    ```bash
    # 重启后端
-   python ui_main.py
+   python main.py
 
    # 重启前端
    cd web

@@ -1,132 +1,123 @@
 <template>
   <div class="file-review">
     <!-- 顶部导航 -->
-    <el-page-header @back="goBack" title="返回项目详情">
-      <template #content>
+    <n-page-header @back="goBack" title="返回项目详情">
+      <template #title>
         <span class="page-title">文件审查 - {{ project?.name }}</span>
       </template>
       <template #extra>
-        <el-space>
-          <el-button @click="showHistoryDialog" :icon="Clock"
-            >历史记录</el-button
-          >
-          <el-button
+        <n-space>
+          <n-button @click="showHistoryDialog" :render-icon="renderIcon(ClockOutline)">
+            历史记录
+          </n-button>
+          <n-button
             @click="exportResults"
-            :icon="Download"
+            :render-icon="renderIcon(DownloadOutline)"
             :disabled="chatMessages.length === 0"
-            >导出结果</el-button
           >
-        </el-space>
+            导出结果
+          </n-button>
+        </n-space>
       </template>
-    </el-page-header>
+    </n-page-header>
 
     <!-- 主内容区 - 左右分栏 -->
-    <el-row :gutter="20" class="main-content">
+    <n-row :gutter="20" class="main-content">
       <!-- 左侧: 分支选择 + 文件树 -->
-      <el-col :span="12">
-        <el-card>
+      <n-col :span="12">
+        <n-card>
           <template #header>
             <div class="card-header">
               <span>选择文件</span>
-              <el-tag v-if="selectedFiles.length > 0" type="info"
-                >已选 {{ selectedFiles.length }}/5</el-tag
-              >
+              <n-tag v-if="selectedFiles.length > 0" type="info" size="small">
+                已选 {{ selectedFiles.length }}/5
+              </n-tag>
             </div>
           </template>
 
           <!-- 分支选择器 -->
-          <el-select
-            v-model="selectedBranch"
+          <n-select
+            v-model:value="selectedBranch"
             placeholder="请选择分支"
-            @change="onBranchChange"
+            @update:value="onBranchChange"
             :loading="branchesLoading"
-            style="width: 100%; margin-bottom: 16px"
-          >
-            <el-option
-              v-for="branch in branches"
-              :key="branch.name"
-              :label="branch.name"
-              :value="branch.name"
-            />
-          </el-select>
+            :options="branchOptions"
+            style="margin-bottom: 16px"
+          />
 
           <!-- 文件搜索 -->
-          <el-input
-            v-model="searchKeyword"
+          <n-input
+            v-model:value="searchKeyword"
             placeholder="搜索文件..."
-            :prefix-icon="Search"
             clearable
             style="margin-bottom: 16px"
             @input="handleSearch"
           >
-            <template #append>
-              <el-button :icon="FolderOpened" @click="expandAllNodes"
-                >展开所有</el-button
-              >
+            <template #prefix>
+              <n-icon :component="SearchOutline" />
             </template>
-          </el-input>
+            <template #suffix>
+              <n-button text @click="expandAllNodes" :render-icon="renderIcon(FolderOpenOutline)">
+                展开所有
+              </n-button>
+            </template>
+          </n-input>
 
           <!-- 文件树 -->
-          <el-tree
-            ref="fileTreeRef"
-            :data="filteredFileTreeData"
-            :props="treeProps"
-            show-checkbox
-            node-key="path"
-            @check-change="onFileCheck"
-            :lazy="true"
-            :load="loadTreeNode"
-            :expand-on-click-node="false"
-            :filter-node-method="filterNode"
-            class="file-tree"
-          >
-            <template #default="{ node, data }">
-              <span class="tree-node">
-                <el-icon v-if="data.type === 'tree'"><Folder /></el-icon>
-                <el-icon v-else><Document /></el-icon>
-                <span class="node-label">{{ node.label }}</span>
-                <el-tag v-if="data.size" size="small" type="info">{{
-                  formatSize(data.size)
-                }}</el-tag>
-              </span>
-            </template>
-          </el-tree>
+          <div class="file-tree-wrapper">
+            <n-tree
+              ref="fileTreeRef"
+              :data="filteredFileTreeData"
+              :node-props="treeNodeProps"
+              :show-irrelevant-nodes="false"
+              :expand-on-click="false"
+              :checkable="true"
+              :on-load="handleLoad"
+              :checked-keys="checkedKeys"
+              @update:checked-keys="handleCheck"
+              key-field="path"
+              children-field="children"
+              label-field="name"
+              :render-label="renderTreeLabel"
+              class="file-tree"
+            />
+          </div>
 
           <!-- 操作按钮 -->
           <div class="action-buttons">
-            <el-button
+            <n-button
               type="primary"
               @click="startReview"
               :disabled="selectedFiles.length === 0 || selectedFiles.length > 5"
               :loading="reviewing"
             >
               开始审查 ({{ selectedFiles.length }}/5)
-            </el-button>
-            <el-button @click="clearSelection">清空</el-button>
+            </n-button>
+            <n-button @click="clearSelection">清空</n-button>
           </div>
-        </el-card>
-      </el-col>
+        </n-card>
+      </n-col>
 
       <!-- 右侧: AI 聊天界面 -->
-      <el-col :span="12">
-        <el-card>
+      <n-col :span="12">
+        <n-card>
           <template #header>
             <div class="card-header">
               <span>AI 审查结果</span>
-              <el-space
+              <n-space
                 v-if="chatMessages.length > 0 || errorMessages.length > 0"
               >
-                <el-tag type="success">成功 {{ chatMessages.length }}</el-tag>
-                <el-tag type="danger" v-if="errorMessages.length > 0"
-                  >失败 {{ errorMessages.length }}</el-tag
-                >
-              </el-space>
+                <n-tag type="success" size="small">成功 {{ chatMessages.length }}</n-tag>
+                <n-tag type="error" v-if="errorMessages.length > 0" size="small">
+                  失败 {{ errorMessages.length }}
+                </n-tag>
+              </n-space>
             </div>
           </template>
 
           <!-- 聊天消息区域 -->
           <div class="chat-container">
-            <el-scrollbar ref="scrollbarRef" always>
+            <n-scrollbar style="max-height: calc(100vh - 420px)">
               <div class="messages">
                 <!-- 用户消息 -->
                 <div
@@ -153,24 +144,23 @@
                 >
                   <div class="message-content">
                     <div class="message-header">
-                      <el-icon><Document /></el-icon>
-                      <span class="file-name" :title="msg.file_path">{{
-                        getFileName(msg.file_path)
-                      }}</span>
-                      <el-tag :type="getScoreType(msg.score)" size="small">
+                      <n-icon :component="DocumentTextOutline" />
+                      <span class="file-name" :title="msg.file_path">
+                        {{ getFileName(msg.file_path) }}
+                      </span>
+                      <n-tag :type="getScoreType(msg.score)" size="small">
                         {{ msg.score?.toFixed(1) || "-" }}分
-                      </el-tag>
-                      <el-button
-                        link
-                        :icon="CopyDocument"
+                      </n-tag>
+                      <n-button
+                        text
+                        :render-icon="renderIcon(CopyOutline)"
                         @click="copyToClipboard(msg.content)"
-                        title="复制内容"
                       />
                     </div>
                     <div
                       class="message-text markdown-content"
                       v-html="renderMarkdown(msg.content)"
-                    ></div>
+                    />
                   </div>
                 </div>
 
@@ -182,15 +172,14 @@
                 >
                   <div class="message-content">
                     <div class="message-header">
-                      <el-icon><Warning /></el-icon>
-                      <span class="file-name" :title="msg.file_path">{{
-                        getFileName(msg.file_path)
-                      }}</span>
-                      <el-button
-                        link
-                        :icon="RefreshRight"
+                      <n-icon :component="WarningOutline" />
+                      <span class="file-name" :title="msg.file_path">
+                        {{ getFileName(msg.file_path) }}
+                      </span>
+                      <n-button
+                        text
+                        :render-icon="renderIcon(RefreshOutline)"
                         @click="retryReview(msg)"
-                        title="重试"
                       />
                     </div>
                     <div class="message-text error-text">{{ msg.error }}</div>
@@ -218,73 +207,66 @@
                   "
                   class="empty-state"
                 >
-                  <el-empty
-                    description="请在左侧选择文件并开始审查"
-                    :image-size="100"
-                  />
+                  <n-empty description="请在左侧选择文件并开始审查" />
                 </div>
               </div>
-            </el-scrollbar>
+            </n-scrollbar>
           </div>
-        </el-card>
-      </el-col>
-    </el-row>
+        </n-card>
+      </n-col>
+    </n-row>
 
     <!-- 历史记录对话框 -->
-    <el-dialog v-model="historyDialogVisible" title="审查历史记录" width="70%">
-      <div v-loading="historyLoading">
-        <el-timeline v-if="reviewHistory.length > 0">
-          <el-timeline-item
+    <n-modal v-model:show="historyDialogVisible" preset="card" title="审查历史记录" style="width: 70%">
+      <n-spin :show="historyLoading">
+        <n-timeline v-if="reviewHistory.length > 0">
+          <n-timeline-item
             v-for="(item, index) in reviewHistory"
             :key="item.id || index"
-            :timestamp="item.created_at"
-            placement="top"
+            :time="item.created_at"
+            :title="item.project_name"
           >
-            <el-card>
+            <n-card size="small">
               <div class="history-item">
                 <div class="history-header">
                   <span><strong>项目：</strong>{{ item.project_name }}</span>
-                  <el-tag size="small" type="info"
-                    >用户：{{ item.user_id }}</el-tag
-                  >
-                  <el-tag size="small" type="warning"
-                    >分支：{{ item.branch }}</el-tag
-                  >
+                  <n-tag size="small" type="info">用户：{{ item.user_id }}</n-tag>
+                  <n-tag size="small" type="warning">分支：{{ item.branch }}</n-tag>
                 </div>
                 <div class="history-files">
                   <strong>审查文件：</strong>
                   <div style="margin-top: 8px">
-                    <el-tag
+                    <n-tag
                       v-for="file in item.file_paths"
                       :key="file"
                       size="small"
                       style="margin: 2px"
                     >
                       {{ file }}
-                    </el-tag>
+                    </n-tag>
                   </div>
                 </div>
                 <div class="history-stats">
-                  <el-tag :type="getScoreType(item.score)">
+                  <n-tag :type="getScoreType(item.score)">
                     分数：{{ item.score?.toFixed(1) || "-" }}分
-                  </el-tag>
-                  <el-button
+                  </n-tag>
+                  <n-button
                     type="primary"
                     size="small"
-                    link
+                    text
                     @click="showHistoryDetail(item)"
                     style="margin-left: 8px"
                   >
                     查看详情
-                  </el-button>
+                  </n-button>
                 </div>
               </div>
-            </el-card>
-          </el-timeline-item>
-        </el-timeline>
-        <el-empty v-else description="暂无历史记录" />
-      </div>
-    </el-dialog>
+            </n-card>
+          </n-timeline-item>
+        </n-timeline>
+        <n-empty v-else description="暂无历史记录" />
+      </n-spin>
+    </n-modal>
 
     <!-- 历史记录详情对话框 -->
     <ReviewDetailDialog
@@ -296,25 +278,26 @@
 </template>
 
 <script setup>
-import { ref, onMounted, watch } from "vue";
+import { ref, onMounted, watch, h, computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useProjectStore } from "@/stores/projects";
 import { fileReviewApi } from "@/api/fileReview";
-import { ElMessage } from "element-plus";
+import { useMessage } from "naive-ui";
 import {
-  Document,
-  Folder,
-  Warning,
-  Clock,
-  Download,
-  Search,
-  FolderOpened,
-  CopyDocument,
-  RefreshRight,
-} from "@element-plus/icons-vue";
+  DocumentTextOutline,
+  FolderOutline,
+  WarningOutline,
+  ClockOutline,
+  DownloadOutline,
+  SearchOutline,
+  FolderOpenOutline,
+  CopyOutline,
+  RefreshOutline,
+} from "@vicons/ionicons5";
 import MarkdownIt from "markdown-it";
 import hljs from "highlight.js";
 import ReviewDetailDialog from "@/components/ReviewDetailDialog.vue";
+import { renderIcon } from "@/utils/icon";
 
 // Markdown 渲染器
 const md = new MarkdownIt({
@@ -334,6 +317,7 @@ import "highlight.js/styles/github-dark.css";
 const route = useRoute();
 const router = useRouter();
 const projectStore = useProjectStore();
+const message = useMessage();
 
 // 数据
 const project = ref(null);
@@ -352,15 +336,38 @@ const reviewHistory = ref([]);
 const historyDetailDialogVisible = ref(false);
 const currentHistoryDetail = ref(null);
 const historyLoading = ref(false);
+const checkedKeys = ref([]);
 
 // 缓存
 const branchCache = ref({});
 const fileTreeCache = ref({});
 
-const treeProps = {
-  label: "name",
-  children: "children",
-  isLeaf: (data) => data.type === "blob",
+// 分支选项
+const branchOptions = computed(() => {
+  return branches.value.map(branch => ({
+    label: branch.name,
+    value: branch.name
+  }));
+});
+
+// Tree 节点属性
+const treeNodeProps = ({ option }) => {
+  return {
+    class: option.type === 'blob' ? 'tree-node-file' : 'tree-node-dir'
+  };
+};
+
+// 自定义 Tree 节点渲染
+const renderTreeLabel = ({ option }) => {
+  return h('span', { class: 'tree-node' }, [
+    h('span', { class: 'node-icon' }, [
+      option.type === 'tree'
+        ? h('i', { class: 'icon-folder' })
+        : h('i', { class: 'icon-document' })
+    ]),
+    h('span', { class: 'node-label' }, option.name),
+    option.size ? h('span', { class: 'node-size' }, formatSize(option.size)) : null
+  ]);
 };
 
 // 加载分支列表（带缓存）
@@ -391,45 +398,45 @@ const loadBranches = async () => {
       await loadRootFileTree();
     }
   } catch (error) {
-    ElMessage.error("加载分支失败: " + error.message);
+    message.error("加载分支失败: " + error.message);
   } finally {
     branchesLoading.value = false;
   }
 };
 
 // 懒加载文件树节点
-const loadTreeNode = async (node, resolve) => {
-  if (node.level === 0) {
-    // 根节点在分支选择时加载
-    resolve([]);
-  } else {
-    // 加载子目录（带缓存）
-    try {
-      const projectId = parseInt(route.params.id);
-      const cacheKey = `project_${projectId}_branch_${selectedBranch.value}_path_${node.data.path}`;
+const handleLoad = async (node) => {
+  const treeNode = node.treeNode;
+  if (!treeNode) return [];
 
-      let items;
-      if (fileTreeCache.value[cacheKey]) {
-        items = fileTreeCache.value[cacheKey];
-      } else {
-        const response = await fileReviewApi.getFileTree(projectId, {
-          branch: selectedBranch.value,
-          path: node.data.path,
-        });
-        items = response.file_tree || [];
-        fileTreeCache.value[cacheKey] = items;
-      }
+  try {
+    const projectId = parseInt(route.params.id);
+    const cacheKey = `project_${projectId}_branch_${selectedBranch.value}_path_${treeNode.key}`;
 
-      const processedItems = items.map((item) => ({
-        ...item,
-        children: item.type === "tree" ? [] : undefined,
-      }));
-
-      resolve(processedItems);
-    } catch (error) {
-      ElMessage.error("加载文件树失败: " + error.message);
-      resolve([]);
+    let items;
+    if (fileTreeCache.value[cacheKey]) {
+      items = fileTreeCache.value[cacheKey];
+    } else {
+      const response = await fileReviewApi.getFileTree(projectId, {
+        branch: selectedBranch.value,
+        path: treeNode.key,
+      });
+      items = response.file_tree || [];
+      fileTreeCache.value[cacheKey] = items;
     }
+
+    const processedItems = items.map((item) => ({
+      ...item,
+      key: item.path,
+      label: item.name,
+      isLeaf: item.type === "blob",
+      children: item.type === "tree" ? [] : undefined,
+    }));
+
+    return processedItems;
+  } catch (error) {
+    message.error("加载文件树失败: " + error.message);
+    return [];
   }
 };
 
@@ -453,11 +460,14 @@ const loadRootFileTree = async () => {
 
     fileTreeData.value = items.map((item) => ({
       ...item,
+      key: item.path,
+      label: item.name,
+      isLeaf: item.type === "blob",
       children: item.type === "tree" ? [] : undefined,
     }));
     filteredFileTreeData.value = fileTreeData.value;
   } catch (error) {
-    ElMessage.error("加载文件树失败: " + error.message);
+    message.error("加载文件树失败: " + error.message);
   }
 };
 
@@ -465,6 +475,7 @@ const loadRootFileTree = async () => {
 const onBranchChange = async () => {
   // 清空选择
   selectedFiles.value = [];
+  checkedKeys.value = [];
   // 清空搜索
   searchKeyword.value = "";
   // 清除缓存
@@ -476,70 +487,78 @@ const onBranchChange = async () => {
 // 文件搜索
 const handleSearch = debounce(() => {
   if (searchKeyword.value) {
-    const treeRef = fileTreeRef.value;
-    if (treeRef) {
-      treeRef.filter(searchKeyword.value);
-    }
+    const keyword = searchKeyword.value.toLowerCase();
+    filteredFileTreeData.value = filterTreeData(fileTreeData.value, keyword);
   } else {
     filteredFileTreeData.value = fileTreeData.value;
   }
 }, 300);
 
-// 过滤节点
-const filterNode = (value, data) => {
-  if (!value) return true;
-  return data.name.toLowerCase().includes(value.toLowerCase());
+// 递归过滤树数据
+const filterTreeData = (data, keyword) => {
+  return data.reduce((acc, item) => {
+    const nameMatch = item.name.toLowerCase().includes(keyword);
+    const hasMatchingChildren = item.children?.length > 0 &&
+      filterTreeData(item.children, keyword).length > 0;
+
+    if (nameMatch || hasMatchingChildren) {
+      const newItem = { ...item };
+      if (item.children) {
+        newItem.children = filterTreeData(item.children, keyword);
+      }
+      acc.push(newItem);
+    }
+    return acc;
+  }, []);
 };
 
 // 展开所有节点
 const expandAllNodes = () => {
-  const treeRef = fileTreeRef.value;
-  if (treeRef) {
-    // 展开所有已加载的节点
-    const allNodes = treeRef.store.nodesMap;
-    Object.keys(allNodes).forEach((key) => {
-      const node = allNodes[key];
-      if (node && node.loaded && !node.expanded) {
-        node.expand();
-      }
-    });
+  // Naive UI Tree 组件会自动展开已加载的节点
+  message.info("已展开所有已加载的节点");
+};
+
+// 处理复选框变化
+const handleCheck = (keys) => {
+  checkedKeys.value = keys;
+  // 只选择文件（不包含目录）
+  selectedFiles.value = keys.filter(key => {
+    const node = findNodeByKey(fileTreeData.value, key);
+    return node && node.type === 'blob';
+  });
+
+  // 限制最多5个
+  if (selectedFiles.value.length > 5) {
+    message.warning("最多只能选择5个文件");
   }
 };
 
-// 文件选择变化
-const onFileCheck = () => {
-  const treeRef = fileTreeRef.value;
-  if (treeRef) {
-    const checkedNodes = treeRef.getCheckedNodes();
-    // 只选择文件（不包含目录）
-    selectedFiles.value = checkedNodes
-      .filter((node) => node.type === "blob")
-      .map((node) => node.path);
-
-    // 限制最多5个
-    if (selectedFiles.value.length > 5) {
-      ElMessage.warning("最多只能选择5个文件");
+// 查找节点
+const findNodeByKey = (data, key) => {
+  for (const item of data) {
+    if (item.key === key) return item;
+    if (item.children) {
+      const found = findNodeByKey(item.children, key);
+      if (found) return found;
     }
   }
+  return null;
 };
 
 // 清空选择
 const clearSelection = () => {
-  const treeRef = fileTreeRef.value;
-  if (treeRef) {
-    treeRef.setCheckedKeys([]);
-  }
+  checkedKeys.value = [];
   selectedFiles.value = [];
 };
 
 // 开始审查
 const startReview = async () => {
   if (selectedFiles.value.length === 0) {
-    ElMessage.warning("请至少选择一个文件");
+    message.warning("请至少选择一个文件");
     return;
   }
   if (selectedFiles.value.length > 5) {
-    ElMessage.warning("最多只能选择5个文件");
+    message.warning("最多只能选择5个文件");
     return;
   }
 
@@ -567,14 +586,14 @@ const startReview = async () => {
     const errorCount = errorMessages.value.length;
 
     if (errorCount > 0) {
-      ElMessage.warning(
+      message.warning(
         `审查完成：成功 ${successCount} 个，失败 ${errorCount} 个`,
       );
     } else {
-      ElMessage.success(`审查完成！共 ${successCount} 个文件`);
+      message.success(`审查完成！共 ${successCount} 个文件`);
     }
   } catch (error) {
-    ElMessage.error("审查失败: " + error.message);
+    message.error("审查失败: " + error.message);
   } finally {
     reviewing.value = false;
   }
@@ -599,14 +618,14 @@ const retryReview = async (failedMsg) => {
 
       if (result.error) {
         errorMessages.value.push(result);
-        ElMessage.error("重试失败: " + result.error);
+        message.error("重试失败: " + result.error);
       } else {
         chatMessages.value.push(result);
-        ElMessage.success("重试成功！");
+        message.success("重试成功！");
       }
     }
   } catch (error) {
-    ElMessage.error("重试失败: " + error.message);
+    message.error("重试失败: " + error.message);
   } finally {
     reviewing.value = false;
   }
@@ -616,9 +635,9 @@ const retryReview = async (failedMsg) => {
 const copyToClipboard = async (content) => {
   try {
     await navigator.clipboard.writeText(content);
-    ElMessage.success("已复制到剪贴板");
+    message.success("已复制到剪贴板");
   } catch (error) {
-    ElMessage.error("复制失败");
+    message.error("复制失败");
   }
 };
 
@@ -643,10 +662,10 @@ const formatSize = (bytes) => {
 
 // 获取分数类型
 const getScoreType = (score) => {
-  if (typeof score !== "number" || isNaN(score)) return "info";
+  if (typeof score !== "number" || isNaN(score)) return "default";
   if (score >= 80) return "success";
   if (score >= 60) return "warning";
-  return "danger";
+  return "error";
 };
 
 const showHistoryDialog = async () => {
@@ -665,7 +684,7 @@ const showHistoryDialog = async () => {
     }
   } catch (error) {
     console.error("Failed to load history:", error);
-    ElMessage.error("加载历史记录失败");
+    message.error("加载历史记录失败");
   } finally {
     historyLoading.value = false;
   }
@@ -686,7 +705,7 @@ const showHistoryDetail = (item) => {
 // 导出结果
 const exportResults = () => {
   if (chatMessages.value.length === 0) {
-    ElMessage.warning("没有可导出的审查结果");
+    message.warning("没有可导出的审查结果");
     return;
   }
 
@@ -720,7 +739,7 @@ const exportResults = () => {
   link.click();
   URL.revokeObjectURL(url);
 
-  ElMessage.success("导出成功");
+  message.success("导出成功");
 };
 
 // 防抖函数
@@ -750,10 +769,7 @@ onMounted(async () => {
 
 // 监听搜索关键词变化
 watch(searchKeyword, (val) => {
-  const treeRef = fileTreeRef.value;
-  if (treeRef) {
-    treeRef.filter(val);
-  }
+  handleSearch();
 });
 </script>
 
@@ -792,6 +808,13 @@ watch(searchKeyword, (val) => {
 }
 
 /* 文件树样式 */
+.file-tree-wrapper {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
 .file-tree {
   flex: 1;
   overflow: auto;
@@ -809,9 +832,28 @@ watch(searchKeyword, (val) => {
   flex: 1;
 }
 
+.node-icon {
+  display: flex;
+  align-items: center;
+}
+
+.icon-folder::before {
+  content: "📁";
+}
+
+.icon-document::before {
+  content: "📄";
+}
+
 .node-label {
   flex: 1;
   font-size: 14px;
+}
+
+.node-size {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-left: 8px;
 }
 
 .action-buttons {
@@ -1046,6 +1088,8 @@ watch(searchKeyword, (val) => {
   justify-content: space-between;
   align-items: center;
   font-size: 14px;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .history-files {

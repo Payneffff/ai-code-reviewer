@@ -26,8 +26,8 @@ CMD ["/usr/bin/supervisord", "-c", "/etc/supervisor/conf.d/supervisord.conf"]
 
 FROM base AS app
 COPY config/supervisord.app.conf /etc/supervisor/conf.d/supervisord.conf
-# 暴露 Flask 和 Streamlit 的端口
-EXPOSE 5001 5002
+# 暴露 Flask的端口
+EXPOSE 5001
 
 FROM base AS worker
 COPY ./config/supervisord.worker.conf /etc/supervisor/conf.d/supervisord.conf

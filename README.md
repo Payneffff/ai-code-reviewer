@@ -136,7 +136,7 @@ python main.py
 
 **访问地址**: http://localhost:5001
 
-**注意**: 前端使用 Vue 3 构建，位于 `web/dist/` 目录。旧的 `ui.py` (Streamlit) 和 `server.py` 已废弃，统一使用 `main.py` 启动。
+**注意**: 前端使用 Vue 3 构建，位于 `web/dist/` 目录。
 
 ## 配置 Webhook
 
@@ -145,6 +145,7 @@ python main.py
 **URL**: `http://your-server-ip:5001/review/webhook`
 
 **Trigger Events**:
+
 - Push Events
 - Merge Request Events
 
@@ -157,6 +158,7 @@ python main.py
 **Content type**: `application/json`
 
 **Events**:
+
 - Pushes
 - Pull requests
 
@@ -167,6 +169,7 @@ python main.py
 **Content Type**: `application/json`
 
 **Events**:
+
 - Push
 - Pull Request
 

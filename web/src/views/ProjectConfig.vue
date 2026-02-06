@@ -1,112 +1,104 @@
 <template>
   <div class="project-config">
-    <el-page-header @back="$router.go(-1)" title="返回">
-      <template #content>
+    <n-page-header @back="$router.go(-1)" title="返回">
+      <template #title>
         <div class="flex items-center">
           <span class="text-large font-600">项目配置 - {{ project?.name }}</span>
         </div>
       </template>
-    </el-page-header>
+    </n-page-header>
 
-    <el-divider />
+    <n-divider />
 
-    <div v-loading="loading" style="max-width: 800px; margin: 0 auto;">
-      <el-card v-if="project" shadow="never">
+    <div v-if="loading" style="max-width: 800px; margin: 0 auto;">
+      <n-spin size="large" style="width: 100%" />
+    </div>
+
+    <div v-else style="max-width: 800px; margin: 0 auto;">
+      <n-card v-if="project" :bordered="false">
         <template #header>
           <div class="card-header">
-            <el-icon><Setting /></el-icon>
+            <n-icon :component="Settings" />
             <span>项目信息配置</span>
           </div>
         </template>
 
-        <el-form
+        <n-form
           ref="formRef"
           :model="formData"
           label-width="120px"
-          label-position="left"
+          label-placement="left"
         >
-          <!-- 项目基本信息（只读） -->
-          <el-divider content-position="left">项目基本信息</el-divider>
+          <!-- 项目基本信息(只读) -->
+          <n-divider title-placement="left">项目基本信息</n-divider>
 
-          <el-form-item label="项目名称">
-            <el-input v-model="project.name" disabled />
-          </el-form-item>
+          <n-form-item label="项目名称">
+            <n-input :value="project.name" disabled />
+          </n-form-item>
 
-          <el-form-item label="命名空间">
-            <el-input v-model="project.namespace" disabled />
-          </el-form-item>
+          <n-form-item label="命名空间">
+            <n-input :value="project.namespace" disabled />
+          </n-form-item>
 
-          <el-form-item label="项目地址">
-            <el-link :href="project.url" target="_blank" type="primary">
+          <n-form-item label="项目地址">
+            <n-a :href="project.url" target="_blank">
               {{ project.url }}
-            </el-link>
-          </el-form-item>
+            </n-a>
+          </n-form-item>
 
           <!-- 可配置信息 -->
-          <el-divider content-position="left">代码审查配置</el-divider>
+          <n-divider title-placement="left">代码审查配置</n-divider>
 
-          <el-form-item label="编程语言" prop="languages">
-            <el-select
-              v-model="formData.languages"
-              placeholder="请选择项目使用的编程语言（可多选）"
+          <n-form-item label="编程语言" path="languages">
+            <n-select
+              v-model:value="formData.languages"
+              placeholder="请选择项目使用的编程语言(可多选)"
               filterable
               clearable
               multiple
-              collapse-tags
-              collapse-tags-tooltip
+              :options="languageOptions"
               style="width: 100%"
-            >
-              <el-option
-                v-for="lang in languageOptions"
-                :key="lang.value"
-                :label="lang.label"
-                :value="lang.value"
-              />
-            </el-select>
+            />
             <div class="form-tip">
-              选择项目使用的编程语言，可多选。用于选择合适的代码审查提示词模板
+              选择项目使用的编程语言,可多选。用于选择合适的代码审查提示词模板
             </div>
-          </el-form-item>
+          </n-form-item>
 
-          <el-form-item label="框架/架构" prop="frameworks">
-            <el-select
-              v-model="formData.frameworks"
-              placeholder="请选择项目使用的框架或架构（可多选）"
+          <n-form-item label="框架/架构" path="frameworks">
+            <n-select
+              v-model:value="formData.frameworks"
+              placeholder="请选择项目使用的框架或架构(可多选)"
               filterable
               clearable
               multiple
-              collapse-tags
-              collapse-tags-tooltip
+              :options="frameworkOptions"
               style="width: 100%"
-            >
-              <el-option
-                v-for="fw in frameworkOptions"
-                :key="fw.value"
-                :label="fw.label"
-                :value="fw.value"
-              />
-            </el-select>
+            />
             <div class="form-tip">
-              选择项目使用的框架或架构，可多选。如 Spring Boot、Vue2、Vue3、MVC 等
+              选择项目使用的框架或架构,可多选。如 Spring Boot、Vue2、Vue3、MVC 等
             </div>
-          </el-form-item>
+          </n-form-item>
 
-          <el-form-item>
-            <el-space>
-              <el-button type="primary" @click="handleSubmit" :loading="submitting">
-                <el-icon><Check /></el-icon>
+          <n-form-item>
+            <n-space>
+              <n-button type="primary" @click="handleSubmit" :loading="submitting">
+                <template #icon>
+                  <n-icon :component="Checkmark" />
+                </template>
                 保存配置
-              </el-button>
-              <el-button @click="handleReset">
-                <el-icon><RefreshLeft /></el-icon>
+              </n-button>
+              <n-button @click="handleReset">
+                <template #icon>
+                  <n-icon :component="Refresh" />
+                </template>
                 重置
-              </el-button>
-            </el-space>
-          </el-form-item>
-        </el-form>
-      </el-card>
+              </n-button>
+            </n-space>
+          </n-form-item>
+        </n-form>
+      </n-card>
 
-      <el-empty v-else-if="!loading" description="项目不存在" />
+      <n-empty v-else description="项目不存在" />
     </div>
   </div>
 </template>
@@ -114,11 +106,12 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { ElMessage } from 'element-plus'
-import { Setting, Check, RefreshLeft } from '@element-plus/icons-vue'
+import { useMessage } from 'naive-ui'
+import { Settings, Checkmark, Refresh } from '@vicons/ionicons5'
 import { projectApi } from '@/api/projects'
 
 const route = useRoute()
+const message = useMessage()
 
 const loading = ref(false)
 const submitting = ref(false)
@@ -130,7 +123,7 @@ const formData = reactive({
   frameworks: []
 })
 
-// 辅助函数：将字符串或数组转换为数组
+// 辅助函数:将字符串或数组转换为数组
 const parseStringToArray = (value) => {
   if (!value) return []
   if (Array.isArray(value)) return value
@@ -140,7 +133,7 @@ const parseStringToArray = (value) => {
       const parsed = JSON.parse(value)
       return Array.isArray(parsed) ? parsed : value.split(',').map(s => s.trim()).filter(Boolean)
     } catch {
-      // 如果不是 JSON，按逗号分割
+      // 如果不是 JSON,按逗号分割
       return value.split(',').map(s => s.trim()).filter(Boolean)
     }
   }
@@ -182,7 +175,7 @@ const frameworkOptions = [
 const loadProjectDetail = async () => {
   const projectId = route.params.id
   if (!projectId) {
-    ElMessage.error('项目ID不能为空')
+    message.error('项目ID不能为空')
     return
   }
 
@@ -196,7 +189,7 @@ const loadProjectDetail = async () => {
     formData.frameworks = parseStringToArray(project.value.architecture)
   } catch (error) {
     console.error('加载项目详情失败:', error)
-    ElMessage.error(error.response?.data?.error || '加载项目详情失败')
+    message.error(error.response?.data?.error || '加载项目详情失败')
   } finally {
     loading.value = false
   }
@@ -214,7 +207,7 @@ const handleSubmit = async () => {
       architecture: formData.frameworks.length > 0 ? JSON.stringify(formData.frameworks) : null
     })
 
-    ElMessage.success('配置保存成功')
+    message.success('配置保存成功')
 
     // 更新本地项目数据
     if (response.project) {
@@ -225,7 +218,7 @@ const handleSubmit = async () => {
     }
   } catch (error) {
     console.error('保存配置失败:', error)
-    ElMessage.error(error.response?.data?.error || '保存配置失败')
+    message.error(error.response?.data?.error || '保存配置失败')
   } finally {
     submitting.value = false
   }
@@ -235,7 +228,7 @@ const handleSubmit = async () => {
 const handleReset = () => {
   formData.languages = parseStringToArray(project.value?.language)
   formData.frameworks = parseStringToArray(project.value?.architecture)
-  ElMessage.info('表单已重置')
+  message.info('表单已重置')
 }
 
 onMounted(() => {

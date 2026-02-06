@@ -1,74 +1,41 @@
 <template>
   <div class="statistics">
-    <el-card v-loading="loading" element-loading-text="加载中...">
-      <el-page-header title="统计分析" icon="" class="page-header" />
-      <el-space direction="vertical" :size="24" fill style="width: 100%">
+    <n-card :bordered="false">
+      <n-page-header title="统计分析" />
+
+      <n-space vertical :size="24" fill style="width: 100%">
         <!-- 项目统计 -->
-        <el-card shadow="never">
+        <n-card :bordered="false" :title="null">
           <template #header>
             <h3>项目统计</h3>
           </template>
-          <el-table
+          <n-data-table
             v-if="stats.project_counts && stats.project_counts.length > 0"
+            :columns="projectColumns"
             :data="stats.project_counts"
-            stripe
-            style="width: 100%"
-          >
-            <el-table-column
-              prop="name"
-              label="项目名称"
-              width="200"
-              show-overflow-tooltip
-            />
-            <el-table-column prop="count" label="提交次数" width="120" />
-            <el-table-column label="平均分数" width="120">
-              <template #default="{ row }">
-                <el-tag
-                  :type="getScoreType(getAverageScore(row.name, 'project'))"
-                  size="small"
-                >
-                  {{ getAverageScore(row.name, "project").toFixed(1) }}
-                </el-tag>
-              </template>
-            </el-table-column>
-          </el-table>
-          <el-empty v-else description="暂无项目数据" :image-size="80" />
-        </el-card>
+            :bordered="false"
+            :striped="true"
+          />
+          <n-empty v-else description="暂无项目数据" />
+        </n-card>
 
         <!-- 开发者统计 -->
-        <el-card shadow="never">
+        <n-card :bordered="false" :title="null">
           <template #header>
             <h3>开发者统计</h3>
           </template>
-          <el-table
+          <n-data-table
             v-if="stats.author_counts && stats.author_counts.length > 0"
+            :columns="authorColumns"
             :data="stats.author_counts"
-            stripe
-            style="width: 100%"
-          >
-            <el-table-column prop="name" label="开发者" width="150" />
-            <el-table-column prop="count" label="提交次数" width="120" />
-            <el-table-column label="平均分数" width="120">
-              <template #default="{ row }">
-                <el-tag
-                  :type="getScoreType(getAverageScore(row.name, 'author'))"
-                  size="small"
-                >
-                  {{ getAverageScore(row.name, "author").toFixed(1) }}
-                </el-tag>
-              </template>
-            </el-table-column>
-            <el-table-column label="代码行数" width="120">
-              <template #default="{ row }">
-                {{ getCodeLines(row.name) }}
-              </template>
-            </el-table-column>
-          </el-table>
-          <el-empty v-else description="暂无开发者数据" :image-size="80" />
-        </el-card>
+            :bordered="false"
+            :striped="true"
+          />
+          <n-empty v-else description="暂无开发者数据" />
+        </n-card>
 
         <!-- 趋势分析 -->
-        <el-card shadow="never">
+        <n-card :bordered="false" :title="null">
           <template #header>
             <div
               style="
@@ -78,25 +45,27 @@
               "
             >
               <h3>代码质量趋势</h3>
-              <el-space>
-                <el-select
-                  v-model="trendDays"
-                  @change="fetchTrends"
+              <n-space>
+                <n-select
+                  v-model:value="trendDays"
+                  @update:value="fetchTrends"
                   style="width: 120px"
-                >
-                  <el-option label="最近7天" :value="7" />
-                  <el-option label="最近30天" :value="30" />
-                  <el-option label="最近90天" :value="90" />
-                </el-select>
-                <el-select
-                  v-model="trendInterval"
-                  @change="fetchTrends"
+                  :options="[
+                    { label: '最近7天', value: 7 },
+                    { label: '最近30天', value: 30 },
+                    { label: '最近90天', value: 90 }
+                  ]"
+                />
+                <n-select
+                  v-model:value="trendInterval"
+                  @update:value="fetchTrends"
                   style="width: 100px"
-                >
-                  <el-option label="按天" value="daily" />
-                  <el-option label="按周" value="weekly" />
-                </el-select>
-              </el-space>
+                  :options="[
+                    { label: '按天', value: 'daily' },
+                    { label: '按周', value: 'weekly' }
+                  ]"
+                />
+              </n-space>
             </div>
           </template>
 
@@ -118,52 +87,54 @@
             <div ref="countChartRef" style="height: 250px"></div>
           </div>
 
-          <el-empty
+          <n-empty
             v-if="!trendData.trend_data || trendData.trend_data.length === 0"
             description="暂无趋势数据"
-            :image-size="80"
           />
-        </el-card>
+        </n-card>
 
         <!-- 整体趋势 -->
-        <el-card shadow="never">
+        <n-card :bordered="false" :title="null">
           <template #header>
             <h3>整体统计</h3>
           </template>
-          <el-row :gutter="16">
-            <el-col :xs="12" :sm="12" :md="6">
-              <el-statistic title="总提交数" :value="totalCommits" />
-            </el-col>
-            <el-col :xs="12" :sm="12" :md="6">
-              <el-statistic
-                title="平均分数"
+          <n-grid :cols="4" :x-gap="16">
+            <n-gi>
+              <n-statistic label="总提交数" :value="totalCommits" />
+            </n-gi>
+            <n-gi>
+              <n-statistic
+                label="平均分数"
                 :value="averageScore"
                 :precision="1"
               >
                 <template #prefix>
-                  <el-icon :color="getScoreColor(averageScore)">
-                    <IconEpTrendCharts />
-                  </el-icon>
+                  <n-icon :color="getScoreColor(averageScore)" :component="TrendingUp" />
                 </template>
-              </el-statistic>
-            </el-col>
-            <el-col :xs="12" :sm="12" :md="6">
-              <el-statistic title="参与人数" :value="authorCount" />
-            </el-col>
-            <el-col :xs="12" :sm="12" :md="6">
-              <el-statistic title="项目数量" :value="projectCount" />
-            </el-col>
-          </el-row>
-        </el-card>
-      </el-space>
-    </el-card>
+              </n-statistic>
+            </n-gi>
+            <n-gi>
+              <n-statistic label="参与人数" :value="authorCount" />
+            </n-gi>
+            <n-gi>
+              <n-statistic label="项目数量" :value="projectCount" />
+            </n-gi>
+          </n-grid>
+        </n-card>
+      </n-space>
+    </n-card>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, nextTick } from "vue";
+import { ref, computed, onMounted, nextTick, h } from "vue";
+import { useMessage } from "naive-ui";
+import { TrendingUp } from "@vicons/ionicons5";
 import { reviewApi } from "@/api/review";
 import * as echarts from "echarts";
+import { NTag } from "naive-ui";
+
+const message = useMessage();
 
 const stats = ref({});
 const loading = ref(false);
@@ -175,6 +146,73 @@ const countChartRef = ref(null);
 let scoreChart = null;
 let countChart = null;
 
+// 项目表格列定义
+const projectColumns = [
+  {
+    title: "项目名称",
+    key: "name",
+    width: 200,
+    ellipsis: {
+      tooltip: true
+    }
+  },
+  {
+    title: "提交次数",
+    key: "count",
+    width: 120
+  },
+  {
+    title: "平均分数",
+    key: "avg_score",
+    width: 120,
+    render: (row) => {
+      const score = getAverageScore(row.name, "project");
+      return h(NTag, {
+        type: getScoreType(score),
+        size: "small"
+      }, {
+        default: () => score.toFixed(1)
+      });
+    }
+  }
+];
+
+// 开发者表格列定义
+const authorColumns = [
+  {
+    title: "开发者",
+    key: "name",
+    width: 150
+  },
+  {
+    title: "提交次数",
+    key: "count",
+    width: 120
+  },
+  {
+    title: "平均分数",
+    key: "avg_score",
+    width: 120,
+    render: (row) => {
+      const score = getAverageScore(row.name, "author");
+      return h(NTag, {
+        type: getScoreType(score),
+        size: "small"
+      }, {
+        default: () => score.toFixed(1)
+      });
+    }
+  },
+  {
+    title: "代码行数",
+    key: "code_lines",
+    width: 120,
+    render: (row) => {
+      return getCodeLines(row.name);
+    }
+  }
+];
+
 const fetchStats = async () => {
   loading.value = true;
   try {
@@ -182,7 +220,7 @@ const fetchStats = async () => {
     stats.value = data;
   } catch (error) {
     console.error("获取统计数据失败:", error);
-    ElMessage.error("获取统计数据失败");
+    message.error("获取统计数据失败");
   } finally {
     loading.value = false;
   }
@@ -228,10 +266,10 @@ const projectCount = computed(() => {
 });
 
 const getScoreType = (score) => {
-  if (typeof score !== "number" || isNaN(score)) return "info";
+  if (typeof score !== "number" || isNaN(score)) return "default";
   if (score >= 80) return "success";
   if (score >= 60) return "warning";
-  return "danger";
+  return "error";
 };
 
 const getScoreColor = (score) => {

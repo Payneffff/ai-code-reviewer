@@ -1,213 +1,228 @@
 <template>
   <div class="project-detail">
-    <el-space direction="vertical" :size="24" fill style="width: 100%">
+    <n-space vertical :size="24" fill style="width: 100%">
       <!-- 操作按钮 -->
-      <el-space>
-        <el-button @click="$router.go(-1)" :icon="ArrowLeft" circle size="large">
+      <n-space>
+        <n-button @click="$router.go(-1)" circle size="large">
+          <template #icon>
+            <n-icon :component="ArrowBack" />
+          </template>
           返回
-        </el-button>
-        <el-button
+        </n-button>
+        <n-button
           type="primary"
           @click="$router.push({ name: 'FileReview', params: { id: project.id } })"
-          :icon="Document"
           size="large"
         >
+          <template #icon>
+            <n-icon :component="DocumentText" />
+          </template>
           文件审查
-        </el-button>
-        <el-button
+        </n-button>
+        <n-button
           type="success"
           @click="$router.push({ name: 'ChatReview', params: { id: project.id } })"
-          :icon="ChatDotRound"
           size="large"
         >
+          <template #icon>
+            <n-icon :component="Chatbubbles" />
+          </template>
           对话审查
-        </el-button>
-        <el-button
+        </n-button>
+        <n-button
           type="warning"
           @click="$router.push({ name: 'ProjectConfig', params: { id: project.id } })"
-          :icon="Setting"
           size="large"
         >
-          项目配置
-        </el-button>
-      </el-space>
-
-      <div v-loading="loading">
-        <div v-if="project">
-          <el-space direction="vertical" :size="24" fill style="width: 100%">
-            <!-- 项目基本信息 -->
-            <el-card title="项目信息">
-              <el-descriptions :column="2" border label-style="width: 120px; font-weight: 600;">
-                <el-descriptions-item label="项目名称">
-                  <strong>{{ project.name || '-' }}</strong>
-                </el-descriptions-item>
-                <el-descriptions-item label="命名空间">
-                  <el-tag type="info">{{ project.namespace || '-' }}</el-tag>
-                </el-descriptions-item>
-                <el-descriptions-item label="项目地址">
-                  <el-link v-if="project.url" :href="project.url" target="_blank" type="primary">
-                    {{ project.url }}
-                    <el-icon class="el-icon--right"><IconEpLink /></el-icon>
-                  </el-link>
-                  <span v-else style="color: #909399;">-</span>
-                </el-descriptions-item>
-                <el-descriptions-item label="默认分支">
-                  <el-tag type="warning">{{ project.default_branch || '-' }}</el-tag>
-                </el-descriptions-item>
-                <el-descriptions-item label="开发者" :span="2">
-                  <el-space v-if="project.developers && project.developers.length > 0" wrap>
-                    <el-tag v-for="dev in project.developers" :key="dev" type="success">
-                      {{ dev }}
-                    </el-tag>
-                  </el-space>
-                  <span v-else style="color: #909399;">暂无开发者数据</span>
-                </el-descriptions-item>
-                <el-descriptions-item label="项目描述" :span="2">
-                  <span>{{ project.description || '暂无描述' }}</span>
-                </el-descriptions-item>
-              </el-descriptions>
-            </el-card>
-
-            <!-- 项目统计 -->
-            <el-card title="统计数据">
-              <el-row :gutter="16">
-                <el-col :xs="12" :sm="12" :md="6">
-                  <el-statistic title="审查次数" :value="stats.review_count || 0">
-                    <template #suffix>
-                      <span style="font-size: 14px; color: #909399;">次</span>
-                    </template>
-                  </el-statistic>
-                </el-col>
-                <el-col :xs="12" :sm="12" :md="6">
-                  <el-statistic title="平均分数" :value="formatScore(stats.average_score)" :precision="1">
-                    <template #suffix>
-                      <span style="font-size: 14px; color: #909399;">分</span>
-                    </template>
-                  </el-statistic>
-                </el-col>
-                <el-col :xs="12" :sm="12" :md="6">
-                  <el-statistic title="总代码行数" :value="stats.total_lines || 0">
-                    <template #suffix>
-                      <span style="font-size: 14px; color: #909399;">行</span>
-                    </template>
-                  </el-statistic>
-                </el-col>
-                <el-col :xs="12" :sm="12" :md="6">
-                  <el-statistic title="参与者数" :value="stats.author_count || 0">
-                    <template #suffix>
-                      <span style="font-size: 14px; color: #909399;">人</span>
-                    </template>
-                  </el-statistic>
-                </el-col>
-              </el-row>
-            </el-card>
-
-            <!-- 详细统计 -->
-            <el-card title="详细统计">
-              <el-space direction="vertical" :size="16" fill style="width: 100%">
-                <el-row :gutter="16">
-                  <el-col :xs="24" :sm="8" :md="8">
-                    <el-statistic title="MR 审查" :value="stats.mr_review_count || 0" />
-                  </el-col>
-                  <el-col :xs="24" :sm="8" :md="8">
-                    <el-statistic title="Push 审查" :value="stats.push_review_count || 0" />
-                  </el-col>
-                  <el-col :xs="24" :sm="8" :md="8">
-                    <el-statistic title="代码增加" :value="stats.total_additions || 0">
-                      <template #prefix>
-                        <span style="color: #67c23a;">+</span>
-                      </template>
-                    </el-statistic>
-                  </el-col>
-                </el-row>
-                <el-row :gutter="16">
-                  <el-col :xs="24" :sm="8" :md="8">
-                    <el-statistic title="代码删除" :value="stats.total_deletions || 0">
-                      <template #prefix>
-                        <span style="color: #f56c6c;">-</span>
-                      </template>
-                    </el-statistic>
-                  </el-col>
-                </el-row>
-              </el-space>
-            </el-card>
-
-            <!-- 最近审查记录 -->
-            <el-card title="最近审查记录">
-              <template #header>
-                <div class="card-header">
-                  <span>最近审查记录</span>
-                  <el-select
-                    v-model="reviewType"
-                    style="width: 150px"
-                    @change="loadReviews"
-                  >
-                    <el-option label="Push 事件" value="push" />
-                    <el-option label="Merge Request" value="mr" />
-                  </el-select>
-                </div>
-              </template>
-
-              <el-table
-                :data="reviews"
-                v-loading="reviewsLoading"
-                stripe
-                style="width: 100%"
-              >
-                <el-table-column prop="author" label="作者" width="120" />
-                <el-table-column
-                  :prop="reviewType === 'mr' ? 'source_branch' : 'branch'"
-                  :label="reviewType === 'mr' ? '源分支' : '分支'"
-                  width="180"
-                  show-overflow-tooltip
-                />
-                <el-table-column label="更新时间" width="180">
-                  <template #default="{ row }">
-                    {{ formatTime(row.updated_at) }}
-                  </template>
-                </el-table-column>
-                <el-table-column label="分数" width="100">
-                  <template #default="{ row }">
-                    <el-tag :type="getScoreType(row.score)" size="small">
-                      {{ row.score?.toFixed(1) || '-' }}
-                    </el-tag>
-                  </template>
-                </el-table-column>
-              </el-table>
-
-              <el-pagination
-                v-if="reviewPagination.itemCount > 0"
-                v-model:current-page="reviewPagination.page"
-                v-model:page-size="reviewPagination.pageSize"
-                :page-sizes="[10, 20, 50]"
-                :total="reviewPagination.itemCount"
-                layout="total, sizes, prev, pager, next, jumper"
-                @current-change="handlePageChange"
-                @size-change="handleSizeChange"
-                style="margin-top: 16px; display: flex; justify-content: center"
-              />
-            </el-card>
-          </el-space>
-        </div>
-
-        <!-- 加载状态 - 空状态 -->
-        <el-empty v-else-if="!loading" description="项目不存在" :image-size="80">
-          <template #image>
-            <el-icon :size="80" color="#909399"><IconEpWarning /></el-icon>
+          <template #icon>
+            <n-icon :component="Settings" />
           </template>
-        </el-empty>
+          项目配置
+        </n-button>
+      </n-space>
+
+      <div v-if="loading">
+        <n-spin size="large" />
       </div>
-    </el-space>
+
+      <div v-else-if="project">
+        <n-space vertical :size="24" fill style="width: 100%">
+          <!-- 项目基本信息 -->
+          <n-card :bordered="false" :title="null">
+            <template #header>
+              <h3>项目信息</h3>
+            </template>
+            <n-descriptions :column="2" bordered label-style="width: 120px; font-weight: 600;">
+              <n-descriptions-item label="项目名称">
+                <strong>{{ project.name || '-' }}</strong>
+              </n-descriptions-item>
+              <n-descriptions-item label="命名空间">
+                <n-tag type="info">{{ project.namespace || '-' }}</n-tag>
+              </n-descriptions-item>
+              <n-descriptions-item label="项目地址">
+                <n-a v-if="project.url" :href="project.url" target="_blank">
+                  {{ project.url }}
+                  <template #icon>
+                    <n-icon :component="Link" />
+                  </template>
+                </n-a>
+                <span v-else style="color: #909399;">-</span>
+              </n-descriptions-item>
+              <n-descriptions-item label="默认分支">
+                <n-tag type="warning">{{ project.default_branch || '-' }}</n-tag>
+              </n-descriptions-item>
+              <n-descriptions-item label="开发者" :span="2">
+                <n-space v-if="project.developers && project.developers.length > 0" wrap>
+                  <n-tag v-for="dev in project.developers" :key="dev" type="success">
+                    {{ dev }}
+                  </n-tag>
+                </n-space>
+                <span v-else style="color: #909399;">暂无开发者数据</span>
+              </n-descriptions-item>
+              <n-descriptions-item label="项目描述" :span="2">
+                <span>{{ project.description || '暂无描述' }}</span>
+              </n-descriptions-item>
+            </n-descriptions>
+          </n-card>
+
+          <!-- 项目统计 -->
+          <n-card :bordered="false" :title="null">
+            <template #header>
+              <h3>统计数据</h3>
+            </template>
+            <n-grid :cols="4" :x-gap="16">
+              <n-gi>
+                <n-statistic label="审查次数" :value="stats.review_count || 0">
+                  <template #suffix>
+                    <span style="font-size: 14px; color: #909399;">次</span>
+                  </template>
+                </n-statistic>
+              </n-gi>
+              <n-gi>
+                <n-statistic label="平均分数" :value="formatScore(stats.average_score)" :precision="1">
+                  <template #suffix>
+                    <span style="font-size: 14px; color: #909399;">分</span>
+                  </template>
+                </n-statistic>
+              </n-gi>
+              <n-gi>
+                <n-statistic label="总代码行数" :value="stats.total_lines || 0">
+                  <template #suffix>
+                    <span style="font-size: 14px; color: #909399;">行</span>
+                  </template>
+                </n-statistic>
+              </n-gi>
+              <n-gi>
+                <n-statistic label="参与者数" :value="stats.author_count || 0">
+                  <template #suffix>
+                    <span style="font-size: 14px; color: #909399;">人</span>
+                  </template>
+                </n-statistic>
+              </n-gi>
+            </n-grid>
+          </n-card>
+
+          <!-- 详细统计 -->
+          <n-card :bordered="false" :title="null">
+            <template #header>
+              <h3>详细统计</h3>
+            </template>
+            <n-space vertical :size="16" fill style="width: 100%">
+              <n-grid :cols="3" :x-gap="16">
+                <n-gi>
+                  <n-statistic label="MR 审查" :value="stats.mr_review_count || 0" />
+                </n-gi>
+                <n-gi>
+                  <n-statistic label="Push 审查" :value="stats.push_review_count || 0" />
+                </n-gi>
+                <n-gi>
+                  <n-statistic label="代码增加" :value="stats.total_additions || 0">
+                    <template #prefix>
+                      <span style="color: #67c23a;">+</span>
+                    </template>
+                  </n-statistic>
+                </n-gi>
+              </n-grid>
+              <n-grid :cols="1" :x-gap="16">
+                <n-gi>
+                  <n-statistic label="代码删除" :value="stats.total_deletions || 0">
+                    <template #prefix>
+                      <span style="color: #f56c6c;">-</span>
+                    </template>
+                  </n-statistic>
+                </n-gi>
+              </n-grid>
+            </n-space>
+          </n-card>
+
+          <!-- 最近审查记录 -->
+          <n-card :bordered="false" :title="null">
+            <template #header>
+              <div class="card-header">
+                <span>最近审查记录</span>
+                <n-select
+                  v-model:value="reviewType"
+                  style="width: 150px"
+                  @update:value="loadReviews"
+                  :options="[
+                    { label: 'Push 事件', value: 'push' },
+                    { label: 'Merge Request', value: 'mr' }
+                  ]"
+                />
+              </div>
+            </template>
+
+            <n-data-table
+              :columns="reviewColumns"
+              :data="reviews"
+              :loading="reviewsLoading"
+              :striped="true"
+              :bordered="false"
+            />
+
+            <n-pagination
+              v-if="reviewPagination.itemCount > 0"
+              v-model:page="reviewPagination.page"
+              :page-count="Math.ceil(reviewPagination.itemCount / reviewPagination.pageSize)"
+              :page-size="reviewPagination.pageSize"
+              show-size-picker
+              :page-sizes="[10, 20, 50]"
+              @update:page="handlePageChange"
+              @update:page-size="handleSizeChange"
+              style="margin-top: 16px; display: flex; justify-content: center"
+            />
+          </n-card>
+        </n-space>
+      </div>
+
+      <!-- 加载状态 - 空状态 -->
+      <n-empty v-else-if="!loading" description="项目不存在">
+        <template #icon>
+          <n-icon :component="Warning" />
+        </template>
+      </n-empty>
+    </n-space>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, h, computed } from 'vue'
 import { useRoute } from 'vue-router'
+import { useMessage } from 'naive-ui'
 import { useProjectStore } from '@/stores/projects'
 import { projectApi } from '@/api/projects'
+import { NTag } from 'naive-ui'
+import {
+  ArrowBack,
+  DocumentText,
+  Chatbubbles,
+  Settings,
+  Link,
+  Warning
+} from '@vicons/ionicons5'
 
 const route = useRoute()
+const message = useMessage()
 const projectStore = useProjectStore()
 
 const loading = ref(true)
@@ -223,16 +238,54 @@ const reviewPagination = ref({
   itemCount: 0
 })
 
+// 审查记录表格列
+const reviewColumns = computed(() => [
+  {
+    title: '作者',
+    key: 'author',
+    width: 120
+  },
+  {
+    title: reviewType.value === 'mr' ? '源分支' : '分支',
+    key: reviewType.value === 'mr' ? 'source_branch' : 'branch',
+    width: 180,
+    ellipsis: {
+      tooltip: true
+    }
+  },
+  {
+    title: '更新时间',
+    key: 'updated_at',
+    width: 180,
+    render: (row) => {
+      return formatTime(row.updated_at)
+    }
+  },
+  {
+    title: '分数',
+    key: 'score',
+    width: 100,
+    render: (row) => {
+      return h(NTag, {
+        type: getScoreType(row.score),
+        size: 'small'
+      }, {
+        default: () => row.score?.toFixed(1) || '-'
+      })
+    }
+  }
+])
+
 const formatScore = (score) => {
   if (typeof score !== 'number' || isNaN(score)) return 0
   return score
 }
 
 const getScoreType = (score) => {
-  if (typeof score !== 'number' || isNaN(score)) return 'info'
+  if (typeof score !== 'number' || isNaN(score)) return 'default'
   if (score >= 80) return 'success'
   if (score >= 60) return 'warning'
-  return 'danger'
+  return 'error'
 }
 
 const formatTime = (timestamp) => {
@@ -254,7 +307,7 @@ const loadProjectDetail = async () => {
     // 加载审查记录
     await loadReviews()
   } catch (error) {
-    ElMessage.error('加载项目详情失败：' + error.message)
+    message.error('加载项目详情失败:' + error.message)
   } finally {
     loading.value = false
   }
@@ -275,7 +328,7 @@ const loadReviews = async () => {
     reviewPagination.value.itemCount = result.total || 0
   } catch (error) {
     console.error('Failed to load reviews:', error)
-    ElMessage.error('加载审查记录失败')
+    message.error('加载审查记录失败')
   } finally {
     reviewsLoading.value = false
   }
@@ -286,8 +339,8 @@ const handlePageChange = (page) => {
   loadReviews()
 }
 
-const handleSizeChange = (size) => {
-  reviewPagination.value.pageSize = size
+const handleSizeChange = (pageSize) => {
+  reviewPagination.value.pageSize = pageSize
   reviewPagination.value.page = 1
   loadReviews()
 }

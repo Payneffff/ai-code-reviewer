@@ -30,15 +30,17 @@ Docker 的文件映射机制是将宿主机的文件挂载到容器内，但环�
 **解决方案**
 
 1. **方法一：重启容器（推荐）**
+
    ```bash
    # 停止并删除现有容器
    docker-compose down
-   
+
    # 重新创建并启动容器
    docker-compose up -d
    ```
 
 2. **方法二：仅重启服务**
+
    ```bash
    # 重启特定服务
    docker-compose restart app
@@ -62,30 +64,31 @@ Docker 的文件映射机制是将宿主机的文件挂载到容器内，但环�
 
 **问题描述**
 
-启动服务时提示端口 5001 或 5002 已被占用。
+启动服务时提示端口 5001已被占用。
 
 **解决方案**
 
 1. **检查端口占用情况**
+
    ```bash
    # Linux/Mac
    lsof -i :5001
-   lsof -i :5002
-   
+
    # 或使用 netstat
    netstat -tuln | grep 5001
    ```
 
 2. **修改端口配置**
-   
+
    在 `docker-compose.yml` 中修改端口映射：
+
    ```yaml
    ports:
-     - "5003:5001"  # 将宿主机端口改为 5003
-     - "5004:5002"   # 将宿主机端口改为 5004
+     - "5003:5001" # 将宿主机端口改为 5003
    ```
-   
+
    或在 `.env` 文件中配置：
+
    ```bash
    SERVER_PORT=5003
    ```
@@ -108,6 +111,7 @@ Docker 的文件映射机制是将宿主机的文件挂载到容器内，但环�
 **解决方案**
 
 1. **检查数据目录权限**
+
    ```bash
    # 确保 data 目录存在且可写
    mkdir -p data
@@ -115,10 +119,11 @@ Docker 的文件映射机制是将宿主机的文件挂载到容器内，但环�
    ```
 
 2. **检查数据库文件**
+
    ```bash
    # 查看数据库文件是否存在
    ls -la data/data.db
-   
+
    # 如果文件损坏，可以删除后重新创建（会丢失历史数据）
    rm data/data.db
    ```
@@ -142,31 +147,33 @@ Docker 的文件映射机制是将宿主机的文件挂载到容器内，但环�
 **解决方案**
 
 1. **检查必需的环境变量**
-   
+
    系统启动时会自动检查以下必需配置：
    - `LLM_PROVIDER`: 大模型供应商（openai/deepseek/qwen）
    - 对应供应商的 API 密钥和模型名称
 
 2. **验证配置文件位置**
-   
+
    确保 `.env` 文件位于正确路径：
    - Docker 部署：`config/.env`
    - 本地部署：`config/.env` 或项目根目录
 
 3. **检查环境变量格式**
+
    ```bash
    # 正确的格式（无引号，无空格）
    LLM_PROVIDER=deepseek
    DEEPSEEK_API_KEY=sk-xxxxx
-   
+
    # 错误的格式
    LLM_PROVIDER="deepseek"  # 不要加引号
    DEEPSEEK_API_KEY = sk-xxxxx  # 等号前后不要有空格
    ```
 
 4. **使用配置检查工具**
-   
+
    系统启动时会自动执行配置检查，查看日志输出：
+
    ```bash
    docker-compose logs app | grep -i "配置"
    ```
@@ -182,21 +189,22 @@ Docker 的文件映射机制是将宿主机的文件挂载到容器内，但环�
 **解决方案**
 
 1. **确认配置文件路径**
-   
    - 默认路径：`config/.env`
    - 确保文件存在：`ls -la config/.env`
 
 2. **检查 Docker 挂载配置**
-   
+
    在 `docker-compose.yml` 中确认挂载配置：
+
    ```yaml
    volumes:
      - ./config/.env:/app/config/.env
    ```
 
 3. **使用绝对路径（可选）**
-   
+
    在代码中修改配置文件路径，或使用环境变量指定：
+
    ```bash
    ENV_FILE_PATH=/path/to/.env
    ```
@@ -218,19 +226,16 @@ GitLab 默认禁止 Webhooks 访问本地网络地址（如 127.0.0.1、localhos
 **解决方案**
 
 1. **启用本地网络访问（推荐用于内网环境）**
-   
    - 进入 GitLab 管理区域：**Admin Area → Settings → Network**
    - 在 **Outbound requests** 部分，勾选 **Allow requests to the local network from webhooks and integrations**
    - 点击 **Save changes** 保存
 
 2. **使用公网地址（推荐用于生产环境）**
-   
    - 将服务部署在公网可访问的服务器上
    - 使用域名或公网 IP 配置 Webhook URL
    - 确保防火墙规则允许访问
 
 3. **使用内网穿透工具（开发测试环境）**
-   
    - 使用 ngrok、frp 等工具将本地服务暴露到公网
    - 使用生成的公网地址配置 Webhook
 
@@ -250,15 +255,17 @@ GitLab 默认禁止 Webhooks 访问本地网络地址（如 127.0.0.1、localhos
    - 确认 Webhook 状态为 "Enabled"
 
 2. **检查服务是否运行**
+
    ```bash
    # 检查容器状态
    docker-compose ps
-   
+
    # 检查服务日志
    docker-compose logs app | tail -50
    ```
 
 3. **检查网络连通性**
+
    ```bash
    # 从 GitLab 服务器测试连接
    curl http://your-server-ip:5001/
@@ -284,6 +291,7 @@ GitHub Webhook 配置后无法正常工作。
 **解决方案**
 
 1. **检查 Webhook URL 格式**
+
    ```
    http://your-server-ip:5001/review/webhook
    ```
@@ -293,21 +301,22 @@ GitHub Webhook 配置后无法正常工作。
    - Content type 选择 **application/json**
 
 3. **配置 Access Token**
-   
+
    在 `.env` 文件中配置：
+
    ```bash
    GITHUB_ACCESS_TOKEN=your_github_token_here
    GITHUB_URL=https://api.github.com  # 可选，默认为 GitHub 官方 API
    ```
 
 4. **验证 Token 权限**
-   
+
    Token 需要以下权限：
    - `repo` (完整仓库访问权限)
    - 或至少包含：`Contents`、`Pull requests`、`Commit statuses`、`Issues`、`Metadata`
 
 5. **检查 Secret Token（可选）**
-   
+
    如果配置了 Webhook Secret，需要在代码中实现签名验证。
 
 ---
@@ -321,22 +330,24 @@ Gitea Webhook 配置后无法正常工作。
 **解决方案**
 
 1. **配置 Access Token**
+
    ```bash
    GITEA_ACCESS_TOKEN=your_gitea_token_here
    GITEA_URL=https://your-gitea-instance.com
    ```
 
 2. **配置 Issue 模式（可选）**
-   
+
    Gitea 支持将审查结果写入 Issue 而不是直接评论：
+
    ```bash
    # 启用 Issue 模式
    GITEA_USE_ISSUE_MODE=1
-   
+
    # 配置 Issue 标签（可选）
    GITEA_REVIEW_ISSUE_LABELS=ai-review,code-review
    ```
-   
+
    **注意**：标签需要先在 Gitea 仓库中创建。
 
 3. **检查 Webhook 事件**
@@ -356,15 +367,17 @@ Gitea Webhook 配置后无法正常工作。
 **排查步骤**
 
 1. **检查钉钉配置**
+
    ```bash
    # 确认已启用钉钉推送
    DINGTALK_ENABLED=1
-   
+
    # 确认 Webhook URL 正确
    DINGTALK_WEBHOOK_URL=https://oapi.dingtalk.com/robot/send?access_token=xxx
    ```
 
 2. **验证 Webhook URL**
+
    ```bash
    # 测试 Webhook 是否可用
    curl -X POST "https://oapi.dingtalk.com/robot/send?access_token=xxx" \
@@ -398,6 +411,7 @@ Gitea Webhook 配置后无法正常工作。
 在 `.env` 文件中配置项目特定的 Webhook URL，格式为：`{PLATFORM}_WEBHOOK_URL_{PROJECT_NAME}`
 
 以钉钉为例：
+
 ```bash
 DINGTALK_ENABLED=1
 
@@ -486,31 +500,34 @@ DINGTALK_WEBHOOK_URL=https://oapi.dingtalk.com/robot/send?access_token=default_t
 **可能原因及解决方案**
 
 1. **Token 限制导致内容被截断**
-   
+
    检查 `REVIEW_MAX_TOKENS` 配置：
+
    ```bash
    # 增加 Token 限制（默认 10000）
    REVIEW_MAX_TOKENS=15000
    ```
-   
+
    **注意**：过大的值可能导致 API 调用失败或超时。
 
 2. **代码变更过大**
-   
+
    如果代码变更超过 Token 限制，系统会自动截断。建议：
    - 将大的变更拆分为多个小的 Merge Request
    - 增加 `REVIEW_MAX_TOKENS` 值（需考虑 API 限制）
 
 3. **大模型 API 返回错误**
-   
+
    查看日志确认 API 调用是否成功：
+
    ```bash
    grep -i "api error" logs/app.log
    ```
 
 4. **文件类型过滤**
-   
+
    确认文件扩展名在支持列表中：
+
    ```bash
    SUPPORTED_EXTENSIONS=.java,.py,.php,.yml,.vue,.go,.c,.cpp,.h,.js,.css,.md,.sql,.ts,.jsx,.tsx
    ```
@@ -526,16 +543,17 @@ DINGTALK_WEBHOOK_URL=https://oapi.dingtalk.com/robot/send?access_token=default_t
 **解决方案**
 
 1. **检查文件扩展名配置**
-   
+
    在 `.env` 文件中确认 `SUPPORTED_EXTENSIONS` 包含需要的文件类型：
+
    ```bash
    SUPPORTED_EXTENSIONS=.java,.py,.php,.yml,.vue,.go,.c,.cpp,.h,.js,.css,.md,.sql,.ts,.jsx,.tsx
    ```
-   
+
    **注意**：扩展名必须以点（.）开头，多个扩展名用逗号分隔。
 
 2. **检查文件是否被删除**
-   
+
    系统默认不审查已删除的文件。如果需要审查删除的文件，需要修改代码逻辑。
 
 3. **查看日志确认过滤原因**
@@ -544,7 +562,6 @@ DINGTALK_WEBHOOK_URL=https://oapi.dingtalk.com/robot/send?access_token=default_t
    ```
 
 ---
-
 
 ### 问题 16: Push 事件未触发代码审查
 
@@ -555,20 +572,22 @@ Push 代码后没有进行代码审查。
 **解决方案**
 
 1. **检查 Push Review 功能是否启用**
+
    ```bash
    # 启用 Push 事件审查
    PUSH_REVIEW_ENABLED=1  # 0=禁用，1=启用
    ```
 
 2. **检查分支保护设置**
-   
+
    如果启用了 `MERGE_REVIEW_ONLY_PROTECTED_BRANCHES_ENABLED`，只有受保护分支的 Push 才会触发审查：
+
    ```bash
    MERGE_REVIEW_ONLY_PROTECTED_BRANCHES_ENABLED=0  # 0=所有分支，1=仅受保护分支
    ```
 
 3. **确认 Webhook 事件配置**
-   
+
    在 GitLab/GitHub/Gitea 中确认已勾选 **Push Events**。
 
 ---
@@ -584,18 +603,20 @@ Push 代码后没有进行代码审查。
 **排查步骤**
 
 1. **检查 API 密钥配置**
+
    ```bash
    # DeepSeek
    DEEPSEEK_API_KEY=sk-xxxxx
-   
+
    # OpenAI
    OPENAI_API_KEY=sk-xxxxx
-   
+
    # 通义千问
    QWEN_API_KEY=sk-xxxxx
    ```
 
 2. **验证 API 密钥有效性**
+
    ```bash
    # 测试 DeepSeek API（示例）
    curl https://api.deepseek.com/v1/models \
@@ -603,6 +624,7 @@ Push 代码后没有进行代码审查。
    ```
 
 3. **检查 API 地址配置**
+
    ```bash
    # 确认 API 地址正确
    DEEPSEEK_API_BASE_URL=https://api.deepseek.com
@@ -611,6 +633,7 @@ Push 代码后没有进行代码审查。
    ```
 
 4. **检查模型名称**
+
    ```bash
    # 确认模型名称正确
    DEEPSEEK_API_MODEL=deepseek-chat
@@ -641,30 +664,34 @@ Push 代码后没有进行代码审查。
 **解决方案**
 
 1. **修改 LLM_PROVIDER 配置**
+
    ```bash
    # 在 .env 文件中修改
    LLM_PROVIDER=deepseek  # 可选: openai, deepseek, qwen
    ```
 
 2. **配置对应供应商的 API 信息**
-   
+
    **切换到 OpenAI：**
+
    ```bash
    LLM_PROVIDER=openai
    OPENAI_API_KEY=sk-xxxxx
    OPENAI_API_BASE_URL=https://api.openai.com
    OPENAI_API_MODEL=gpt-4
    ```
-   
+
    **切换到 DeepSeek：**
+
    ```bash
    LLM_PROVIDER=deepseek
    DEEPSEEK_API_KEY=sk-xxxxx
    DEEPSEEK_API_BASE_URL=https://api.deepseek.com
    DEEPSEEK_API_MODEL=deepseek-chat
    ```
-   
+
    **切换到通义千问：**
+
    ```bash
    LLM_PROVIDER=qwen
    QWEN_API_KEY=sk-xxxxx
@@ -673,13 +700,15 @@ Push 代码后没有进行代码审查。
    ```
 
 3. **重启服务使配置生效**
+
    ```bash
    docker-compose restart app
    ```
 
 4. **验证配置**
-   
+
    查看启动日志，确认配置检查通过：
+
    ```bash
    docker-compose logs app | grep -i "LLM"
    ```
@@ -695,11 +724,13 @@ Push 代码后没有进行代码审查。
 **解决方案**
 
 1. **增加请求超时时间**
+
    ```bash
    REQUEST_TIMEOUT=60  # 默认 30 秒，可根据需要调整
    ```
 
 2. **检查网络连接**
+
    ```bash
    # 测试 API 服务器连通性
    ping api.deepseek.com
@@ -711,14 +742,15 @@ Push 代码后没有进行代码审查。
    - 调整 `REVIEW_MAX_TOKENS` 限制
 
 4. **使用异步队列处理**
-   
+
    启用 Redis Queue 进行异步处理，避免阻塞 Webhook 响应：
+
    ```bash
    QUEUE_DRIVER=rq
    ```
 
 5. **检查 API 服务状态**
-   
+
    某些 API 服务可能在高峰期响应较慢，可以：
    - 使用更高性能的模型
    - 在非高峰期进行审查
@@ -743,14 +775,15 @@ REVIEW_STYLE=professional
 
 **风格说明**
 
-| 风格值 | 描述 | 适用场景 |
-|--------|------|----------|
+| 风格值         | 描述         | 适用场景           |
+| -------------- | ------------ | ------------------ |
 | `professional` | 专业严谨风格 | 正式项目、企业环境 |
-| `sarcastic` | 毒舌吐槽风格 | 内部项目、轻松氛围 |
-| `gentle` | 温和建议风格 | 新手友好、学习项目 |
-| `humorous` | 幽默风趣风格 | 活跃团队、趣味项目 |
+| `sarcastic`    | 毒舌吐槽风格 | 内部项目、轻松氛围 |
+| `gentle`       | 温和建议风格 | 新手友好、学习项目 |
+| `humorous`     | 幽默风趣风格 | 活跃团队、趣味项目 |
 
 **修改后重启服务**
+
 ```bash
 docker-compose restart app
 ```
@@ -770,11 +803,13 @@ docker-compose restart app
 **1. 启动 Redis Queue 服务**
 
 开发调试模式：
+
 ```bash
 docker compose -f docker-compose.rq.yml up -d
 ```
 
 生产模式（如果存在）：
+
 ```bash
 docker compose -f docker-compose.prod.yml up -d
 ```
@@ -782,6 +817,7 @@ docker compose -f docker-compose.prod.yml up -d
 **2. 配置队列驱动**
 
 在 `.env` 文件中配置：
+
 ```bash
 # 使用 Redis Queue
 QUEUE_DRIVER=rq
@@ -794,6 +830,7 @@ REDIS_PORT=6379
 **3. 配置队列名称**
 
 为不同的 GitLab 服务器配置不同的队列（可选）：
+
 ```bash
 # 将 GitLab 域名中的点替换为下划线
 # 例如: gitlab.test.cn -> gitlab_test_cn
@@ -803,6 +840,7 @@ WORKER_QUEUE=gitlab_test_cn
 **4. 验证队列工作状态**
 
 查看队列日志：
+
 ```bash
 docker-compose logs worker
 ```
@@ -825,23 +863,26 @@ docker-compose logs worker
 **解决方案**
 
 1. **检查 Redis 服务状态**
+
    ```bash
    # 检查 Redis 容器是否运行
    docker-compose ps redis
-   
+
    # 测试 Redis 连接
    redis-cli -h 127.0.0.1 -p 6379 ping
    ```
 
 2. **检查 Redis 配置**
+
    ```bash
    REDIS_HOST=127.0.0.1  # 或 Redis 容器的服务名
    REDIS_PORT=6379
    ```
 
 3. **检查网络连接**
-   
+
    如果 Redis 在 Docker 网络中，使用服务名而非 localhost：
+
    ```bash
    REDIS_HOST=redis  # Docker Compose 服务名
    ```
@@ -864,25 +905,27 @@ docker-compose logs worker
 **解决方案**
 
 1. **查看应用日志**
+
    ```bash
    # 实时查看日志
    tail -f logs/app.log
-   
+
    # 查看最近 100 行
    tail -n 100 logs/app.log
-   
+
    # Docker 环境
    docker-compose logs -f app
    ```
 
 2. **查看特定内容**
+
    ```bash
    # 查看错误日志
    grep -i "error" logs/app.log
-   
+
    # 查看 Webhook 相关日志
    grep -i "webhook" logs/app.log
-   
+
    # 查看 API 调用日志
    grep -i "api" logs/app.log
    ```
@@ -906,11 +949,12 @@ docker-compose logs worker
 1. **配置 Cron 表达式**
 
    在 `.env` 文件中配置：
+
    ```bash
    # Cron 表达式格式: 分 时 日 月 星期
    # 示例: 每天 18:00 (工作日)
    REPORT_CRONTAB_EXPRESSION=0 18 * * 1-5
-   
+
    # 示例: 每天 20:00
    REPORT_CRONTAB_EXPRESSION=0 20 * * *
    ```
@@ -931,6 +975,7 @@ docker-compose logs worker
 3. **验证定时任务**
 
    查看日志确认定时任务已启动：
+
    ```bash
    grep -i "scheduler" logs/app.log
    ```
@@ -938,6 +983,7 @@ docker-compose logs worker
 4. **手动触发日报**
 
    也可以通过 API 手动触发：
+
    ```bash
    curl http://localhost:5001/review/daily_report
    ```
@@ -953,30 +999,33 @@ docker-compose logs worker
 **解决方案**
 
 1. **检查服务状态**
+
    ```bash
    # 确认服务运行
    docker-compose ps
-   
+
    # 检查端口
-   netstat -tuln | grep 5002
+   netstat -tuln | grep 5001
    ```
 
 2. **检查数据库**
 
    Dashboard 依赖数据库存储审查历史：
+
    ```bash
    # 确认数据库文件存在
    ls -la data/data.db
    ```
 
 3. **查看 Dashboard 日志**
+
    ```bash
    docker-compose logs app | grep -i "dashboard"
    ```
 
 4. **访问 Dashboard**
 
-   浏览器访问：`http://your-server-ip:5002`
+   浏览器访问：`http://your-server-ip:5001`
 
 5. **检查防火墙规则**
 
@@ -1021,11 +1070,13 @@ python -m src.cmd.review
 **优化建议**
 
 1. **使用 Redis Queue**
+
    ```bash
    QUEUE_DRIVER=rq
    ```
 
 2. **优化 Token 限制**
+
    ```bash
    # 平衡审查详细程度和性能
    REVIEW_MAX_TOKENS=10000  # 不要设置过大
@@ -1054,25 +1105,28 @@ python -m src.cmd.review
 **解决方案**
 
 1. **备份数据库**
+
    ```bash
    # 备份 SQLite 数据库
    cp data/data.db data/data.db.backup
-   
+
    # 或使用 SQLite 工具
    sqlite3 data/data.db ".backup data/data.db.backup"
    ```
 
 2. **备份配置文件**
+
    ```bash
    # 备份 .env 文件
    cp config/.env config/.env.backup
    ```
 
 3. **恢复数据**
+
    ```bash
    # 恢复数据库
    cp data/data.db.backup data/data.db
-   
+
    # 恢复配置
    cp config/.env.backup config/.env
    ```
@@ -1080,6 +1134,7 @@ python -m src.cmd.review
 4. **定期备份（建议）**
 
    可以设置定时任务自动备份：
+
    ```bash
    # 每天备份一次
    0 2 * * * cp /path/to/data/data.db /path/to/backup/data.db.$(date +\%Y\%m\%d)
