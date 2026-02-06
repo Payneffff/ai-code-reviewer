@@ -102,7 +102,7 @@
           type="info"
           @click="openUrl(detail.url)"
         >
-          跳转到 GitLab
+          查看源链接
         </el-button>
         <el-button type="primary" @click="exportDetail" :icon="Download">导出</el-button>
         <el-button
