@@ -18,7 +18,8 @@ class ProjectEntity:
         repository_url: str = "",
         default_branch: str = "",
         developers: List[str] = None,
-        stats: Dict = None
+        stats: Dict = None,
+        gitlab_project_id: Optional[int] = None
     ):
         self.id = id
         self.name = name
@@ -33,6 +34,7 @@ class ProjectEntity:
         self.default_branch = default_branch
         self.developers = developers or []
         self.stats = stats or {}
+        self.gitlab_project_id = gitlab_project_id
 
     def to_dict(self) -> dict:
         """转换为字典"""
@@ -49,7 +51,8 @@ class ProjectEntity:
             'repository_url': self.repository_url,
             'default_branch': self.default_branch,
             'developers': self.developers,
-            'stats': self.stats
+            'stats': self.stats,
+            'gitlab_project_id': self.gitlab_project_id
         }
 
     @classmethod
@@ -68,5 +71,6 @@ class ProjectEntity:
             repository_url=data.get('repository_url', ''),
             default_branch=data.get('default_branch', ''),
             developers=data.get('developers', []),
-            stats=data.get('stats', {})
+            stats=data.get('stats', {}),
+            gitlab_project_id=data.get('gitlab_project_id')
         )

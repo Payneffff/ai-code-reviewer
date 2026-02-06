@@ -125,6 +125,13 @@ class MySQLDatabase(BaseDatabase):
                 cursor.execute("ALTER TABLE push_review_log ADD COLUMN url VARCHAR(500)")
                 logger.info("Added url column to push_review_log table")
 
+            # ===== 新增: 为 projects 表添加 gitlab_project_id 字段 =====
+            cursor.execute("SHOW COLUMNS FROM projects")
+            project_columns = [col[0] for col in cursor.fetchall()]
+            if 'gitlab_project_id' not in project_columns:
+                cursor.execute("ALTER TABLE projects ADD COLUMN gitlab_project_id INT")
+                logger.info("Added gitlab_project_id column to projects table")
+
             # ===== 新增: 创建 file_review_log 表 =====
             cursor.execute('''
                 CREATE TABLE IF NOT EXISTS file_review_log (
@@ -361,8 +368,8 @@ class MySQLDatabase(BaseDatabase):
             cursor.execute('''
                 INSERT INTO projects
                 (name, url, description, avatar_url, namespace, created_at, updated_at,
-                 last_activity_at, repository_url, default_branch, developers, stats)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                 last_activity_at, repository_url, default_branch, developers, stats, gitlab_project_id)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 ON DUPLICATE KEY UPDATE
                     url = VALUES(url),
                     description = VALUES(description),
@@ -373,13 +380,15 @@ class MySQLDatabase(BaseDatabase):
                     repository_url = VALUES(repository_url),
                     default_branch = VALUES(default_branch),
                     developers = VALUES(developers),
-                    stats = VALUES(stats)
+                    stats = VALUES(stats),
+                    gitlab_project_id = VALUES(gitlab_project_id)
             ''', (
                 project.name, project.url, project.description, project.avatar_url,
                 project.namespace, project.created_at, project.updated_at,
                 project.last_activity_at, project.repository_url, project.default_branch,
                 json.dumps(project.developers, ensure_ascii=False),
-                json.dumps(project.stats, ensure_ascii=False)
+                json.dumps(project.stats, ensure_ascii=False),
+                project.gitlab_project_id
             ))
 
             conn.commit()
@@ -402,7 +411,7 @@ class MySQLDatabase(BaseDatabase):
             cursor.execute('''
                 SELECT id, name, url, description, avatar_url, namespace,
                        created_at, updated_at, last_activity_at,
-                       repository_url, default_branch, developers, stats
+                       repository_url, default_branch, developers, stats, gitlab_project_id
                 FROM projects
                 WHERE id = %s
             ''', (project_id,))
@@ -423,7 +432,8 @@ class MySQLDatabase(BaseDatabase):
                     repository_url=row[9],
                     default_branch=row[10],
                     developers=json.loads(row[11]) if row[11] else [],
-                    stats=json.loads(row[12]) if row[12] else {}
+                    stats=json.loads(row[12]) if row[12] else {},
+                    gitlab_project_id=row[13]
                 )
             return None
         except Exception as e:
@@ -438,7 +448,7 @@ class MySQLDatabase(BaseDatabase):
             cursor.execute('''
                 SELECT id, name, url, description, avatar_url, namespace,
                        created_at, updated_at, last_activity_at,
-                       repository_url, default_branch, developers, stats
+                       repository_url, default_branch, developers, stats, gitlab_project_id
                 FROM projects
                 WHERE name = %s
             ''', (name,))
@@ -459,7 +469,8 @@ class MySQLDatabase(BaseDatabase):
                     repository_url=row[9],
                     default_branch=row[10],
                     developers=json.loads(row[11]) if row[11] else [],
-                    stats=json.loads(row[12]) if row[12] else {}
+                    stats=json.loads(row[12]) if row[12] else {},
+                    gitlab_project_id=row[13]
                 )
             return None
         except Exception as e:
@@ -492,7 +503,7 @@ class MySQLDatabase(BaseDatabase):
             query = '''
                 SELECT id, name, url, description, avatar_url, namespace,
                        created_at, updated_at, last_activity_at,
-                       repository_url, default_branch, developers, stats
+                       repository_url, default_branch, developers, stats, gitlab_project_id
                 FROM projects
             '''
             params = []

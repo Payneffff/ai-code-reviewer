@@ -30,12 +30,12 @@ class GitLabPlatform:
         return f"{parsed.scheme}://{parsed.netloc}"
 
     def get_project_id(self) -> str:
-        """获取项目 ID，优先使用数字 ID，否则使用路径"""
-        # 优先使用数字 ID（如果存在）
-        if 'id' in self.project_info and self.project_info['id']:
-            return str(self.project_info['id'])
+        """获取项目 ID，优先使用 GitLab 数字 ID，否则使用 URL 编码的项目路径"""
+        # 优先使用 GitLab 数字项目 ID（如果存在）
+        if 'gitlab_project_id' in self.project_info and self.project_info['gitlab_project_id']:
+            return str(self.project_info['gitlab_project_id'])
 
-        # 否则从 URL 中提取项目路径
+        # 否则从 URL 中提取项目路径并 URL 编码
         parsed = urlparse(self.url)
         project_path = parsed.path.strip('/').removesuffix('.git')
         import urllib.parse
