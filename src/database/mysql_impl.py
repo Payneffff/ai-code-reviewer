@@ -1012,3 +1012,65 @@ class MySQLDatabase(BaseDatabase):
         except Exception as e:
             logger.error(f"Error getting chat messages: {e}")
             return []
+
+    def update_review_log_status(
+        self,
+        review_type: str,
+        log_id: int,
+        status: str,
+        processed_by: str,
+        process_note: Optional[str] = None
+    ) -> bool:
+        """更新审查日志的处理状态
+
+        Args:
+            review_type: 审查类型 ('mr', 'push', 'file')
+            log_id: 记录 ID
+            status: 状态 ('pending', 'processed')
+            processed_by: 处理人
+            process_note: 处理备注
+
+        Returns:
+            bool: 是否更新成功
+        """
+        try:
+            from datetime import datetime
+            conn = self._get_connection()
+            cursor = conn.cursor()
+
+            # 确定表名
+            if review_type == 'mr':
+                table = 'mr_review_log'
+            elif review_type == 'push':
+                table = 'push_review_log'
+            elif review_type == 'file':
+                table = 'file_review_log'
+            else:
+                logger.error(f"Invalid review type: {review_type}")
+                conn.close()
+                return False
+
+            # 获取当前时间戳
+            processed_at = int(datetime.now().timestamp())
+
+            # 更新记录
+            cursor.execute(f'''
+                UPDATE {table}
+                SET status = %s, processed_by = %s, processed_at = %s, process_note = %s
+                WHERE id = %s
+            ''', (status, processed_by, processed_at, process_note, log_id))
+
+            conn.commit()
+            rowcount = cursor.rowcount
+            conn.close()
+
+            if rowcount > 0:
+                logger.info(f"Updated {table} record {log_id} status to {status} by {processed_by}")
+                return True
+            else:
+                logger.warning(f"No {table} record found with id {log_id}")
+                return False
+
+        except Exception as e:
+            logger.error(f"Error updating review log status: {e}")
+            return False

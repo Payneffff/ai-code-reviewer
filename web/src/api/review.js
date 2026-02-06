@@ -21,6 +21,11 @@ export const reviewApi = {
     return api.get(`/review/logs/${logId}`, { params })
   },
 
+  // 更新审查日志状态
+  updateLogStatus(logId, data) {
+    return api.put(`/review/logs/${logId}/status`, data)
+  },
+
   // 获取文件审查记录列表
   getFileReviewLogs(projectId, params) {
     return api.get(`/projects/${projectId}/file-review/logs`, { params })

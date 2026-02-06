@@ -47,7 +47,11 @@ class SQLiteDatabase(BaseDatabase):
                             url TEXT,
                             review_result TEXT,
                             additions INTEGER DEFAULT 0,
-                            deletions INTEGER DEFAULT 0
+                            deletions INTEGER DEFAULT 0,
+                            status TEXT DEFAULT 'pending',
+                            processed_by TEXT,
+                            processed_at INTEGER,
+                            process_note TEXT
                         )
                     ''')
                 cursor.execute('''
@@ -61,7 +65,12 @@ class SQLiteDatabase(BaseDatabase):
                             score INTEGER,
                             review_result TEXT,
                             additions INTEGER DEFAULT 0,
-                            deletions INTEGER DEFAULT 0
+                            deletions INTEGER DEFAULT 0,
+                            url TEXT,
+                            status TEXT DEFAULT 'pending',
+                            processed_by TEXT,
+                            processed_at INTEGER,
+                            process_note TEXT
                         )
                     ''')
                 cursor.execute('''
@@ -99,6 +108,24 @@ class SQLiteDatabase(BaseDatabase):
                 if 'url' not in push_columns:
                     cursor.execute("ALTER TABLE push_review_log ADD COLUMN url TEXT")
                     logger.info("Added url column to push_review_log table")
+
+                # ===== 新增: 为审查日志表添加处理状态相关字段 =====
+                review_tables = ["mr_review_log", "push_review_log", "file_review_log"]
+                process_columns = ["status", "processed_by", "processed_at", "process_note"]
+                for table in review_tables:
+                    cursor.execute(f"PRAGMA table_info({table})")
+                    current_columns = [col[1] for col in cursor.fetchall()]
+                    for column in process_columns:
+                        if column not in current_columns:
+                            if column == "status":
+                                cursor.execute(f"ALTER TABLE {table} ADD COLUMN status TEXT DEFAULT 'pending'")
+                            elif column == "processed_by":
+                                cursor.execute(f"ALTER TABLE {table} ADD COLUMN processed_by TEXT")
+                            elif column == "processed_at":
+                                cursor.execute(f"ALTER TABLE {table} ADD COLUMN processed_at INTEGER")
+                            elif column == "process_note":
+                                cursor.execute(f"ALTER TABLE {table} ADD COLUMN process_note TEXT")
+                            logger.info(f"Added {column} column to {table} table")
 
                 # ===== 新增: 创建 file_review_log 表 =====
                 cursor.execute('''
@@ -193,7 +220,8 @@ class SQLiteDatabase(BaseDatabase):
                 # 查询数据
                 query = f"""
                     SELECT project_name, author, source_branch, target_branch, updated_at,
-                           commit_messages, score, url, review_result, additions, deletions
+                           commit_messages, score, url, review_result, additions, deletions,
+                           status, processed_by, processed_at, process_note
                     FROM mr_review_log
                     {where_clause}
                     ORDER BY updated_at DESC
@@ -270,7 +298,8 @@ class SQLiteDatabase(BaseDatabase):
                 # 查询数据
                 query = f"""
                     SELECT project_name, author, branch, updated_at, commit_messages,
-                           score, url, review_result, additions, deletions
+                           score, url, review_result, additions, deletions,
+                           status, processed_by, processed_at, process_note
                     FROM push_review_log
                     {where_clause}
                     ORDER BY updated_at DESC
@@ -893,7 +922,8 @@ class SQLiteDatabase(BaseDatabase):
                 # 查询数据
                 query = f"""
                     SELECT id, project_id, project_name, user_id, branch, file_paths,
-                           review_result, score, file_count, additions, deletions, created_at
+                           review_result, score, file_count, additions, deletions, created_at,
+                           status, processed_by, processed_at, process_note
                     FROM file_review_log
                     {where_clause}
                     ORDER BY created_at DESC
@@ -911,3 +941,62 @@ class SQLiteDatabase(BaseDatabase):
         except Exception as e:
             logger.error(f"Error getting file review logs: {e}")
             return pd.DataFrame(), 0
+
+    def update_review_log_status(
+        self,
+        review_type: str,
+        log_id: int,
+        status: str,
+        processed_by: str,
+        process_note: Optional[str] = None
+    ) -> bool:
+        """更新审查日志的处理状态
+
+        Args:
+            review_type: 审查类型 ('mr', 'push', 'file')
+            log_id: 记录 ID
+            status: 状态 ('pending', 'processed')
+            processed_by: 处理人
+            process_note: 处理备注
+
+        Returns:
+            bool: 是否更新成功
+        """
+        try:
+            from datetime import datetime
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+
+                # 确定表名
+                if review_type == 'mr':
+                    table = 'mr_review_log'
+                elif review_type == 'push':
+                    table = 'push_review_log'
+                elif review_type == 'file':
+                    table = 'file_review_log'
+                else:
+                    logger.error(f"Invalid review type: {review_type}")
+                    return False
+
+                # 获取当前时间戳
+                processed_at = int(datetime.now().timestamp())
+
+                # 更新记录
+                cursor.execute(f'''
+                    UPDATE {table}
+                    SET status = ?, processed_by = ?, processed_at = ?, process_note = ?
+                    WHERE id = ?
+                ''', (status, processed_by, processed_at, process_note, log_id))
+
+                conn.commit()
+
+                if cursor.rowcount > 0:
+                    logger.info(f"Updated {table} record {log_id} status to {status} by {processed_by}")
+                    return True
+                else:
+                    logger.warning(f"No {table} record found with id {log_id}")
+                    return False
+
+        except Exception as e:
+            logger.error(f"Error updating review log status: {e}")
+            return False

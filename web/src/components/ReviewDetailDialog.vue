@@ -42,6 +42,18 @@
         <el-descriptions-item v-if="detailType === 'file' && detail.deletions !== undefined" label="删除行数">
           {{ detail.deletions || 0 }}
         </el-descriptions-item>
+        <!-- 状态信息 -->
+        <el-descriptions-item label="状态">
+          <el-tag :type="getStatusType(detail.status)">
+            {{ getStatusText(detail.status) }}
+          </el-tag>
+        </el-descriptions-item>
+        <el-descriptions-item v-if="detail.processed_by" label="处理人">
+          {{ detail.processed_by }}
+        </el-descriptions-item>
+        <el-descriptions-item v-if="detail.process_note" label="处理备注" :span="2">
+          {{ detail.process_note }}
+        </el-descriptions-item>
       </el-descriptions>
 
       <!-- 文件审查特有: 文件列表 -->
@@ -65,12 +77,35 @@
         <h4>审查结果</h4>
         <div class="review-content markdown-content" v-html="renderMarkdown(detail.review_result)"></div>
       </div>
+
+      <!-- 处理表单 -->
+      <div v-if="detail.status !== 'processed'" style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #e4e7ed;">
+        <h4>标记为已处理</h4>
+        <el-form :model="processForm" label-width="80px">
+          <el-form-item label="备注">
+            <el-input
+              v-model="processForm.note"
+              type="textarea"
+              :rows="3"
+              placeholder="请输入处理备注（可选）"
+            />
+          </el-form-item>
+        </el-form>
+      </div>
     </div>
 
     <template #footer>
       <el-space>
         <el-button @click="handleClose">关闭</el-button>
         <el-button type="primary" @click="exportDetail" :icon="Download">导出</el-button>
+        <el-button
+          v-if="detail && detail.status !== 'processed'"
+          type="success"
+          @click="handleProcessReview"
+          :loading="processLoading"
+        >
+          标记为已处理
+        </el-button>
       </el-space>
     </template>
   </el-dialog>
@@ -79,6 +114,8 @@
 <script setup>
 import { ref, watch, computed } from 'vue'
 import { Right, Download } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
+import { reviewApi } from '@/api/review'
 import MarkdownIt from 'markdown-it'
 import hljs from 'highlight.js'
 import 'highlight.js/styles/github-dark.css'
@@ -110,7 +147,7 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits(['update:modelValue'])
+const emit = defineEmits(['update:modelValue', 'processed'])
 
 const visible = computed({
   get: () => props.modelValue,
@@ -118,6 +155,15 @@ const visible = computed({
 })
 
 const loading = ref(false)
+const processLoading = ref(false)
+const processForm = ref({
+  note: ''
+})
+
+// 当详情改变时，重置备注表单
+watch(() => props.detail, () => {
+  processForm.value.note = ''
+})
 
 const handleClose = () => {
   visible.value = false
@@ -128,6 +174,39 @@ const getScoreType = (score) => {
   if (score >= 80) return 'success'
   if (score >= 60) return 'warning'
   return 'danger'
+}
+
+const getStatusType = (status) => {
+  if (status === 'processed') return 'success'
+  return 'warning'  // pending
+}
+
+const getStatusText = (status) => {
+  if (status === 'processed') return '已处理'
+  return '未处理'
+}
+
+const handleProcessReview = async () => {
+  if (!props.detail) return
+
+  processLoading.value = true
+  try {
+    await reviewApi.updateLogStatus(props.detail.id, {
+      type: props.detailType,
+      status: 'processed',
+      process_note: processForm.value.note
+    })
+
+    ElMessage.success('已标记为已处理')
+
+    // 通知父组件刷新列表
+    emit('processed')
+  } catch (error) {
+    console.error('更新状态失败:', error)
+    ElMessage.error('更新状态失败')
+  } finally {
+    processLoading.value = false
+  }
 }
 
 const renderMarkdown = (content) => {
