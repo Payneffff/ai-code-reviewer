@@ -39,5 +39,17 @@ export const projectApi = {
    */
   getReviews(id, params) {
     return api.get(`/projects/${id}/reviews`, { params })
+  },
+
+  /**
+   * 更新项目配置
+   * @param {number} id - 项目 ID
+   * @param {Object} data - 配置数据
+   * @param {string} data.language - 项目编程语言
+   * @param {string} data.architecture - 项目架构类型
+   * @returns {Promise}
+   */
+  updateConfig(id, data) {
+    return api.put(`/projects/${id}/config`, data)
   }
 }

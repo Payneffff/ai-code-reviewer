@@ -4,10 +4,12 @@ from datetime import datetime
 import pandas as pd
 import json
 import os
+import time
 
 from src.service.review_service import ReviewService
 from src.service.project_service import ProjectService
 from src.service.chat_review_service import ChatReviewService
+from src.entity.project_entity import ProjectEntity
 from src.utils.log import logger
 from src.utils.security import validate_input, validate_review_params
 
@@ -154,6 +156,51 @@ def get_project_reviews(project_id):
 
     except Exception as e:
         logger.error(f"Failed to get project reviews: {e}")
+        return jsonify({'error': str(e)}), 500
+
+
+@bp.route('/api/projects/<int:project_id>/config', methods=['PUT'])
+@jwt_required()
+def update_project_config(project_id):
+    """更新项目配置（语言、架构等）"""
+    try:
+        if project_id < 1:
+            return jsonify({'error': '无效的项目ID'}), 400
+
+        data = request.get_json()
+        if not data:
+            return jsonify({'error': '请求体不能为空'}), 400
+
+        # 获取现有项目信息
+        service = ProjectService()
+        project = service.db.get_project(project_id)
+
+        if not project:
+            return jsonify({'error': '项目不存在'}), 404
+
+        # 更新可编辑的字段
+        if 'language' in data:
+            project.language = data['language']
+
+        if 'architecture' in data:
+            project.architecture = data['architecture']
+
+        project.updated_at = int(time.time())
+
+        # 保存更新
+        success = service.db.update_project(project)
+
+        if success:
+            logger.info(f"Project {project_id} config updated: language={project.language}, architecture={project.architecture}")
+            return jsonify({
+                'message': '项目配置更新成功',
+                'project': project.to_dict()
+            }), 200
+        else:
+            return jsonify({'error': '更新失败'}), 500
+
+    except Exception as e:
+        logger.error(f"Failed to update project config: {e}")
         return jsonify({'error': str(e)}), 500
 
 

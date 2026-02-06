@@ -103,6 +103,8 @@ class MySQLDatabase(BaseDatabase):
                     default_branch VARCHAR(100),
                     developers TEXT,
                     stats TEXT,
+                    language VARCHAR(100),
+                    architecture VARCHAR(100),
                     INDEX idx_name (name),
                     INDEX idx_namespace (namespace)
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
@@ -131,6 +133,14 @@ class MySQLDatabase(BaseDatabase):
             if 'gitlab_project_id' not in project_columns:
                 cursor.execute("ALTER TABLE projects ADD COLUMN gitlab_project_id INT")
                 logger.info("Added gitlab_project_id column to projects table")
+
+            # ===== 数据库迁移: 为 projects 表添加新字段 =====
+            if 'language' not in project_columns:
+                cursor.execute("ALTER TABLE projects ADD COLUMN language VARCHAR(100)")
+                logger.info("Added language column to projects table")
+            if 'architecture' not in project_columns:
+                cursor.execute("ALTER TABLE projects ADD COLUMN architecture VARCHAR(100)")
+                logger.info("Added architecture column to projects table")
 
             # ===== 新增: 创建 file_review_log 表 =====
             cursor.execute('''
@@ -368,8 +378,8 @@ class MySQLDatabase(BaseDatabase):
             cursor.execute('''
                 INSERT INTO projects
                 (name, url, description, avatar_url, namespace, created_at, updated_at,
-                 last_activity_at, repository_url, default_branch, developers, stats, gitlab_project_id)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                 last_activity_at, repository_url, default_branch, developers, stats, gitlab_project_id, language, architecture)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 ON DUPLICATE KEY UPDATE
                     url = VALUES(url),
                     description = VALUES(description),
@@ -381,14 +391,18 @@ class MySQLDatabase(BaseDatabase):
                     default_branch = VALUES(default_branch),
                     developers = VALUES(developers),
                     stats = VALUES(stats),
-                    gitlab_project_id = VALUES(gitlab_project_id)
+                    gitlab_project_id = VALUES(gitlab_project_id),
+                    language = VALUES(language),
+                    architecture = VALUES(architecture)
             ''', (
                 project.name, project.url, project.description, project.avatar_url,
                 project.namespace, project.created_at, project.updated_at,
                 project.last_activity_at, project.repository_url, project.default_branch,
                 json.dumps(project.developers, ensure_ascii=False),
                 json.dumps(project.stats, ensure_ascii=False),
-                project.gitlab_project_id
+                project.gitlab_project_id,
+                project.language,
+                project.architecture
             ))
 
             conn.commit()
@@ -433,7 +447,9 @@ class MySQLDatabase(BaseDatabase):
                     default_branch=row[10],
                     developers=json.loads(row[11]) if row[11] else [],
                     stats=json.loads(row[12]) if row[12] else {},
-                    gitlab_project_id=row[13]
+                    gitlab_project_id=row[13],
+                    language=row[14],
+                    architecture=row[15]
                 )
             return None
         except Exception as e:
@@ -448,7 +464,7 @@ class MySQLDatabase(BaseDatabase):
             cursor.execute('''
                 SELECT id, name, url, description, avatar_url, namespace,
                        created_at, updated_at, last_activity_at,
-                       repository_url, default_branch, developers, stats, gitlab_project_id
+                       repository_url, default_branch, developers, stats, gitlab_project_id, language, architecture
                 FROM projects
                 WHERE name = %s
             ''', (name,))
@@ -470,7 +486,9 @@ class MySQLDatabase(BaseDatabase):
                     default_branch=row[10],
                     developers=json.loads(row[11]) if row[11] else [],
                     stats=json.loads(row[12]) if row[12] else {},
-                    gitlab_project_id=row[13]
+                    gitlab_project_id=row[13],
+                    language=row[14],
+                    architecture=row[15]
                 )
             return None
         except Exception as e:
@@ -503,7 +521,7 @@ class MySQLDatabase(BaseDatabase):
             query = '''
                 SELECT id, name, url, description, avatar_url, namespace,
                        created_at, updated_at, last_activity_at,
-                       repository_url, default_branch, developers, stats, gitlab_project_id
+                       repository_url, default_branch, developers, stats, gitlab_project_id, language, architecture
                 FROM projects
             '''
             params = []
@@ -532,13 +550,14 @@ class MySQLDatabase(BaseDatabase):
                 UPDATE projects
                 SET url = %s, description = %s, avatar_url = %s, namespace = %s,
                     updated_at = %s, last_activity_at = %s, repository_url = %s,
-                    default_branch = %s, developers = %s, stats = %s
+                    default_branch = %s, developers = %s, stats = %s, language = %s, architecture = %s
                 WHERE id = %s
             ''', (
                 project.url, project.description, project.avatar_url, project.namespace,
                 project.updated_at, project.last_activity_at, project.repository_url,
                 project.default_branch, json.dumps(project.developers, ensure_ascii=False),
-                json.dumps(project.stats, ensure_ascii=False), project.id
+                json.dumps(project.stats, ensure_ascii=False),
+                project.language, project.architecture, project.id
             ))
 
             conn.commit()

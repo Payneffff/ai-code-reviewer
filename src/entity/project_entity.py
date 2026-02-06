@@ -19,7 +19,9 @@ class ProjectEntity:
         default_branch: str = "",
         developers: List[str] = None,
         stats: Dict = None,
-        gitlab_project_id: Optional[int] = None
+        gitlab_project_id: Optional[int] = None,
+        language: Optional[str] = None,
+        architecture: Optional[str] = None
     ):
         self.id = id
         self.name = name
@@ -35,6 +37,8 @@ class ProjectEntity:
         self.developers = developers or []
         self.stats = stats or {}
         self.gitlab_project_id = gitlab_project_id
+        self.language = language  # 项目主要编程语言
+        self.architecture = architecture  # 项目架构类型（如 monolith, microservice 等）
 
     def to_dict(self) -> dict:
         """转换为字典"""
@@ -52,7 +56,9 @@ class ProjectEntity:
             'default_branch': self.default_branch,
             'developers': self.developers,
             'stats': self.stats,
-            'gitlab_project_id': self.gitlab_project_id
+            'gitlab_project_id': self.gitlab_project_id,
+            'language': self.language,
+            'architecture': self.architecture
         }
 
     @classmethod
@@ -72,5 +78,7 @@ class ProjectEntity:
             default_branch=data.get('default_branch', ''),
             developers=data.get('developers', []),
             stats=data.get('stats', {}),
-            gitlab_project_id=data.get('gitlab_project_id')
+            gitlab_project_id=data.get('gitlab_project_id'),
+            language=data.get('language'),
+            architecture=data.get('architecture')
         )

@@ -78,11 +78,24 @@ class SQLiteDatabase(BaseDatabase):
                             repository_url TEXT,
                             default_branch TEXT,
                             developers TEXT,
-                            stats TEXT
+                            stats TEXT,
+                            language TEXT,
+                            architecture TEXT
                         )
                     ''')
                 cursor.execute('CREATE INDEX IF NOT EXISTS idx_projects_name ON projects(name)')
                 cursor.execute('CREATE INDEX IF NOT EXISTS idx_projects_namespace ON projects(namespace)')
+
+                # ===== 数据库迁移: 为 projects 表添加新字段 =====
+                cursor.execute("PRAGMA table_info(projects)")
+                project_columns = [col[1] for col in cursor.fetchall()]
+                if 'language' not in project_columns:
+                    cursor.execute("ALTER TABLE projects ADD COLUMN language TEXT")
+                    logger.info("Added language column to projects table")
+                if 'architecture' not in project_columns:
+                    cursor.execute("ALTER TABLE projects ADD COLUMN architecture TEXT")
+                    logger.info("Added architecture column to projects table")
+
                 # 确保旧版本的表添加additions、deletions列
                 tables = ["mr_review_log", "push_review_log"]
                 columns = ["additions", "deletions"]
@@ -306,8 +319,8 @@ class SQLiteDatabase(BaseDatabase):
                 cursor.execute('''
                     INSERT INTO projects
                     (name, url, description, avatar_url, namespace, created_at, updated_at,
-                     last_activity_at, repository_url, default_branch, developers, stats)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                     last_activity_at, repository_url, default_branch, developers, stats, language, architecture)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT(name) DO UPDATE SET
                         url = excluded.url,
                         description = excluded.description,
@@ -318,13 +331,17 @@ class SQLiteDatabase(BaseDatabase):
                         repository_url = excluded.repository_url,
                         default_branch = excluded.default_branch,
                         developers = excluded.developers,
-                        stats = excluded.stats
+                        stats = excluded.stats,
+                        language = excluded.language,
+                        architecture = excluded.architecture
                 ''', (
                     project.name, project.url, project.description, project.avatar_url,
                     project.namespace, project.created_at, project.updated_at,
                     project.last_activity_at, project.repository_url, project.default_branch,
                     json.dumps(project.developers, ensure_ascii=False),
-                    json.dumps(project.stats, ensure_ascii=False)
+                    json.dumps(project.stats, ensure_ascii=False),
+                    project.language,
+                    project.architecture
                 ))
                 conn.commit()
                 # 获取插入/更新的项目 ID
@@ -343,7 +360,7 @@ class SQLiteDatabase(BaseDatabase):
                 cursor.execute('''
                     SELECT id, name, url, description, avatar_url, namespace,
                            created_at, updated_at, last_activity_at,
-                           repository_url, default_branch, developers, stats
+                           repository_url, default_branch, developers, stats, language, architecture
                     FROM projects
                     WHERE id = ?
                 ''', (project_id,))
@@ -362,7 +379,9 @@ class SQLiteDatabase(BaseDatabase):
                         repository_url=row[9],
                         default_branch=row[10],
                         developers=json.loads(row[11]) if row[11] else [],
-                        stats=json.loads(row[12]) if row[12] else {}
+                        stats=json.loads(row[12]) if row[12] else {},
+                        language=row[13],
+                        architecture=row[14]
                     )
                 return None
         except sqlite3.DatabaseError as e:
@@ -377,7 +396,7 @@ class SQLiteDatabase(BaseDatabase):
                 cursor.execute('''
                     SELECT id, name, url, description, avatar_url, namespace,
                            created_at, updated_at, last_activity_at,
-                           repository_url, default_branch, developers, stats
+                           repository_url, default_branch, developers, stats, language, architecture
                     FROM projects
                     WHERE name = ?
                 ''', (name,))
@@ -396,7 +415,9 @@ class SQLiteDatabase(BaseDatabase):
                         repository_url=row[9],
                         default_branch=row[10],
                         developers=json.loads(row[11]) if row[11] else [],
-                        stats=json.loads(row[12]) if row[12] else {}
+                        stats=json.loads(row[12]) if row[12] else {},
+                        language=row[13],
+                        architecture=row[14]
                     )
                 return None
         except sqlite3.DatabaseError as e:
@@ -428,7 +449,7 @@ class SQLiteDatabase(BaseDatabase):
                 query = '''
                     SELECT id, name, url, description, avatar_url, namespace,
                            created_at, updated_at, last_activity_at,
-                           repository_url, default_branch, developers, stats
+                           repository_url, default_branch, developers, stats, language, architecture
                     FROM projects
                 '''
                 params = []
@@ -455,13 +476,14 @@ class SQLiteDatabase(BaseDatabase):
                     UPDATE projects
                     SET url = ?, description = ?, avatar_url = ?, namespace = ?,
                         updated_at = ?, last_activity_at = ?, repository_url = ?,
-                        default_branch = ?, developers = ?, stats = ?
+                        default_branch = ?, developers = ?, stats = ?, language = ?, architecture = ?
                     WHERE id = ?
                 ''', (
                     project.url, project.description, project.avatar_url, project.namespace,
                     project.updated_at, project.last_activity_at, project.repository_url,
                     project.default_branch, json.dumps(project.developers, ensure_ascii=False),
-                    json.dumps(project.stats, ensure_ascii=False), project.id
+                    json.dumps(project.stats, ensure_ascii=False),
+                    project.language, project.architecture, project.id
                 ))
                 conn.commit()
                 return cursor.rowcount > 0
