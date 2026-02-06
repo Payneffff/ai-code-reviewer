@@ -50,6 +50,12 @@ const routes = [
         meta: { title: "对话审查" },
       },
       {
+        path: "project/:id/config",
+        name: "ProjectConfig",
+        component: () => import("@/views/ProjectConfig.vue"),
+        meta: { title: "项目配置" },
+      },
+      {
         path: "settings/notification",
         name: "NotificationSettings",
         component: () => import("@/views/NotificationSettings.vue"),

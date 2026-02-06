@@ -22,6 +22,14 @@
         >
           对话审查
         </el-button>
+        <el-button
+          type="warning"
+          @click="$router.push({ name: 'ProjectConfig', params: { id: project.id } })"
+          :icon="Setting"
+          size="large"
+        >
+          项目配置
+        </el-button>
       </el-space>
 
       <div v-loading="loading">
