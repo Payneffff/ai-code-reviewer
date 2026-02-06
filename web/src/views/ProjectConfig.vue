@@ -22,7 +22,6 @@
         <el-form
           ref="formRef"
           :model="formData"
-          :rules="formRules"
           label-width="120px"
           label-position="left"
         >
@@ -46,13 +45,15 @@
           <!-- 可配置信息 -->
           <el-divider content-position="left">代码审查配置</el-divider>
 
-          <el-form-item label="编程语言" prop="language">
+          <el-form-item label="编程语言" prop="languages">
             <el-select
-              v-model="formData.language"
-              placeholder="请选择项目主要编程语言"
+              v-model="formData.languages"
+              placeholder="请选择项目使用的编程语言（可多选）"
               filterable
-              allow-create
               clearable
+              multiple
+              collapse-tags
+              collapse-tags-tooltip
               style="width: 100%"
             >
               <el-option
@@ -63,28 +64,30 @@
               />
             </el-select>
             <div class="form-tip">
-              选择项目主要使用的编程语言，用于选择合适的代码审查提示词模板
+              选择项目使用的编程语言，可多选。用于选择合适的代码审查提示词模板
             </div>
           </el-form-item>
 
-          <el-form-item label="项目架构" prop="architecture">
+          <el-form-item label="框架/架构" prop="frameworks">
             <el-select
-              v-model="formData.architecture"
-              placeholder="请选择项目架构类型"
+              v-model="formData.frameworks"
+              placeholder="请选择项目使用的框架或架构（可多选）"
               filterable
-              allow-create
               clearable
+              multiple
+              collapse-tags
+              collapse-tags-tooltip
               style="width: 100%"
             >
               <el-option
-                v-for="arch in architectureOptions"
-                :key="arch.value"
-                :label="arch.label"
-                :value="arch.value"
+                v-for="fw in frameworkOptions"
+                :key="fw.value"
+                :label="fw.label"
+                :value="fw.value"
               />
             </el-select>
             <div class="form-tip">
-              选择项目的架构类型，如单体应用、微服务、Serverless 等
+              选择项目使用的框架或架构，可多选。如 Spring Boot、Vue2、Vue3、MVC 等
             </div>
           </el-form-item>
 
@@ -110,13 +113,12 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Setting, Check, RefreshLeft } from '@element-plus/icons-vue'
 import { projectApi } from '@/api/projects'
 
 const route = useRoute()
-const router = useRouter()
 
 const loading = ref(false)
 const submitting = ref(false)
@@ -124,12 +126,25 @@ const project = ref(null)
 const formRef = ref(null)
 
 const formData = reactive({
-  language: '',
-  architecture: ''
+  languages: [],
+  frameworks: []
 })
 
-const formRules = {
-  // language 和 architecture 都是可选的，所以不需要验证规则
+// 辅助函数：将字符串或数组转换为数组
+const parseStringToArray = (value) => {
+  if (!value) return []
+  if (Array.isArray(value)) return value
+  if (typeof value === 'string') {
+    // 尝试解析 JSON 数组
+    try {
+      const parsed = JSON.parse(value)
+      return Array.isArray(parsed) ? parsed : value.split(',').map(s => s.trim()).filter(Boolean)
+    } catch {
+      // 如果不是 JSON，按逗号分割
+      return value.split(',').map(s => s.trim()).filter(Boolean)
+    }
+  }
+  return []
 }
 
 // 编程语言选项
@@ -138,8 +153,7 @@ const languageOptions = [
   { label: 'Python', value: 'Python' },
   { label: 'JavaScript', value: 'JavaScript' },
   { label: 'TypeScript', value: 'TypeScript' },
-  { label: 'Vue2', value: 'Vue2' },
-  { label: 'Vue3', value: 'Vue3' },
+  { label: 'Vue', value: 'Vue' },
   { label: 'Kotlin', value: 'Kotlin' },
   { label: 'Go', value: 'Go' },
   { label: 'Rust', value: 'Rust' },
@@ -153,20 +167,15 @@ const languageOptions = [
   { label: 'Dart', value: 'Dart' }
 ]
 
-// 项目架构选项
-const architectureOptions = [
+// 框架/架构选项
+const frameworkOptions = [
   { label: 'Spring Boot', value: 'Spring Boot' },
   { label: 'Spring MVC', value: 'Spring MVC' },
-  { label: 'TypeScript', value: 'TypeScript' },
-  { label: 'JavaScript', value: 'JavaScript' },
-  { label: '单体应用 (Monolith)', value: 'monolith' },
-  { label: '微服务 (Microservices)', value: 'microservices' },
-  { label: 'Serverless', value: 'serverless' },
-  { label: 'MVC', value: 'mvc' },
-  { label: 'MVVM', value: 'mvvm' },
-  { label: '分层架构 (Layered)', value: 'layered' },
-  { label: '事件驱动 (Event-Driven)', value: 'event-driven' },
-  { label: 'Clean Architecture', value: 'clean' }
+  { label: 'Vue2', value: 'Vue2' },
+  { label: 'Vue3', value: 'Vue3' },
+  { label: 'Serverless', value: 'Serverless' },
+  { label: 'MVC', value: 'MVC' },
+  { label: 'MVVM', value: 'MVVM' }
 ]
 
 // 加载项目详情
@@ -180,11 +189,11 @@ const loadProjectDetail = async () => {
   loading.value = true
   try {
     const response = await projectApi.getDetail(projectId)
-    project.value = response  // API 直接返回项目对象，不需要 .data
+    project.value = response
 
-    // 初始化表单数据
-    formData.language = project.value.language || ''
-    formData.architecture = project.value.architecture || ''
+    // 初始化表单数据 - 从字符串解析为数组
+    formData.languages = parseStringToArray(project.value.language)
+    formData.frameworks = parseStringToArray(project.value.architecture)
   } catch (error) {
     console.error('加载项目详情失败:', error)
     ElMessage.error(error.response?.data?.error || '加载项目详情失败')
@@ -195,25 +204,24 @@ const loadProjectDetail = async () => {
 
 // 提交表单
 const handleSubmit = async () => {
-  const valid = await formRef.value?.validate().catch(() => false)
-  if (!valid) {
-    return
-  }
-
   const projectId = route.params.id
   submitting.value = true
 
   try {
+    // 将数组转换为 JSON 字符串保存
     const response = await projectApi.updateConfig(projectId, {
-      language: formData.language || null,
-      architecture: formData.architecture || null
+      language: formData.languages.length > 0 ? JSON.stringify(formData.languages) : null,
+      architecture: formData.frameworks.length > 0 ? JSON.stringify(formData.frameworks) : null
     })
 
     ElMessage.success('配置保存成功')
 
     // 更新本地项目数据
-    if (response.data.project) {
-      Object.assign(project.value, response.data.project)
+    if (response.project) {
+      Object.assign(project.value, response.project)
+      // 重新解析为数组以保持表单状态
+      formData.languages = parseStringToArray(response.project.language)
+      formData.frameworks = parseStringToArray(response.project.architecture)
     }
   } catch (error) {
     console.error('保存配置失败:', error)
@@ -225,8 +233,8 @@ const handleSubmit = async () => {
 
 // 重置表单
 const handleReset = () => {
-  formData.language = project.value?.language || ''
-  formData.architecture = project.value?.architecture || ''
+  formData.languages = parseStringToArray(project.value?.language)
+  formData.frameworks = parseStringToArray(project.value?.architecture)
   ElMessage.info('表单已重置')
 }
 

@@ -84,10 +84,15 @@ class CodeReviewer(BaseReviewer):
 
     def _map_project_config_to_prompt_key(self, project_config: dict) -> str:
         """
-        将项目配置（语言和架构）映射到提示词 key
+        将项目配置（语言和框架）映射到提示词 key
+
+        支持多语言和多框架配置，优先级匹配：
+        1. 特殊组合：Java + Spring Boot
+        2. Vue组合：Vue2/Vue3 + TypeScript/JavaScript
+        3. 单语言映射
 
         Args:
-            project_config: 项目配置，包含 language 和 architecture
+            project_config: 项目配置，包含 language (JSON数组) 和 architecture (JSON数组)
 
         Returns:
             str: 提示词 key，如果无法映射则返回 None
@@ -95,45 +100,101 @@ class CodeReviewer(BaseReviewer):
         if not project_config:
             return None
 
-        language = project_config.get('language', '').strip().lower()
-        architecture = project_config.get('architecture', '').strip().lower()
+        import json
 
-        if not language:
+        # 解析语言列表（支持JSON数组或逗号分隔字符串）
+        languages_str = project_config.get('language', '')
+        if isinstance(languages_str, str):
+            try:
+                languages = json.loads(languages_str) if languages_str else []
+            except:
+                languages = [s.strip().lower() for s in languages_str.split(',') if s.strip()]
+        else:
+            languages = languages_str if languages_str else []
+
+        # 解析框架列表（支持JSON数组或逗号分隔字符串）
+        frameworks_str = project_config.get('architecture', '')
+        if isinstance(frameworks_str, str):
+            try:
+                frameworks = json.loads(frameworks_str) if frameworks_str else []
+            except:
+                frameworks = [s.strip().lower() for s in frameworks_str.split(',') if s.strip()]
+        else:
+            frameworks = frameworks_str if frameworks_str else []
+
+        if not languages and not frameworks:
             return None
 
-        logger.info(f"项目配置 - 语言: {language}, 架构: {architecture}")
+        logger.info(f"项目配置 - 语言: {languages}, 框架: {frameworks}")
 
-        # Java + SpringBoot 组合
-        if language == 'java' and 'spring' in architecture:
-            logger.info("使用项目配置: Java + SpringBoot")
+        # 转换为小写以便匹配
+        languages_lower = [lang.lower() for lang in languages]
+        frameworks_lower = [fw.lower() for fw in frameworks]
+
+        # 1. 优先检查特殊组合：Java + Spring Boot
+        if 'java' in languages_lower and any('spring boot' in fw for fw in frameworks_lower):
+            logger.info("✅ 使用项目配置: Java + Spring Boot")
             return 'springboot'
 
-        # Vue 组合检测
-        if 'vue' in language:
-            # 解析 Vue 版本和脚本类型
-            vue_version = 'vue2' if 'vue2' in language or 'vue 2' in language else 'vue3'
-            script_type = 'ts' if 'typescript' in architecture or 'ts' in architecture else 'js'
+        # 2. 检查 Vue 组合（框架中有 Vue2 或 Vue3）
+        vue_version = None
+        if 'vue2' in frameworks_lower:
+            vue_version = 'vue2'
+        elif 'vue3' in frameworks_lower:
+            vue_version = 'vue3'
+        elif 'vue2' in languages_lower:
+            vue_version = 'vue2'
+        elif 'vue3' in languages_lower:
+            vue_version = 'vue3'
+
+        if vue_version:
+            # 检查脚本类型（TypeScript 或 JavaScript）
+            if any('typescript' in fw or 'ts' in fw for fw in frameworks_lower):
+                script_type = 'ts'
+            elif any('javascript' in fw or 'js' in fw for fw in frameworks_lower):
+                script_type = 'js'
+            elif 'typescript' in languages_lower:
+                script_type = 'ts'
+            elif 'javascript' in languages_lower:
+                script_type = 'js'
+            else:
+                # 默认使用 js
+                script_type = 'js'
 
             prompt_key = f'vue_{vue_version}_{script_type}'
-            logger.info(f"使用项目配置: {prompt_key}")
+            logger.info(f"✅ 使用项目配置: {prompt_key}")
             return prompt_key
 
-        # 其他语言映射
+        # 3. 其他语言映射（按优先级排序）
+        language_priority = ['java', 'python', 'javascript', 'typescript', 'go', 'rust', 'cpp', 'c', 'php', 'ruby', 'swift', 'kotlin', 'scala', 'dart', 'c#']
         language_mapping = {
             'python': 'python',
             'javascript': 'javascript',
             'typescript': 'javascript',
             'java': 'java',
             'go': 'go',
+            'rust': 'rust',
             'php': 'php',
             'cpp': 'cpp',
             'c': 'c',
+            'ruby': 'ruby',
+            'swift': 'swift',
+            'kotlin': 'kotlin',
+            'scala': 'scala',
+            'dart': 'dart',
+            'c#': 'cpp',
         }
 
-        prompt_key = language_mapping.get(language)
-        if prompt_key:
-            logger.info(f"使用项目配置语言: {prompt_key}")
-        return prompt_key
+        # 按优先级查找第一个匹配的语言
+        for lang in language_priority:
+            if lang in languages_lower:
+                prompt_key = language_mapping.get(lang)
+                if prompt_key:
+                    logger.info(f"✅ 使用项目配置语言: {prompt_key}")
+                    return prompt_key
+
+        logger.info("项目配置无法映射到特定提示词，将使用自动检测")
+        return None
 
     def _detect_language_from_diff(self, diffs_text: str) -> str:
         """从diff文本中检测主要编程语言，支持区分 Vue2/Vue3 和 JS/TS"""
