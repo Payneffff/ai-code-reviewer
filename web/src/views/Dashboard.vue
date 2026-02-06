@@ -88,7 +88,7 @@
             :size="80"
           >
             <template #icon>
-              <n-icon :size="80" color="#909399"><FolderOpen /></n-icon>
+              <n-icon :size="80" :component="FolderOpen" :style="{ color: '#909399' }" />
             </template>
           </n-empty>
         </n-spin>
