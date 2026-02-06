@@ -126,22 +126,27 @@ def get_project_reviews(project_id):
         page = int(request.args.get('page', 1))
         page_size = int(request.args.get('page_size', 20))
 
-        # 使用现有的 ReviewService 获取审查日志
+        # 计算偏移量
+        offset = (page - 1) * page_size
+
+        # 使用现有的 ReviewService 获取审查日志（使用数据库分页）
         review_service = ReviewService()
 
         if review_type == 'mr':
-            df = review_service.get_mr_review_logs(project_names=[project['name']])
+            df, total = review_service.get_mr_review_logs(
+                project_names=[project['name']],
+                limit=page_size,
+                offset=offset
+            )
         else:
-            df = review_service.get_push_review_logs(project_names=[project['name']])
-
-        # 分页处理
-        total = len(df)
-        start = (page - 1) * page_size
-        end = start + page_size
-        page_df = df.iloc[start:end] if start < total else pd.DataFrame()
+            df, total = review_service.get_push_review_logs(
+                project_names=[project['name']],
+                limit=page_size,
+                offset=offset
+            )
 
         return jsonify({
-            'data': page_df.to_dict('records') if not page_df.empty else [],
+            'data': df.to_dict('records') if not df.empty else [],
             'total': total,
             'page': page,
             'page_size': page_size

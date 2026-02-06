@@ -173,7 +173,7 @@ def review_project_file(project_id):
             # 保存到数据库
             log_id = review_service.insert_file_review_log(
                 project_id=project_id,
-                project_name=project.name,
+                project_name=project['name'],
                 user_id=current_user,
                 branch=branch,
                 file_paths=all_file_paths,
@@ -183,7 +183,7 @@ def review_project_file(project_id):
                 deletions=0
             )
 
-            logger.info(f"File review saved to database: log_id={log_id}, project={project.name}, files={len(all_file_paths)}")
+            logger.info(f"File review saved to database: log_id={log_id}, project={project['name']}, files={len(all_file_paths)}")
 
         except Exception as e:
             logger.error(f"Failed to save file review log: {e}")

@@ -94,7 +94,7 @@ class TrendService:
             ]
 
             # 按类型分组
-            type_stats = combined_df.groupby(['period', 'review_type']).agg({
+            type_stats = combined_df.groupby([groupby_col, 'review_type']).agg({
                 'score': 'mean',
                 'project_name': 'count'
             }).reset_index()

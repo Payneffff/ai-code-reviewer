@@ -219,20 +219,20 @@ def get_review_stats():
             updated_at_lte = None
         
         if review_type == 'push':
-            df = ReviewService().get_push_review_logs(
+            df, _ = ReviewService().get_push_review_logs(
                 authors=authors,
                 project_names=project_names,
                 updated_at_gte=updated_at_gte,
                 updated_at_lte=updated_at_lte
             )
         else:
-            df = ReviewService().get_mr_review_logs(
+            df, _ = ReviewService().get_mr_review_logs(
                 authors=authors,
                 project_names=project_names,
                 updated_at_gte=updated_at_gte,
                 updated_at_lte=updated_at_lte
             )
-        
+
         if df.empty:
             return jsonify({
                 'project_counts': [],
@@ -364,10 +364,10 @@ def get_filter_options():
         
         # 获取所有数据（不应用任何筛选条件）
         if review_type == 'push':
-            df = ReviewService().get_push_review_logs()
+            df, _ = ReviewService().get_push_review_logs()
         else:
-            df = ReviewService().get_mr_review_logs()
-        
+            df, _ = ReviewService().get_mr_review_logs()
+
         # 提取唯一的用户名和项目名
         authors = []
         project_names = []
