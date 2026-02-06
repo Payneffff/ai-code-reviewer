@@ -7,6 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Easy-AI-CodeReview 是一个基于大模型的自动化代码审查工具，通过 Webhook 接收 GitLab/GitHub/Gitea 事件，调用 LLM 进行代码审查，并将结果发布回平台和 IM 工具。
 
 **核心特性**:
+
 - 🚀 多模型支持（DeepSeek、OpenAI、通义千问、Ollama）
 - 📊 完整的数据可视化 Dashboard（Vue 3 + Element Plus）
 - 💾 SQLite/MySQL 双数据库支持
@@ -117,21 +118,23 @@ docs/                # 项目文档
 **抽象层设计**: `src/database/base.py`
 
 支持双数据库（通过 `DB_TYPE` 环境变量选择）：
+
 - **SQLite** (`sqlite`): 本地开发默认
 - **MySQL** (`mysql`): 生产环境推荐
 
 **表结构**:
 
-| 表名 | 说明 | 关键字段 |
-|------|------|---------|
-| `mr_review_log` | MR 审查记录 | project_name, author, score, url |
-| `push_review_log` | Push 审查记录 | project_name, author, score, url |
-| `file_review_log` | 文件审查记录 | project_id, user_id, file_paths, score |
-| `chat_review_sessions` | 对话会话 | session_id, project_id, message_count |
-| `chat_review_messages` | 对话消息 | session_id, role, content |
-| `projects` | 项目信息 | name, url, namespace, stats |
+| 表名                   | 说明          | 关键字段                               |
+| ---------------------- | ------------- | -------------------------------------- |
+| `mr_review_log`        | MR 审查记录   | project_name, author, score, url       |
+| `push_review_log`      | Push 审查记录 | project_name, author, score, url       |
+| `file_review_log`      | 文件审查记录  | project_id, user_id, file_paths, score |
+| `chat_review_sessions` | 对话会话      | session_id, project_id, message_count  |
+| `chat_review_messages` | 对话消息      | session_id, role, content              |
+| `projects`             | 项目信息      | name, url, namespace, stats            |
 
 **索引优化**:
+
 - `idx_mr_updated` (updated_at DESC)
 - `idx_push_updated` (updated_at DESC)
 - `idx_file_project_created` (project_id, created_at DESC, user_id)
@@ -149,16 +152,17 @@ docs/                # 项目文档
 
 **主要页面**:
 
-| 页面 | 路由 | 功能 |
-|------|------|------|
-| Dashboard | `/dashboard` | 项目概览和统计 |
-| File Review | `/file-review` | 文件审查功能 |
-| Chat Review | `/chat-review` | 对话审查功能 |
-| Review Logs | `/review-logs` | 审查日志（支持分页） |
-| Statistics | `/statistics` | 统计分析和图表 |
-| Project Detail | `/project/:id` | 项目详情 |
+| 页面           | 路由           | 功能                 |
+| -------------- | -------------- | -------------------- |
+| Dashboard      | `/dashboard`   | 项目概览和统计       |
+| File Review    | `/file-review` | 文件审查功能         |
+| Chat Review    | `/chat-review` | 对话审查功能         |
+| Review Logs    | `/review-logs` | 审查日志（支持分页） |
+| Statistics     | `/statistics`  | 统计分析和图表       |
+| Project Detail | `/project/:id` | 项目详情             |
 
 **核心功能**:
+
 - ✅ 分页查询（el-pagination 组件）
 - ✅ 详情预览（Markdown 渲染 + 代码高亮）
 - ✅ 趋势图表（ECharts 可视化）
@@ -171,12 +175,12 @@ docs/                # 项目文档
 
 支持的 LLM 提供商（通过 `LLM_PROVIDER` 环境变量配置）：
 
-| 提供商 | 环境变量 | 说明 |
-|--------|---------|------|
-| `openai` | `OPENAI_API_*` | OpenAI 官方 API |
-| `deepseek` | `DEEPSEEK_API_*` | DeepSeek API |
-| `qwen` | `QWEN_API_*` | 通义千问 API |
-| `ollama` | `OLLAMA_API_*` | 本地部署 Ollama |
+| 提供商     | 环境变量         | 说明            |
+| ---------- | ---------------- | --------------- |
+| `openai`   | `OPENAI_API_*`   | OpenAI 官方 API |
+| `deepseek` | `DEEPSEEK_API_*` | DeepSeek API    |
+| `qwen`     | `QWEN_API_*`     | 通义千问 API    |
+| `ollama`   | `OLLAMA_API_*`   | 本地部署 Ollama |
 
 ### 审查提示词系统
 
@@ -191,6 +195,7 @@ docs/                # 项目文档
 ### API 端点
 
 **审查相关**:
+
 - `GET /api/review/logs` - 获取审查日志（支持分页）
 - `GET /api/review/logs/<id>` - 获取审查记录详情
 - `GET /api/review/stats` - 获取统计数据
@@ -198,14 +203,17 @@ docs/                # 项目文档
 - `POST /api/projects/<id>/review/file` - 文件审查
 
 **项目管理**:
+
 - `GET /api/projects` - 获取项目列表
 - `GET /api/projects/<id>` - 获取项目详情
 
 **对话审查**:
+
 - `GET /api/projects/<id>/chat/sessions` - 获取对话会话列表
 - `POST /api/projects/<id>/chat/review` - 创建对话审查
 
 **认证**:
+
 - `POST /api/auth/login` - 用户登录
 
 ### 消息通知
@@ -308,6 +316,7 @@ Issue 模式更稳定可靠，提供可审计、可追踪、可工单化管理�
 6. **分页查询**: 所有数据库查询方法返回 `Tuple[pd.DataFrame, int]` 格式
 7. **前端开发**: 前端代码位于 `web/` 目录，使用 Vue 3 + Vite
 8. **git操作**: 每次操作前先提交代码
+9. **测试要点**: 确保配置 `ollama`,`mysql` ,`gitlab` 这三类配置的功能完全正常
 
 ## 数据库抽象层使用
 
@@ -357,16 +366,16 @@ npm run build  # 构建到 web/dist/
 ### API 调用示例
 
 ```javascript
-import { reviewApi } from '@/api/review'
+import { reviewApi } from "@/api/review";
 
 // 获取审查日志（支持分页）
 const data = await reviewApi.getLogs({
-  type: 'mr',
+  type: "mr",
   page: 1,
-  page_size: 20
-})
+  page_size: 20,
+});
 
-console.log(data.total, data.data)
+console.log(data.total, data.data);
 ```
 
 ## 测试
@@ -447,6 +456,7 @@ git push origin main
 ```
 
 **提交消息格式**:
+
 - `feat:` 新功能
 - `fix:` 修复 bug
 - `refactor:` 重构代码
