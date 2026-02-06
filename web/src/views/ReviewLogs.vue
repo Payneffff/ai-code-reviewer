@@ -98,7 +98,14 @@
         </el-table-column>
         <el-table-column label="操作" width="100" fixed="right">
           <template #default="{ row }">
-            <el-button type="primary" size="small" link @click="showDetail(row)">
+            <!-- Push 和 MR 事件：如果有 URL，显示"查看详情"按钮，点击后跳转 -->
+            <!-- 文件审查：显示"查看详情"按钮，点击后打开对话框 -->
+            <el-button
+              type="primary"
+              size="small"
+              link
+              @click="handleDetailAction(row)"
+            >
               查看详情
             </el-button>
           </template>
@@ -329,6 +336,17 @@ const getScoreType = (score) => {
 const openUrl = (url) => {
   if (url) {
     window.open(url, '_blank')
+  }
+}
+
+// 处理"查看详情"按钮点击事件
+const handleDetailAction = (row) => {
+  // Push 和 MR 事件：如果有 URL，直接跳转
+  if ((filters.value.type === 'push' || filters.value.type === 'mr') && row.url) {
+    openUrl(row.url)
+  } else {
+    // 文件审查或其他情况：打开对话框
+    showDetail(row)
   }
 }
 
