@@ -117,12 +117,11 @@ def get_review_logs():
                 'average_score': 0
             })
 
-        # 格式化时间戳（文件审查使用 created_at，其他使用 updated_at）
-        # 使用 UTC 时区，避免本地时区转换错误
+        # 格式化时间戳（使用 UTC 时间）
         timestamp_column = 'created_at' if review_type == 'file' else 'updated_at'
         if timestamp_column in df.columns:
             df[timestamp_column] = df[timestamp_column].apply(
-                lambda ts: datetime.fromtimestamp(ts, tz=datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+                lambda ts: datetime.utcfromtimestamp(ts).strftime("%Y-%m-%d %H:%M:%S")
                 if isinstance(ts, (int, float)) and ts > 0 else ts
             )
 
@@ -180,17 +179,15 @@ def get_review_log_detail(log_id):
         if not detail:
             return jsonify({'error': 'Review log not found'}), 404
 
-        # 格式化时间戳（使用 UTC 时区）
+        # 格式化时间戳（使用 UTC 时间）
         if 'updated_at' in detail and detail['updated_at']:
-            from datetime import datetime, timezone
-            detail['updated_at'] = datetime.fromtimestamp(
-                detail['updated_at'], tz=timezone.utc
+            detail['updated_at'] = datetime.utcfromtimestamp(
+                detail['updated_at']
             ).strftime("%Y-%m-%d %H:%M:%S")
 
         if 'created_at' in detail and detail['created_at']:
-            from datetime import datetime, timezone
-            detail['created_at'] = datetime.fromtimestamp(
-                detail['created_at'], tz=timezone.utc
+            detail['created_at'] = datetime.utcfromtimestamp(
+                detail['created_at']
             ).strftime("%Y-%m-%d %H:%M:%S")
 
         # 解析 file_paths JSON（如果是文件审查）

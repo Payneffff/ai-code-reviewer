@@ -1,6 +1,6 @@
 from flask import Blueprint, request, jsonify, Response, stream_with_context
 from flask_jwt_extended import jwt_required, get_jwt_identity
-from datetime import datetime, timezone
+from datetime import datetime
 import pandas as pd
 import json
 import os
@@ -235,10 +235,10 @@ def get_file_review_logs(project_id):
                 'total': total
             })
 
-        # 格式化时间戳（使用 UTC 时区）
+        # 格式化时间戳（使用 UTC 时间）
         if 'created_at' in df.columns:
             df['created_at'] = df['created_at'].apply(
-                lambda ts: datetime.fromtimestamp(ts, tz=datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+                lambda ts: datetime.utcfromtimestamp(ts).strftime("%Y-%m-%d %H:%M:%S")
                 if isinstance(ts, (int, float)) else ts
             )
 
