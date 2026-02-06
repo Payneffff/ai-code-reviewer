@@ -292,17 +292,8 @@ const openUrl = (url) => {
 
 // 处理"查看详情"按钮点击事件
 const handleDetailAction = (row) => {
-  // 文件审查：直接打开对话框
-  if (filters.value.type === 'file') {
-    showDetail(row)
-  }
-  // Push 和 MR 事件：如果有 URL，直接跳转
-  else if ((filters.value.type === 'push' || filters.value.type === 'mr') && row.url) {
-    openUrl(row.url)
-  } else {
-    // 其他情况：打开对话框
-    showDetail(row)
-  }
+  // 所有类型都通过弹窗查看详情
+  showDetail(row)
 }
 
 const showDetail = async (log) => {

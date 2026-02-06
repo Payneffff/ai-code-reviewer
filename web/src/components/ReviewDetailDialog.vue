@@ -97,6 +97,13 @@
     <template #footer>
       <el-space>
         <el-button @click="handleClose">关闭</el-button>
+        <el-button
+          v-if="detail && detail.url"
+          type="info"
+          @click="openUrl(detail.url)"
+        >
+          跳转到 GitLab
+        </el-button>
         <el-button type="primary" @click="exportDetail" :icon="Download">导出</el-button>
         <el-button
           v-if="detail && detail.status !== 'processed'"
@@ -169,6 +176,12 @@ const handleClose = () => {
   visible.value = false
 }
 
+const openUrl = (url) => {
+  if (url) {
+    window.open(url, '_blank')
+  }
+}
+
 const getScoreType = (score) => {
   if (typeof score !== 'number' || isNaN(score)) return 'info'
   if (score >= 80) return 'success'
@@ -198,6 +211,9 @@ const handleProcessReview = async () => {
     })
 
     ElMessage.success('已标记为已处理')
+
+    // 关闭弹窗
+    visible.value = false
 
     // 通知父组件刷新列表
     emit('processed')

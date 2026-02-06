@@ -133,7 +133,14 @@ def get_review_logs():
                 else "",
                 axis=1
             )
-        
+
+        # 处理可能为 NULL 的字段，将 NaN 转换为 None
+        import numpy as np
+        nullable_columns = ['processed_by', 'processed_at', 'process_note']
+        for col in nullable_columns:
+            if col in df.columns:
+                df[col] = df[col].replace({np.nan: None})
+
         # 转换为字典列表
         records = df.to_dict(orient='records')
 

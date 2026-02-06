@@ -155,6 +155,10 @@ class SQLiteDatabase(BaseDatabase):
                         additions INTEGER DEFAULT 0,
                         deletions INTEGER DEFAULT 0,
                         created_at INTEGER DEFAULT (strftime('%s', 'now')),
+                        status TEXT DEFAULT 'pending',
+                        processed_by TEXT,
+                        processed_at INTEGER,
+                        process_note TEXT,
                         FOREIGN KEY (project_id) REFERENCES projects(id)
                     )
                 ''')

@@ -157,6 +157,10 @@ class MySQLDatabase(BaseDatabase):
                     additions INT DEFAULT 0,
                     deletions INT DEFAULT 0,
                     created_at BIGINT DEFAULT (UNIX_TIMESTAMP()),
+                    status VARCHAR(50) DEFAULT 'pending',
+                    processed_by VARCHAR(100),
+                    processed_at BIGINT,
+                    process_note TEXT,
                     INDEX idx_project (project_id),
                     INDEX idx_created (created_at DESC),
                     INDEX idx_user (user_id),
@@ -182,6 +186,27 @@ class MySQLDatabase(BaseDatabase):
                 ''')
             except:
                 pass  # 索引可能已存在
+
+            # ===== 新增: 为审查日志表添加处理状态相关字段 =====
+            review_tables = ["mr_review_log", "push_review_log", "file_review_log"]
+            process_columns = ["status", "processed_by", "processed_at", "process_note"]
+            for table in review_tables:
+                try:
+                    cursor.execute(f"SHOW COLUMNS FROM {table}")
+                    current_columns = [col[0] for col in cursor.fetchall()]
+                    for column in process_columns:
+                        if column not in current_columns:
+                            if column == "status":
+                                cursor.execute(f"ALTER TABLE {table} ADD COLUMN status VARCHAR(50) DEFAULT 'pending'")
+                            elif column == "processed_by":
+                                cursor.execute(f"ALTER TABLE {table} ADD COLUMN processed_by VARCHAR(100)")
+                            elif column == "processed_at":
+                                cursor.execute(f"ALTER TABLE {table} ADD COLUMN processed_at BIGINT")
+                            elif column == "process_note":
+                                cursor.execute(f"ALTER TABLE {table} ADD COLUMN process_note TEXT")
+                            logger.info(f"Added {column} column to {table} table")
+                except Exception as e:
+                    logger.warning(f"Error adding columns to {table}: {e}")
 
             # ===== 初始化对话审查数据库表 =====
             self.init_chat_review_db()
@@ -257,8 +282,9 @@ class MySQLDatabase(BaseDatabase):
 
             # 查询数据
             query = f"""
-                SELECT project_name, author, source_branch, target_branch, updated_at,
-                       commit_messages, score, url, review_result, additions, deletions
+                SELECT id, project_name, author, source_branch, target_branch, updated_at,
+                       commit_messages, score, url, review_result, additions, deletions,
+                       status, processed_by, processed_at, process_note
                 FROM mr_review_log
                 {where_clause}
                 ORDER BY updated_at DESC
@@ -337,8 +363,9 @@ class MySQLDatabase(BaseDatabase):
 
             # 查询数据
             query = f"""
-                SELECT project_name, author, branch, updated_at, commit_messages,
-                       score, url, review_result, additions, deletions
+                SELECT id, project_name, author, branch, updated_at, commit_messages,
+                       score, url, review_result, additions, deletions,
+                       status, processed_by, processed_at, process_note
                 FROM push_review_log
                 {where_clause}
                 ORDER BY updated_at DESC
@@ -753,7 +780,8 @@ class MySQLDatabase(BaseDatabase):
             # 查询数据
             query = f"""
                 SELECT id, project_id, project_name, user_id, branch, file_paths,
-                       review_result, score, file_count, additions, deletions, created_at
+                       review_result, score, file_count, additions, deletions, created_at,
+                       status, processed_by, processed_at, process_note
                 FROM file_review_log
                 {where_clause}
                 ORDER BY created_at DESC
