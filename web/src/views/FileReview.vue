@@ -192,46 +192,54 @@
     </el-row>
 
     <!-- 历史记录对话框 -->
-    <el-dialog v-model="historyDialogVisible" title="审查历史记录" width="60%">
-      <el-timeline>
-        <el-timeline-item
-          v-for="(item, index) in reviewHistory"
-          :key="index"
-          :timestamp="formatTimestamp(item.timestamp)"
-          placement="top"
-        >
-          <el-card>
-            <div class="history-item">
-              <div class="history-header">
-                <span><strong>项目：</strong>{{ item.projectName }}</span>
-                <el-tag size="small">分支：{{ item.branch }}</el-tag>
+    <el-dialog v-model="historyDialogVisible" title="审查历史记录" width="70%">
+      <div v-loading="historyLoading">
+        <el-timeline v-if="reviewHistory.length > 0">
+          <el-timeline-item
+            v-for="(item, index) in reviewHistory"
+            :key="item.id || index"
+            :timestamp="item.created_at"
+            placement="top"
+          >
+            <el-card>
+              <div class="history-item">
+                <div class="history-header">
+                  <span><strong>项目：</strong>{{ item.project_name }}</span>
+                  <el-tag size="small" type="info">用户：{{ item.user_id }}</el-tag>
+                  <el-tag size="small" type="warning">分支：{{ item.branch }}</el-tag>
+                </div>
+                <div class="history-files">
+                  <strong>审查文件：</strong>
+                  <div style="margin-top: 8px;">
+                    <el-tag
+                      v-for="file in item.file_paths"
+                      :key="file"
+                      size="small"
+                      style="margin: 2px;"
+                    >
+                      {{ file }}
+                    </el-tag>
+                  </div>
+                </div>
+                <div class="history-stats">
+                  <el-tag :type="getScoreType(item.score)">
+                    分数：{{ item.score?.toFixed(1) || '-' }}分
+                  </el-tag>
+                  <el-button
+                    type="primary"
+                    size="small"
+                    link
+                    @click="showHistoryDetail(item)"
+                    style="margin-left: 8px;"
+                  >
+                    查看详情
+                  </el-button>
+                </div>
               </div>
-              <div class="history-files">
-                <strong>审查文件：</strong>
-                <el-tag v-for="file in item.files" :key="file" size="small" style="margin: 2px;">
-                  {{ getFileName(file) }}
-                </el-tag>
-              </div>
-              <div class="history-stats">
-                <el-tag type="success">成功 {{ item.successCount }}</el-tag>
-                <el-tag type="danger" v-if="item.errorCount > 0">失败 {{ item.errorCount }}</el-tag>
-                <el-button
-                  v-if="item.results && item.results.length > 0"
-                  type="primary"
-                  size="small"
-                  link
-                  @click="showHistoryDetail(item)"
-                  style="margin-left: 8px;"
-                >
-                  查看详情
-                </el-button>
-              </div>
-            </div>
-          </el-card>
-        </el-timeline-item>
-      </el-timeline>
-      <div v-if="reviewHistory.length === 0" class="empty-history">
-        <el-empty description="暂无历史记录" />
+            </el-card>
+          </el-timeline-item>
+        </el-timeline>
+        <el-empty v-else description="暂无历史记录" />
       </div>
     </el-dialog>
 
@@ -300,6 +308,7 @@ const historyDialogVisible = ref(false)
 const reviewHistory = ref([])
 const historyDetailDialogVisible = ref(false)
 const currentHistoryDetail = ref(null)
+const historyLoading = ref(false)
 
 // 缓存
 const branchCache = ref({})
@@ -513,17 +522,6 @@ const startReview = async () => {
     const successCount = chatMessages.value.length
     const errorCount = errorMessages.value.length
 
-    // 保存到历史记录（包含完整的审查结果）
-    saveToHistory({
-      projectName: project.value?.name,
-      branch: selectedBranch.value,
-      files: selectedFiles.value,
-      successCount,
-      errorCount,
-      timestamp: Date.now(),
-      results: response.results // 保存完整的审查结果
-    })
-
     if (errorCount > 0) {
       ElMessage.warning(`审查完成：成功 ${successCount} 个，失败 ${errorCount} 个`)
     } else {
@@ -603,61 +601,35 @@ const getScoreType = (score) => {
   return 'danger'
 }
 
-// 历史记录相关
-const saveToHistory = (record) => {
-  const history = getHistory()
-  history.unshift(record)
-  // 只保留最近 50 条
-  if (history.length > 50) {
-    history.pop()
-  }
-  localStorage.setItem('review_history', JSON.stringify(history))
-  reviewHistory.value = history
-}
-
-const getHistory = () => {
-  try {
-    const history = localStorage.getItem('review_history')
-    return history ? JSON.parse(history) : []
-  } catch (error) {
-    return []
-  }
-}
-
-const showHistoryDialog = () => {
-  reviewHistory.value = getHistory()
+const showHistoryDialog = async () => {
+  historyLoading.value = true
   historyDialogVisible.value = true
-}
+  reviewHistory.value = []
 
-const formatTimestamp = (timestamp) => {
-  const date = new Date(timestamp)
-  return date.toLocaleString('zh-CN')
+  try {
+    const projectId = parseInt(route.params.id)
+    const response = await fileReviewApi.getFileReviewLogs(projectId, {
+      limit: 50
+    })
+
+    if (response.data) {
+      reviewHistory.value = response.data
+    }
+  } catch (error) {
+    console.error('Failed to load history:', error)
+    ElMessage.error('加载历史记录失败')
+  } finally {
+    historyLoading.value = false
+  }
 }
 
 // 显示历史记录详情
 const showHistoryDetail = (item) => {
-  // 将历史记录数据转换为审查详情组件需要的格式
-  const results = item.results || []
-
-  // 合并所有文件路径
-  const filePaths = results.map(r => r.file_path).filter(Boolean)
-
-  // 计算平均分
-  const avgScore = results.length > 0
-    ? results.reduce((sum, r) => sum + (r.score || 0), 0) / results.length
-    : 0
-
+  // 将 API 返回的数据转换为审查详情组件需要的格式
   currentHistoryDetail.value = {
-    project_name: item.projectName,
-    user_id: '本地用户', // 历史记录是本地的
-    branch: item.branch,
-    created_at: new Date(item.timestamp).toLocaleString('zh-CN'),
-    updated_at: new Date(item.timestamp).toLocaleString('zh-CN'),
-    score: avgScore,
-    file_paths: filePaths,
-    review_result: results.map(r =>
-      `## ${getFileName(r.file_path)}\n\n**分数**: ${r.score?.toFixed(1) || '-'}分\n\n${r.content || ''}`
-    ).join('\n\n---\n\n')
+    ...item,
+    // 确保时间格式正确
+    updated_at: item.created_at
   }
 
   historyDetailDialogVisible.value = true

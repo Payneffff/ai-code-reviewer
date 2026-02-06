@@ -20,5 +20,12 @@ export const fileReviewApi = {
    */
   reviewFiles(projectId, data) {
     return api.post(`/projects/${projectId}/review/file`, data)
+  },
+
+  /**
+   * 获取项目文件审查记录（历史记录）
+   */
+  getFileReviewLogs(projectId, params = {}) {
+    return api.get(`/projects/${projectId}/file-review-logs`, { params })
   }
 }
