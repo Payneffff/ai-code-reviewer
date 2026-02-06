@@ -70,15 +70,29 @@
         <!-- 趋势分析 -->
         <el-card shadow="never">
           <template #header>
-            <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+              "
+            >
               <h3>代码质量趋势</h3>
               <el-space>
-                <el-select v-model="trendDays" @change="fetchTrends" style="width: 120px">
+                <el-select
+                  v-model="trendDays"
+                  @change="fetchTrends"
+                  style="width: 120px"
+                >
                   <el-option label="最近7天" :value="7" />
                   <el-option label="最近30天" :value="30" />
                   <el-option label="最近90天" :value="90" />
                 </el-select>
-                <el-select v-model="trendInterval" @change="fetchTrends" style="width: 100px">
+                <el-select
+                  v-model="trendInterval"
+                  @change="fetchTrends"
+                  style="width: 100px"
+                >
                   <el-option label="按天" value="daily" />
                   <el-option label="按周" value="weekly" />
                 </el-select>
@@ -87,18 +101,28 @@
           </template>
 
           <!-- 分数趋势图 -->
-          <div v-if="trendData.trend_data && trendData.trend_data.length > 0" style="height: 300px;">
+          <div
+            v-if="trendData.trend_data && trendData.trend_data.length > 0"
+            style="height: 300px"
+          >
             <h4>审查分数趋势</h4>
-            <div ref="scoreChartRef" style="height: 250px;"></div>
+            <div ref="scoreChartRef" style="height: 250px"></div>
           </div>
 
           <!-- 审查数量趋势 -->
-          <div v-if="trendData.trend_data && trendData.trend_data.length > 0" style="height: 300px; margin-top: 20px;">
+          <div
+            v-if="trendData.trend_data && trendData.trend_data.length > 0"
+            style="height: 300px; margin-top: 20px"
+          >
             <h4>审查数量趋势</h4>
-            <div ref="countChartRef" style="height: 250px;"></div>
+            <div ref="countChartRef" style="height: 250px"></div>
           </div>
 
-          <el-empty v-if="!trendData.trend_data || trendData.trend_data.length === 0" description="暂无趋势数据" :image-size="80" />
+          <el-empty
+            v-if="!trendData.trend_data || trendData.trend_data.length === 0"
+            description="暂无趋势数据"
+            :image-size="80"
+          />
         </el-card>
 
         <!-- 整体趋势 -->
@@ -139,13 +163,13 @@
 <script setup>
 import { ref, computed, onMounted, nextTick } from "vue";
 import { reviewApi } from "@/api/review";
-import * as echarts from 'echarts';
+import * as echarts from "echarts";
 
 const stats = ref({});
 const loading = ref(false);
 const trendData = ref({});
 const trendDays = ref(30);
-const trendInterval = ref('daily');
+const trendInterval = ref("daily");
 const scoreChartRef = ref(null);
 const countChartRef = ref(null);
 let scoreChart = null;
@@ -222,7 +246,7 @@ const fetchTrends = async () => {
   try {
     const data = await reviewApi.getTrends({
       days: trendDays.value,
-      interval: trendInterval.value
+      interval: trendInterval.value,
     });
     trendData.value = data;
 
@@ -230,7 +254,7 @@ const fetchTrends = async () => {
     await nextTick();
     renderCharts();
   } catch (error) {
-    console.error('获取趋势数据失败:', error);
+    console.error("获取趋势数据失败:", error);
   }
 };
 
@@ -241,9 +265,9 @@ const renderCharts = () => {
   }
 
   const trendDataList = trendData.value.trend_data;
-  const xAxisData = trendDataList.map(item => {
+  const xAxisData = trendDataList.map((item) => {
     // 格式化日期显示
-    if (trendInterval.value === 'weekly') {
+    if (trendInterval.value === "weekly") {
       return `第${item.period.week}周`;
     }
     return item.period;
@@ -256,62 +280,62 @@ const renderCharts = () => {
     }
     scoreChart.setOption({
       tooltip: {
-        trigger: 'axis'
+        trigger: "axis",
       },
       xAxis: {
-        type: 'category',
-        data: xAxisData
+        type: "category",
+        data: xAxisData,
       },
       yAxis: {
-        type: 'value',
-        name: '分数',
+        type: "value",
+        name: "分数",
         min: 0,
-        max: 100
+        max: 100,
       },
       series: [
         {
-          name: '平均分',
-          type: 'line',
-          data: trendDataList.map(item => item.avg_score.toFixed(1)),
+          name: "平均分",
+          type: "line",
+          data: trendDataList.map((item) => item.avg_score.toFixed(1)),
           smooth: true,
           lineStyle: {
             width: 3,
-            color: '#409EFF'
+            color: "#409EFF",
           },
           itemStyle: {
-            color: '#409EFF'
+            color: "#409EFF",
           },
           areaStyle: {
             color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: 'rgba(64, 158, 255, 0.3)' },
-              { offset: 1, color: 'rgba(64, 158, 255, 0.05)' }
-            ])
-          }
+              { offset: 0, color: "rgba(64, 158, 255, 0.3)" },
+              { offset: 1, color: "rgba(64, 158, 255, 0.05)" },
+            ]),
+          },
         },
         {
-          name: '最高分',
-          type: 'line',
-          data: trendDataList.map(item => item.max_score),
+          name: "最高分",
+          type: "line",
+          data: trendDataList.map((item) => item.max_score),
           smooth: true,
           lineStyle: {
-            type: 'dashed',
-            color: '#67C23A'
-          }
+            type: "dashed",
+            color: "#67C23A",
+          },
         },
         {
-          name: '最低分',
-          type: 'line',
-          data: trendDataList.map(item => item.min_score),
+          name: "最低分",
+          type: "line",
+          data: trendDataList.map((item) => item.min_score),
           smooth: true,
           lineStyle: {
-            type: 'dashed',
-            color: '#F56C6C'
-          }
-        }
+            type: "dashed",
+            color: "#F56C6C",
+          },
+        },
       ],
       legend: {
-        data: ['平均分', '最高分', '最低分']
-      }
+        data: ["平均分", "最高分", "最低分"],
+      },
     });
   }
 
@@ -322,36 +346,36 @@ const renderCharts = () => {
     }
     countChart.setOption({
       tooltip: {
-        trigger: 'axis',
+        trigger: "axis",
         axisPointer: {
-          type: 'shadow'
-        }
+          type: "shadow",
+        },
       },
       xAxis: {
-        type: 'category',
-        data: xAxisData
+        type: "category",
+        data: xAxisData,
       },
       yAxis: {
-        type: 'value',
-        name: '数量'
+        type: "value",
+        name: "数量",
       },
       series: [
         {
-          name: '审查次数',
-          type: 'bar',
-          data: trendDataList.map(item => item.review_count),
+          name: "审查次数",
+          type: "bar",
+          data: trendDataList.map((item) => item.review_count),
           itemStyle: {
             color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: '#83bff6' },
-              { offset: 1, color: '#188df0' }
-            ])
+              { offset: 0, color: "#83bff6" },
+              { offset: 1, color: "#188df0" },
+            ]),
           },
-          barWidth: '60%'
-        }
+          barWidth: "60%",
+        },
       ],
       legend: {
-        data: ['审查次数']
-      }
+        data: ["审查次数"],
+      },
     });
   }
 };
@@ -361,7 +385,7 @@ onMounted(() => {
   fetchTrends();
 
   // 监听窗口大小变化，调整图表大小
-  window.addEventListener('resize', () => {
+  window.addEventListener("resize", () => {
     scoreChart?.resize();
     countChart?.resize();
   });
@@ -378,20 +402,5 @@ h3 {
   font-size: 1.125rem;
   font-weight: 600;
   color: #34495e;
-}
-
-:deep(.el-statistic__head) {
-  font-size: 14px;
-  color: #909399;
-}
-
-:deep(.el-statistic__number) {
-  font-size: 28px;
-  font-weight: 600;
-}
-
-:deep(.el-card__header) {
-  padding: 16px 20px;
-  border-bottom: 1px solid #ecf0f1;
 }
 </style>

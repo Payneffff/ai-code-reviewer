@@ -10,7 +10,7 @@
   --el-color-primary-dark-2: #00796b;
 
   /* ===== 成功 ===== */
-  --el-color-success: #13C2C2;
+  --el-color-success: #13c2c2;
   --el-color-success-light-3: #3fc9c9;
   --el-color-success-light-5: #5fd0d0;
   --el-color-success-light-7: #7fd7d7;
@@ -82,88 +82,14 @@ body,
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
+    Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   background-color: var(--el-bg-color);
   color: var(--el-text-color-primary);
 }
-
-/* ===== 页面布局工具类 ===== */
-.page-container {
-  padding: 20px;
-  min-height: calc(100vh - 60px);
-}
-
-.page-header {
-  margin-bottom: 20px;
-}
-
-/* ===== Flex 布局工具类 ===== */
-.flex {
-  display: flex;
-}
-
-.flex-col {
-  flex-direction: column;
-}
-
-.items-center {
-  align-items: center;
-}
-
-.justify-between {
-  justify-content: space-between;
-}
-
-.justify-center {
-  justify-content: center;
-}
-
-.gap-2 {
-  gap: 8px;
-}
-
-.gap-4 {
-  gap: 16px;
-}
-
-/* ===== 间距工具类 ===== */
-.m-0 { margin: 0; }
-.m-2 { margin: 8px; }
-.m-4 { margin: 16px; }
-
-.mt-2 { margin-top: 8px; }
-.mt-4 { margin-top: 16px; }
-
-.mb-2 { margin-bottom: 8px; }
-.mb-4 { margin-bottom: 16px; }
-
-.ml-2 { margin-left: 8px; }
-.ml-4 { margin-left: 16px; }
-
-.mr-2 { margin-right: 8px; }
-.mr-4 { margin-right: 16px; }
-
-.p-0 { padding: 0; }
-.p-2 { padding: 8px; }
-.p-4 { padding: 16px; }
-
-/* ===== 文字工具类 ===== */
-.text-center { text-align: center; }
-.text-left { text-align: left; }
-.text-right { text-align: right; }
-
-.font-bold { font-weight: 600; }
-
-.text-sm { font-size: 12px; }
-.text-base { font-size: 14px; }
-.text-lg { font-size: 16px; }
-.text-xl { font-size: 18px; }
-
-.text-primary { color: var(--el-text-color-primary); }
-.text-regular { color: var(--el-text-color-regular); }
-.text-secondary { color: var(--el-text-color-secondary); }
 
 /* ===== 滚动条美化 ===== */
 ::-webkit-scrollbar {

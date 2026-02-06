@@ -11,7 +11,7 @@
             v-model="selectedBranch"
             placeholder="选择分支"
             @change="onBranchChange"
-            style="width: 150px;"
+            style="width: 150px"
           >
             <el-option
               v-for="branch in branches"
@@ -20,8 +20,15 @@
               :value="branch.name"
             />
           </el-select>
-          <el-button @click="showSessionDialog" :icon="Clock">历史会话</el-button>
-          <el-button @click="exportChat" :icon="Download" :disabled="messages.length === 0">导出对话</el-button>
+          <el-button @click="showSessionDialog" :icon="Clock"
+            >历史会话</el-button
+          >
+          <el-button
+            @click="exportChat"
+            :icon="Download"
+            :disabled="messages.length === 0"
+            >导出对话</el-button
+          >
           <el-button @click="startNewChat" :icon="Plus">新建对话</el-button>
         </el-space>
       </template>
@@ -35,9 +42,15 @@
           <el-scrollbar ref="scrollbarRef" always>
             <div class="messages">
               <!-- 欢迎消息 -->
-              <div v-if="messages.length === 0 && !streaming" class="message assistant">
+              <div
+                v-if="messages.length === 0 && !streaming"
+                class="message assistant"
+              >
                 <div class="message-content">
-                  <div class="message-text markdown-content" v-html="renderMarkdown(welcomeMessage)"></div>
+                  <div
+                    class="message-text markdown-content"
+                    v-html="renderMarkdown(welcomeMessage)"
+                  ></div>
                 </div>
               </div>
 
@@ -62,7 +75,10 @@
                     <el-icon><User /></el-icon>
                     <span class="role-name">你</span>
                   </div>
-                  <div class="message-text markdown-content" v-html="renderMarkdown(msg.content)"></div>
+                  <div
+                    class="message-text markdown-content"
+                    v-html="renderMarkdown(msg.content)"
+                  ></div>
                 </div>
               </div>
 
@@ -73,7 +89,10 @@
                     <el-icon><ChatDotRound /></el-icon>
                     <span class="role-name">AI 助手</span>
                   </div>
-                  <div class="message-text markdown-content" v-html="renderMarkdown(streamingMessage)"></div>
+                  <div
+                    class="message-text markdown-content"
+                    v-html="renderMarkdown(streamingMessage)"
+                  ></div>
                   <div class="typing-indicator">
                     <span></span>
                     <span></span>
@@ -83,7 +102,10 @@
               </div>
 
               <!-- 加载中 -->
-              <div v-if="streaming && !streamingMessage" class="message assistant">
+              <div
+                v-if="streaming && !streamingMessage"
+                class="message assistant"
+              >
                 <div class="message-content">
                   <div class="typing-indicator">
                     <span></span>
@@ -138,8 +160,12 @@
             <div class="session-item">
               <h4>{{ session.title }}</h4>
               <el-space>
-                <el-tag size="small">{{ session.branch || '未指定分支' }}</el-tag>
-                <el-tag size="small" type="info">{{ session.message_count }} 条消息</el-tag>
+                <el-tag size="small">{{
+                  session.branch || "未指定分支"
+                }}</el-tag>
+                <el-tag size="small" type="info"
+                  >{{ session.message_count }} 条消息</el-tag
+                >
                 <el-button
                   link
                   type="primary"
@@ -158,9 +184,9 @@
 </template>
 
 <script setup>
-import { ref, onMounted, nextTick, computed } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ref, onMounted, nextTick, computed } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { ElMessage, ElMessageBox } from "element-plus";
 import {
   Clock,
   Download,
@@ -168,45 +194,45 @@ import {
   ChatDotRound,
   User,
   CopyDocument,
-  Document
-} from '@element-plus/icons-vue'
-import { projectApi } from '@/api/projects'
-import { fileReviewApi } from '@/api/fileReview'
-import { chatReviewApi } from '@/api/chatReview'
-import MarkdownIt from 'markdown-it'
-import hljs from 'highlight.js'
-import 'highlight.js/styles/github-dark.css'
+  Document,
+} from "@element-plus/icons-vue";
+import { projectApi } from "@/api/projects";
+import { fileReviewApi } from "@/api/fileReview";
+import { chatReviewApi } from "@/api/chatReview";
+import MarkdownIt from "markdown-it";
+import hljs from "highlight.js";
+import "highlight.js/styles/github-dark.css";
 
 // Markdown 渲染器
 const md = new MarkdownIt({
   highlight: function (str, lang) {
     if (lang && hljs.getLanguage(lang)) {
       try {
-        return `<pre class="hljs"><code>${hljs.highlight(str, { language: lang, ignoreIllegals: true }).value}</code></pre>`
+        return `<pre class="hljs"><code>${hljs.highlight(str, { language: lang, ignoreIllegals: true }).value}</code></pre>`;
       } catch (__) {}
     }
-    return `<pre class="hljs"><code>${md.utils.escapeHtml(str)}</code></pre>`
-  }
-})
+    return `<pre class="hljs"><code>${md.utils.escapeHtml(str)}</code></pre>`;
+  },
+});
 
-const route = useRoute()
-const router = useRouter()
-const projectId = ref(parseInt(route.params.id))
-const project = ref(null)
-const branches = ref([])
-const selectedBranch = ref('')
-const sessions = ref([])
-const currentSessionId = ref(null)
-const messages = ref([])
-const userInput = ref('')
-const streaming = ref(false)
-const streamingMessage = ref('')
-const sessionDialogVisible = ref(false)
-const scrollbarRef = ref(null)
+const route = useRoute();
+const router = useRouter();
+const projectId = ref(parseInt(route.params.id));
+const project = ref(null);
+const branches = ref([]);
+const selectedBranch = ref("");
+const sessions = ref([]);
+const currentSessionId = ref(null);
+const messages = ref([]);
+const userInput = ref("");
+const streaming = ref(false);
+const streamingMessage = ref("");
+const sessionDialogVisible = ref(false);
+const scrollbarRef = ref(null);
 
 // 欢迎消息
 const welcomeMessage = computed(() => {
-  if (!project.value) return ''
+  if (!project.value) return "";
 
   return `你好！我是代码审查助手 🤖
 
@@ -220,186 +246,195 @@ const welcomeMessage = computed(() => {
 - ✨ 提供改进建议
 - 📚 回答代码相关问题
 
-请开始提问吧！`
-})
+请开始提问吧！`;
+});
 
 // 加载项目信息
 const loadProject = async () => {
   try {
-    const data = await projectApi.getDetail(projectId.value)
-    project.value = data
+    const data = await projectApi.getDetail(projectId.value);
+    project.value = data;
 
     // 设置默认分支
     if (data.default_branch) {
-      selectedBranch.value = data.default_branch
+      selectedBranch.value = data.default_branch;
     }
   } catch (error) {
-    ElMessage.error('加载项目信息失败')
-    console.error(error)
+    ElMessage.error("加载项目信息失败");
+    console.error(error);
   }
-}
+};
 
 // 加载分支列表
 const loadBranches = async () => {
   try {
-    const data = await fileReviewApi.getBranches(projectId.value)
-    branches.value = data.branches || []
+    const data = await fileReviewApi.getBranches(projectId.value);
+    branches.value = data.branches || [];
   } catch (error) {
-    console.error('加载分支失败:', error)
+    console.error("加载分支失败:", error);
   }
-}
+};
 
 // 加载会话列表
 const loadSessions = async () => {
   try {
-    const data = await chatReviewApi.getSessions(projectId.value)
-    sessions.value = data.sessions || []
+    const data = await chatReviewApi.getSessions(projectId.value);
+    sessions.value = data.sessions || [];
   } catch (error) {
-    console.error('加载会话列表失败:', error)
+    console.error("加载会话列表失败:", error);
   }
-}
+};
 
 // 创建新会话
 const createNewSession = async () => {
   try {
     const data = await chatReviewApi.createSession(projectId.value, {
-      branch: selectedBranch.value
-    })
-    currentSessionId.value = data.session_id
-    messages.value = []
-    return data.session_id
+      branch: selectedBranch.value,
+    });
+    currentSessionId.value = data.session_id;
+    messages.value = [];
+    return data.session_id;
   } catch (error) {
-    ElMessage.error('创建会话失败')
-    console.error(error)
-    throw error
+    ElMessage.error("创建会话失败");
+    console.error(error);
+    throw error;
   }
-}
+};
 
 // 加载历史会话
 const loadSession = async (session) => {
   try {
-    const data = await chatReviewApi.getHistory(projectId.value, session.session_id)
-    currentSessionId.value = session.session_id
-    selectedBranch.value = session.branch || selectedBranch.value
-    messages.value = data.messages || []
-    sessionDialogVisible.value = false
+    const data = await chatReviewApi.getHistory(
+      projectId.value,
+      session.session_id,
+    );
+    currentSessionId.value = session.session_id;
+    selectedBranch.value = session.branch || selectedBranch.value;
+    messages.value = data.messages || [];
+    sessionDialogVisible.value = false;
 
     // 滚动到底部
-    await nextTick()
-    scrollToBottom()
+    await nextTick();
+    scrollToBottom();
   } catch (error) {
-    ElMessage.error('加载会话失败')
-    console.error(error)
+    ElMessage.error("加载会话失败");
+    console.error(error);
   }
-}
+};
 
 // 发送消息
 const sendMessage = async () => {
-  const message = userInput.value.trim()
-  if (!message || streaming.value) return
+  const message = userInput.value.trim();
+  if (!message || streaming.value) return;
 
   // 如果没有会话，先创建
   if (!currentSessionId.value) {
-    await createNewSession()
+    await createNewSession();
   }
 
   // 添加用户消息
   messages.value.push({
-    role: 'user',
-    content: message
-  })
-  userInput.value = ''
+    role: "user",
+    content: message,
+  });
+  userInput.value = "";
 
   // 滚动到底部
-  await nextTick()
-  scrollToBottom()
+  await nextTick();
+  scrollToBottom();
 
   // 开始流式响应
-  streaming.value = true
-  streamingMessage.value = ''
+  streaming.value = true;
+  streamingMessage.value = "";
 
-  let cancelStream = null
+  let cancelStream = null;
 
   try {
     cancelStream = chatReviewApi.chatStream(
       projectId.value,
       {
         session_id: currentSessionId.value,
-        message: message
+        message: message,
       },
       {
         onChunk: (chunk) => {
-          streamingMessage.value += chunk
-          scrollToBottom()
+          streamingMessage.value += chunk;
+          scrollToBottom();
         },
         onDone: () => {
           // 将流式消息添加到消息列表
           if (streamingMessage.value) {
             messages.value.push({
-              role: 'assistant',
-              content: streamingMessage.value
-            })
+              role: "assistant",
+              content: streamingMessage.value,
+            });
           }
-          streamingMessage.value = ''
-          streaming.value = false
+          streamingMessage.value = "";
+          streaming.value = false;
 
           // 刷新会话列表
-          loadSessions()
+          loadSessions();
         },
         onError: (error) => {
-          ElMessage.error(`发送失败: ${error.message}`)
-          streaming.value = false
-          streamingMessage.value = ''
-        }
-      }
-    )
+          ElMessage.error(`发送失败: ${error.message}`);
+          streaming.value = false;
+          streamingMessage.value = "";
+        },
+      },
+    );
   } catch (error) {
-    ElMessage.error(`发送失败: ${error.message}`)
-    streaming.value = false
-    streamingMessage.value = ''
+    ElMessage.error(`发送失败: ${error.message}`);
+    streaming.value = false;
+    streamingMessage.value = "";
   }
-}
+};
 
 // 新建对话
 const startNewChat = async () => {
   try {
-    await ElMessageBox.confirm('开始新对话将清空当前聊天记录，确认继续？', '提示', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning'
-    })
+    await ElMessageBox.confirm(
+      "开始新对话将清空当前聊天记录，确认继续？",
+      "提示",
+      {
+        confirmButtonText: "确定",
+        cancelButtonText: "取消",
+        type: "warning",
+      },
+    );
 
-    await createNewSession()
-    ElMessage.success('已创建新对话')
+    await createNewSession();
+    ElMessage.success("已创建新对话");
   } catch (error) {
     // 用户取消
   }
-}
+};
 
 // 分支切换
 const onBranchChange = async () => {
   try {
-    await ElMessageBox.confirm('切换分支将创建新对话，确认继续？', '提示', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning'
-    })
+    await ElMessageBox.confirm("切换分支将创建新对话，确认继续？", "提示", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning",
+    });
 
-    await createNewSession()
+    await createNewSession();
   } catch (error) {
     // 用户取消，恢复原来的分支
-    const oldSession = sessions.value.find(s => s.session_id === currentSessionId.value)
+    const oldSession = sessions.value.find(
+      (s) => s.session_id === currentSessionId.value,
+    );
     if (oldSession) {
-      selectedBranch.value = oldSession.branch
+      selectedBranch.value = oldSession.branch;
     }
   }
-}
+};
 
 // 显示会话历史
 const showSessionDialog = () => {
-  loadSessions()
-  sessionDialogVisible.value = true
-}
+  loadSessions();
+  sessionDialogVisible.value = true;
+};
 
 // 导出对话
 const exportChat = () => {
@@ -411,75 +446,77 @@ const exportChat = () => {
 
 ## 对话内容
 
-${messages.value.map(msg => {
-  const roleName = msg.role === 'user' ? '用户' : 'AI 助手'
-  return `### ${roleName}\n\n${msg.content}\n`
-}).join('\n---\n\n')}
-`
+${messages.value
+  .map((msg) => {
+    const roleName = msg.role === "user" ? "用户" : "AI 助手";
+    return `### ${roleName}\n\n${msg.content}\n`;
+  })
+  .join("\n---\n\n")}
+`;
 
-  const blob = new Blob([content], { type: 'text/markdown' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = `chat-review-${Date.now()}.md`
-  link.click()
-  URL.revokeObjectURL(url)
+  const blob = new Blob([content], { type: "text/markdown" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `chat-review-${Date.now()}.md`;
+  link.click();
+  URL.revokeObjectURL(url);
 
-  ElMessage.success('导出成功')
-}
+  ElMessage.success("导出成功");
+};
 
 // 复制到剪贴板
 const copyToClipboard = async (text) => {
   try {
-    await navigator.clipboard.writeText(text)
-    ElMessage.success('已复制到剪贴板')
+    await navigator.clipboard.writeText(text);
+    ElMessage.success("已复制到剪贴板");
   } catch (error) {
-    ElMessage.error('复制失败')
+    ElMessage.error("复制失败");
   }
-}
+};
 
 // 渲染 Markdown
 const renderMarkdown = (content) => {
-  return md.render(content)
-}
+  return md.render(content);
+};
 
 // 滚动到底部
 const scrollToBottom = () => {
   if (scrollbarRef.value) {
     // 尝试多种方式获取滚动容器
-    let scrollbar = scrollbarRef.value.wrapRef$ || scrollbarRef.value.wrapRef
+    let scrollbar = scrollbarRef.value.wrapRef$ || scrollbarRef.value.wrapRef;
 
     // 如果还是找不到，尝试通过查询选择器获取
     if (!scrollbar && scrollbarRef.value.$el) {
-      scrollbar = scrollbarRef.value.$el.querySelector('.el-scrollbar__wrap')
+      scrollbar = scrollbarRef.value.$el.querySelector(".el-scrollbar__wrap");
     }
 
     if (scrollbar) {
-      scrollbar.scrollTop = scrollbar.scrollHeight
+      scrollbar.scrollTop = scrollbar.scrollHeight;
     }
   }
-}
+};
 
 // 格式化时间戳
 const formatTimestamp = (timestamp) => {
-  if (!timestamp) return ''
-  const date = new Date(timestamp * 1000)
-  return date.toLocaleString()
-}
+  if (!timestamp) return "";
+  const date = new Date(timestamp * 1000);
+  return date.toLocaleString();
+};
 
 // 返回上一页
 const goBack = () => {
-  router.push({ name: 'ProjectDetail', params: { id: projectId.value } })
-}
+  router.push({ name: "ProjectDetail", params: { id: projectId.value } });
+};
 
 // 初始化
 onMounted(async () => {
-  await loadProject()
-  await loadBranches()
+  await loadProject();
+  await loadBranches();
 
   // 创建初始会话
-  await createNewSession()
-})
+  await createNewSession();
+});
 </script>
 
 <style scoped>
@@ -506,14 +543,6 @@ onMounted(async () => {
   border-radius: var(--radius-lg);
   border: 1px solid var(--border-color-light);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-  overflow: hidden;
-}
-
-.chat-card :deep(.el-card__body) {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  padding: 0;
   overflow: hidden;
 }
 
@@ -616,7 +645,7 @@ onMounted(async () => {
 }
 
 .markdown-content :deep(code) {
-  font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+  font-family: "Consolas", "Monaco", "Courier New", monospace;
   font-size: 13px;
 }
 
@@ -679,7 +708,9 @@ onMounted(async () => {
 }
 
 @keyframes typing {
-  0%, 60%, 100% {
+  0%,
+  60%,
+  100% {
     transform: translateY(0) scale(1);
     opacity: 0.7;
   }
@@ -699,19 +730,6 @@ onMounted(async () => {
   padding: var(--spacing-md) var(--spacing-lg);
   border-top: 1px solid var(--border-color-light);
   background: linear-gradient(180deg, #ffffff 0%, #f8f9fa 100%);
-}
-
-:deep(.input-container .el-textarea__inner) {
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-color);
-  transition: all 0.3s ease;
-  font-size: 14px;
-  line-height: 1.6;
-}
-
-:deep(.input-container .el-textarea__inner:focus) {
-  border-color: var(--primary-color);
-  box-shadow: 0 0 0 3px rgba(64, 158, 255, 0.1);
 }
 
 .input-actions {
