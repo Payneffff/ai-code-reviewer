@@ -425,7 +425,7 @@ class MySQLDatabase(BaseDatabase):
             cursor.execute('''
                 SELECT id, name, url, description, avatar_url, namespace,
                        created_at, updated_at, last_activity_at,
-                       repository_url, default_branch, developers, stats, gitlab_project_id
+                       repository_url, default_branch, developers, stats, gitlab_project_id, language, architecture
                 FROM projects
                 WHERE id = %s
             ''', (project_id,))
