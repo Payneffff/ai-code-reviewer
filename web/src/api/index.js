@@ -4,7 +4,7 @@
  */
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || "/api";
-const TIMEOUT = 30000;
+const TIMEOUT = 180000; // 3分钟超时，适配 AI 审查耗时操作
 
 class ApiClient {
   constructor(baseURL, timeout) {
@@ -99,9 +99,10 @@ class ApiClient {
 
     console.log(`[API] ${method} ${fullUrl}`);
 
-    // 设置超时
+    // 设置超时（支持请求级别的超时配置）
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), this.timeout);
+    const requestTimeout = restOptions.timeout || this.timeout;
+    const timeoutId = setTimeout(() => controller.abort(), requestTimeout);
     fetchOptions.signal = controller.signal;
 
     try {
@@ -135,7 +136,7 @@ class ApiClient {
     } catch (error) {
       if (error.name === "AbortError") {
         console.error("[API Request Timeout]", url);
-        throw new Error("Request timeout");
+        throw new Error("请求超时（3分钟）。文件审查已提交，请稍后在历史记录中查看结果。");
       }
       console.error("[API Request Error]", error);
       throw error;
