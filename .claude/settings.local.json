@@ -4,7 +4,10 @@
       "Bash(python:*)",
       "Bash(OLLAMA_API_MODEL=test LLM_PROVIDER=ollama python:*)",
       "Bash(npm install:*)",
-      "Bash(npm run build:*)"
+      "Bash(npm run build:*)",
+      "Bash(curl:*)",
+      "Bash(ENABLE_DAILY_REPORT=0 python:*)",
+      "Bash(unset ENABLE_DAILY_REPORT)"
     ]
   },
   "enabledPlugins": {

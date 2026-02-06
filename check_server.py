@@ -2,7 +2,7 @@
 """
 诊断脚本：检查服务器配置
 
-检查 UI 服务器的模块化结构是否正确配置。
+检查服务器的模块化结构是否正确配置。
 """
 import os
 import sys
@@ -10,17 +10,15 @@ import socket
 from pathlib import Path
 
 # 常量配置
-UI_PORT = 5002
+SERVER_PORT = 5001
 REQUIRED_FILES = [
     'app.py',
-    'server.py',
     'routes/__init__.py',
     'routes/auth.py',
     'routes/review.py',
     'routes/projects.py',
     'routes/frontend.py',
     'web/dist/index.html',
-    'config/supervisord.app.conf',
     'config/.env.dist'
 ]
 
@@ -30,7 +28,7 @@ WEB_STATIC_PATTERNS = [
 ]
 
 KEY_ENV_VARS = [
-    'UI_PORT',
+    'SERVER_PORT',
     'REVIEW_STYLE',
     'DATABASE_TYPE',
     'LLM_PROVIDER',
@@ -193,14 +191,6 @@ def check_server():
         else:
             checks.append((False, "routes/ 目录存在"))
 
-        # 检查 server.py
-        try:
-            with open('server.py', 'r', encoding='utf-8') as f:
-                content = f.read()
-            checks.append(('app' in content and 'app.run' in content, "server.py 入口文件正确"))
-        except FileNotFoundError:
-            checks.append((False, "server.py 文件存在"))
-
         # 检查前端构建目录
         web_dist = 'web/dist'
         checks.append((os.path.exists(web_dist), f"前端构建目录存在 ({web_dist})"))
@@ -222,7 +212,7 @@ def check_port_connectivity():
     """检查端口连通性"""
     print_section("检查端口连通性...")
 
-    port = int(os.environ.get('UI_PORT', UI_PORT))
+    port = int(os.environ.get('SERVER_PORT', SERVER_PORT))
     host = '127.0.0.1'
 
     try:
@@ -248,29 +238,10 @@ def check_supervisord():
 
     config_file = 'config/supervisord.app.conf'
 
-    try:
-        with open(config_file, 'r', encoding='utf-8') as f:
-            content = f.read()
-
-        checks = [
-            ('[program:ui_server]' in content or '[program:server]' in content, "包含 server 配置"),
-            ('ui_server.py' in content or 'server.py' in content, "server 启动命令"),
-            ('autostart=true' in content, "自动启动已启用"),
-            ('autorestart=true' in content, "自动重启已启用"),
-        ]
-
-        all_ok = True
-        for check, desc in checks:
-            status = "✓" if check else "✗"
-            print(f"{status} {desc}")
-            if not check:
-                all_ok = False
-
-    except Exception as e:
-        print(f"✗ 检查失败: {e}")
-        return False
-
-    return all_ok
+    # supervisord 配置文件已不再使用
+    print("⚠ supervisord 配置已不再使用（已迁移到统一服务）")
+    print("  建议使用: python main.py 或 docker-compose")
+    return True
 
 def main():
     print("\n" + "=" * 50)
@@ -303,14 +274,13 @@ def main():
     if all_ok:
         print("✓ 所有关键检查通过！")
         print("\n启动服务：")
-        print("  本地运行: python server.py")
-        print("  或使用:   python main.py")
+        print("  本地运行: python main.py")
         print("  Docker:   docker-compose up -d")
         print("\n如果仍然无法访问，请检查：")
-        print("  1. 服务是否正在运行: docker-compose ps 或 ps aux | grep server")
-        print("  2. 端口是否被占用: lsof -i :5002 或 netstat -tuln | grep 5002")
-        print("  3. 防火墙设置: 确保 5002 端口开放")
-        print("  4. 查看日志: docker-compose logs app 或 tail -f /var/log/supervisor/*.log")
+        print("  1. 服务是否正在运行: docker-compose ps 或 ps aux | grep python")
+        print("  2. 端口是否被占用: lsof -i :5001 或 netstat -tuln | grep 5001")
+        print("  3. 防火墙设置: 确保 5001 端口开放")
+        print("  4. 查看日志: docker-compose logs app 或 tail -f logs/*.log")
     else:
         print("✗ 发现问题，请根据上述检查结果修复")
 

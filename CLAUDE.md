@@ -20,13 +20,7 @@ Easy-AI-CodeReview 是一个基于大模型的自动化代码审查工具，通�
 ### 本地开发启动
 
 ```bash
-# 启动 API 服务（端口 5001）
-python api.py
-
-# 启动 Dashboard 服务（端口 5002）
-python server.py
-
-# 或者同时启动两个服务
+# 启动统一服务（端口 5001，提供 Dashboard、API 和 Webhook）
 python main.py
 
 # 前端开发（Vue 3）
@@ -58,7 +52,7 @@ npm install
 
 ### 核心流程
 
-1. **Webhook 接收** → `api.py` 的 `/review/webhook` 路由
+1. **Webhook 接收** → `routes/webhook.py` 的 `/review/webhook` 路由
 2. **平台识别** → 根据 HTTP Header 判断 GitLab/GitHub/Gitea
 3. **异步处理** → `handle_queue()` 将任务放入队列
 4. **事件处理** → `src/queue/worker.py` 中的各个 `handle_*_event` 函数
@@ -147,7 +141,7 @@ docs/                # 项目文档
 
 - **技术栈**: Vue 3 + Vite + Element Plus + Pinia + Vue Router
 - **构建工具**: Vite 7.x
-- **服务端**: `server.py` (Flask, 端口 5002)
+- **服务端**: `app.py` (Flask, 端口 5001)
 - **开发服务器**: `npm run dev` (端口 5173)
 
 **主要页面**:
@@ -249,9 +243,10 @@ Issue 模式更稳定可靠，提供可审计、可追踪、可工单化管理�
 
 ### 定时任务
 
-**位置**: `api.py` 中的 `setup_scheduler()`
+**位置**: `routes/daily_report.py` 中的 `setup_scheduler()`
 
 使用 APScheduler 按照配置的 crontab 表达式（`REPORT_CRONTAB_EXPRESSION`）发送每日代码日报。
+调度器在 `app.py` 的 `create_app()` 中自动启动。
 
 ## 最新功能（2025-02-06）
 

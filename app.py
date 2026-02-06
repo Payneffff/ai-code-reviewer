@@ -53,7 +53,7 @@ def create_app():
     app.before_request(check_whitelist)
 
     # 注册蓝图
-    from routes import auth, review, projects, file_review, chat_review, settings, frontend
+    from routes import auth, review, projects, file_review, chat_review, settings, frontend, webhook, daily_report
 
     app.register_blueprint(auth.bp)
     app.register_blueprint(review.bp)
@@ -62,6 +62,15 @@ def create_app():
     app.register_blueprint(chat_review.bp)
     app.register_blueprint(settings.bp)
     app.register_blueprint(frontend.bp)
+    app.register_blueprint(webhook.bp)
+    app.register_blueprint(daily_report.bp)
+
+    # 启动定时任务调度器
+    scheduler_started = daily_report.setup_scheduler()
+    if scheduler_started:
+        logger.info("定时任务调度器已启动")
+    else:
+        logger.info("定时任务调度器未启动（已禁用或配置错误）")
 
     return app
 
