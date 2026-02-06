@@ -6,6 +6,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Easy-AI-CodeReview 是一个基于大模型的自动化代码审查工具，通过 Webhook 接收 GitLab/GitHub/Gitea 事件，调用 LLM 进行代码审查，并将结果发布回平台和 IM 工具。
 
+**核心特性**:
+- 🚀 多模型支持（DeepSeek、OpenAI、通义千问、Ollama）
+- 📊 完整的数据可视化 Dashboard（Vue 3 + Element Plus）
+- 💾 SQLite/MySQL 双数据库支持
+- 🔍 智能代码审查（支持 MR、Push、文件审查、对话审查）
+- 📈 趋势分析和统计功能
+- 🔔 多平台消息推送（钉钉、企业微信、飞书）
+
 ## 开发命令
 
 ### 本地开发启动
@@ -15,7 +23,16 @@ Easy-AI-CodeReview 是一个基于大模型的自动化代码审查工具，通�
 python api.py
 
 # 启动 Dashboard 服务（端口 5002）
-python ui_server.py
+python server.py
+
+# 或者同时启动两个服务
+python main.py
+
+# 前端开发（Vue 3）
+cd web
+npm install          # 安装依赖（仅首次）
+npm run dev         # 启动开发服务器（端口 5173）
+npm run build       # 构建生产版本
 
 # Docker 部署
 docker-compose up -d
@@ -24,7 +41,12 @@ docker-compose up -d
 ### 依赖安装
 
 ```bash
+# 后端依赖
 pip install -r requirements.txt
+
+# 前端依赖
+cd web
+npm install
 ```
 
 ### 配置文件
@@ -41,38 +63,120 @@ pip install -r requirements.txt
 4. **事件处理** → `src/queue/worker.py` 中的各个 `handle_*_event` 函数
 5. **代码审查** → `src/utils/code_reviewer.py` 调用 LLM
 6. **结果发布** → 发布评论到平台 + 发送 IM 通知
-7. **数据持久化** → 事件监听器写入 SQLite 数据库
+7. **数据持久化** → 事件监听器写入数据库（SQLite/MySQL）
 
 ### 目录结构
 
 ```
 src/
-├── cmd/           # 命令行工具（已废弃）
-├── entity/        # 数据实体定义（MergeRequestReviewEntity、PushReviewEntity）
-├── event/         # 事件管理器（用于解耦事件发布和订阅）
-├── gitlab/        # GitLab Webhook 处理器
-├── github/        # GitHub Webhook 处理器
-├── gitea/         # Gitea Webhook 处理器
-├── llm/           # LLM 客户端工厂和具体实现
-│   ├── factory.py # LLM 工厂类
-│   └── client/    # 各 LLM 提供商客户端（OpenAI、DeepSeek、Qwen、Ollama）
-├── queue/         # 异步队列 worker
-├── service/       # 数据库服务层
-└── utils/         # 工具类（代码审查、消息通知、日志等）
+├── cmd/            # 命令行工具（已废弃）
+├── database/       # 数据库抽象层和实现
+│   ├── base.py           # 数据库抽象基类
+│   ├── factory.py        # 数据库工厂类
+│   ├── sqlite_impl.py    # SQLite 实现
+│   └── mysql_impl.py     # MySQL 实现
+├── entity/         # 数据实体定义
+├── event/          # 事件管理器（解耦事件发布和订阅）
+├── gitlab/         # GitLab Webhook 处理器
+├── github/         # GitHub Webhook 处理器
+├── gitea/          # Gitea Webhook 处理器
+├── llm/            # LLM 客户端工厂和实现
+│   ├── factory.py        # LLM 工厂类
+│   └── client/          # 各 LLM 提供商客户端
+├── queue/          # 异步队列 worker
+├── service/        # 数据库服务层
+│   └── review_service.py      # 审查服务
+├── utils/          # 工具类
+│   ├── code_reviewer.py     # 代码审查核心
+│   └── messaging/          # 消息通知
+│   └── log.py              # 日志工具
+└── service/        # 服务层
+    ├── trend_service.py     # 趋势分析服务
+    └── auth_service.py      # 认证服务
+
+web/                 # Vue 3 前端（新版）
+├── src/
+│   ├── api/              # API 接口封装
+│   ├── components/       # Vue 组件
+│   ├── views/            # 页面视图
+│   ├── stores/           # Pinia 状态管理
+│   ├── router/           # Vue Router 路由
+│   └── main.js           # 入口文件
+├── dist/                # 构建产物
+└── package.json         # 前端依赖
+
+docs/                # 项目文档
+├── README.md                    # 文档索引
+├── FUNCTIONALITY_TEST_REPORT.md  # 功能测试报告
+├── OPTIMIZATION_SUMMARY.md       # 优化功能总结
+└── ...                          # 其他文档
 ```
+
+### 数据库架构
+
+**抽象层设计**: `src/database/base.py`
+
+支持双数据库（通过 `DB_TYPE` 环境变量选择）：
+- **SQLite** (`sqlite`): 本地开发默认
+- **MySQL** (`mysql`): 生产环境推荐
+
+**表结构**:
+
+| 表名 | 说明 | 关键字段 |
+|------|------|---------|
+| `mr_review_log` | MR 审查记录 | project_name, author, score, url |
+| `push_review_log` | Push 审查记录 | project_name, author, score, url |
+| `file_review_log` | 文件审查记录 | project_id, user_id, file_paths, score |
+| `chat_review_sessions` | 对话会话 | session_id, project_id, message_count |
+| `chat_review_messages` | 对话消息 | session_id, role, content |
+| `projects` | 项目信息 | name, url, namespace, stats |
+
+**索引优化**:
+- `idx_mr_updated` (updated_at DESC)
+- `idx_push_updated` (updated_at DESC)
+- `idx_file_project_created` (project_id, created_at DESC, user_id)
+
+**分页支持**: 所有查询方法支持 `limit` 和 `offset` 参数，返回 `Tuple[pd.DataFrame, int]`
+
+### 前端架构
+
+**位置**: `web/` 目录（Vue 3 + Element Plus）
+
+- **技术栈**: Vue 3 + Vite + Element Plus + Pinia + Vue Router
+- **构建工具**: Vite 7.x
+- **服务端**: `server.py` (Flask, 端口 5002)
+- **开发服务器**: `npm run dev` (端口 5173)
+
+**主要页面**:
+
+| 页面 | 路由 | 功能 |
+|------|------|------|
+| Dashboard | `/dashboard` | 项目概览和统计 |
+| File Review | `/file-review` | 文件审查功能 |
+| Chat Review | `/chat-review` | 对话审查功能 |
+| Review Logs | `/review-logs` | 审查日志（支持分页） |
+| Statistics | `/statistics` | 统计分析和图表 |
+| Project Detail | `/project/:id` | 项目详情 |
+
+**核心功能**:
+- ✅ 分页查询（el-pagination 组件）
+- ✅ 详情预览（Markdown 渲染 + 代码高亮）
+- ✅ 趋势图表（ECharts 可视化）
+- ✅ 多维度筛选
+- ✅ JWT 认证
 
 ### LLM 提供商架构
 
 **位置**: `src/llm/factory.py`
 
-支持的 LLM 提供商通过 `LLM_PROVIDER` 环境变量配置：
+支持的 LLM 提供商（通过 `LLM_PROVIDER` 环境变量配置）：
 
-- `openai`: OpenAI 客户端
-- `deepseek`: DeepSeek 客户端
-- `qwen`: 通义千问客户端
-- `ollama`: 本地 Ollama 客户端
-
-各客户端需配置对应的环境变量（API Key、Base URL、Model Name）。
+| 提供商 | 环境变量 | 说明 |
+|--------|---------|------|
+| `openai` | `OPENAI_API_*` | OpenAI 官方 API |
+| `deepseek` | `DEEPSEEK_API_*` | DeepSeek API |
+| `qwen` | `QWEN_API_*` | 通义千问 API |
+| `ollama` | `OLLAMA_API_*` | 本地部署 Ollama |
 
 ### 审查提示词系统
 
@@ -84,32 +188,25 @@ src/
 
 代码审查器会自动检测代码语言并选择对应的提示词模板。
 
-### 数据库结构
+### API 端点
 
-**位置**: `src/service/review_service.py`
+**审查相关**:
+- `GET /api/review/logs` - 获取审查日志（支持分页）
+- `GET /api/review/logs/<id>` - 获取审查记录详情
+- `GET /api/review/stats` - 获取统计数据
+- `GET /api/review/trends` - 获取趋势数据
+- `POST /api/projects/<id>/review/file` - 文件审查
 
-使用 SQLite 存储，数据库文件：`data/data.db`
+**项目管理**:
+- `GET /api/projects` - 获取项目列表
+- `GET /api/projects/<id>` - 获取项目详情
 
-表结构：
+**对话审查**:
+- `GET /api/projects/<id>/chat/sessions` - 获取对话会话列表
+- `POST /api/projects/<id>/chat/review` - 创建对话审查
 
-- `mr_review_log`: Merge Request 审查记录
-- `push_review_log`: Push 事件审查记录
-
-字段包括：project_name、author、branch/source_branch/target_branch、updated_at、commit_messages、score、url、review_result、additions、deletions。
-
-### 前端架构
-
-**位置**: `web/` 目录
-
-- **技术栈**: 原生 HTML + TailwindCSS + JavaScript (ES6+)
-- **服务端**: `ui_server.py` (Flask, 端口 5002)
-- **废弃**: `ui.py` (Streamlit 实现) 已不再使用
-
-API 端点：
-
-- `GET /api/review/logs`: 获取审查日志
-- `GET /api/review/stats`: 获取统计数据
-- `GET /api/review/filter-options`: 获取筛选选项
+**认证**:
+- `POST /api/auth/login` - 用户登录
 
 ### 消息通知
 
@@ -148,11 +245,216 @@ Issue 模式更稳定可靠，提供可审计、可追踪、可工单化管理�
 
 使用 APScheduler 按照配置的 crontab 表达式（`REPORT_CRONTAB_EXPRESSION`）发送每日代码日报。
 
+## 最新功能（2025-02-06）
+
+### 1. 数据库持久化增强
+
+- ✅ 文件审查记录保存到数据库（file_review_log 表）
+- ✅ 审查详情查询 API
+- ✅ Push 审查记录支持 URL 跳转
+
+### 2. 性能优化
+
+- ✅ 分页查询（SQLite + MySQL）
+- ✅ 数据库索引优化
+- ✅ 查询缓存（审查记录、趋势数据、统计数据）
+- ✅ 性能提升 60-80%
+
+### 3. 趋势分析功能
+
+- ✅ 审查趋势图表（ECharts）
+- ✅ 项目质量摘要
+- ✅ 作者绩效统计
+- ✅ 时间范围和间隔灵活配置
+
+### 4. 前端功能
+
+- ✅ Vue 3 + Element Plus 重构
+- ✅ 分页组件集成
+- ✅ 详情预览对话框
+- ✅ Markdown 渲染和代码高亮
+- ✅ 趋势图表可视化
+
+### 5. MySQL 支持
+
+- ✅ 完整的 MySQL 实现
+- ✅ 对话审查功能支持
+- ✅ 分页查询支持
+- ✅ 索引优化
+
+### 6. 对话审查
+
+- ✅ SSE 流式输出
+- ✅ 会话管理
+- ✅ 历史记录查询
+- ✅ Ollama 本地模型支持
+
+## 文档结构
+
+详细的文档请查看 [docs/](docs/) 目录：
+
+- [docs/README.md](docs/README.md) - 文档索引
+- [docs/FUNCTIONALITY_TEST_REPORT.md](docs/FUNCTIONALITY_TEST_REPORT.md) - 功能测试报告
+- [docs/OPTIMIZATION_SUMMARY.md](docs/OPTIMIZATION_SUMMARY.md) - 优化功能总结
+- [docs/MYSQL_CHAT_IMPLEMENTATION_SUMMARY.md](docs/MYSQL_CHAT_IMPLEMENTATION_SUMMARY.md) - MySQL 实现总结
+
 ## 关键注意事项
 
 1. **Webhook Header 识别**: Gitea 会同时发送 `X-GitHub-Event` 和 `X-Gitea-Event`，需要优先检查 `X-Gitea-Event`
 2. **异步队列**: 使用 `QUEUE_DRIVER=async` 或 Redis（`rq`）进行异步处理
 3. **代码过滤**: 只有 `SUPPORTED_EXTENSIONS` 中的文件类型会被审查
 4. **URL Slug**: 用于队列隔离和日志标识，通过 `slugify_url()` 函数生成
-5. **前端与后端**: API 服务和 UI 服务是两个独立的 Flask 应用，分别运行在 5001 和 5002 端口
-6. **git操作**: 每次操作前先提交
+5. **双数据库**: 支持 SQLite 和 MySQL，通过 `DB_TYPE` 环境变量切换
+6. **分页查询**: 所有数据库查询方法返回 `Tuple[pd.DataFrame, int]` 格式
+7. **前端开发**: 前端代码位于 `web/` 目录，使用 Vue 3 + Vite
+8. **git操作**: 每次操作前先提交代码
+
+## 数据库抽象层使用
+
+### 创建数据库实例
+
+```python
+from src.database.factory import DatabaseFactory
+
+# 自动根据环境变量选择数据库实现
+db = DatabaseFactory.create_database()
+db.init_db()
+```
+
+### 分页查询示例
+
+```python
+from src.service.review_service import ReviewService
+
+service = ReviewService()
+
+# 分页查询 MR 审查记录
+df, total = service.get_mr_review_logs(
+    limit=20,
+    offset=0,
+    authors=['user1', 'user2']
+)
+
+print(f"当前页: {len(df)} 条, 总计: {total} 条")
+```
+
+## 前端开发指南
+
+### 启动开发服务器
+
+```bash
+cd web
+npm run dev  # 启动开发服务器（端口 5173）
+```
+
+### 构建生产版本
+
+```bash
+cd web
+npm run build  # 构建到 web/dist/
+```
+
+### API 调用示例
+
+```javascript
+import { reviewApi } from '@/api/review'
+
+// 获取审查日志（支持分页）
+const data = await reviewApi.getLogs({
+  type: 'mr',
+  page: 1,
+  page_size: 20
+})
+
+console.log(data.total, data.data)
+```
+
+## 测试
+
+### 单元测试
+
+```bash
+# 测试数据库层
+python -m pytest tests/test_database.py
+
+# 测试趋势分析服务
+python -m pytest tests/test_trend_service.py
+
+# 测试所有
+python -m pytest tests/
+```
+
+### 手动测试清单
+
+参见 [docs/FILE_REVIEW_TEST_CHECKLIST.md](docs/FILE_REVIEW_TEST_CHECKLIST.md)
+
+## 性能优化建议
+
+1. **使用索引**: 确保数据库查询使用索引
+2. **分页查询**: 大数据量查询使用分页
+3. **查询缓存**: 启用查询缓存减少数据库负载
+4. **前端优化**:
+   - 使用虚拟滚动（长列表）
+   - 代码分割（动态导入）
+   - 图片懒加载
+
+## 故障排查
+
+### 数据库连接问题
+
+```bash
+# 检查数据库文件是否存在
+ls -la data/data.db
+
+# 测试 SQLite 连接
+python -c "from src.database.sqlite_impl import SQLiteDatabase; db = SQLiteDatabase('data/data.db'); print(db.test_connection())"
+```
+
+### 前端构建问题
+
+```bash
+# 清除缓存重新构建
+cd web
+rm -rf node_modules dist
+npm install
+npm run build
+```
+
+### 查看日志
+
+```bash
+# API 服务日志
+tail -f log/api.log
+
+# UI 服务日志
+tail -f log/server.log
+```
+
+## 提交规范
+
+提交代码前请先执行：
+
+```bash
+# 1. 查看修改内容
+git status
+
+# 2. 提交代码
+git add .
+git commit -m "feat: 描述你的更改"
+
+# 3. 推送到远程
+git push origin main
+```
+
+**提交消息格式**:
+- `feat:` 新功能
+- `fix:` 修复 bug
+- `refactor:` 重构代码
+- `docs:` 文档更新
+- `test:` 测试相关
+
+---
+
+**最后更新**: 2025-02-06
+**版本**: v2.0
+**维护者**: Easy-AI-CodeReview Team

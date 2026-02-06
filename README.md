@@ -200,10 +200,16 @@ python api.py
 - 启动Dashboard服务：
 
 ```bash
-python ui_server.py
+python server.py
 ```
 
-**注意**：Dashboard 前端已从 Streamlit 迁移到基于 HTML + TailwindCSS + JavaScript 的实现，前端文件位于 `web/` 目录中。`ui.py` 已废弃，请使用 `ui_server.py` 启动新的前端服务。
+或者使用 `main.py` 同时启动 API 服务和 Dashboard 服务：
+
+```bash
+python main.py
+```
+
+**注意**：Dashboard 前端使用 Vue 3 + Element Plus 构建，前端文件位于 `web/` 目录中。旧的 `ui.py` (Streamlit) 已废弃。
 
 ### 配置 Webhook
 
@@ -320,34 +326,42 @@ GITEA_USE_ISSUE_MODE=1
 
 项目的前端 Dashboard 实现位于 `web/` 目录中，采用现代化的前端技术栈：
 
-- **技术栈**：HTML + TailwindCSS + JavaScript (原生 ES6+)
-- **文件结构**：
-  - `web/index.html` - 主页面，包含 Dashboard 的完整 UI 结构
-  - `web/app.js` - 前端逻辑，包括数据获取、图表渲染、筛选等功能
+- **技术栈**：Vue 3 + Vite + Element Plus + Pinia + Vue Router
+- **构建工具**：Vite 7.x
+- **目录结构**：
+  - `web/src/` - 源代码目录
+  - `web/src/views/` - 页面组件
+  - `web/src/components/` - 可复用组件
+  - `web/src/api/` - API 请求封装
+  - `web/src/stores/` - Pinia 状态管理
+  - `web/dist/` - 构建输出目录
 
 ### 前端服务
 
-Dashboard 由 `ui_server.py` 提供，这是一个基于 Flask 的轻量级服务：
+Dashboard 由 `server.py` 提供，这是一个基于 Flask 的模块化服务：
 
 - **默认端口**：5002（可通过 `UI_PORT` 环境变量配置）
 - **访问地址**：http://your-server-ip:5002
 - **功能特性**：
   - 数据表格展示（支持 Merge Request 和 Push 两种类型）
-  - 统计图表可视化（项目统计、人员统计等）
+  - 统计图表可视化（项目统计、人员统计、趋势分析）
   - 多维度筛选（日期范围、用户名、项目名）
+  - 分页查询
   - 实时数据更新
+  - JWT 认证保护
 
 ### 新旧前端对比
 
 - **旧实现**（已废弃）：`ui.py` - 基于 Streamlit 的实现
-- **新实现**（当前使用）：`web/` 目录 + `ui_server.py` - 基于 HTML/CSS/JS 的现代化实现
+- **当前实现**：`web/` 目录（Vue 3）+ `server.py` - 模块化的 Flask 服务
 
-新实现的优势：
+当前实现的优势：
 
-- 更轻量级，无需 Streamlit 依赖
-- 更快的加载速度
-- 更好的用户体验和界面设计
-- 更容易自定义和扩展
+- 现代化的前端技术栈（Vue 3 + Element Plus）
+- 模块化的后端架构（Blueprint 模式）
+- 更好的用户体验和响应式设计
+- 更容易维护和扩展
+- 支持 JWT 认证和权限管理
 
 ## 配置说明
 
@@ -586,6 +600,39 @@ GITEA_USE_ISSUE_MODE=1  # 是否使用Issue模式存储审查结果
 DINGTALK_ENABLED=1
 DINGTALK_WEBHOOK_URL=your_dingtalk_webhook_url
 ```
+
+## 📚 文档
+
+### 文档目录
+
+详细的文档请查看 [docs/](docs/) 目录，包含以下内容：
+
+#### 功能实现报告
+- **[功能测试报告](docs/FUNCTIONALITY_TEST_REPORT.md)** - 从2025-02-05 20:00后开发功能的完整测试报告
+- **[优化功能总结](docs/OPTIMIZATION_SUMMARY.md)** - 数据库持久化、性能优化、趋势分析等功能的详细说明
+- **[MySQL对话审查实现总结](docs/MYSQL_CHAT_IMPLEMENTATION_SUMMARY.md)** - MySQL 对话审查功能的实现细节
+
+#### 快速上手指南
+- **[文件审查快速指南](docs/FILE_REVIEW_QUICKSTART.md)** - 文件审查功能快速上手
+- **[文件审查详细指南](docs/FILE_REVIEW_GUIDE.md)** - 完整的文件审查功能使用说明
+- **[文件审查测试清单](docs/FILE_REVIEW_TEST_CHECKLIST.md)** - 功能测试清单
+
+#### 配置指南
+- **[配置指南](docs/CONFIGURATION_GUIDE.md)** - 环境变量和功能配置说明
+- **[优化功能指南](docs/OPTIMIZATION_GUIDE.md)** - 性能优化和趋势分析使用指南
+- **[环境变量状态](docs/ENVIRONMENT_VARIABLES_STATUS.md)** - 环境变量配置状态说明
+
+#### 安全相关
+- **[安全修复记录](docs/SECURITY_FIXES.md)** - 安全问题修复记录
+- **[安全审计报告](docs/SECURITY_AUDIT_REPORT.md)** - 安全审计报告
+
+#### 认证相关
+- **[认证实现文档](docs/AUTH_IMPLEMENTATION.md)** - JWT 认证功能实现说明
+
+#### 其他
+- **[平台对比分析](docs/PLATFORM_COMPARISON.md)** - GitLab/GitHub/Gitea 平台对比
+- **[场景分析](docs/SCENARIO_ANALYSIS.md)** - 使用场景分析
+- **[常见问题](docs/faq.md)** - 常见问题解答
 
 <!-- ## 其它
 

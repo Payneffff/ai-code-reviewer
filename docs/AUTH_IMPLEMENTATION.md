@@ -16,16 +16,16 @@ pip install flask-jwt-extended bcrypt
 
 ### 2. JWT 配置
 
-**文件**: [ui_server.py](ui_server.py)
+**文件**: [app.py](app.py)
 
 ```python
 from flask_jwt_extended import JWTManager, create_access_token, jwt_required, get_jwt_identity
 
 # JWT 配置
-ui_app.config['JWT_SECRET_KEY'] = os.environ.get('JWT_SECRET_KEY', 'your-secret-key-change-this')
-ui_app.config['JWT_ACCESS_TOKEN_EXPIRES'] = timedelta(hours=24)
+app.config['JWT_SECRET_KEY'] = os.environ.get('JWT_SECRET_KEY', 'your-secret-key-change-this')
+app.config['JWT_ACCESS_TOKEN_EXPIRES'] = timedelta(hours=24)
 
-jwt = JWTManager(ui_app)
+jwt = JWTManager(app)
 ```
 
 ### 3. 登录接口
@@ -94,7 +94,7 @@ def get_review_logs():
 
 ### 1. 认证状态管理
 
-**文件**: [web-vue/src/stores/auth.js](web-vue/src/stores/auth.js)
+**文件**: [web/src/stores/auth.js](web/src/stores/auth.js)
 
 使用 Pinia 管理认证状态：
 
@@ -126,7 +126,7 @@ export const useAuthStore = defineStore('auth', () => {
 
 ### 2. API 请求拦截器
 
-**文件**: [web-vue/src/api/index.js](web-vue/src/api/index.js)
+**文件**: [web/src/api/index.js](web/src/api/index.js)
 
 自动添加 Token 到请求头：
 
@@ -155,7 +155,7 @@ api.interceptors.response.use(
 
 ### 3. 登录页面
 
-**文件**: [web-vue/src/views/Login.vue](web-vue/src/views/Login.vue)
+**文件**: [web/src/views/Login.vue](web/src/views/Login.vue)
 
 特点：
 - 精美的登录界面
@@ -165,7 +165,7 @@ api.interceptors.response.use(
 
 ### 4. 路由守卫
 
-**文件**: [web-vue/src/router/index.js](web-vue/src/router/index.js)
+**文件**: [web/src/router/index.js](web/src/router/index.js)
 
 ```javascript
 router.beforeEach(async (to, _from, next) => {
@@ -197,7 +197,7 @@ router.beforeEach(async (to, _from, next) => {
 
 ### 5. 退出登录
 
-**文件**: [web-vue/src/layouts/MainLayout.vue](web-vue/src/layouts/MainLayout.vue)
+**文件**: [web/src/layouts/MainLayout.vue](web/src/layouts/MainLayout.vue)
 
 在导航栏右侧添加用户信息和退出按钮：
 

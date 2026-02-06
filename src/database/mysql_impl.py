@@ -5,7 +5,7 @@ MySQL 数据库实现，处理 MySQL 特定语法
 
 import pymysql
 import json
-from typing import Optional, List, Tuple
+from typing import Optional, List, Tuple, Dict
 import pandas as pd
 
 from src.database.base import BaseDatabase
@@ -118,6 +118,64 @@ class MySQLDatabase(BaseDatabase):
                     if column not in current_columns:
                         cursor.execute(f"ALTER TABLE {table} ADD COLUMN {column} INT DEFAULT 0")
 
+            # ===== 新增: 为 push_review_log 添加 url 字段 =====
+            cursor.execute("SHOW COLUMNS FROM push_review_log")
+            push_columns = [col[0] for col in cursor.fetchall()]
+            if 'url' not in push_columns:
+                cursor.execute("ALTER TABLE push_review_log ADD COLUMN url VARCHAR(500)")
+                logger.info("Added url column to push_review_log table")
+
+            # ===== 新增: 为 projects 表添加 gitlab_project_id 字段 =====
+            cursor.execute("SHOW COLUMNS FROM projects")
+            project_columns = [col[0] for col in cursor.fetchall()]
+            if 'gitlab_project_id' not in project_columns:
+                cursor.execute("ALTER TABLE projects ADD COLUMN gitlab_project_id INT")
+                logger.info("Added gitlab_project_id column to projects table")
+
+            # ===== 新增: 创建 file_review_log 表 =====
+            cursor.execute('''
+                CREATE TABLE IF NOT EXISTS file_review_log (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    project_id INT NOT NULL,
+                    project_name VARCHAR(255) NOT NULL,
+                    user_id VARCHAR(100) NOT NULL,
+                    branch VARCHAR(255) NOT NULL,
+                    file_paths TEXT NOT NULL,
+                    review_result TEXT,
+                    score FLOAT,
+                    file_count INT DEFAULT 1,
+                    additions INT DEFAULT 0,
+                    deletions INT DEFAULT 0,
+                    created_at BIGINT DEFAULT (UNIX_TIMESTAMP()),
+                    INDEX idx_project (project_id),
+                    INDEX idx_created (created_at DESC),
+                    INDEX idx_user (user_id),
+                    INDEX idx_project_created (project_id, created_at DESC, user_id)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            ''')
+
+            # ===== 新增: 为现有表添加性能索引 =====
+            # MR 审查记录表索引
+            try:
+                cursor.execute('''
+                    CREATE INDEX idx_mr_updated ON mr_review_log(updated_at DESC)
+                    IF NOT EXISTS
+                ''')
+            except:
+                pass  # 索引可能已存在
+
+            # Push 审查记录表索引
+            try:
+                cursor.execute('''
+                    CREATE INDEX idx_push_updated ON push_review_log(updated_at DESC)
+                    IF NOT EXISTS
+                ''')
+            except:
+                pass  # 索引可能已存在
+
+            # ===== 初始化对话审查数据库表 =====
+            self.init_chat_review_db()
+
             conn.commit()
             conn.close()
             logger.info(f"MySQL 数据库初始化成功: {self.host}:{self.port}/{self.database}")
@@ -151,45 +209,59 @@ class MySQLDatabase(BaseDatabase):
         authors: Optional[List[str]] = None,
         project_names: Optional[List[str]] = None,
         updated_at_gte: Optional[int] = None,
-        updated_at_lte: Optional[int] = None
-    ) -> pd.DataFrame:
-        """查询 MR 审查记录"""
+        updated_at_lte: Optional[int] = None,
+        limit: int = 50,
+        offset: int = 0
+    ) -> Tuple[pd.DataFrame, int]:
+        """查询 MR 审查记录（支持分页）"""
         try:
             conn = self._get_connection()
-            query = """
-                SELECT project_name, author, source_branch, target_branch, updated_at,
-                       commit_messages, score, url, review_result, additions, deletions
-                FROM mr_review_log
-                WHERE 1=1
-            """
+            cursor = conn.cursor()
+
+            # 构建查询条件
+            where_clause = "WHERE 1=1"
             params = []
 
             if authors:
                 placeholders = ','.join(['%s'] * len(authors))
-                query += f" AND author IN ({placeholders})"
+                where_clause += f" AND author IN ({placeholders})"
                 params.extend(authors)
 
             if project_names:
                 placeholders = ','.join(['%s'] * len(project_names))
-                query += f" AND project_name IN ({placeholders})"
+                where_clause += f" AND project_name IN ({placeholders})"
                 params.extend(project_names)
 
             if updated_at_gte is not None:
-                query += " AND updated_at >= %s"
+                where_clause += " AND updated_at >= %s"
                 params.append(updated_at_gte)
 
             if updated_at_lte is not None:
-                query += " AND updated_at <= %s"
+                where_clause += " AND updated_at <= %s"
                 params.append(updated_at_lte)
 
-            query += " ORDER BY updated_at DESC"
+            # 查询总数
+            count_query = f"SELECT COUNT(*) FROM mr_review_log {where_clause}"
+            cursor.execute(count_query, params)
+            total = cursor.fetchone()[0]
 
+            # 查询数据
+            query = f"""
+                SELECT project_name, author, source_branch, target_branch, updated_at,
+                       commit_messages, score, url, review_result, additions, deletions
+                FROM mr_review_log
+                {where_clause}
+                ORDER BY updated_at DESC
+                LIMIT %s OFFSET %s
+            """
+            params.extend([limit, offset])
             df = pd.read_sql_query(sql=query, con=conn, params=params)
             conn.close()
-            return df
+
+            return df, total
         except Exception as e:
             logger.error(f"Error retrieving MR review logs: {e}")
-            return pd.DataFrame()
+            return pd.DataFrame(), 0
 
     def insert_push_review_log(self, entity: PushReviewEntity) -> None:
         """插入 Push 审查记录"""
@@ -199,12 +271,13 @@ class MySQLDatabase(BaseDatabase):
             cursor.execute('''
                 INSERT INTO push_review_log
                 (project_name, author, branch, updated_at, commit_messages,
-                 score, review_result, additions, deletions)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                 score, review_result, additions, deletions, url)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             ''',
             (entity.project_name, entity.author, entity.branch,
              entity.updated_at, entity.commit_messages, entity.score,
-             entity.review_result, entity.additions, entity.deletions))
+             entity.review_result, entity.additions, entity.deletions,
+             entity.url))  # 新增 url 字段
             conn.commit()
             conn.close()
         except Exception as e:
@@ -216,45 +289,59 @@ class MySQLDatabase(BaseDatabase):
         authors: Optional[List[str]] = None,
         project_names: Optional[List[str]] = None,
         updated_at_gte: Optional[int] = None,
-        updated_at_lte: Optional[int] = None
-    ) -> pd.DataFrame:
-        """查询 Push 审查记录"""
+        updated_at_lte: Optional[int] = None,
+        limit: int = 50,
+        offset: int = 0
+    ) -> Tuple[pd.DataFrame, int]:
+        """查询 Push 审查记录（支持分页）"""
         try:
             conn = self._get_connection()
-            query = """
-                SELECT project_name, author, branch, updated_at, commit_messages,
-                       score, review_result, additions, deletions
-                FROM push_review_log
-                WHERE 1=1
-            """
+            cursor = conn.cursor()
+
+            # 构建查询条件
+            where_clause = "WHERE 1=1"
             params = []
 
             if authors:
                 placeholders = ','.join(['%s'] * len(authors))
-                query += f" AND author IN ({placeholders})"
+                where_clause += f" AND author IN ({placeholders})"
                 params.extend(authors)
 
             if project_names:
                 placeholders = ','.join(['%s'] * len(project_names))
-                query += f" AND project_name IN ({placeholders})"
+                where_clause += f" AND project_name IN ({placeholders})"
                 params.extend(project_names)
 
             if updated_at_gte is not None:
-                query += " AND updated_at >= %s"
+                where_clause += " AND updated_at >= %s"
                 params.append(updated_at_gte)
 
             if updated_at_lte is not None:
-                query += " AND updated_at <= %s"
+                where_clause += " AND updated_at <= %s"
                 params.append(updated_at_lte)
 
-            query += " ORDER BY updated_at DESC"
+            # 查询总数
+            count_query = f"SELECT COUNT(*) FROM push_review_log {where_clause}"
+            cursor.execute(count_query, params)
+            total = cursor.fetchone()[0]
 
+            # 查询数据
+            query = f"""
+                SELECT project_name, author, branch, updated_at, commit_messages,
+                       score, url, review_result, additions, deletions
+                FROM push_review_log
+                {where_clause}
+                ORDER BY updated_at DESC
+                LIMIT %s OFFSET %s
+            """
+            params.extend([limit, offset])
             df = pd.read_sql_query(sql=query, con=conn, params=params)
             conn.close()
-            return df
+
+            return df, total
         except Exception as e:
             logger.error(f"Error retrieving push review logs: {e}")
-            return pd.DataFrame()
+            return pd.DataFrame(), 0
 
     def test_connection(self) -> bool:
         """测试数据库连接"""
@@ -281,8 +368,8 @@ class MySQLDatabase(BaseDatabase):
             cursor.execute('''
                 INSERT INTO projects
                 (name, url, description, avatar_url, namespace, created_at, updated_at,
-                 last_activity_at, repository_url, default_branch, developers, stats)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                 last_activity_at, repository_url, default_branch, developers, stats, gitlab_project_id)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 ON DUPLICATE KEY UPDATE
                     url = VALUES(url),
                     description = VALUES(description),
@@ -293,13 +380,15 @@ class MySQLDatabase(BaseDatabase):
                     repository_url = VALUES(repository_url),
                     default_branch = VALUES(default_branch),
                     developers = VALUES(developers),
-                    stats = VALUES(stats)
+                    stats = VALUES(stats),
+                    gitlab_project_id = VALUES(gitlab_project_id)
             ''', (
                 project.name, project.url, project.description, project.avatar_url,
                 project.namespace, project.created_at, project.updated_at,
                 project.last_activity_at, project.repository_url, project.default_branch,
                 json.dumps(project.developers, ensure_ascii=False),
-                json.dumps(project.stats, ensure_ascii=False)
+                json.dumps(project.stats, ensure_ascii=False),
+                project.gitlab_project_id
             ))
 
             conn.commit()
@@ -322,7 +411,7 @@ class MySQLDatabase(BaseDatabase):
             cursor.execute('''
                 SELECT id, name, url, description, avatar_url, namespace,
                        created_at, updated_at, last_activity_at,
-                       repository_url, default_branch, developers, stats
+                       repository_url, default_branch, developers, stats, gitlab_project_id
                 FROM projects
                 WHERE id = %s
             ''', (project_id,))
@@ -343,7 +432,8 @@ class MySQLDatabase(BaseDatabase):
                     repository_url=row[9],
                     default_branch=row[10],
                     developers=json.loads(row[11]) if row[11] else [],
-                    stats=json.loads(row[12]) if row[12] else {}
+                    stats=json.loads(row[12]) if row[12] else {},
+                    gitlab_project_id=row[13]
                 )
             return None
         except Exception as e:
@@ -358,7 +448,7 @@ class MySQLDatabase(BaseDatabase):
             cursor.execute('''
                 SELECT id, name, url, description, avatar_url, namespace,
                        created_at, updated_at, last_activity_at,
-                       repository_url, default_branch, developers, stats
+                       repository_url, default_branch, developers, stats, gitlab_project_id
                 FROM projects
                 WHERE name = %s
             ''', (name,))
@@ -379,7 +469,8 @@ class MySQLDatabase(BaseDatabase):
                     repository_url=row[9],
                     default_branch=row[10],
                     developers=json.loads(row[11]) if row[11] else [],
-                    stats=json.loads(row[12]) if row[12] else {}
+                    stats=json.loads(row[12]) if row[12] else {},
+                    gitlab_project_id=row[13]
                 )
             return None
         except Exception as e:
@@ -412,7 +503,7 @@ class MySQLDatabase(BaseDatabase):
             query = '''
                 SELECT id, name, url, description, avatar_url, namespace,
                        created_at, updated_at, last_activity_at,
-                       repository_url, default_branch, developers, stats
+                       repository_url, default_branch, developers, stats, gitlab_project_id
                 FROM projects
             '''
             params = []
@@ -521,3 +612,403 @@ class MySQLDatabase(BaseDatabase):
         except Exception as e:
             logger.error(f"Error getting project stats: {e}")
             return {}
+
+    # ==================== 文件审查记录相关方法 ====================
+
+    def get_review_log_detail(self, review_type: str, log_id: int) -> Optional[Dict]:
+        """获取审查记录详情"""
+        try:
+            import json
+            conn = self._get_connection()
+            cursor = conn.cursor()
+
+            if review_type == 'mr':
+                query = "SELECT * FROM mr_review_log WHERE id = %s"
+            elif review_type == 'push':
+                query = "SELECT * FROM push_review_log WHERE id = %s"
+            elif review_type == 'file':
+                query = "SELECT * FROM file_review_log WHERE id = %s"
+            else:
+                conn.close()
+                return None
+
+            cursor.execute(query, (log_id,))
+            row = cursor.fetchone()
+
+            if not row:
+                conn.close()
+                return None
+
+            # 获取列名
+            cursor.execute(f"SHOW COLUMNS FROM {review_type}_review_log")
+            columns = [col[0] for col in cursor.fetchall()]
+            detail = dict(zip(columns, row))
+
+            # 解析 JSON 字段
+            if review_type == 'file' and 'file_paths' in detail:
+                try:
+                    detail['file_paths'] = json.loads(detail['file_paths'])
+                except:
+                    detail['file_paths'] = []
+
+            conn.close()
+            return detail
+
+        except Exception as e:
+            logger.error(f"Error getting review log detail: {e}")
+            return None
+
+    def insert_file_review_log(
+        self,
+        project_id: int,
+        project_name: str,
+        user_id: str,
+        branch: str,
+        file_paths: List[str],
+        review_result: str,
+        score: float,
+        additions: int = 0,
+        deletions: int = 0,
+        created_at: Optional[int] = None
+    ) -> int:
+        """插入文件审查记录"""
+        try:
+            import json
+            conn = self._get_connection()
+            cursor = conn.cursor()
+            if created_at is None:
+                from datetime import datetime
+                created_at = int(datetime.now().timestamp())
+
+            cursor.execute('''
+                INSERT INTO file_review_log
+                (project_id, project_name, user_id, branch, file_paths,
+                 review_result, score, file_count, additions, deletions, created_at)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            ''', (project_id, project_name, user_id, branch,
+                  json.dumps(file_paths), review_result, score,
+                  len(file_paths), additions, deletions, created_at))
+            conn.commit()
+            last_id = cursor.lastrowid
+            conn.close()
+            return last_id
+        except Exception as e:
+            logger.error(f"Error inserting file review log: {e}")
+            raise
+
+    def get_file_review_logs(
+        self,
+        project_id: Optional[int] = None,
+        user_id: Optional[str] = None,
+        branch: Optional[str] = None,
+        limit: int = 50,
+        offset: int = 0
+    ) -> Tuple[pd.DataFrame, int]:
+        """获取文件审查记录（支持分页）"""
+        try:
+            import json
+            conn = self._get_connection()
+            cursor = conn.cursor()
+
+            # 构建查询条件
+            where_clause = "WHERE 1=1"
+            params = []
+
+            if project_id is not None:
+                where_clause += " AND project_id = %s"
+                params.append(project_id)
+
+            if user_id:
+                where_clause += " AND user_id = %s"
+                params.append(user_id)
+
+            if branch:
+                where_clause += " AND branch = %s"
+                params.append(branch)
+
+            # 查询总数
+            count_query = f"SELECT COUNT(*) FROM file_review_log {where_clause}"
+            cursor.execute(count_query, params)
+            total = cursor.fetchone()[0]
+
+            # 查询数据
+            query = f"""
+                SELECT id, project_id, project_name, user_id, branch, file_paths,
+                       review_result, score, file_count, additions, deletions, created_at
+                FROM file_review_log
+                {where_clause}
+                ORDER BY created_at DESC
+                LIMIT %s OFFSET %s
+            """
+            params.extend([limit, offset])
+            df = pd.read_sql_query(query, conn, params=params)
+
+            # 解析 JSON 字段
+            if 'file_paths' in df.columns:
+                df['file_paths'] = df['file_paths'].apply(lambda x: json.loads(x) if x else [])
+
+            conn.close()
+            return df, total
+        except Exception as e:
+            logger.error(f"Error getting file review logs: {e}")
+            return pd.DataFrame(), 0
+
+    # ==================== 对话审查相关方法 ====================
+
+    def init_chat_review_db(self) -> None:
+        """初始化对话审查数据库表"""
+        try:
+            conn = self._get_connection()
+            cursor = conn.cursor()
+
+            # 创建会话表
+            cursor.execute('''
+                CREATE TABLE IF NOT EXISTS chat_review_sessions (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    session_id VARCHAR(255) UNIQUE NOT NULL,
+                    project_id INT NOT NULL,
+                    user_id VARCHAR(100) NOT NULL,
+                    branch VARCHAR(255),
+                    title VARCHAR(500),
+                    created_at BIGINT DEFAULT (UNIX_TIMESTAMP()),
+                    updated_at BIGINT DEFAULT (UNIX_TIMESTAMP()),
+                    message_count INT DEFAULT 0,
+                    INDEX idx_session_project (project_id),
+                    INDEX idx_session_user (user_id)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            ''')
+
+            # 创建消息表
+            cursor.execute('''
+                CREATE TABLE IF NOT EXISTS chat_review_messages (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    session_id VARCHAR(255) NOT NULL,
+                    role VARCHAR(50) NOT NULL,
+                    content TEXT NOT NULL,
+                    created_at BIGINT DEFAULT (UNIX_TIMESTAMP()),
+                    INDEX idx_message_session (session_id)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            ''')
+
+            conn.commit()
+            conn.close()
+            logger.info("MySQL 对话审查数据库表初始化成功")
+        except Exception as e:
+            logger.error(f"Chat review database initialization failed: {e}")
+            raise
+
+    def insert_chat_session(
+        self,
+        session_id: str,
+        project_id: int,
+        user_id: str,
+        branch: Optional[str] = None,
+        title: Optional[str] = None,
+        created_at: Optional[int] = None
+    ) -> None:
+        """插入对话会话"""
+        try:
+            conn = self._get_connection()
+            cursor = conn.cursor()
+            cursor.execute('''
+                INSERT INTO chat_review_sessions
+                (session_id, project_id, user_id, branch, title, created_at)
+                VALUES (%s, %s, %s, %s, %s, %s)
+            ''', (session_id, project_id, user_id, branch, title, created_at))
+            conn.commit()
+            conn.close()
+        except Exception as e:
+            logger.error(f"Error inserting chat session: {e}")
+            raise
+
+    def get_chat_session(self, session_id: str) -> Optional[Dict]:
+        """获取对话会话"""
+        try:
+            conn = self._get_connection()
+            cursor = conn.cursor()
+            cursor.execute('''
+                SELECT session_id, project_id, user_id, branch, title,
+                       created_at, updated_at, message_count
+                FROM chat_review_sessions
+                WHERE session_id = %s
+            ''', (session_id,))
+            row = cursor.fetchone()
+            conn.close()
+
+            if row:
+                return {
+                    'session_id': row[0],
+                    'project_id': row[1],
+                    'user_id': row[2],
+                    'branch': row[3],
+                    'title': row[4],
+                    'created_at': row[5],
+                    'updated_at': row[6],
+                    'message_count': row[7]
+                }
+            return None
+        except Exception as e:
+            logger.error(f"Error getting chat session: {e}")
+            return None
+
+    def get_chat_sessions(
+        self,
+        project_id: Optional[int] = None,
+        user_id: Optional[str] = None,
+        limit: int = 50
+    ) -> List[Dict]:
+        """获取对话会话列表"""
+        try:
+            conn = self._get_connection()
+            cursor = conn.cursor()
+
+            query = '''
+                SELECT session_id, project_id, user_id, branch, title,
+                       created_at, updated_at, message_count
+                FROM chat_review_sessions
+                WHERE 1=1
+            '''
+            params = []
+
+            if project_id is not None:
+                query += " AND project_id = %s"
+                params.append(project_id)
+
+            if user_id is not None:
+                query += " AND user_id = %s"
+                params.append(user_id)
+
+            query += " ORDER BY updated_at DESC LIMIT %s"
+            params.append(limit)
+
+            cursor.execute(query, params)
+
+            sessions = []
+            for row in cursor.fetchall():
+                sessions.append({
+                    'session_id': row[0],
+                    'project_id': row[1],
+                    'user_id': row[2],
+                    'branch': row[3],
+                    'title': row[4],
+                    'created_at': row[5],
+                    'updated_at': row[6],
+                    'message_count': row[7]
+                })
+
+            conn.close()
+            return sessions
+        except Exception as e:
+            logger.error(f"Error getting chat sessions: {e}")
+            return []
+
+    def update_chat_session(
+        self,
+        session_id: str,
+        title: Optional[str] = None,
+        updated_at: Optional[int] = None
+    ) -> None:
+        """更新对话会话"""
+        try:
+            conn = self._get_connection()
+            cursor = conn.cursor()
+
+            # 更新时间戳
+            if updated_at is not None:
+                cursor.execute('''
+                    UPDATE chat_review_sessions
+                    SET updated_at = %s
+                    WHERE session_id = %s
+                ''', (updated_at, session_id))
+
+            # 更新标题
+            if title is not None:
+                cursor.execute('''
+                    UPDATE chat_review_sessions
+                    SET title = %s
+                    WHERE session_id = %s
+                ''', (title, session_id))
+
+            # 更新消息数量
+            cursor.execute('''
+                UPDATE chat_review_sessions
+                SET message_count = (
+                    SELECT COUNT(*) FROM chat_review_messages
+                    WHERE session_id = %s
+                )
+                WHERE session_id = %s
+            ''', (session_id, session_id))
+
+            conn.commit()
+            conn.close()
+        except Exception as e:
+            logger.error(f"Error updating chat session: {e}")
+            raise
+
+    def delete_chat_session(self, session_id: str) -> None:
+        """删除对话会话及其所有消息"""
+        try:
+            conn = self._get_connection()
+            cursor = conn.cursor()
+            # 先删除消息
+            cursor.execute('DELETE FROM chat_review_messages WHERE session_id = %s', (session_id,))
+            # 再删除会话
+            cursor.execute('DELETE FROM chat_review_sessions WHERE session_id = %s', (session_id,))
+            conn.commit()
+            conn.close()
+        except Exception as e:
+            logger.error(f"Error deleting chat session: {e}")
+            raise
+
+    def insert_chat_message(
+        self,
+        session_id: str,
+        role: str,
+        content: str,
+        created_at: Optional[int] = None
+    ) -> None:
+        """插入对话消息"""
+        try:
+            conn = self._get_connection()
+            cursor = conn.cursor()
+            cursor.execute('''
+                INSERT INTO chat_review_messages
+                (session_id, role, content, created_at)
+                VALUES (%s, %s, %s, %s)
+            ''', (session_id, role, content, created_at))
+            conn.commit()
+            conn.close()
+        except Exception as e:
+            logger.error(f"Error inserting chat message: {e}")
+            raise
+
+    def get_chat_messages(
+        self,
+        session_id: str,
+        limit: int = 50
+    ) -> List[Dict]:
+        """获取会话的消息列表"""
+        try:
+            conn = self._get_connection()
+            cursor = conn.cursor()
+            cursor.execute('''
+                SELECT role, content, created_at
+                FROM chat_review_messages
+                WHERE session_id = %s
+                ORDER BY created_at ASC
+                LIMIT %s
+            ''', (session_id, limit))
+
+            messages = []
+            for row in cursor.fetchall():
+                messages.append({
+                    'role': row[0],
+                    'content': row[1],
+                    'created_at': row[2]
+                })
+
+            conn.close()
+            return messages
+        except Exception as e:
+            logger.error(f"Error getting chat messages: {e}")
+            return []

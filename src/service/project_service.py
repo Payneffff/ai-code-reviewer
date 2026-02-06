@@ -101,7 +101,8 @@ class ProjectService:
             ))) if project_data.get('last_activity_at') else current_time,
             repository_url=project_data.get('git_http_url', ''),
             default_branch=project_data.get('default_branch', 'main'),
-            developers=list(developers)
+            developers=list(developers),
+            gitlab_project_id=project_data.get('id')  # GitLab 项目 ID（数字 ID）
         )
 
     def _extract_github_project(self, data: dict, current_time: int) -> ProjectEntity:

@@ -63,10 +63,10 @@ def run_api_server():
 
 def run_ui_server():
     """启动 Dashboard 服务"""
-    from ui_server import ui_app
+    from app import app
     port = int(os.environ.get('UI_PORT', 5002))
     print(f"[UI] 启动服务在端口 {port}...")
-    ui_app.run(host='0.0.0.0', port=port, debug=False)
+    app.run(host='0.0.0.0', port=port, debug=False)
 
 
 def check_configuration():

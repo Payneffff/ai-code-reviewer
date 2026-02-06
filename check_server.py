@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """
-诊断脚本：检查 UI 服务器配置
+诊断脚本：检查服务器配置
+
+检查 UI 服务器的模块化结构是否正确配置。
 """
 import os
 import sys
@@ -10,9 +12,14 @@ from pathlib import Path
 # 常量配置
 UI_PORT = 5002
 REQUIRED_FILES = [
-    'ui_server.py',
-    'web/index.html',
-    'web/app.js',
+    'app.py',
+    'server.py',
+    'routes/__init__.py',
+    'routes/auth.py',
+    'routes/review.py',
+    'routes/projects.py',
+    'routes/frontend.py',
+    'web/dist/index.html',
     'config/supervisord.app.conf',
     'config/.env.dist'
 ]
@@ -161,20 +168,42 @@ def check_environment():
 
     return True  # 环境变量不是致命错误
 
-def check_ui_server():
-    """检查 UI 服务器配置"""
-    print_section("检查 UI 服务器配置...")
+def check_server():
+    """检查服务器配置"""
+    print_section("检查服务器配置...")
 
     try:
-        # 检查文件内容
-        with open('ui_server.py', 'r', encoding='utf-8') as f:
-            content = f.read()
+        # 检查新的模块化结构
+        checks = []
 
-        checks = [
-            ('Flask' in content and 'ui_app' in content, "ui_server.py 包含 Flask 应用"),
-            ('send_from_directory' in content or 'static_folder' in content, "包含静态文件服务"),
-            ('UI_PORT' in content or '5002' in content, "端口配置 (5002)"),
-        ]
+        # 检查 app.py
+        try:
+            with open('app.py', 'r', encoding='utf-8') as f:
+                content = f.read()
+            checks.append(('Flask' in content and 'create_app' in content, "app.py 包含 Flask 应用工厂"))
+        except FileNotFoundError:
+            checks.append((False, "app.py 文件存在"))
+
+        # 检查 routes 目录
+        import os
+        routes_dir = 'routes'
+        if os.path.exists(routes_dir):
+            route_files = [f for f in os.listdir(routes_dir) if f.endswith('.py') and f != '__init__.py']
+            checks.append((len(route_files) > 0, f"routes/ 目录存在 ({len(route_files)} 个路由模块)"))
+        else:
+            checks.append((False, "routes/ 目录存在"))
+
+        # 检查 server.py
+        try:
+            with open('server.py', 'r', encoding='utf-8') as f:
+                content = f.read()
+            checks.append(('app' in content and 'app.run' in content, "server.py 入口文件正确"))
+        except FileNotFoundError:
+            checks.append((False, "server.py 文件存在"))
+
+        # 检查前端构建目录
+        web_dist = 'web/dist'
+        checks.append((os.path.exists(web_dist), f"前端构建目录存在 ({web_dist})"))
 
         all_ok = True
         for check, desc in checks:
@@ -224,8 +253,8 @@ def check_supervisord():
             content = f.read()
 
         checks = [
-            ('[program:ui_server]' in content, "包含 ui_server 配置"),
-            ('ui_server.py' in content, "ui_server 启动命令"),
+            ('[program:ui_server]' in content or '[program:server]' in content, "包含 server 配置"),
+            ('ui_server.py' in content or 'server.py' in content, "server 启动命令"),
             ('autostart=true' in content, "自动启动已启用"),
             ('autorestart=true' in content, "自动重启已启用"),
         ]
@@ -245,7 +274,7 @@ def check_supervisord():
 
 def main():
     print("\n" + "=" * 50)
-    print("UI 服务器诊断工具")
+    print("服务器诊断工具")
     print("=" * 50 + "\n")
 
     # 执行所有检查
@@ -254,7 +283,7 @@ def main():
     results.append(("依赖检查", check_imports()))
     results.append(("数据库检查", check_database()))
     results.append(("环境配置", check_environment()))
-    results.append(("UI 服务器配置", check_ui_server()))
+    results.append(("服务器配置", check_server()))
     results.append(("端口连通性", check_port_connectivity()))
     results.append(("supervisord 配置", check_supervisord()))
 
@@ -274,10 +303,11 @@ def main():
     if all_ok:
         print("✓ 所有关键检查通过！")
         print("\n启动服务：")
-        print("  本地运行: python ui_server.py")
+        print("  本地运行: python server.py")
+        print("  或使用:   python main.py")
         print("  Docker:   docker-compose up -d")
         print("\n如果仍然无法访问，请检查：")
-        print("  1. 服务是否正在运行: docker-compose ps 或 ps aux | grep ui_server")
+        print("  1. 服务是否正在运行: docker-compose ps 或 ps aux | grep server")
         print("  2. 端口是否被占用: lsof -i :5002 或 netstat -tuln | grep 5002")
         print("  3. 防火墙设置: 确保 5002 端口开放")
         print("  4. 查看日志: docker-compose logs app 或 tail -f /var/log/supervisor/*.log")

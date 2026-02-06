@@ -6,7 +6,7 @@ SQLite 数据库实现，封装现有的 SQLite 逻辑
 import sqlite3
 import os
 import json
-from typing import Optional, List, Tuple
+from typing import Optional, List, Tuple, Dict
 import pandas as pd
 
 from src.database.base import BaseDatabase
@@ -92,6 +92,38 @@ class SQLiteDatabase(BaseDatabase):
                     for column in columns:
                         if column not in current_columns:
                             cursor.execute(f"ALTER TABLE {table} ADD COLUMN {column} INTEGER DEFAULT 0")
+
+                # ===== 新增: 为 push_review_log 添加 url 字段 =====
+                cursor.execute("PRAGMA table_info(push_review_log)")
+                push_columns = [col[1] for col in cursor.fetchall()]
+                if 'url' not in push_columns:
+                    cursor.execute("ALTER TABLE push_review_log ADD COLUMN url TEXT")
+                    logger.info("Added url column to push_review_log table")
+
+                # ===== 新增: 创建 file_review_log 表 =====
+                cursor.execute('''
+                    CREATE TABLE IF NOT EXISTS file_review_log (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        project_id INTEGER NOT NULL,
+                        project_name TEXT NOT NULL,
+                        user_id TEXT NOT NULL,
+                        branch TEXT NOT NULL,
+                        file_paths TEXT NOT NULL,
+                        review_result TEXT,
+                        score REAL,
+                        file_count INTEGER DEFAULT 1,
+                        additions INTEGER DEFAULT 0,
+                        deletions INTEGER DEFAULT 0,
+                        created_at INTEGER DEFAULT (strftime('%s', 'now')),
+                        FOREIGN KEY (project_id) REFERENCES projects(id)
+                    )
+                ''')
+
+                # 为 file_review_log 创建索引
+                cursor.execute('CREATE INDEX IF NOT EXISTS idx_file_review_project ON file_review_log(project_id)')
+                cursor.execute('CREATE INDEX IF NOT EXISTS idx_file_review_created ON file_review_log(created_at DESC)')
+                cursor.execute('CREATE INDEX IF NOT EXISTS idx_file_review_user ON file_review_log(user_id)')
+
                 conn.commit()
                 logger.info(f"SQLite 数据库初始化成功: {self.db_path}")
         except sqlite3.DatabaseError as e:
@@ -123,43 +155,57 @@ class SQLiteDatabase(BaseDatabase):
         authors: Optional[List[str]] = None,
         project_names: Optional[List[str]] = None,
         updated_at_gte: Optional[int] = None,
-        updated_at_lte: Optional[int] = None
-    ) -> pd.DataFrame:
-        """查询 MR 审查记录"""
+        updated_at_lte: Optional[int] = None,
+        limit: int = 50,
+        offset: int = 0
+    ) -> Tuple[pd.DataFrame, int]:
+        """查询 MR 审查记录（支持分页）"""
         try:
             with sqlite3.connect(self.db_path) as conn:
-                query = """
-                            SELECT project_name, author, source_branch, target_branch, updated_at,
-                                   commit_messages, score, url, review_result, additions, deletions
-                            FROM mr_review_log
-                            WHERE 1=1
-                            """
+                # 构建查询条件
+                where_clause = "WHERE 1=1"
                 params = []
 
                 if authors:
                     placeholders = ','.join(['?'] * len(authors))
-                    query += f" AND author IN ({placeholders})"
+                    where_clause += f" AND author IN ({placeholders})"
                     params.extend(authors)
 
                 if project_names:
                     placeholders = ','.join(['?'] * len(project_names))
-                    query += f" AND project_name IN ({placeholders})"
+                    where_clause += f" AND project_name IN ({placeholders})"
                     params.extend(project_names)
 
                 if updated_at_gte is not None:
-                    query += " AND updated_at >= ?"
+                    where_clause += " AND updated_at >= ?"
                     params.append(updated_at_gte)
 
                 if updated_at_lte is not None:
-                    query += " AND updated_at <= ?"
+                    where_clause += " AND updated_at <= ?"
                     params.append(updated_at_lte)
 
-                query += " ORDER BY updated_at DESC"
+                # 查询总数
+                count_query = f"SELECT COUNT(*) FROM mr_review_log {where_clause}"
+                cursor = conn.cursor()
+                cursor.execute(count_query, params)
+                total = cursor.fetchone()[0]
+
+                # 查询数据
+                query = f"""
+                    SELECT project_name, author, source_branch, target_branch, updated_at,
+                           commit_messages, score, url, review_result, additions, deletions
+                    FROM mr_review_log
+                    {where_clause}
+                    ORDER BY updated_at DESC
+                    LIMIT ? OFFSET ?
+                """
+                params.extend([limit, offset])
                 df = pd.read_sql_query(sql=query, con=conn, params=params)
-            return df
+
+            return df, total
         except sqlite3.DatabaseError as e:
             logger.error(f"Error retrieving MR review logs: {e}")
-            return pd.DataFrame()
+            return pd.DataFrame(), 0
 
     def insert_push_review_log(self, entity: PushReviewEntity) -> None:
         """插入 Push 审查记录"""
@@ -169,12 +215,13 @@ class SQLiteDatabase(BaseDatabase):
                 cursor.execute('''
                                 INSERT INTO push_review_log
                                 (project_name, author, branch, updated_at, commit_messages,
-                                 score, review_result, additions, deletions)
-                                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                 score, review_result, additions, deletions, url)
+                                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                             ''',
                                (entity.project_name, entity.author, entity.branch,
                                 entity.updated_at, entity.commit_messages, entity.score,
-                                entity.review_result, entity.additions, entity.deletions))
+                                entity.review_result, entity.additions, entity.deletions,
+                                entity.url))  # 新增 url 字段
                 conn.commit()
         except sqlite3.DatabaseError as e:
             logger.error(f"Error inserting push review log: {e}")
@@ -185,44 +232,57 @@ class SQLiteDatabase(BaseDatabase):
         authors: Optional[List[str]] = None,
         project_names: Optional[List[str]] = None,
         updated_at_gte: Optional[int] = None,
-        updated_at_lte: Optional[int] = None
-    ) -> pd.DataFrame:
-        """查询 Push 审查记录"""
+        updated_at_lte: Optional[int] = None,
+        limit: int = 50,
+        offset: int = 0
+    ) -> Tuple[pd.DataFrame, int]:
+        """查询 Push 审查记录（支持分页）"""
         try:
             with sqlite3.connect(self.db_path) as conn:
-                query = """
-                    SELECT project_name, author, branch, updated_at, commit_messages,
-                           score, review_result, additions, deletions
-                    FROM push_review_log
-                    WHERE 1=1
-                """
+                # 构建查询条件
+                where_clause = "WHERE 1=1"
                 params = []
 
                 if authors:
                     placeholders = ','.join(['?'] * len(authors))
-                    query += f" AND author IN ({placeholders})"
+                    where_clause += f" AND author IN ({placeholders})"
                     params.extend(authors)
 
                 if project_names:
                     placeholders = ','.join(['?'] * len(project_names))
-                    query += f" AND project_name IN ({placeholders})"
+                    where_clause += f" AND project_name IN ({placeholders})"
                     params.extend(project_names)
 
                 if updated_at_gte is not None:
-                    query += " AND updated_at >= ?"
+                    where_clause += " AND updated_at >= ?"
                     params.append(updated_at_gte)
 
                 if updated_at_lte is not None:
-                    query += " AND updated_at <= ?"
+                    where_clause += " AND updated_at <= ?"
                     params.append(updated_at_lte)
 
-                query += " ORDER BY updated_at DESC"
+                # 查询总数
+                count_query = f"SELECT COUNT(*) FROM push_review_log {where_clause}"
+                cursor = conn.cursor()
+                cursor.execute(count_query, params)
+                total = cursor.fetchone()[0]
 
+                # 查询数据
+                query = f"""
+                    SELECT project_name, author, branch, updated_at, commit_messages,
+                           score, url, review_result, additions, deletions
+                    FROM push_review_log
+                    {where_clause}
+                    ORDER BY updated_at DESC
+                    LIMIT ? OFFSET ?
+                """
+                params.extend([limit, offset])
                 df = pd.read_sql_query(sql=query, con=conn, params=params)
-                return df
+
+            return df, total
         except sqlite3.DatabaseError as e:
             logger.error(f"Error retrieving push review logs: {e}")
-            return pd.DataFrame()
+            return pd.DataFrame(), 0
 
     def test_connection(self) -> bool:
         """测试数据库连接"""
@@ -468,3 +528,386 @@ class SQLiteDatabase(BaseDatabase):
         except sqlite3.DatabaseError as e:
             logger.error(f"Error getting project stats: {e}")
             return {}
+
+    # ==================== 对话审查相关方法 ====================
+
+    def init_chat_review_db(self) -> None:
+        """初始化对话审查数据库表"""
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+                # 创建会话表
+                cursor.execute('''
+                    CREATE TABLE IF NOT EXISTS chat_review_sessions (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        session_id TEXT UNIQUE NOT NULL,
+                        project_id INTEGER NOT NULL,
+                        user_id TEXT NOT NULL,
+                        branch TEXT,
+                        title TEXT,
+                        created_at INTEGER DEFAULT (strftime('%s', 'now')),
+                        updated_at INTEGER DEFAULT (strftime('%s', 'now')),
+                        message_count INTEGER DEFAULT 0,
+                        FOREIGN KEY (project_id) REFERENCES projects(id)
+                    )
+                ''')
+                # 创建消息表
+                cursor.execute('''
+                    CREATE TABLE IF NOT EXISTS chat_review_messages (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        session_id TEXT NOT NULL,
+                        role TEXT NOT NULL,
+                        content TEXT NOT NULL,
+                        created_at INTEGER DEFAULT (strftime('%s', 'now')),
+                        FOREIGN KEY (session_id) REFERENCES chat_review_sessions(session_id)
+                    )
+                ''')
+                # 创建索引
+                cursor.execute('CREATE INDEX IF NOT EXISTS idx_chat_sessions_project ON chat_review_sessions(project_id)')
+                cursor.execute('CREATE INDEX IF NOT EXISTS idx_chat_sessions_user ON chat_review_sessions(user_id)')
+                cursor.execute('CREATE INDEX IF NOT EXISTS idx_chat_messages_session ON chat_review_messages(session_id)')
+                conn.commit()
+                logger.info("SQLite 对话审查数据库表初始化成功")
+        except sqlite3.DatabaseError as e:
+            logger.error(f"Chat review database initialization failed: {e}")
+            raise
+
+    def insert_chat_session(
+        self,
+        session_id: str,
+        project_id: int,
+        user_id: str,
+        branch: Optional[str] = None,
+        title: Optional[str] = None,
+        created_at: Optional[int] = None
+    ) -> None:
+        """插入对话会话"""
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+                cursor.execute('''
+                    INSERT INTO chat_review_sessions
+                    (session_id, project_id, user_id, branch, title, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                ''', (session_id, project_id, user_id, branch, title, created_at))
+                conn.commit()
+        except sqlite3.DatabaseError as e:
+            logger.error(f"Error inserting chat session: {e}")
+            raise
+
+    def get_chat_session(self, session_id: str) -> Optional[Dict]:
+        """获取对话会话"""
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+                cursor.execute('''
+                    SELECT session_id, project_id, user_id, branch, title,
+                           created_at, updated_at, message_count
+                    FROM chat_review_sessions
+                    WHERE session_id = ?
+                ''', (session_id,))
+                row = cursor.fetchone()
+                if row:
+                    return {
+                        'session_id': row[0],
+                        'project_id': row[1],
+                        'user_id': row[2],
+                        'branch': row[3],
+                        'title': row[4],
+                        'created_at': row[5],
+                        'updated_at': row[6],
+                        'message_count': row[7]
+                    }
+                return None
+        except sqlite3.DatabaseError as e:
+            logger.error(f"Error getting chat session: {e}")
+            return None
+
+    def get_chat_sessions(
+        self,
+        project_id: Optional[int] = None,
+        user_id: Optional[str] = None,
+        limit: int = 50
+    ) -> List[Dict]:
+        """获取对话会话列表"""
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                query = '''
+                    SELECT session_id, project_id, user_id, branch, title,
+                           created_at, updated_at, message_count
+                    FROM chat_review_sessions
+                    WHERE 1=1
+                '''
+                params = []
+
+                if project_id is not None:
+                    query += " AND project_id = ?"
+                    params.append(project_id)
+
+                if user_id is not None:
+                    query += " AND user_id = ?"
+                    params.append(user_id)
+
+                query += " ORDER BY updated_at DESC LIMIT ?"
+                params.append(limit)
+
+                cursor = conn.cursor()
+                cursor.execute(query, params)
+
+                sessions = []
+                for row in cursor.fetchall():
+                    sessions.append({
+                        'session_id': row[0],
+                        'project_id': row[1],
+                        'user_id': row[2],
+                        'branch': row[3],
+                        'title': row[4],
+                        'created_at': row[5],
+                        'updated_at': row[6],
+                        'message_count': row[7]
+                    })
+
+                return sessions
+        except sqlite3.DatabaseError as e:
+            logger.error(f"Error getting chat sessions: {e}")
+            return []
+
+    def update_chat_session(
+        self,
+        session_id: str,
+        title: Optional[str] = None,
+        updated_at: Optional[int] = None
+    ) -> None:
+        """更新对话会话"""
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+
+                # 更新时间戳
+                if updated_at is not None:
+                    cursor.execute('''
+                        UPDATE chat_review_sessions
+                        SET updated_at = ?
+                        WHERE session_id = ?
+                    ''', (updated_at, session_id))
+
+                # 更新标题
+                if title is not None:
+                    cursor.execute('''
+                        UPDATE chat_review_sessions
+                        SET title = ?
+                        WHERE session_id = ?
+                    ''', (title, session_id))
+
+                # 更新消息数量
+                cursor.execute('''
+                    UPDATE chat_review_sessions
+                    SET message_count = (
+                        SELECT COUNT(*) FROM chat_review_messages
+                        WHERE session_id = ?
+                    )
+                    WHERE session_id = ?
+                ''', (session_id, session_id))
+
+                conn.commit()
+        except sqlite3.DatabaseError as e:
+            logger.error(f"Error updating chat session: {e}")
+            raise
+
+    def delete_chat_session(self, session_id: str) -> None:
+        """删除对话会话及其所有消息"""
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+                # 先删除消息
+                cursor.execute('DELETE FROM chat_review_messages WHERE session_id = ?', (session_id,))
+                # 再删除会话
+                cursor.execute('DELETE FROM chat_review_sessions WHERE session_id = ?', (session_id,))
+                conn.commit()
+        except sqlite3.DatabaseError as e:
+            logger.error(f"Error deleting chat session: {e}")
+            raise
+
+    def insert_chat_message(
+        self,
+        session_id: str,
+        role: str,
+        content: str,
+        created_at: Optional[int] = None
+    ) -> None:
+        """插入对话消息"""
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+                cursor.execute('''
+                    INSERT INTO chat_review_messages
+                    (session_id, role, content, created_at)
+                    VALUES (?, ?, ?, ?)
+                ''', (session_id, role, content, created_at))
+                conn.commit()
+        except sqlite3.DatabaseError as e:
+            logger.error(f"Error inserting chat message: {e}")
+            raise
+
+    def get_chat_messages(
+        self,
+        session_id: str,
+        limit: int = 50
+    ) -> List[Dict]:
+        """获取会话的消息列表"""
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+                cursor.execute('''
+                    SELECT role, content, created_at
+                    FROM chat_review_messages
+                    WHERE session_id = ?
+                    ORDER BY created_at ASC
+                    LIMIT ?
+                ''', (session_id, limit))
+
+                messages = []
+                for row in cursor.fetchall():
+                    messages.append({
+                        'role': row[0],
+                        'content': row[1],
+                        'created_at': row[2]
+                    })
+
+                return messages
+        except sqlite3.DatabaseError as e:
+            logger.error(f"Error getting chat messages: {e}")
+            return []
+
+    # ==================== 文件审查记录相关方法 ====================
+
+    def get_review_log_detail(self, review_type: str, log_id: int) -> Optional[Dict]:
+        """获取审查记录详情"""
+        try:
+            import json
+            with sqlite3.connect(self.db_path) as conn:
+                if review_type == 'mr':
+                    query = "SELECT * FROM mr_review_log WHERE id = ?"
+                elif review_type == 'push':
+                    query = "SELECT * FROM push_review_log WHERE id = ?"
+                elif review_type == 'file':
+                    query = "SELECT * FROM file_review_log WHERE id = ?"
+                else:
+                    return None
+
+                cursor = conn.cursor()
+                cursor.execute(query, (log_id,))
+                row = cursor.fetchone()
+
+                if not row:
+                    return None
+
+                # 获取列名
+                cursor.execute(f"PRAGMA table_info({review_type}_review_log)")
+                columns = [col[1] for col in cursor.fetchall()]
+                detail = dict(zip(columns, row))
+
+                # 解析 JSON 字段
+                if review_type == 'file' and 'file_paths' in detail:
+                    try:
+                        detail['file_paths'] = json.loads(detail['file_paths'])
+                    except:
+                        detail['file_paths'] = []
+
+                return detail
+
+        except Exception as e:
+            logger.error(f"Error getting review log detail: {e}")
+            return None
+
+    def insert_file_review_log(
+        self,
+        project_id: int,
+        project_name: str,
+        user_id: str,
+        branch: str,
+        file_paths: List[str],
+        review_result: str,
+        score: float,
+        additions: int = 0,
+        deletions: int = 0,
+        created_at: Optional[int] = None
+    ) -> int:
+        """插入文件审查记录"""
+        try:
+            import json
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+                if created_at is None:
+                    from datetime import datetime
+                    created_at = int(datetime.now().timestamp())
+
+                cursor.execute('''
+                    INSERT INTO file_review_log
+                    (project_id, project_name, user_id, branch, file_paths,
+                     review_result, score, file_count, additions, deletions, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ''', (project_id, project_name, user_id, branch,
+                      json.dumps(file_paths), review_result, score,
+                      len(file_paths), additions, deletions, created_at))
+                conn.commit()
+                return cursor.lastrowid
+        except sqlite3.DatabaseError as e:
+            logger.error(f"Error inserting file review log: {e}")
+            raise
+
+    def get_file_review_logs(
+        self,
+        project_id: Optional[int] = None,
+        user_id: Optional[str] = None,
+        branch: Optional[str] = None,
+        limit: int = 50,
+        offset: int = 0
+    ) -> Tuple[pd.DataFrame, int]:
+        """获取文件审查记录（支持分页）"""
+        try:
+            import json
+            with sqlite3.connect(self.db_path) as conn:
+                # 构建查询条件
+                where_clause = "WHERE 1=1"
+                params = []
+
+                if project_id is not None:
+                    where_clause += " AND project_id = ?"
+                    params.append(project_id)
+
+                if user_id:
+                    where_clause += " AND user_id = ?"
+                    params.append(user_id)
+
+                if branch:
+                    where_clause += " AND branch = ?"
+                    params.append(branch)
+
+                # 查询总数
+                count_query = f"SELECT COUNT(*) FROM file_review_log {where_clause}"
+                cursor = conn.cursor()
+                cursor.execute(count_query, params)
+                total = cursor.fetchone()[0]
+
+                # 查询数据
+                query = f"""
+                    SELECT id, project_id, project_name, user_id, branch, file_paths,
+                           review_result, score, file_count, additions, deletions, created_at
+                    FROM file_review_log
+                    {where_clause}
+                    ORDER BY created_at DESC
+                    LIMIT ? OFFSET ?
+                """
+                params.extend([limit, offset])
+
+                df = pd.read_sql_query(sql=query, con=conn, params=params)
+
+                # 解析 JSON 字段
+                if 'file_paths' in df.columns:
+                    df['file_paths'] = df['file_paths'].apply(lambda x: json.loads(x) if x else [])
+
+            return df, total
+        except Exception as e:
+            logger.error(f"Error getting file review logs: {e}")
+            return pd.DataFrame(), 0

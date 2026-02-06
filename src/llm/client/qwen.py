@@ -1,5 +1,5 @@
 import os
-from typing import Dict, List, Optional, Union
+from typing import Dict, List, Optional, Union, Generator
 
 from openai import OpenAI
 
@@ -34,3 +34,31 @@ class QwenClient(BaseClient):
             extra_body=self.extra_body,
         )
         return completion.choices[0].message.content
+
+    def stream_completions(self,
+                          messages: List[Dict[str, str]],
+                          model: Union[Optional[str], NotGiven] = NOT_GIVEN,
+                          ) -> Generator[str, None, None]:
+        """Stream completion request to Qwen.
+
+        Yields:
+            str: Chunks of the response content
+        """
+        try:
+            model = model or self.default_model
+            logger.debug(f"Sending streaming request to Qwen API. Model: {model}")
+
+            stream = self.client.chat.completions.create(
+                model=model,
+                messages=messages,
+                stream=True,
+                extra_body=self.extra_body,
+            )
+
+            for chunk in stream:
+                if chunk.choices and chunk.choices[0].delta.content:
+                    yield chunk.choices[0].delta.content
+
+        except Exception as e:
+            logger.error(f"Qwen streaming API error: {str(e)}")
+            yield f"调用 Qwen API 时出错: {str(e)}"
