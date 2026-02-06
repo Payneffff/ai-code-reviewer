@@ -143,80 +143,11 @@
     </el-card>
 
     <!-- 审查详情对话框 -->
-    <el-dialog
+    <ReviewDetailDialog
       v-model="detailDialogVisible"
-      title="审查详情"
-      width="80%"
-      :close-on-click-modal="false"
-    >
-      <div v-if="currentDetail" v-loading="detailLoading">
-        <!-- 基本信息 -->
-        <el-descriptions :column="2" border>
-          <el-descriptions-item label="项目名称">
-            {{ currentDetail.project_name }}
-          </el-descriptions-item>
-          <el-descriptions-item label="作者/用户">
-            {{ currentDetail.author || currentDetail.user_id || '-' }}
-          </el-descriptions-item>
-          <el-descriptions-item v-if="filters.type !== 'file'" label="分支">
-            {{ currentDetail.source_branch || currentDetail.branch || '-' }}
-          </el-descriptions-item>
-          <el-descriptions-item v-if="currentDetail.target_branch" label="目标分支">
-            {{ currentDetail.target_branch }}
-          </el-descriptions-item>
-          <el-descriptions-item label="时间">
-            {{ currentDetail.updated_at || currentDetail.created_at || '-' }}
-          </el-descriptions-item>
-          <el-descriptions-item label="分数">
-            <el-tag :type="getScoreType(currentDetail.score)">
-              {{ currentDetail.score?.toFixed(1) || '-' }}
-            </el-tag>
-          </el-descriptions-item>
-          <el-descriptions-item v-if="currentDetail.url" label="链接" :span="2">
-            <el-link :href="currentDetail.url" target="_blank" type="primary">
-              {{ currentDetail.url }}
-              <el-icon><Right /></el-icon>
-            </el-link>
-          </el-descriptions-item>
-          <!-- 文件审查特有: 新增/删除行数 -->
-          <el-descriptions-item v-if="filters.type === 'file' && currentDetail.additions !== undefined" label="新增行数">
-            {{ currentDetail.additions || 0 }}
-          </el-descriptions-item>
-          <el-descriptions-item v-if="filters.type === 'file' && currentDetail.deletions !== undefined" label="删除行数">
-            {{ currentDetail.deletions || 0 }}
-          </el-descriptions-item>
-        </el-descriptions>
-
-        <!-- 文件审查特有: 文件列表 -->
-        <div v-if="filters.type === 'file' && currentDetail.file_paths && currentDetail.file_paths.length > 0" style="margin-top: 20px;">
-          <h4>审查文件</h4>
-          <el-space wrap>
-            <el-tag v-for="file in currentDetail.file_paths" :key="file" style="margin: 5px;">
-              {{ file }}
-            </el-tag>
-          </el-space>
-        </div>
-
-        <!-- 提交信息 -->
-        <div v-if="currentDetail.commit_messages" style="margin-top: 20px;">
-          <h4>提交信息</h4>
-          <div class="commit-messages">{{ formatCommitMessages(currentDetail.commit_messages) }}</div>
-        </div>
-
-        <!-- 审查结果 -->
-        <div style="margin-top: 20px;">
-          <h4>审查结果</h4>
-          <div class="review-content markdown-content" v-html="renderMarkdown(currentDetail.review_result)"></div>
-        </div>
-      </div>
-
-      <template #footer>
-        <el-space>
-          <el-button @click="detailDialogVisible = false">关闭</el-button>
-          <el-button type="primary" @click="exportDetail" :icon="Download">导出</el-button>
-        </el-space>
-      </template>
-    </el-dialog>
+      :detail="currentDetail"
+      :detail-type="filters.type"
+    />
   </div>
 </template>
 
@@ -224,22 +155,8 @@
 import { ref, onMounted } from 'vue'
 import { reviewApi } from '@/api/review'
 import { ElMessage } from 'element-plus'
-import { Right, Download } from '@element-plus/icons-vue'
-import MarkdownIt from 'markdown-it'
-import hljs from 'highlight.js'
-import 'highlight.js/styles/github-dark.css'
-
-// Markdown 渲染器
-const md = new MarkdownIt({
-  highlight: function (str, lang) {
-    if (lang && hljs.getLanguage(lang)) {
-      try {
-        return `<pre class="hljs"><code>${hljs.highlight(str, { language: lang, ignoreIllegals: true }).value}</code></pre>`
-      } catch (__) {}
-    }
-    return `<pre class="hljs"><code>${md.utils.escapeHtml(str)}</code></pre>`
-  }
-})
+import { Right } from '@element-plus/icons-vue'
+import ReviewDetailDialog from '@/components/ReviewDetailDialog.vue'
 
 const logs = ref([])
 const authors = ref([])
@@ -390,71 +307,6 @@ const showDetail = async (log) => {
   }
 }
 
-const renderMarkdown = (content) => {
-  if (!content) return ''
-  return md.render(content)
-}
-
-const formatCommitMessages = (messages) => {
-  if (!messages) return '-'
-  try {
-    if (typeof messages === 'string') {
-      // 尝试解析 JSON
-      const parsed = JSON.parse(messages)
-      if (Array.isArray(parsed)) {
-        return parsed.map(m => `- ${m.message || m}`).join('\n')
-      }
-      return messages
-    }
-    if (Array.isArray(messages)) {
-      return messages.map(m => `- ${m.message || m}`).join('\n')
-    }
-    return messages
-  } catch {
-    return messages
-  }
-}
-
-const exportDetail = () => {
-  if (!currentDetail.value) return
-
-  const content = `# 审查详情
-
-## 基本信息
-- 项目: ${currentDetail.value.project_name}
-- 作者/用户: ${currentDetail.value.author || currentDetail.value.user_id || '-'}
-- 分支: ${currentDetail.value.source_branch || currentDetail.value.branch || '-'}
-${currentDetail.value.target_branch ? `- 目标分支: ${currentDetail.value.target_branch}` : ''}
-- 时间: ${currentDetail.value.updated_at || currentDetail.value.created_at || '-'}
-- 分数: ${currentDetail.value.score?.toFixed(1) || '-'}
-${currentDetail.value.url ? `- 链接: ${currentDetail.value.url}` : ''}
-
-${currentDetail.value.file_paths && currentDetail.value.file_paths.length > 0 ? `
-## 审查文件
-${currentDetail.value.file_paths.map(f => `- ${f}`).join('\n')}
-` : ''}
-
-${currentDetail.value.commit_messages ? `
-## 提交信息
-${formatCommitMessages(currentDetail.value.commit_messages)}
-` : ''}
-
-## 审查结果
-
-${currentDetail.value.review_result || '无'}
-`
-
-  const blob = new Blob([content], { type: 'text/markdown' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = `review-detail-${filters.value.type}-${Date.now()}.md`
-  link.click()
-  URL.revokeObjectURL(url)
-
-  ElMessage.success('导出成功')
-}
-
 onMounted(() => {
   fetchLogs()
   fetchFilterOptions()
@@ -472,126 +324,6 @@ onMounted(() => {
 
 .filter-card {
   margin-bottom: 20px;
-}
-
-.commit-messages {
-  white-space: pre-wrap;
-  word-wrap: break-word;
-  background-color: #f5f7fa;
-  padding: 12px;
-  border-radius: 4px;
-  font-size: 14px;
-}
-
-.review-content {
-  min-height: 100px;
-}
-
-/* Markdown 内容样式 */
-.markdown-content :deep(h1),
-.markdown-content :deep(h2),
-.markdown-content :deep(h3),
-.markdown-content :deep(h4) {
-  margin: 16px 0 8px 0;
-  font-weight: 600;
-}
-
-.markdown-content :deep(h1) {
-  font-size: 24px;
-  border-bottom: 1px solid #e4e7ed;
-  padding-bottom: 8px;
-}
-
-.markdown-content :deep(h2) {
-  font-size: 20px;
-  border-bottom: 1px solid #e4e7ed;
-  padding-bottom: 6px;
-}
-
-.markdown-content :deep(h3) {
-  font-size: 18px;
-}
-
-.markdown-content :deep(h4) {
-  font-size: 16px;
-}
-
-.markdown-content :deep(p) {
-  margin: 8px 0;
-  line-height: 1.6;
-}
-
-.markdown-content :deep(ul),
-.markdown-content :deep(ol) {
-  margin: 8px 0;
-  padding-left: 24px;
-  line-height: 1.6;
-}
-
-.markdown-content :deep(li) {
-  margin: 4px 0;
-}
-
-.markdown-content :deep(code) {
-  font-family: 'Consolas', 'Monaco', monospace;
-  font-size: 13px;
-  background-color: #f4f4f5;
-  padding: 2px 6px;
-  border-radius: 3px;
-}
-
-.markdown-content :deep(pre) {
-  margin: 12px 0;
-  padding: 12px;
-  background-color: #1e1e1e;
-  border-radius: 4px;
-  overflow-x: auto;
-}
-
-.markdown-content :deep(pre code) {
-  background-color: transparent;
-  padding: 0;
-  color: #d4d4d4;
-}
-
-.markdown-content :deep(blockquote) {
-  margin: 12px 0;
-  padding: 8px 16px;
-  border-left: 4px solid #409eff;
-  background-color: #f4f4f5;
-  color: #606266;
-}
-
-.markdown-content :deep(table) {
-  margin: 12px 0;
-  border-collapse: collapse;
-  width: 100%;
-}
-
-.markdown-content :deep(table th),
-.markdown-content :deep(table td) {
-  border: 1px solid #e4e7ed;
-  padding: 8px 12px;
-  text-align: left;
-}
-
-.markdown-content :deep(table th) {
-  background-color: #f5f7fa;
-  font-weight: 600;
-}
-
-.markdown-content :deep(img) {
-  max-width: 100%;
-  height: auto;
-}
-
-.markdown-content :deep(a) {
-  color: #409eff;
-  text-decoration: none;
-}
-
-.markdown-content :deep(a:hover) {
-  text-decoration: underline;
 }
 
 .pagination-container {

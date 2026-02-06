@@ -215,6 +215,16 @@
               <div class="history-stats">
                 <el-tag type="success">成功 {{ item.successCount }}</el-tag>
                 <el-tag type="danger" v-if="item.errorCount > 0">失败 {{ item.errorCount }}</el-tag>
+                <el-button
+                  v-if="item.results && item.results.length > 0"
+                  type="primary"
+                  size="small"
+                  link
+                  @click="showHistoryDetail(item)"
+                  style="margin-left: 8px;"
+                >
+                  查看详情
+                </el-button>
               </div>
             </div>
           </el-card>
@@ -224,6 +234,13 @@
         <el-empty description="暂无历史记录" />
       </div>
     </el-dialog>
+
+    <!-- 历史记录详情对话框 -->
+    <ReviewDetailDialog
+      v-model="historyDetailDialogVisible"
+      :detail="currentHistoryDetail"
+      :detail-type="'history'"
+    />
   </div>
 </template>
 
@@ -246,6 +263,7 @@ import {
 } from '@element-plus/icons-vue'
 import MarkdownIt from 'markdown-it'
 import hljs from 'highlight.js'
+import ReviewDetailDialog from '@/components/ReviewDetailDialog.vue'
 
 // Markdown 渲染器
 const md = new MarkdownIt({
@@ -280,6 +298,8 @@ const errorMessages = ref([])
 const searchKeyword = ref('')
 const historyDialogVisible = ref(false)
 const reviewHistory = ref([])
+const historyDetailDialogVisible = ref(false)
+const currentHistoryDetail = ref(null)
 
 // 缓存
 const branchCache = ref({})
@@ -493,14 +513,15 @@ const startReview = async () => {
     const successCount = chatMessages.value.length
     const errorCount = errorMessages.value.length
 
-    // 保存到历史记录
+    // 保存到历史记录（包含完整的审查结果）
     saveToHistory({
       projectName: project.value?.name,
       branch: selectedBranch.value,
       files: selectedFiles.value,
       successCount,
       errorCount,
-      timestamp: Date.now()
+      timestamp: Date.now(),
+      results: response.results // 保存完整的审查结果
     })
 
     if (errorCount > 0) {
@@ -611,6 +632,35 @@ const showHistoryDialog = () => {
 const formatTimestamp = (timestamp) => {
   const date = new Date(timestamp)
   return date.toLocaleString('zh-CN')
+}
+
+// 显示历史记录详情
+const showHistoryDetail = (item) => {
+  // 将历史记录数据转换为审查详情组件需要的格式
+  const results = item.results || []
+
+  // 合并所有文件路径
+  const filePaths = results.map(r => r.file_path).filter(Boolean)
+
+  // 计算平均分
+  const avgScore = results.length > 0
+    ? results.reduce((sum, r) => sum + (r.score || 0), 0) / results.length
+    : 0
+
+  currentHistoryDetail.value = {
+    project_name: item.projectName,
+    user_id: '本地用户', // 历史记录是本地的
+    branch: item.branch,
+    created_at: new Date(item.timestamp).toLocaleString('zh-CN'),
+    updated_at: new Date(item.timestamp).toLocaleString('zh-CN'),
+    score: avgScore,
+    file_paths: filePaths,
+    review_result: results.map(r =>
+      `## ${getFileName(r.file_path)}\n\n**分数**: ${r.score?.toFixed(1) || '-'}分\n\n${r.content || ''}`
+    ).join('\n\n---\n\n')
+  }
+
+  historyDetailDialogVisible.value = true
 }
 
 // 导出结果
