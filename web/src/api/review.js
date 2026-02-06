@@ -44,5 +44,10 @@ export const reviewApi = {
   // 获取作者绩效
   getAuthorPerformance(author, params) {
     return api.get(`/authors/${author}/performance`, { params })
+  },
+
+  // 获取多维度统计数据
+  getStatistics(params) {
+    return api.get('/review/statistics', { params })
   }
 }

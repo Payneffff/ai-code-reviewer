@@ -1,444 +1,555 @@
 <template>
-  <div class="statistics">
-    <n-card :bordered="false">
-      <n-page-header title="统计分析" />
+  <div class="statistics-page">
+    <n-space vertical :size="20">
+      <n-page-header title="统计分析" class="page-header">
+        <template #extra>
+          <n-space>
+            <n-select
+              v-model:value="dateRange"
+              :options="dateRangeOptions"
+              @update:value="loadAllData"
+              style="width: 140px"
+            />
+            <n-button @click="loadAllData" :loading="loading">
+              <template #icon><n-icon><RefreshOutline /></n-icon></template>
+              刷新
+            </n-button>
+          </n-space>
+        </template>
+      </n-page-header>
 
-      <n-space vertical :size="24" fill style="width: 100%">
-        <!-- 项目统计 -->
-        <n-card :bordered="false" :title="null">
-          <template #header>
-            <h3>项目统计</h3>
-          </template>
-          <n-data-table
-            v-if="stats.project_counts && stats.project_counts.length > 0"
-            :columns="projectColumns"
-            :data="stats.project_counts"
-            :bordered="false"
-            :striped="true"
-          />
-          <n-empty v-else description="暂无项目数据" />
-        </n-card>
+      <n-spin :show="loading">
+        <n-grid :cols="1" :y-gap="20">
+          <n-grid-item>
+            <n-card title="概览" :bordered="false" size="small">
+              <n-grid :cols="6" :x-gap="16" :y-gap="16" responsive="screen">
+                <n-grid-item span="2 m:1">
+                  <div class="stat-card">
+                    <div class="stat-value">{{ formatNumber(overview.total_reviews) }}</div>
+                    <div class="stat-label">总审查次数</div>
+                  </div>
+                </n-grid-item>
+                <n-grid-item span="2 m:1">
+                  <div class="stat-card">
+                    <div class="stat-value">{{ overview.avg_score?.toFixed(1) || '0.0' }}</div>
+                    <div class="stat-label">平均分数</div>
+                  </div>
+                </n-grid-item>
+                <n-grid-item span="2 m:1">
+                  <div class="stat-card">
+                    <div class="stat-value">{{ formatNumber(overview.total_additions) }}</div>
+                    <div class="stat-label">代码增加</div>
+                  </div>
+                </n-grid-item>
+                <n-grid-item span="2 m:1">
+                  <div class="stat-card">
+                    <div class="stat-value">{{ formatNumber(overview.total_deletions) }}</div>
+                    <div class="stat-label">代码删除</div>
+                  </div>
+                </n-grid-item>
+                <n-grid-item span="2 m:1">
+                  <div class="stat-card">
+                    <div class="stat-value">{{ formatNumber(overview.active_projects) }}</div>
+                    <div class="stat-label">活跃项目</div>
+                  </div>
+                </n-grid-item>
+                <n-grid-item span="2 m:1">
+                  <div class="stat-card">
+                    <div class="stat-value">{{ formatNumber(overview.active_authors) }}</div>
+                    <div class="stat-label">活跃开发者</div>
+                  </div>
+                </n-grid-item>
+              </n-grid>
+            </n-card>
+          </n-grid-item>
 
-        <!-- 开发者统计 -->
-        <n-card :bordered="false" :title="null">
-          <template #header>
-            <h3>开发者统计</h3>
-          </template>
-          <n-data-table
-            v-if="stats.author_counts && stats.author_counts.length > 0"
-            :columns="authorColumns"
-            :data="stats.author_counts"
-            :bordered="false"
-            :striped="true"
-          />
-          <n-empty v-else description="暂无开发者数据" />
-        </n-card>
+          <n-grid-item>
+            <n-grid :cols="2" :x-gap="20" responsive="screen">
+              <n-grid-item>
+                <n-card title="分数分布" :bordered="false" size="small">
+                  <div class="chart-container">
+                    <Doughnut v-if="scoreChartData" :data="scoreChartData" :options="doughnutOptions" />
+                  </div>
+                </n-card>
+              </n-grid-item>
+              <n-grid-item>
+                <n-card title="审查类型占比" :bordered="false" size="small">
+                  <div class="chart-container">
+                    <Doughnut v-if="reviewTypeChartData" :data="reviewTypeChartData" :options="doughnutOptions" />
+                  </div>
+                </n-card>
+              </n-grid-item>
+            </n-grid>
+          </n-grid-item>
 
-        <!-- 趋势分析 -->
-        <n-card :bordered="false" :title="null">
-          <template #header>
-            <div
-              style="
-                display: flex;
-                justify-content: space-between;
-                align-items: center;
-              "
-            >
-              <h3>代码质量趋势</h3>
-              <n-space>
-                <n-select
-                  v-model:value="trendDays"
-                  @update:value="fetchTrends"
-                  style="width: 120px"
-                  :options="[
-                    { label: '最近7天', value: 7 },
-                    { label: '最近30天', value: 30 },
-                    { label: '最近90天', value: 90 }
-                  ]"
-                />
+          <n-grid-item>
+            <n-card title="代码质量趋势" :bordered="false" size="small">
+              <template #header-extra>
                 <n-select
                   v-model:value="trendInterval"
-                  @update:value="fetchTrends"
-                  style="width: 100px"
-                  :options="[
-                    { label: '按天', value: 'daily' },
-                    { label: '按周', value: 'weekly' }
-                  ]"
+                  :options="intervalOptions"
+                  @update:value="loadTrends"
+                  style="width: 120px"
+                  size="small"
                 />
-              </n-space>
-            </div>
-          </template>
+              </template>
+              <div class="chart-container large">
+                <Line v-if="trendChartData" :data="trendChartData" :options="lineOptions" />
+              </div>
+            </n-card>
+          </n-grid-item>
 
-          <!-- 分数趋势图 -->
-          <div
-            v-if="trendData.trend_data && trendData.trend_data.length > 0"
-            style="height: 300px"
-          >
-            <h4>审查分数趋势</h4>
-            <div ref="scoreChartRef" style="height: 250px"></div>
-          </div>
+          <n-grid-item>
+            <n-grid :cols="2" :x-gap="20" responsive="screen">
+              <n-grid-item>
+                <n-card title="Top 10 项目（审查次数）" :bordered="false" size="small">
+                  <div class="chart-container">
+                    <Bar v-if="projectCountChartData" :data="projectCountChartData" :options="barOptions" />
+                  </div>
+                </n-card>
+              </n-grid-item>
+              <n-grid-item>
+                <n-card title="Top 10 项目（平均分数）" :bordered="false" size="small">
+                  <div class="chart-container">
+                    <Bar v-if="projectScoreChartData" :data="projectScoreChartData" :options="barOptions" />
+                  </div>
+                </n-card>
+              </n-grid-item>
+            </n-grid>
+          </n-grid-item>
 
-          <!-- 审查数量趋势 -->
-          <div
-            v-if="trendData.trend_data && trendData.trend_data.length > 0"
-            style="height: 300px; margin-top: 20px"
-          >
-            <h4>审查数量趋势</h4>
-            <div ref="countChartRef" style="height: 250px"></div>
-          </div>
+          <n-grid-item>
+            <n-grid :cols="2" :x-gap="20" responsive="screen">
+              <n-grid-item>
+                <n-card title="Top 10 开发者（审查次数）" :bordered="false" size="small">
+                  <div class="chart-container">
+                    <Bar v-if="developerCountChartData" :data="developerCountChartData" :options="barOptions" />
+                  </div>
+                </n-card>
+              </n-grid-item>
+              <n-grid-item>
+                <n-card title="Top 10 开发者（平均分数）" :bordered="false" size="small">
+                  <div class="chart-container">
+                    <Bar v-if="developerScoreChartData" :data="developerScoreChartData" :options="barOptions" />
+                  </div>
+                </n-card>
+              </n-grid-item>
+            </n-grid>
+          </n-grid-item>
 
-          <n-empty
-            v-if="!trendData.trend_data || trendData.trend_data.length === 0"
-            description="暂无趋势数据"
-          />
-        </n-card>
+          <n-grid-item>
+            <n-grid :cols="2" :x-gap="20" responsive="screen">
+              <n-grid-item>
+                <n-card title="按星期分布" :bordered="false" size="small">
+                  <div class="chart-container">
+                    <Bar v-if="dayOfWeekChartData" :data="dayOfWeekChartData" :options="barOptions" />
+                  </div>
+                </n-card>
+              </n-grid-item>
+              <n-grid-item>
+                <n-card title="按小时分布" :bordered="false" size="small">
+                  <div class="chart-container">
+                    <Bar v-if="hourChartData" :data="hourChartData" :options="barOptions" />
+                  </div>
+                </n-card>
+              </n-grid-item>
+            </n-grid>
+          </n-grid-item>
 
-        <!-- 整体趋势 -->
-        <n-card :bordered="false" :title="null">
-          <template #header>
-            <h3>整体统计</h3>
-          </template>
-          <n-grid :cols="4" :x-gap="16">
-            <n-gi>
-              <n-statistic label="总提交数" :value="totalCommits" />
-            </n-gi>
-            <n-gi>
-              <n-statistic
-                label="平均分数"
-                :value="averageScore"
-                :precision="1"
-              >
-                <template #prefix>
-                  <n-icon :color="getScoreColor(averageScore)" :component="TrendingUp" />
-                </template>
-              </n-statistic>
-            </n-gi>
-            <n-gi>
-              <n-statistic label="参与人数" :value="authorCount" />
-            </n-gi>
-            <n-gi>
-              <n-statistic label="项目数量" :value="projectCount" />
-            </n-gi>
-          </n-grid>
-        </n-card>
-      </n-space>
-    </n-card>
+          <n-grid-item>
+            <n-card title="活跃分支 Top 10" :bordered="false" size="small">
+              <div class="chart-container">
+                <Bar v-if="branchChartData" :data="branchChartData" :options="horizontalBarOptions" />
+              </div>
+            </n-card>
+          </n-grid-item>
+        </n-grid>
+      </n-spin>
+    </n-space>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, nextTick, h } from "vue";
-import { useMessage } from "naive-ui";
-import { TrendingUp } from "@vicons/ionicons5";
-import { reviewApi } from "@/api/review";
-import * as echarts from "echarts";
-import { NTag } from "naive-ui";
+import { ref, onMounted, computed } from 'vue'
+import { useMessage } from 'naive-ui'
+import { Chart as ChartJS, ArcElement, LineElement, BarElement, PointElement, CategoryScale, LinearScale, Title, Tooltip, Legend, Filler } from 'chart.js'
+import { Doughnut, Line, Bar } from 'vue-chartjs'
+import { reviewApi } from '@/api/review'
+import { RefreshOutline } from '@vicons/ionicons5'
 
-const message = useMessage();
+ChartJS.register(ArcElement, LineElement, BarElement, PointElement, CategoryScale, LinearScale, Title, Tooltip, Legend, Filler)
 
-const stats = ref({});
-const loading = ref(false);
-const trendData = ref({});
-const trendDays = ref(30);
-const trendInterval = ref("daily");
-const scoreChartRef = ref(null);
-const countChartRef = ref(null);
-let scoreChart = null;
-let countChart = null;
+const message = useMessage()
+const loading = ref(false)
+const dateRange = ref(30)
+const trendInterval = ref('daily')
 
-// 项目表格列定义
-const projectColumns = [
-  {
-    title: "项目名称",
-    key: "name",
-    width: 200,
-    ellipsis: {
-      tooltip: true
-    }
-  },
-  {
-    title: "提交次数",
-    key: "count",
-    width: 120
-  },
-  {
-    title: "平均分数",
-    key: "avg_score",
-    width: 120,
-    render: (row) => {
-      const score = getAverageScore(row.name, "project");
-      return h(NTag, {
-        type: getScoreType(score),
-        size: "small"
-      }, {
-        default: () => score.toFixed(1)
-      });
-    }
-  }
-];
+const dateRangeOptions = [
+  { label: '最近7天', value: 7 },
+  { label: '最近30天', value: 30 },
+  { label: '最近90天', value: 90 },
+  { label: '最近180天', value: 180 },
+  { label: '最近365天', value: 365 }
+]
 
-// 开发者表格列定义
-const authorColumns = [
-  {
-    title: "开发者",
-    key: "name",
-    width: 150
-  },
-  {
-    title: "提交次数",
-    key: "count",
-    width: 120
-  },
-  {
-    title: "平均分数",
-    key: "avg_score",
-    width: 120,
-    render: (row) => {
-      const score = getAverageScore(row.name, "author");
-      return h(NTag, {
-        type: getScoreType(score),
-        size: "small"
-      }, {
-        default: () => score.toFixed(1)
-      });
-    }
-  },
-  {
-    title: "代码行数",
-    key: "code_lines",
-    width: 120,
-    render: (row) => {
-      return getCodeLines(row.name);
-    }
-  }
-];
+const intervalOptions = [
+  { label: '按天', value: 'daily' },
+  { label: '按周', value: 'weekly' }
+]
 
-const fetchStats = async () => {
-  loading.value = true;
+const overview = ref({
+  total_reviews: 0,
+  avg_score: 0,
+  total_additions: 0,
+  total_deletions: 0,
+  active_projects: 0,
+  active_authors: 0
+})
+
+const scoreDistribution = ref({ distribution: { excellent: 0, good: 0, medium: 0, poor: 0 }, total: 0 })
+const reviewTypes = ref({ types: { mr: { count: 0, percentage: 0 }, push: { count: 0, percentage: 0 }, file: { count: 0, percentage: 0 } }, total: 0 })
+const projectRankings = ref({ by_count: [], by_score: [] })
+const developerRankings = ref({ by_count: [], by_score: [], by_code: [] })
+const branchStats = ref({ by_activity: [] })
+const timeAnalysis = ref({ by_hour: [], by_day: [] })
+const trends = ref({ trend_data: [], type_stats: [] })
+
+const formatNumber = (num) => {
+  if (typeof num !== 'number' || isNaN(num)) return '0'
+  return num.toLocaleString()
+}
+
+const loadAllData = async () => {
+  loading.value = true
   try {
-    const data = await reviewApi.getStats();
-    stats.value = data;
+    const days = dateRange.value
+    const limit = 10
+
+    const [overviewData, scoreData, typesData, projectData, developerData, branchData, timeData, trendData] = await Promise.all([
+      reviewApi.getStatistics({ dimension: 'overview', days }),
+      reviewApi.getStatistics({ dimension: 'score_distribution', days }),
+      reviewApi.getStatistics({ dimension: 'review_types', days }),
+      reviewApi.getStatistics({ dimension: 'projects', days, limit }),
+      reviewApi.getStatistics({ dimension: 'developers', days, limit }),
+      reviewApi.getStatistics({ dimension: 'branches', days, limit }),
+      reviewApi.getStatistics({ dimension: 'time', days }),
+      reviewApi.getStatistics({ dimension: 'code_trends', days, interval: trendInterval.value })
+    ])
+
+    overview.value = overviewData.data
+    scoreDistribution.value = scoreData.data
+    reviewTypes.value = typesData.data
+    projectRankings.value = projectData.data
+    developerRankings.value = developerData.data
+    branchStats.value = branchData.data
+    timeAnalysis.value = timeData.data
+    trends.value = trendData.data
+
+    message.success('数据加载成功')
   } catch (error) {
-    console.error("获取统计数据失败:", error);
-    message.error("获取统计数据失败");
+    console.error('Failed to load statistics:', error)
+    message.error('加载统计数据失败')
   } finally {
-    loading.value = false;
+    loading.value = false
   }
-};
+}
 
-const getAverageScore = (name, type) => {
-  if (type === "project") {
-    const item = stats.value.project_scores?.find((s) => s.name === name);
-    return item?.average_score || 0;
-  } else {
-    const item = stats.value.author_scores?.find((s) => s.name === name);
-    return item?.average_score || 0;
-  }
-};
-
-const getCodeLines = (name) => {
-  const item = stats.value.author_code_lines?.find((s) => s.name === name);
-  return item?.code_lines || 0;
-};
-
-const totalCommits = computed(() => {
-  return (
-    stats.value.project_counts?.reduce((sum, item) => sum + item.count, 0) || 0
-  );
-});
-
-const averageScore = computed(() => {
-  if (!stats.value.project_scores || stats.value.project_scores.length === 0)
-    return 0;
-  const sum = stats.value.project_scores.reduce(
-    (sum, item) => sum + item.average_score,
-    0,
-  );
-  return sum / stats.value.project_scores.length;
-});
-
-const authorCount = computed(() => {
-  return stats.value.author_counts?.length || 0;
-});
-
-const projectCount = computed(() => {
-  return stats.value.project_counts?.length || 0;
-});
-
-const getScoreType = (score) => {
-  if (typeof score !== "number" || isNaN(score)) return "default";
-  if (score >= 80) return "success";
-  if (score >= 60) return "warning";
-  return "error";
-};
-
-const getScoreColor = (score) => {
-  if (typeof score !== "number" || isNaN(score)) return "#909399";
-  if (score >= 80) return "#67c23a";
-  if (score >= 60) return "#e6a23c";
-  return "#f56c6c";
-};
-
-// 获取趋势数据
-const fetchTrends = async () => {
+const loadTrends = async () => {
   try {
-    const data = await reviewApi.getTrends({
-      days: trendDays.value,
-      interval: trendInterval.value,
-    });
-    trendData.value = data;
-
-    // 等待 DOM 更新后渲染图表
-    await nextTick();
-    renderCharts();
+    const trendData = await reviewApi.getStatistics({
+      dimension: 'code_trends',
+      days: dateRange.value,
+      interval: trendInterval.value
+    })
+    trends.value = trendData.data
   } catch (error) {
-    console.error("获取趋势数据失败:", error);
+    console.error('Failed to load trends:', error)
   }
-};
+}
 
-// 渲染图表
-const renderCharts = () => {
-  if (!trendData.value.trend_data || trendData.value.trend_data.length === 0) {
-    return;
+const scoreChartData = computed(() => {
+  const dist = scoreDistribution.value.distribution
+  if (dist.excellent === 0 && dist.good === 0 && dist.medium === 0 && dist.poor === 0) return null
+
+  return {
+    labels: ['优秀 (80-100)', '良好 (60-80)', '中等 (40-60)', '较差 (0-40)'],
+    datasets: [{
+      data: [dist.excellent, dist.good, dist.medium, dist.poor],
+      backgroundColor: ['#22C55E', '#F59E0B', '#F97316', '#EF4444'],
+      borderWidth: 0
+    }]
   }
+})
 
-  const trendDataList = trendData.value.trend_data;
-  const xAxisData = trendDataList.map((item) => {
-    // 格式化日期显示
-    if (trendInterval.value === "weekly") {
-      return `第${item.period.week}周`;
+const reviewTypeChartData = computed(() => {
+  const types = reviewTypes.value.types
+  if (types.mr.count === 0 && types.push.count === 0 && types.file.count === 0) return null
+
+  return {
+    labels: ['Merge Request', 'Push', 'File Review'],
+    datasets: [{
+      data: [types.mr.count, types.push.count, types.file.count],
+      backgroundColor: ['#3B82F6', '#F97316', '#8B5CF6'],
+      borderWidth: 0
+    }]
+  }
+})
+
+const projectCountChartData = computed(() => {
+  const projects = projectRankings.value.by_count
+  if (!projects || projects.length === 0) return null
+
+  return {
+    labels: projects.map(p => p.project_name?.substring(0, 15) || ''),
+    datasets: [{
+      label: '审查次数',
+      data: projects.map(p => p.count),
+      backgroundColor: '#F97316',
+      borderWidth: 0
+    }]
+  }
+})
+
+const projectScoreChartData = computed(() => {
+  const projects = projectRankings.value.by_score
+  if (!projects || projects.length === 0) return null
+
+  return {
+    labels: projects.map(p => p.project_name?.substring(0, 15) || ''),
+    datasets: [{
+      label: '平均分数',
+      data: projects.map(p => p.score?.toFixed(1) || 0),
+      backgroundColor: '#22C55E',
+      borderWidth: 0
+    }]
+  }
+})
+
+const developerCountChartData = computed(() => {
+  const developers = developerRankings.value.by_count
+  if (!developers || developers.length === 0) return null
+
+  return {
+    labels: developers.map(d => d.author?.substring(0, 10) || ''),
+    datasets: [{
+      label: '审查次数',
+      data: developers.map(d => d.review_count),
+      backgroundColor: '#3B82F6',
+      borderWidth: 0
+    }]
+  }
+})
+
+const developerScoreChartData = computed(() => {
+  const developers = developerRankings.value.by_score
+  if (!developers || developers.length === 0) return null
+
+  return {
+    labels: developers.map(d => d.author?.substring(0, 10) || ''),
+    datasets: [{
+      label: '平均分数',
+      data: developers.map(d => d.avg_score?.toFixed(1) || 0),
+      backgroundColor: '#8B5CF6',
+      borderWidth: 0
+    }]
+  }
+})
+
+const dayOfWeekChartData = computed(() => {
+  const days = timeAnalysis.value.by_day
+  if (!days || days.length === 0) return null
+
+  return {
+    labels: days.map(d => d.day),
+    datasets: [{
+      label: '审查次数',
+      data: days.map(d => d.count),
+      backgroundColor: '#06B6D4',
+      borderWidth: 0
+    }]
+  }
+})
+
+const hourChartData = computed(() => {
+  const hours = timeAnalysis.value.by_hour
+  if (!hours || hours.length === 0) return null
+
+  return {
+    labels: hours.map((_, i) => `${i}:00`),
+    datasets: [{
+      label: '审查次数',
+      data: hours.map(h => h.count),
+      backgroundColor: '#EC4899',
+      borderWidth: 0
+    }]
+  }
+})
+
+const branchChartData = computed(() => {
+  const branches = branchStats.value.by_activity
+  if (!branches || branches.length === 0) return null
+
+  return {
+    labels: branches.map(b => b.branch?.substring(0, 20) || ''),
+    datasets: [{
+      label: '审查次数',
+      data: branches.map(b => b.review_count),
+      backgroundColor: '#F59E0B',
+      borderWidth: 0
+    }]
+  }
+})
+
+const trendChartData = computed(() => {
+  const data = trends.value.trend_data
+  if (!data || data.length === 0) return null
+
+  const labels = data.map(d => {
+    if (typeof d.period === 'string') return d.period.substring(0, 10)
+    return String(d.period)
+  })
+
+  return {
+    labels,
+    datasets: [
+      {
+        label: '平均分数',
+        data: data.map(d => d.avg_score?.toFixed(1) || 0),
+        borderColor: '#F97316',
+        backgroundColor: 'rgba(249, 115, 22, 0.1)',
+        fill: true,
+        tension: 0.4
+      },
+      {
+        label: '审查次数',
+        data: data.map(d => d.count || d.review_count),
+        borderColor: '#3B82F6',
+        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+        fill: true,
+        tension: 0.4
+      }
+    ]
+  }
+})
+
+const doughnutOptions = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: {
+    legend: {
+      position: 'right',
+      labels: {
+        padding: 20,
+        usePointStyle: true
+      }
     }
-    return item.period;
-  });
-
-  // 分数趋势图
-  if (scoreChartRef.value) {
-    if (!scoreChart) {
-      scoreChart = echarts.init(scoreChartRef.value);
-    }
-    scoreChart.setOption({
-      tooltip: {
-        trigger: "axis",
-      },
-      xAxis: {
-        type: "category",
-        data: xAxisData,
-      },
-      yAxis: {
-        type: "value",
-        name: "分数",
-        min: 0,
-        max: 100,
-      },
-      series: [
-        {
-          name: "平均分",
-          type: "line",
-          data: trendDataList.map((item) => item.avg_score.toFixed(1)),
-          smooth: true,
-          lineStyle: {
-            width: 3,
-            color: "#409EFF",
-          },
-          itemStyle: {
-            color: "#409EFF",
-          },
-          areaStyle: {
-            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: "rgba(64, 158, 255, 0.3)" },
-              { offset: 1, color: "rgba(64, 158, 255, 0.05)" },
-            ]),
-          },
-        },
-        {
-          name: "最高分",
-          type: "line",
-          data: trendDataList.map((item) => item.max_score),
-          smooth: true,
-          lineStyle: {
-            type: "dashed",
-            color: "#67C23A",
-          },
-        },
-        {
-          name: "最低分",
-          type: "line",
-          data: trendDataList.map((item) => item.min_score),
-          smooth: true,
-          lineStyle: {
-            type: "dashed",
-            color: "#F56C6C",
-          },
-        },
-      ],
-      legend: {
-        data: ["平均分", "最高分", "最低分"],
-      },
-    });
   }
+}
 
-  // 审查数量趋势图
-  if (countChartRef.value) {
-    if (!countChart) {
-      countChart = echarts.init(countChartRef.value);
+const barOptions = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: {
+    legend: {
+      display: false
     }
-    countChart.setOption({
-      tooltip: {
-        trigger: "axis",
-        axisPointer: {
-          type: "shadow",
-        },
-      },
-      xAxis: {
-        type: "category",
-        data: xAxisData,
-      },
-      yAxis: {
-        type: "value",
-        name: "数量",
-      },
-      series: [
-        {
-          name: "审查次数",
-          type: "bar",
-          data: trendDataList.map((item) => item.review_count),
-          itemStyle: {
-            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: "#83bff6" },
-              { offset: 1, color: "#188df0" },
-            ]),
-          },
-          barWidth: "60%",
-        },
-      ],
-      legend: {
-        data: ["审查次数"],
-      },
-    });
+  },
+  scales: {
+    y: {
+      beginAtZero: true
+    }
   }
-};
+}
+
+const horizontalBarOptions = {
+  ...barOptions,
+  indexAxis: 'y'
+}
+
+const lineOptions = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: {
+    legend: {
+      position: 'top',
+      labels: {
+        padding: 20,
+        usePointStyle: true
+      }
+    }
+  },
+  scales: {
+    y: {
+      beginAtZero: true
+    }
+  }
+}
 
 onMounted(() => {
-  fetchStats();
-  fetchTrends();
-
-  // 监听窗口大小变化，调整图表大小
-  window.addEventListener("resize", () => {
-    scoreChart?.resize();
-    countChart?.resize();
-  });
-});
+  loadAllData()
+})
 </script>
 
 <style scoped>
-.page-header {
-  margin-bottom: 20px;
+.statistics-page {
+  padding: 20px;
 }
 
-h3 {
-  margin: 0;
-  font-size: 1.125rem;
-  font-weight: 600;
-  color: #34495e;
+.stat-card {
+  background: linear-gradient(135deg, #F97316 0%, #FB923C 100%);
+  border-radius: 12px;
+  padding: 20px;
+  text-align: center;
+  color: white;
+}
+
+.stat-card:nth-child(2) {
+  background: linear-gradient(135deg, #22C55E 0%, #4ADE80 100%);
+}
+
+.stat-card:nth-child(3) {
+  background: linear-gradient(135deg, #3B82F6 0%, #60A5FA 100%);
+}
+
+.stat-card:nth-child(4) {
+  background: linear-gradient(135deg, #EF4444 0%, #F87171 100%);
+}
+
+.stat-card:nth-child(5) {
+  background: linear-gradient(135deg, #8B5CF6 0%, #A78BFA 100%);
+}
+
+.stat-card:nth-child(6) {
+  background: linear-gradient(135deg, #06B6D4 0%, #22D3EE 100%);
+}
+
+.stat-value {
+  font-size: 28px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.stat-label {
+  font-size: 13px;
+  opacity: 0.9;
+}
+
+.chart-container {
+  height: 280px;
+  padding: 10px;
+}
+
+.chart-container.large {
+  height: 350px;
+}
+
+@media (max-width: 768px) {
+  .chart-container {
+    height: 240px;
+  }
+
+  .chart-container.large {
+    height: 300px;
+  }
 }
 </style>

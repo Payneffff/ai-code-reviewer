@@ -458,3 +458,54 @@ def get_filter_options():
         return jsonify({'error': str(e)}), 500
 
 
+@bp.route('/api/review/statistics', methods=['GET'])
+@jwt_required()
+def get_statistics():
+    """获取多维度统计分析数据"""
+    try:
+        from src.service.trend_service import TrendService
+
+        dimension = request.args.get('dimension', 'overview')
+        days = int(request.args.get('days', 30))
+        limit = int(request.args.get('limit', 10))
+        interval = request.args.get('interval', 'daily')
+
+        if days > 365:
+            return jsonify({'error': 'Days cannot exceed 365'}), 400
+        if limit > 100:
+            return jsonify({'error': 'Limit cannot exceed 100'}), 400
+        if interval not in ['daily', 'weekly']:
+            return jsonify({'error': 'Invalid interval. Must be daily or weekly'}), 400
+
+        trend_service = TrendService()
+
+        if dimension == 'overview':
+            data = trend_service.get_statistics_overview(days=days)
+        elif dimension == 'score_distribution':
+            data = trend_service.get_score_distribution(days=days)
+        elif dimension == 'review_types':
+            data = trend_service.get_review_types_stats(days=days)
+        elif dimension == 'projects':
+            data = trend_service.get_project_rankings(days=days, limit=limit)
+        elif dimension == 'developers':
+            data = trend_service.get_developer_rankings(days=days, limit=limit)
+        elif dimension == 'branches':
+            data = trend_service.get_branch_stats(days=days, limit=limit)
+        elif dimension == 'time':
+            data = trend_service.get_time_analysis(days=days)
+        elif dimension == 'code_trends':
+            data = trend_service.get_code_trends(days=days, interval=interval)
+        else:
+            return jsonify({'error': f'Invalid dimension: {dimension}'}), 400
+
+        return jsonify({
+            'dimension': dimension,
+            'days': days,
+            'data': data
+        }), 200
+
+    except Exception as e:
+        logger.error(f"Failed to get statistics: {e}")
+        return jsonify({'error': str(e)}), 500
+
+

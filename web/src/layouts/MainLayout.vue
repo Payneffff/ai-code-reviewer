@@ -50,14 +50,9 @@
     <!-- 页脚 -->
     <n-layout-footer class="app-footer" bordered>
       <div class="footer-content">
-        <n-text depth="3"
-          >&copy; 2026 Easy-AI-CodeReview. All rights reserved.</n-text
-        >
-        <div class="footer-links">
-          <n-a href="https://github.com" target="_blank">Documentation</n-a>
-          <n-text depth="3">•</n-text>
-          <n-a href="https://github.com" target="_blank">Support</n-a>
-        </div>
+        <n-text depth="3">
+          &copy; 2026 Easy-AI-CodeReview. All rights reserved.
+        </n-text>
       </div>
     </n-layout-footer>
   </n-layout>
@@ -91,9 +86,12 @@ const message = useMessage();
 const activeMenu = ref(route.path);
 
 // 监听路由变化，更新菜单选中状态
-watch(() => route.path, (newPath) => {
-  activeMenu.value = newPath;
-});
+watch(
+  () => route.path,
+  (newPath) => {
+    activeMenu.value = newPath;
+  },
+);
 
 // 菜单选项
 const menuOptions = computed(() => [
@@ -108,7 +106,8 @@ const menuOptions = computed(() => [
     icon: renderIcon(DocumentText),
   },
   {
-    label: () => h(RouterLink, { to: "/statistics" }, { default: () => "统计分析" }),
+    label: () =>
+      h(RouterLink, { to: "/statistics" }, { default: () => "统计分析" }),
     key: "/statistics",
     icon: renderIcon(TrendingUp),
   },
