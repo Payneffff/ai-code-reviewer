@@ -180,7 +180,7 @@ const loadProjectDetail = async () => {
   loading.value = true
   try {
     const response = await projectApi.getDetail(projectId)
-    project.value = response.data
+    project.value = response  // API 直接返回项目对象，不需要 .data
 
     // 初始化表单数据
     formData.language = project.value.language || ''
