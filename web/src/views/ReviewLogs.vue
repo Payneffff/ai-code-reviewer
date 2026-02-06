@@ -427,103 +427,11 @@ onMounted(() => {
 <style scoped>
 .review-logs {
   padding: 20px;
-  background-color: #f5f7fa;
-  min-height: 100vh;
-}
-
-.page-header {
-  margin-bottom: 20px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  padding: 20px;
-  border-radius: 8px;
-  color: white;
-}
-
-.page-header :deep(.el-page-header__title) {
-  color: white;
-  font-size: 20px;
-  font-weight: 600;
-}
-
-.filter-card {
-  margin-bottom: 20px;
-  border-radius: 8px;
-  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
-}
-
-.batch-action-card {
-  margin-bottom: 16px;
-  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-  border: none;
-  border-radius: 8px;
-}
-
-.batch-action-card :deep(.el-card__body) {
-  padding: 12px 20px;
-}
-
-.batch-info {
-  color: white;
-  font-weight: 600;
-  font-size: 14px;
-}
-
-.table-card {
-  border-radius: 8px;
-  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
-}
-
-.table-card :deep(.el-table) {
-  border-radius: 8px;
-}
-
-.table-card :deep(.el-table__header) {
-  background-color: #f5f7fa;
-}
-
-.table-card :deep(.el-table__row) {
-  transition: all 0.3s ease;
-}
-
-.table-card :deep(.el-table__row:hover) {
-  background-color: #ecf5ff;
-  transform: translateY(-1px);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
 .pagination-container {
   display: flex;
   justify-content: flex-end;
   margin-top: 20px;
-  padding: 16px 0;
-}
-
-/* 标签样式优化 */
-:deep(.el-tag) {
-  border-radius: 12px;
-  padding: 0 12px;
-  height: 24px;
-  line-height: 22px;
-  font-weight: 500;
-}
-
-/* 按钮样式优化 */
-:deep(.el-button--primary) {
-  border-radius: 6px;
-}
-
-:deep(.el-button--success) {
-  border-radius: 6px;
-}
-
-/* 空状态样式 */
-:deep(.el-empty) {
-  padding: 60px 0;
-}
-
-:deep(.el-empty__description) {
-  color: #909399;
-  font-size: 14px;
-  margin-top: 16px;
 }
 </style>

@@ -24,7 +24,7 @@ export default defineConfig({
         ElementPlusResolver({ importStyle: "sass" }),
         IconsResolver({
           enabledCollections: ["ep"],
-          componentPrefix: "Icon",  // 将 i-ep 改为 IconEp
+          componentPrefix: "Icon",
         }),
       ],
     }),

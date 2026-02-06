@@ -296,142 +296,44 @@ ${detail.review_result || '无'}
 </script>
 
 <style scoped>
-/* 弹窗标题样式 */
-:deep(.el-dialog__header) {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  padding: 20px;
-  margin-right: 0;
-}
-
-:deep(.el-dialog__title) {
-  color: white;
-  font-weight: 600;
-  font-size: 18px;
-}
-
-:deep(.el-dialog__headerbtn .el-dialog__close) {
-  color: white;
-}
-
-:deep(.el-dialog__headerbtn:hover .el-dialog__close) {
-  color: #f0f0f0;
-}
-
-:deep(.el-dialog__body) {
-  padding: 24px;
-  max-height: 70vh;
-  overflow-y: auto;
-}
-
-/* 描述列表样式优化 */
-:deep(.el-descriptions) {
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-:deep(.el-descriptions__header) {
-  background-color: #f5f7fa;
-  padding: 16px 20px;
-  margin-bottom: 0;
-}
-
-:deep(.el-descriptions__title) {
-  font-weight: 600;
-  color: #303133;
-}
-
-:deep(.el-descriptions__label) {
-  background-color: #fafafa;
-  font-weight: 500;
-  color: #606266;
-  width: 100px;
-}
-
-:deep(.el-descriptions__content) {
-  color: #303133;
-}
-
-/* 标签样式 */
-:deep(.el-tag) {
-  border-radius: 12px;
-  padding: 0 12px;
-  height: 26px;
-  line-height: 24px;
-  font-weight: 500;
-}
-
-/* 文件列表样式 */
-h4 {
-  color: #303133;
-  font-weight: 600;
-  margin: 24px 0 12px 0;
-  padding-left: 12px;
-  border-left: 4px solid #409eff;
-}
-
 /* 提交信息样式 */
 .commit-messages {
   white-space: pre-wrap;
   word-wrap: break-word;
-  background: linear-gradient(135deg, #f5f7fa 0%, #e4e7ed 100%);
-  padding: 16px;
-  border-radius: 8px;
+  background-color: #f5f7fa;
+  padding: 12px;
+  border-radius: 4px;
   font-size: 14px;
-  color: #606266;
-  border-left: 4px solid #67c23a;
 }
 
 /* 审查结果样式 */
 .review-content {
   min-height: 100px;
-  background: #fafafa;
-  border-radius: 8px;
-  padding: 20px;
-  border: 1px solid #e4e7ed;
 }
 
-/* 处理表单样式 */
-:deep(.el-form-item__label) {
-  font-weight: 500;
-  color: #606266;
-}
-
-:deep(.el-textarea__inner) {
-  border-radius: 6px;
-  resize: vertical;
-}
-
-/* 按钮样式 */
-:deep(.el-button) {
-  border-radius: 6px;
-  padding: 10px 20px;
-}
-
-/* Markdown 内容样式 */
+/* Markdown 内容样式 - 必需保留以正确渲染审查结果 */
 .markdown-content :deep(h1),
 .markdown-content :deep(h2),
 .markdown-content :deep(h3),
 .markdown-content :deep(h4) {
-  margin: 20px 0 12px 0;
+  margin: 16px 0 8px 0;
   font-weight: 600;
-  color: #303133;
 }
 
 .markdown-content :deep(h1) {
   font-size: 24px;
-  border-bottom: 2px solid #409eff;
+  border-bottom: 1px solid #e4e7ed;
   padding-bottom: 8px;
 }
 
 .markdown-content :deep(h2) {
   font-size: 20px;
-  border-bottom: 1px solid #dcdfe6;
+  border-bottom: 1px solid #e4e7ed;
   padding-bottom: 6px;
 }
 
 .markdown-content :deep(h3) {
   font-size: 18px;
-  color: #409eff;
 }
 
 .markdown-content :deep(h4) {
@@ -439,117 +341,80 @@ h4 {
 }
 
 .markdown-content :deep(p) {
-  margin: 12px 0;
-  line-height: 1.8;
-  color: #606266;
+  margin: 8px 0;
+  line-height: 1.6;
 }
 
 .markdown-content :deep(ul),
 .markdown-content :deep(ol) {
-  margin: 12px 0;
+  margin: 8px 0;
   padding-left: 24px;
-  line-height: 1.8;
+  line-height: 1.6;
 }
 
 .markdown-content :deep(li) {
-  margin: 6px 0;
+  margin: 4px 0;
 }
 
 .markdown-content :deep(code) {
-  font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+  font-family: 'Consolas', 'Monaco', monospace;
   font-size: 13px;
   background-color: #f4f4f5;
-  padding: 2px 8px;
-  border-radius: 4px;
-  color: #f56c6c;
+  padding: 2px 6px;
+  border-radius: 3px;
 }
 
 .markdown-content :deep(pre) {
-  margin: 16px 0;
-  padding: 16px;
-  background: linear-gradient(135deg, #1e1e1e 0%, #2d2d2d 100%);
-  border-radius: 8px;
+  margin: 12px 0;
+  padding: 12px;
+  background-color: #1e1e1e;
+  border-radius: 4px;
   overflow-x: auto;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
 .markdown-content :deep(pre code) {
   background-color: transparent;
   padding: 0;
   color: #d4d4d4;
-  font-size: 13px;
-  line-height: 1.6;
 }
 
 .markdown-content :deep(blockquote) {
-  margin: 16px 0;
-  padding: 12px 20px;
+  margin: 12px 0;
+  padding: 8px 16px;
   border-left: 4px solid #409eff;
-  background: linear-gradient(135deg, #ecf5ff 0%, #f5f7fa 100%);
+  background-color: #f4f4f5;
   color: #606266;
-  border-radius: 0 8px 8px 0;
 }
 
 .markdown-content :deep(table) {
-  margin: 16px 0;
+  margin: 12px 0;
   border-collapse: collapse;
   width: 100%;
-  border-radius: 8px;
-  overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
 .markdown-content :deep(table th),
 .markdown-content :deep(table td) {
   border: 1px solid #e4e7ed;
-  padding: 12px 16px;
+  padding: 8px 12px;
   text-align: left;
 }
 
 .markdown-content :deep(table th) {
-  background: linear-gradient(135deg, #f5f7fa 0%, #e4e7ed 100%);
+  background-color: #f5f7fa;
   font-weight: 600;
-  color: #303133;
-}
-
-.markdown-content :deep(table tr:nth-child(even)) {
-  background-color: #fafafa;
 }
 
 .markdown-content :deep(img) {
   max-width: 100%;
   height: auto;
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
 .markdown-content :deep(a) {
   color: #409eff;
   text-decoration: none;
-  font-weight: 500;
 }
 
 .markdown-content :deep(a:hover) {
   text-decoration: underline;
-  color: #66b1ff;
-}
-
-/* 滚动条样式 */
-:deep(.el-dialog__body::-webkit-scrollbar) {
-  width: 8px;
-}
-
-:deep(.el-dialog__body::-webkit-scrollbar-track) {
-  background: #f1f1f1;
-  border-radius: 4px;
-}
-
-:deep(.el-dialog__body::-webkit-scrollbar-thumb) {
-  background: #c0c4cc;
-  border-radius: 4px;
-}
-
-:deep(.el-dialog__body::-webkit-scrollbar-thumb:hover) {
-  background: #909399;
 }
 </style>

@@ -1,0 +1,84 @@
+// Element Plus 主题定制
+// 通过覆盖 SCSS 变量来统一整个项目的样式
+
+@forward 'element-plus/theme-chalk/src/common/var.scss' with (
+  // 主色调
+  $colors: (
+    'primary': (
+      'base': #409EFF,
+    ),
+    'success': (
+      'base': #67C23A,
+    ),
+    'warning': (
+      'base': #E6A23C,
+    ),
+    'danger': (
+      'base': #F56C6C,
+    ),
+    'info': (
+      'base': #909399,
+    ),
+  ),
+
+  // 文字颜色
+  $text-color: (
+    'primary': #303133,
+    'regular': #606266,
+    'secondary': #909399,
+    'placeholder': #C0C4CC,
+  ),
+
+  // 边框颜色
+  $border-color: (
+    'base': #dcdfe6,
+    'light': #e4e7ed,
+    'lighter': #ebeef5,
+    'extra-light': #f2f6fc,
+  ),
+
+  // 填充色
+  $fill-color: (
+    'base': #f0f2f5,
+    'light': #f5f7fa,
+    'lighter': #fafafa,
+    'extra-light': #fafcff,
+    'blank': #ffffff,
+  ),
+
+  // 背景色
+  $bg-color: (
+    'base': #f5f7fa,
+    'page': #ffffff,
+    'overlay': #ffffff,
+  ),
+
+  // 圆角
+  $border-radius: (
+    'base': 8px,
+    'small': 4px,
+    'round': 20px,
+    'circle': 100%,
+  ),
+
+  // 阴影
+  $box-shadow: (
+    'base': 0 2px 12px 0 rgba(0, 0, 0, 0.1),
+    'light': 0 2px 4px rgba(0, 0, 0, 0.12),
+    'lighter': 0 2px 8px rgba(0, 0, 0, 0.08),
+    'dark': 0 4px 16px rgba(0, 0, 0, 0.15),
+  ),
+
+  // 字体大小
+  $font-size: (
+    'extra-large': 20px,
+    'large': 18px,
+    'medium': 16px,
+    'base': 14px,
+    'small': 13px,
+    'extra-small': 12px,
+  )
+);
+
+// 导入 Element Plus 所有样式
+@use 'element-plus/theme-chalk/src/index.scss' as *;
