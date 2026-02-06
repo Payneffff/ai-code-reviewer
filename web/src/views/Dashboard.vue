@@ -85,7 +85,6 @@
           <n-empty
             v-if="!loading && projects.length === 0"
             description="暂无项目数据"
-            :size="80"
           >
             <template #icon>
               <n-icon :size="80" :component="FolderOpen" :style="{ color: '#909399' }" />
