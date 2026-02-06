@@ -6,18 +6,23 @@
     <n-card :bordered="false" class="filter-card">
       <n-form inline :model="filters">
         <n-form-item label="类型">
-          <n-select v-model:value="filters.type" @update:value="handleTypeChange" style="width: 150px">
-            <n-option label="Push 事件" value="push" />
-            <n-option label="Merge Request" value="mr" />
-            <n-option label="文件审查" value="file" />
-          </n-select>
+          <n-select
+            v-model:value="filters.type"
+            @update:value="handleTypeChange"
+            style="width: 150px"
+            :options="typeOptions"
+          />
         </n-form-item>
 
         <n-form-item label="状态">
-          <n-select v-model:value="filters.status" @update:value="fetchLogs" clearable style="width: 120px" placeholder="全部">
-            <n-option label="未处理" value="pending" />
-            <n-option label="已处理" value="processed" />
-          </n-select>
+          <n-select
+            v-model:value="filters.status"
+            @update:value="fetchLogs"
+            clearable
+            style="width: 120px"
+            placeholder="全部"
+            :options="statusOptions"
+          />
         </n-form-item>
 
         <n-form-item label="作者">
@@ -27,14 +32,8 @@
             clearable
             @update:value="fetchLogs"
             style="width: 150px"
-          >
-            <n-option
-              v-for="author in authors"
-              :key="author"
-              :label="author"
-              :value="author"
-            />
-          </n-select>
+            :options="authorOptions"
+          />
         </n-form-item>
 
         <n-form-item label="项目">
@@ -44,14 +43,8 @@
             clearable
             @update:value="fetchLogs"
             style="width: 200px"
-          >
-            <n-option
-              v-for="project in projects"
-              :key="project"
-              :label="project"
-              :value="project"
-            />
-          </n-select>
+            :options="projectOptions"
+          />
         </n-form-item>
 
         <n-form-item>
@@ -61,18 +54,23 @@
     </n-card>
 
     <!-- 批量操作栏 -->
-    <n-card v-if="selectedLogs.length > 0" :bordered="false" class="batch-action-card">
+    <n-card
+      v-if="selectedLogs.length > 0"
+      :bordered="false"
+      class="batch-action-card"
+    >
       <n-space>
         <span class="batch-info">已选择 {{ selectedLogs.length }} 项</span>
-        <n-button type="success" size="small" @click="handleBatchProcess" :loading="batchLoading">
-          <template #icon>
-            <n-icon><Checkmark /></n-icon>
-          </template>
+        <n-button
+          type="success"
+          size="small"
+          @click="handleBatchProcess"
+          :loading="batchLoading"
+          :render-icon="() => h(Checkmark)"
+        >
           批量标记为已处理
         </n-button>
-        <n-button size="small" @click="clearSelection">
-          取消选择
-        </n-button>
+        <n-button size="small" @click="clearSelection"> 取消选择 </n-button>
       </n-space>
     </n-card>
 
@@ -93,7 +91,7 @@
         <n-empty
           v-if="!loading && logs.length === 0"
           description="暂无数据"
-          :size="100"
+          size="huge"
         />
       </n-spin>
     </n-card>
@@ -112,7 +110,7 @@
 import { ref, onMounted, computed, h } from "vue";
 import { reviewApi } from "@/api/review";
 import { useMessage, useDialog } from "naive-ui";
-import { Checkmark, ArrowForward, Open } from "@vicons/ionicons5";
+import { Checkmark, ArrowForward, OpenOutline } from "@vicons/ionicons5";
 import { NButton, NTag } from "naive-ui";
 import ReviewDetailDialog from "@/components/ReviewDetailDialog.vue";
 
@@ -141,6 +139,29 @@ const filters = ref({
   author: "",
   project: "",
 });
+
+// 类型选项
+const typeOptions = [
+  { label: "Push 事件", value: "push" },
+  { label: "Merge Request", value: "mr" },
+  { label: "文件审查", value: "file" },
+];
+
+// 状态选项
+const statusOptions = [
+  { label: "未处理", value: "pending" },
+  { label: "已处理", value: "processed" },
+];
+
+// 作者选项（动态生成）
+const authorOptions = computed(() =>
+  authors.value.map((author) => ({ label: author, value: author })),
+);
+
+// 项目选项（动态生成）
+const projectOptions = computed(() =>
+  projects.value.map((project) => ({ label: project, value: project })),
+);
 
 const paginationConfig = computed(() => ({
   page: pagination.value.page,
@@ -187,7 +208,11 @@ const columns = computed(() => {
           else if (scoreNum >= 60) type = "warning";
           else if (scoreNum < 60) type = "error";
         }
-        return h(NTag, { type, size: "small", bordered: false }, { default: () => score });
+        return h(
+          NTag,
+          { type, size: "small", bordered: false },
+          { default: () => score },
+        );
       },
     },
     {
@@ -196,9 +221,17 @@ const columns = computed(() => {
       width: 100,
       render: (row) => {
         const isProcessed = row.status === "processed";
-        return h(NTag, { type: isProcessed ? "success" : "warning", size: "small", bordered: false }, {
-          default: () => isProcessed ? "已处理" : "未处理",
-        });
+        return h(
+          NTag,
+          {
+            type: isProcessed ? "success" : "warning",
+            size: "small",
+            bordered: false,
+          },
+          {
+            default: () => (isProcessed ? "已处理" : "未处理"),
+          },
+        );
       },
     },
     {
@@ -215,7 +248,7 @@ const columns = computed(() => {
             type: "primary",
             onClick: () => handleDetailAction(row),
           },
-          { default: () => "查看详情" }
+          { default: () => "查看详情" },
         );
       },
     },
@@ -256,7 +289,7 @@ const columns = computed(() => {
               type: "primary",
               onClick: () => openUrl(row.url),
             },
-            { default: () => [h(Open, { size: 16 }), " 跳转"] }
+            { default: () => [h(OpenOutline, { size: 16 }), " 跳转"] },
           );
         }
         return h("span", { style: { color: "#909399" } }, "-");
@@ -275,7 +308,8 @@ const fetchLogs = async () => {
       page: pagination.value.page,
       page_size: pagination.value.pageSize,
       ...(filters.value.author && {
-        [filters.value.type === "file" ? "user_ids" : "authors"]: filters.value.author,
+        [filters.value.type === "file" ? "user_ids" : "authors"]:
+          filters.value.author,
       }),
       ...(filters.value.project && { project_names: filters.value.project }),
     };
@@ -340,7 +374,9 @@ const handleBatchProcess = async () => {
     return;
   }
 
-  const pendingLogs = selectedLogs.value.filter((log) => log.status !== "processed");
+  const pendingLogs = selectedLogs.value.filter(
+    (log) => log.status !== "processed",
+  );
   if (pendingLogs.length === 0) {
     message.warning("选中的记录已全部处理");
     return;

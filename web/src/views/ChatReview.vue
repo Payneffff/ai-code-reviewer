@@ -178,9 +178,9 @@
 </template>
 
 <script setup>
-import { ref, onMounted, nextTick, computed } from "vue";
+import { ref, onMounted, nextTick, computed, h } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { useDialog, useMessage } from "naive-ui";
+import { useDialog, useMessage, NIcon } from "naive-ui";
 import {
   TimeOutline,
   DownloadOutline,
@@ -196,7 +196,10 @@ import { chatReviewApi } from "@/api/chatReview";
 import MarkdownIt from "markdown-it";
 import hljs from "highlight.js";
 import "highlight.js/styles/github-dark.css";
-import { renderIcon } from "@/utils/icon";
+
+function renderIcon(icon) {
+  return () => h(NIcon, null, { default: () => h(icon) });
+}
 
 // Markdown 渲染器
 const md = new MarkdownIt({

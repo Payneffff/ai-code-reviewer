@@ -2,13 +2,21 @@
   <n-card class="project-card" hoverable @click="$emit('click')">
     <template #header>
       <n-space align="center" :size="12">
-        <n-avatar :src="project.avatar_url" :size="48" class="project-avatar" round>
+        <n-avatar
+          :src="project.avatar_url"
+          :size="48"
+          class="project-avatar"
+          round
+        >
           <n-icon :size="24"><FolderOpen /></n-icon>
         </n-avatar>
         <div class="project-header">
           <div class="project-name">
-            <n-tooltip :content="project.name || '未命名项目'" placement="top">
-              <span>{{ project.name || "未命名项目" }}</span>
+            <n-tooltip placement="top">
+              <template #trigger>
+                <span>{{ project.name || "未命名项目" }}</span>
+              </template>
+              {{ project.name || "未命名项目" }}
             </n-tooltip>
           </div>
           <div class="project-namespace">
@@ -30,7 +38,11 @@
           </template>
           审查: {{ project.review_count || 0 }}
         </n-tag>
-        <n-tag size="small" :type="getScoreType(project.average_score)" :bordered="false">
+        <n-tag
+          size="small"
+          :type="getScoreType(project.average_score)"
+          :bordered="false"
+        >
           <template #icon>
             <n-icon><Star /></n-icon>
           </template>
@@ -79,7 +91,13 @@
 </template>
 
 <script setup>
-import { FolderOpen, DocumentText, Star, Person, Time } from "@vicons/ionicons5";
+import {
+  FolderOpen,
+  DocumentText,
+  Star,
+  Person,
+  Time,
+} from "@vicons/ionicons5";
 
 const props = defineProps({
   project: {

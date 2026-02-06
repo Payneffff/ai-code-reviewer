@@ -134,15 +134,9 @@ def get_review_logs():
                 axis=1
             )
 
-        # 处理可能为 NULL 的字段，将 NaN 转换为 None
-        import numpy as np
-        nullable_columns = ['processed_by', 'processed_at', 'process_note']
-        for col in nullable_columns:
-            if col in df.columns:
-                df[col] = df[col].replace({np.nan: None})
-
-        # 转换为字典列表
-        records = df.to_dict(orient='records')
+        # 使用统一的辅助函数清洗数据（处理 NaN）
+        from src.utils.pandas_helper import clean_dataframe_for_json
+        records = clean_dataframe_for_json(df)
 
         # 计算统计信息
         average_score = df['score'].mean() if 'score' in df.columns and not df.empty else 0
@@ -337,14 +331,16 @@ def get_review_stats():
             df['total_lines'] = df['additions'] + df['deletions']
             author_code_lines_df = df.groupby('author')['total_lines'].sum().reset_index()
             author_code_lines_df.columns = ['name', 'code_lines']
-            author_code_lines = author_code_lines_df.to_dict(orient='records')
-        
+
+        # 使用统一的辅助函数清洗数据（处理 NaN）
+        from src.utils.pandas_helper import clean_dataframe_for_json
+
         return jsonify({
-            'project_counts': project_counts.to_dict(orient='records'),
-            'project_scores': project_scores.to_dict(orient='records'),
-            'author_counts': author_counts.to_dict(orient='records'),
-            'author_scores': author_scores.to_dict(orient='records'),
-            'author_code_lines': author_code_lines
+            'project_counts': clean_dataframe_for_json(project_counts),
+            'project_scores': clean_dataframe_for_json(project_scores),
+            'author_counts': clean_dataframe_for_json(author_counts),
+            'author_scores': clean_dataframe_for_json(author_scores),
+            'author_code_lines': clean_dataframe_for_json(author_code_lines_df) if 'additions' in df.columns and 'deletions' in df.columns else []
         })
     except Exception as e:
         logger.error(f"Failed to get review stats: {e}")

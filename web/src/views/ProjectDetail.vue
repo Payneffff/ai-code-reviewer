@@ -3,40 +3,31 @@
     <n-space vertical :size="24" fill style="width: 100%">
       <!-- 操作按钮 -->
       <n-space>
-        <n-button @click="$router.go(-1)" circle size="large">
-          <template #icon>
-            <n-icon :component="ArrowBack" />
-          </template>
+        <n-button @click="$router.go(-1)" size="large" :render-icon="() => h(ArrowBack)">
           返回
         </n-button>
         <n-button
           type="primary"
           @click="$router.push({ name: 'FileReview', params: { id: project.id } })"
           size="large"
+          :render-icon="() => h(DocumentText)"
         >
-          <template #icon>
-            <n-icon :component="DocumentText" />
-          </template>
           文件审查
         </n-button>
         <n-button
           type="success"
           @click="$router.push({ name: 'ChatReview', params: { id: project.id } })"
           size="large"
+          :render-icon="() => h(Chatbubbles)"
         >
-          <template #icon>
-            <n-icon :component="Chatbubbles" />
-          </template>
           对话审查
         </n-button>
         <n-button
           type="warning"
           @click="$router.push({ name: 'ProjectConfig', params: { id: project.id } })"
           size="large"
+          :render-icon="() => h(Settings)"
         >
-          <template #icon>
-            <n-icon :component="Settings" />
-          </template>
           项目配置
         </n-button>
       </n-space>
@@ -60,11 +51,8 @@
                 <n-tag type="info">{{ project.namespace || '-' }}</n-tag>
               </n-descriptions-item>
               <n-descriptions-item label="项目地址">
-                <n-a v-if="project.url" :href="project.url" target="_blank">
+                <n-a v-if="project.url" :href="project.url" target="_blank" :render-icon="() => h(Link)">
                   {{ project.url }}
-                  <template #icon>
-                    <n-icon :component="Link" />
-                  </template>
                 </n-a>
                 <span v-else style="color: #909399;">-</span>
               </n-descriptions-item>
@@ -198,7 +186,9 @@
       <!-- 加载状态 - 空状态 -->
       <n-empty v-else-if="!loading" description="项目不存在">
         <template #icon>
-          <n-icon :component="Warning" />
+          <div>
+            <n-icon :component="Warning" />
+          </div>
         </template>
       </n-empty>
     </n-space>

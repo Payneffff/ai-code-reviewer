@@ -21,16 +21,18 @@
 
         <!-- 用户信息 -->
         <div class="user-section">
-          <n-dropdown trigger="click" :options="userDropdownOptions" @select="handleUserCommand">
-            <template #trigger>
-              <n-button text class="user-info">
-                <n-avatar class="user-avatar" round :size="32">
-                  <n-icon><Person /></n-icon>
-                </n-avatar>
-                <span class="username">{{ authStore.username || "Guest" }}</span>
-                <n-icon class="dropdown-icon"><ChevronDown /></n-icon>
-              </n-button>
-            </template>
+          <n-dropdown
+            trigger="click"
+            :options="userDropdownOptions"
+            @select="handleUserCommand"
+          >
+            <div class="user-trigger">
+              <n-avatar round :size="32">
+                <n-icon><Person /></n-icon>
+              </n-avatar>
+              <span class="username">{{ authStore.username || "Guest" }}</span>
+              <n-icon><ChevronDown /></n-icon>
+            </div>
           </n-dropdown>
         </div>
       </div>
@@ -48,7 +50,9 @@
     <!-- 页脚 -->
     <n-layout-footer class="app-footer" bordered>
       <div class="footer-content">
-        <n-text depth="3">&copy; 2026 Easy-AI-CodeReview. All rights reserved.</n-text>
+        <n-text depth="3"
+          >&copy; 2026 Easy-AI-CodeReview. All rights reserved.</n-text
+        >
         <div class="footer-links">
           <n-a href="https://github.com" target="_blank">Documentation</n-a>
           <n-text depth="3">•</n-text>
@@ -60,10 +64,10 @@
 </template>
 
 <script setup>
-import { computed, h } from "vue";
-import { useRouter, useRoute } from "vue-router";
+import { computed, h, ref, watch } from "vue";
+import { useRouter, useRoute, RouterLink } from "vue-router";
 import { useAuthStore } from "@/stores/auth";
-import { useDialog, useMessage } from "naive-ui";
+import { useDialog, useMessage, NIcon } from "naive-ui";
 import {
   Home,
   DocumentText,
@@ -74,30 +78,39 @@ import {
   LogOut,
 } from "@vicons/ionicons5";
 
+function renderIcon(icon) {
+  return () => h(NIcon, null, { default: () => h(icon) });
+}
+
 const router = useRouter();
 const route = useRoute();
 const authStore = useAuthStore();
 const dialog = useDialog();
 const message = useMessage();
 
-const activeMenu = computed(() => route.path);
+const activeMenu = ref(route.path);
+
+// 监听路由变化，更新菜单选中状态
+watch(() => route.path, (newPath) => {
+  activeMenu.value = newPath;
+});
 
 // 菜单选项
 const menuOptions = computed(() => [
   {
-    label: "仪表盘",
+    label: () => h(RouterLink, { to: "/" }, { default: () => "仪表盘" }),
     key: "/",
-    icon: () => h(Home),
+    icon: renderIcon(Home),
   },
   {
-    label: "审查日志",
+    label: () => h(RouterLink, { to: "/logs" }, { default: () => "审查日志" }),
     key: "/logs",
-    icon: () => h(DocumentText),
+    icon: renderIcon(DocumentText),
   },
   {
-    label: "统计分析",
+    label: () => h(RouterLink, { to: "/statistics" }, { default: () => "统计分析" }),
     key: "/statistics",
-    icon: () => h(TrendingUp),
+    icon: renderIcon(TrendingUp),
   },
 ]);
 
@@ -123,12 +136,6 @@ const userDropdownOptions = computed(() => [
   {
     label: "退出登录",
     key: "logout",
-    icon: () => h(LogOut),
-    props: {
-      style: {
-        color: "#f5222d",
-      },
-    },
   },
 ]);
 
@@ -219,7 +226,7 @@ const handleLogout = () => {
   align-items: center;
 }
 
-.user-info {
+.user-trigger {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -229,19 +236,7 @@ const handleLogout = () => {
   transition: all 0.3s ease;
 }
 
-.user-info:hover {
-  background-color: #f5f7fa;
-}
-
-/* 覆盖 n-button 的默认样式 */
-.user-info.n-button {
-  height: auto;
-  padding: 6px 12px;
-  border: none;
-  background-color: transparent;
-}
-
-.user-info.n-button:hover {
+.user-trigger:hover {
   background-color: #f5f7fa;
 }
 
@@ -267,7 +262,9 @@ const handleLogout = () => {
 
 .fade-enter-active,
 .fade-leave-active {
-  transition: opacity 0.3s ease, transform 0.3s ease;
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease;
 }
 
 .fade-enter-from,
@@ -311,7 +308,7 @@ const handleLogout = () => {
     margin: 0 16px;
   }
 
-  .user-info {
+  .user-trigger {
     padding: 4px 8px;
   }
 

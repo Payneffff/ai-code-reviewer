@@ -147,8 +147,12 @@ def get_project_reviews(project_id):
                 offset=offset
             )
 
+        # 使用统一的辅助函数清洗数据（处理 NaN）
+        from src.utils.pandas_helper import clean_dataframe_for_json
+        data = clean_dataframe_for_json(df) if not df.empty else []
+
         return jsonify({
-            'data': df.to_dict('records') if not df.empty else [],
+            'data': data,
             'total': total,
             'page': page,
             'page_size': page_size

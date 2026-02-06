@@ -7,7 +7,7 @@
       </template>
       <template #extra>
         <n-space>
-          <n-button @click="showHistoryDialog" :render-icon="renderIcon(ClockOutline)">
+          <n-button @click="showHistoryDialog" :render-icon="renderIcon(TimeOutline)">
             历史记录
           </n-button>
           <n-button
@@ -61,8 +61,7 @@
                 展开所有
               </n-button>
             </template>
-          </n-input>
-
+          </n-input> 
           <!-- 文件树 -->
           <div class="file-tree-wrapper">
             <n-tree
@@ -79,6 +78,7 @@
               children-field="children"
               label-field="name"
               :render-label="renderTreeLabel"
+              :cascade="true"
               class="file-tree"
             />
           </div>
@@ -282,12 +282,12 @@ import { ref, onMounted, watch, h, computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useProjectStore } from "@/stores/projects";
 import { fileReviewApi } from "@/api/fileReview";
-import { useMessage } from "naive-ui";
+import { useMessage, NIcon } from "naive-ui";
 import {
   DocumentTextOutline,
   FolderOutline,
   WarningOutline,
-  ClockOutline,
+  TimeOutline,
   DownloadOutline,
   SearchOutline,
   FolderOpenOutline,
@@ -297,7 +297,10 @@ import {
 import MarkdownIt from "markdown-it";
 import hljs from "highlight.js";
 import ReviewDetailDialog from "@/components/ReviewDetailDialog.vue";
-import { renderIcon } from "@/utils/icon";
+
+function renderIcon(icon) {
+  return () => h(NIcon, null, { default: () => h(icon) });
+}
 
 // Markdown 渲染器
 const md = new MarkdownIt({
@@ -405,38 +408,35 @@ const loadBranches = async () => {
 };
 
 // 懒加载文件树节点
-const handleLoad = async (node) => {
-  const treeNode = node.treeNode;
-  if (!treeNode) return [];
+const handleLoad = async (node) => { 
+  if (!node.isLeaf) {
+    try {
+      const projectId = parseInt(route.params.id);
+      const cacheKey = `project_${projectId}_branch_${selectedBranch.value}_path_${node.key}`;
 
-  try {
-    const projectId = parseInt(route.params.id);
-    const cacheKey = `project_${projectId}_branch_${selectedBranch.value}_path_${treeNode.key}`;
+      let items;
+      if (fileTreeCache.value[cacheKey]) {
+        items = fileTreeCache.value[cacheKey];
+      } else {
+        const response = await fileReviewApi.getFileTree(projectId, {
+          branch: selectedBranch.value,
+          path: node.key,
+        });
+        items = response.file_tree || [];
+        fileTreeCache.value[cacheKey] = items;
+      }
 
-    let items;
-    if (fileTreeCache.value[cacheKey]) {
-      items = fileTreeCache.value[cacheKey];
-    } else {
-      const response = await fileReviewApi.getFileTree(projectId, {
-        branch: selectedBranch.value,
-        path: treeNode.key,
-      });
-      items = response.file_tree || [];
-      fileTreeCache.value[cacheKey] = items;
+      node.children = items.map((item) => ({
+        ...item,
+        key: item.path,
+        label: item.name,
+        isLeaf: item.type === "blob",
+        children: undefined,
+      }));
+    } catch (error) {
+      message.error("加载文件树失败: " + error.message);
+      node.children = [];
     }
-
-    const processedItems = items.map((item) => ({
-      ...item,
-      key: item.path,
-      label: item.name,
-      isLeaf: item.type === "blob",
-      children: item.type === "tree" ? [] : undefined,
-    }));
-
-    return processedItems;
-  } catch (error) {
-    message.error("加载文件树失败: " + error.message);
-    return [];
   }
 };
 
@@ -463,7 +463,7 @@ const loadRootFileTree = async () => {
       key: item.path,
       label: item.name,
       isLeaf: item.type === "blob",
-      children: item.type === "tree" ? [] : undefined,
+      children: undefined,
     }));
     filteredFileTreeData.value = fileTreeData.value;
   } catch (error) {

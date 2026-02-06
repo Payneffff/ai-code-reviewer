@@ -87,7 +87,9 @@
             description="暂无项目数据"
           >
             <template #icon>
-              <n-icon :size="80" :component="FolderOpen" :style="{ color: '#909399' }" />
+              <div>
+                <n-icon :size="80" :component="FolderOpen" :style="{ color: '#909399' }" />
+              </div>
             </template>
           </n-empty>
         </n-spin>
@@ -97,7 +99,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
+import { ref, onMounted, h } from "vue";
 import { useRouter } from "vue-router";
 import { useMessage } from "naive-ui";
 import { Search, FolderOpen } from "@vicons/ionicons5";

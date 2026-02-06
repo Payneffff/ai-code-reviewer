@@ -222,7 +222,7 @@ def get_file_review_logs(project_id):
         if limit > 100:
             limit = 100
 
-        df = service.get_file_review_logs(
+        df, total = service.get_file_review_logs(
             project_id=project_id,
             branch=branch,
             limit=limit
@@ -232,7 +232,7 @@ def get_file_review_logs(project_id):
         if df.empty:
             return jsonify({
                 'data': [],
-                'total': 0
+                'total': total
             })
 
         # 格式化时间戳
@@ -242,16 +242,20 @@ def get_file_review_logs(project_id):
                 if isinstance(ts, (int, float)) else ts
             )
 
-        # 解析 file_paths JSON
+        # 解析 file_paths JSON（如果是字符串）
         if 'file_paths' in df.columns:
-            import json
+            from src.utils.pandas_helper import safe_json_loads
             df['file_paths'] = df['file_paths'].apply(
-                lambda x: json.loads(x) if x else []
+                lambda x: safe_json_loads(x, [])
             )
 
+        # 使用统一的辅助函数清洗数据（处理 NaN）
+        from src.utils.pandas_helper import clean_dataframe_for_json
+        data = clean_dataframe_for_json(df)
+
         return jsonify({
-            'data': df.to_dict(orient='records'),
-            'total': len(df)
+            'data': data,
+            'total': total
         }), 200
 
     except Exception as e:

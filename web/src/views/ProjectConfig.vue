@@ -81,16 +81,10 @@
 
           <n-form-item>
             <n-space>
-              <n-button type="primary" @click="handleSubmit" :loading="submitting">
-                <template #icon>
-                  <n-icon :component="Checkmark" />
-                </template>
+              <n-button type="primary" @click="handleSubmit" :loading="submitting" :render-icon="() => h(Checkmark)">
                 保存配置
               </n-button>
-              <n-button @click="handleReset">
-                <template #icon>
-                  <n-icon :component="Refresh" />
-                </template>
+              <n-button @click="handleReset" :render-icon="() => h(Refresh)">
                 重置
               </n-button>
             </n-space>
@@ -104,7 +98,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, h } from 'vue'
 import { useRoute } from 'vue-router'
 import { useMessage } from 'naive-ui'
 import { Settings, Checkmark, Refresh } from '@vicons/ionicons5'
