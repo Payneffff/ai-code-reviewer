@@ -4,8 +4,6 @@ import { fileURLToPath, URL } from "node:url";
 import AutoImport from "unplugin-auto-import/vite";
 import Components from "unplugin-vue-components/vite";
 import { NaiveUiResolver } from "unplugin-vue-components/resolvers";
-import Icons from "unplugin-icons/vite";
-import IconsResolver from "unplugin-icons/resolver";
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -28,16 +26,8 @@ export default defineConfig({
       dts: "src/auto-imports.d.ts",
     }),
     Components({
-      resolvers: [
-        NaiveUiResolver(),
-        IconsResolver({
-          componentPrefix: "Icon",
-        }),
-      ],
+      resolvers: [NaiveUiResolver()],
       dts: "src/components.d.ts",
-    }),
-    Icons({
-      autoInstall: true,
     }),
   ],
   resolve: {

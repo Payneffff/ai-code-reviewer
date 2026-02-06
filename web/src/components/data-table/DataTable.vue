@@ -155,10 +155,7 @@ const columns = computed(() => {
               type: "primary",
               onClick: () => openUrl(row.url),
             },
-            {
-              icon: () => h(Open),
-              default: () => "查看",
-            }
+            { default: () => [h(Open, { size: 16 }), " 查看"] }
           );
         }
         return "-";

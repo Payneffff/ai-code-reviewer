@@ -256,7 +256,7 @@ const columns = computed(() => {
               type: "primary",
               onClick: () => openUrl(row.url),
             },
-            { icon: () => h(Open), default: () => "跳转" }
+            { default: () => [h(Open, { size: 16 }), " 跳转"] }
           );
         }
         return h("span", { style: { color: "#909399" } }, "-");
