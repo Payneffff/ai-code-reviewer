@@ -6,7 +6,7 @@
 
 import pandas as pd
 from typing import List, Dict, Optional
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from src.service.review_service import ReviewService
 from src.utils.log import logger
 
@@ -223,7 +223,7 @@ class TrendService:
                     'type': row['review_type'],
                     'author': row['author'] if 'author' in row else row.get('author', 'Unknown'),
                     'score': float(row['score']),
-                    'updated_at': datetime.utcfromtimestamp(row['updated_at']).strftime('%Y-%m-%d %H:%M')
+                    'updated_at': datetime.fromtimestamp(row['updated_at'], tz=timezone.utc).strftime('%Y-%m-%d %H:%M')
                 })
 
             return {

@@ -1,6 +1,6 @@
 from flask import Blueprint, request, jsonify, Response, stream_with_context
 from flask_jwt_extended import jwt_required, get_jwt_identity
-from datetime import datetime
+from datetime import datetime, timezone
 import pandas as pd
 import json
 import os
@@ -121,7 +121,7 @@ def get_review_logs():
         timestamp_column = 'created_at' if review_type == 'file' else 'updated_at'
         if timestamp_column in df.columns:
             df[timestamp_column] = df[timestamp_column].apply(
-                lambda ts: datetime.utcfromtimestamp(ts).strftime("%Y-%m-%d %H:%M:%S")
+                lambda ts: datetime.fromtimestamp(ts, tz=timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
                 if isinstance(ts, (int, float)) and ts > 0 else ts
             )
 
@@ -181,13 +181,13 @@ def get_review_log_detail(log_id):
 
         # 格式化时间戳（使用 UTC 时间）
         if 'updated_at' in detail and detail['updated_at']:
-            detail['updated_at'] = datetime.utcfromtimestamp(
-                detail['updated_at']
+            detail['updated_at'] = datetime.fromtimestamp(
+                detail['updated_at'], tz=timezone.utc
             ).strftime("%Y-%m-%d %H:%M:%S")
 
         if 'created_at' in detail and detail['created_at']:
-            detail['created_at'] = datetime.utcfromtimestamp(
-                detail['created_at']
+            detail['created_at'] = datetime.fromtimestamp(
+                detail['created_at'], tz=timezone.utc
             ).strftime("%Y-%m-%d %H:%M:%S")
 
         # 解析 file_paths JSON（如果是文件审查）
