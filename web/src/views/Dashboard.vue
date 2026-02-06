@@ -1,48 +1,54 @@
 <template>
   <div class="dashboard">
-    <n-space vertical :size="24" fill style="width: 100%">
-      <!-- 统计卡片 -->
-      <n-grid :cols="1" :x-gap="16" :y-gap="16" responsive="screen" item-responsive>
-        <n-grid-item span="1 s:6 m:6">
-          <StatCard
-            label="总项目数"
-            :value="stats.totalProjects"
-            type="primary"
-          />
-        </n-grid-item>
-        <n-grid-item span="1 s:6 m:6">
-          <StatCard
-            label="总审查数"
-            :value="stats.totalReviews"
-            type="success"
-          />
-        </n-grid-item>
-        <n-grid-item span="1 s:6 m:6">
-          <StatCard
-            label="平均分数"
-            :value="formatScore(stats.averageScore)"
-            type="warning"
-          />
-        </n-grid-item>
-        <n-grid-item span="1 s:6 m:6">
-          <StatCard
-            label="开发者数"
-            :value="stats.totalDevelopers"
-            type="info"
-          />
-        </n-grid-item>
-      </n-grid>
+    <n-space vertical :size="16" fill style="width: 100%">
+      <div class="stats-row">
+        <div class="stat-card orange">
+          <div class="stat-icon">
+            <n-icon :size="28"><Folder /></n-icon>
+          </div>
+          <div class="stat-info">
+            <div class="stat-value">{{ stats.totalProjects }}</div>
+            <div class="stat-label">项目</div>
+          </div>
+        </div>
+        <div class="stat-card blue">
+          <div class="stat-icon">
+            <n-icon :size="28"><GitCommit /></n-icon>
+          </div>
+          <div class="stat-info">
+            <div class="stat-value">{{ stats.totalReviews }}</div>
+            <div class="stat-label">审查</div>
+          </div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-icon">
+            <n-icon :size="28"><Star /></n-icon>
+          </div>
+          <div class="stat-info">
+            <div class="stat-value">{{ formatScore(stats.averageScore) }}</div>
+            <div class="stat-label">平均分</div>
+          </div>
+        </div>
+        <div class="stat-card purple">
+          <div class="stat-icon">
+            <n-icon :size="28"><People /></n-icon>
+          </div>
+          <div class="stat-info">
+            <div class="stat-value">{{ stats.totalDevelopers }}</div>
+            <div class="stat-label">开发者</div>
+          </div>
+        </div>
+      </div>
 
-      <!-- 项目列表 -->
-      <n-card class="project-list-card" :bordered="false">
+      <n-card :bordered="false" size="small">
         <template #header>
           <div class="card-header">
             <span>项目列表</span>
             <n-input
               v-model:value="searchText"
-              placeholder="搜索项目..."
+              placeholder="搜索..."
               clearable
-              style="width: 200px"
+              style="width: 180px"
               @update:value="handleSearch"
             >
               <template #prefix>
@@ -54,12 +60,8 @@
 
         <n-spin :show="loading">
           <div v-if="!loading && projects.length > 0">
-            <n-grid :cols="1" :x-gap="16" :y-gap="16" responsive="screen" item-responsive>
-              <n-grid-item
-                v-for="project in projects"
-                :key="project.id"
-                span="1 s:12 m:8"
-              >
+            <n-grid :cols="3" :x-gap="16" :y-gap="16" responsive="screen">
+              <n-grid-item v-for="project in projects" :key="project.id">
                 <ProjectCard
                   :project="project"
                   @click="goToProject(project.id)"
@@ -67,31 +69,18 @@
               </n-grid-item>
             </n-grid>
 
-            <!-- 分页 -->
-            <n-pagination
-              v-if="pagination.total > 0"
-              v-model:page="pagination.page"
-              v-model:page-size="pagination.pageSize"
-              :page-sizes="[12, 24, 48]"
-              :item-count="pagination.total"
-              show-size-picker
-              style="display: flex; justify-content: center; margin-top: 16px"
-              @update:page="handlePageChange"
-              @update:page-size="handlePageSizeChange"
-            />
+            <div class="pagination-wrapper">
+              <n-pagination
+                v-model:page="pagination.page"
+                v-model:page-size="pagination.pageSize"
+                :item-count="pagination.total"
+                @update:page="handlePageChange"
+                @update:page-size="handlePageSizeChange"
+              />
+            </div>
           </div>
 
-          <!-- 空状态 -->
-          <n-empty
-            v-if="!loading && projects.length === 0"
-            description="暂无项目数据"
-          >
-            <template #icon>
-              <div>
-                <n-icon :size="80" :component="FolderOpen" :style="{ color: '#909399' }" />
-              </div>
-            </template>
-          </n-empty>
+          <n-empty v-if="!loading && projects.length === 0" description="暂无项目" />
         </n-spin>
       </n-card>
     </n-space>
@@ -99,25 +88,21 @@
 </template>
 
 <script setup>
-import { ref, onMounted, h } from "vue";
+import { ref, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import { useMessage } from "naive-ui";
-import { Search, FolderOpen } from "@vicons/ionicons5";
-import StatCard from "@/components/common/StatCard.vue";
+import { Search, Folder, GitCommit, Star, People } from "@vicons/ionicons5";
 import ProjectCard from "@/components/projects/ProjectCard.vue";
 import { useProjectStore } from "@/stores/projects";
-import { useReviewStore } from "@/stores/review";
 import { reviewApi } from "@/api/review";
 
 const router = useRouter();
 const projectStore = useProjectStore();
-const reviewStore = useReviewStore();
 const message = useMessage();
 
 const loading = ref(false);
 const searchText = ref("");
 
-// 统计数据
 const stats = ref({
   totalProjects: 0,
   totalReviews: 0,
@@ -125,7 +110,6 @@ const stats = ref({
   totalDevelopers: 0,
 });
 
-// 项目列表
 const projects = ref([]);
 const pagination = ref({
   page: 1,
@@ -138,20 +122,15 @@ const formatScore = (score) => {
   return score.toFixed(1);
 };
 
-// 加载统计数据
 const loadStats = async () => {
   try {
-    // 获取审查日志统计
     await reviewStore.fetchLogs({ type: "push" });
-
     stats.value = {
       totalProjects: projectStore.pagination.total || 0,
       totalReviews: reviewStore.total || 0,
       averageScore: reviewStore.averageScore || 0,
-      totalDevelopers: 0, // 从 filter options 中获取
+      totalDevelopers: 0,
     };
-
-    // 获取开发者数量
     const filterOptions = await reviewApi.getFilterOptions({ type: "push" });
     stats.value.totalDevelopers = filterOptions.authors?.length || 0;
   } catch (error) {
@@ -159,7 +138,6 @@ const loadStats = async () => {
   }
 };
 
-// 加载项目列表
 const loadProjects = async () => {
   loading.value = true;
   try {
@@ -168,30 +146,25 @@ const loadProjects = async () => {
       page_size: pagination.value.pageSize,
       search: searchText.value || undefined,
     });
-
     projects.value = projectStore.projects;
     pagination.value = projectStore.pagination;
-
-    // 更新统计中的项目总数
     stats.value.totalProjects = projectStore.pagination.total;
   } catch (error) {
-    message.error("加载项目列表失败：" + error.message);
+    message.error("加载失败");
   } finally {
     loading.value = false;
   }
 };
 
-// 搜索处理（防抖）
 let searchTimer = null;
 const handleSearch = () => {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(() => {
     pagination.value.page = 1;
     loadProjects();
-  }, 500);
+  }, 300);
 };
 
-// 分页处理
 const handlePageChange = (page) => {
   pagination.value.page = page;
   loadProjects();
@@ -203,21 +176,88 @@ const handlePageSizeChange = (pageSize) => {
   loadProjects();
 };
 
-// 跳转到项目详情
 const goToProject = (projectId) => {
   router.push(`/project/${projectId}`);
 };
 
-// 初始化
 onMounted(async () => {
   await Promise.all([loadStats(), loadProjects()]);
-  message.success("数据加载成功");
+  message.success("加载成功");
 });
 </script>
 
 <style scoped>
 .dashboard {
   padding: 0;
+}
+
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+.stat-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  border-radius: 12px;
+  background: white;
+}
+
+.stat-icon {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+}
+
+.stat-card.orange {
+  background: linear-gradient(135deg, #FFF7ED 0%, #FFEDD5 100%);
+}
+.stat-card.orange .stat-icon {
+  background: #F97316;
+  color: white;
+}
+
+.stat-card.blue {
+  background: linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%);
+}
+.stat-card.blue .stat-icon {
+  background: #3B82F6;
+  color: white;
+}
+
+.stat-card.green {
+  background: linear-gradient(135deg, #F0FDF4 0%, #DCFCE7 100%);
+}
+.stat-card.green .stat-icon {
+  background: #22C55E;
+  color: white;
+}
+
+.stat-card.purple {
+  background: linear-gradient(135deg, #FAF5FF 0%, #F3E8FF 100%);
+}
+.stat-card.purple .stat-icon {
+  background: #8B5CF6;
+  color: white;
+}
+
+.stat-value {
+  font-size: 24px;
+  font-weight: 700;
+  color: #1f2937;
+  line-height: 1.2;
+}
+
+.stat-label {
+  font-size: 13px;
+  color: #6b7280;
+  margin-top: 2px;
 }
 
 .card-header {
@@ -227,23 +267,29 @@ onMounted(async () => {
 }
 
 .card-header span {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
 }
 
-.project-list-card {
-  min-height: 500px;
+.pagination-wrapper {
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
 }
 
-@media (max-width: 768px) {
-  .card-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
+@media (max-width: 1024px) {
+  .stats-row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .stats-row {
+    grid-template-columns: 1fr;
   }
 
-  .card-header span {
-    font-size: 16px;
+  .stat-card {
+    padding: 16px;
   }
 }
 </style>
