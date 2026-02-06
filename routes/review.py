@@ -206,6 +206,63 @@ def get_review_log_detail(log_id):
         return jsonify({'error': str(e)}), 500
 
 
+@bp.route('/api/review/logs/<int:log_id>/status', methods=['PUT'])
+@jwt_required()
+def update_review_log_status(log_id):
+    """更新审查日志的处理状态
+
+    Request Body:
+        type: 审查类型 ('mr', 'push', 'file')
+        status: 状态 ('pending', 'processed')
+        process_note: 处理备注（可选）
+
+    Headers:
+        Authorization: JWT token (处理人信息从 token 中获取)
+    """
+    try:
+        data = request.get_json()
+        review_type = data.get('type', 'mr')
+        status = data.get('status', 'processed')
+        process_note = data.get('process_note', '')
+
+        # 验证审查类型
+        if review_type not in ['mr', 'push', 'file']:
+            return jsonify({'error': 'Invalid review type'}), 400
+
+        # 验证状态
+        if status not in ['pending', 'processed']:
+            return jsonify({'error': 'Invalid status. Must be "pending" or "processed"'}), 400
+
+        # 获取当前用户作为处理人
+        processed_by = get_jwt_identity()
+
+        if not processed_by:
+            return jsonify({'error': 'Unable to identify user'}), 401
+
+        # 更新状态
+        success = ReviewService().update_review_log_status(
+            review_type=review_type,
+            log_id=log_id,
+            status=status,
+            processed_by=processed_by,
+            process_note=process_note
+        )
+
+        if success:
+            return jsonify({
+                'message': 'Status updated successfully',
+                'log_id': log_id,
+                'status': status,
+                'processed_by': processed_by
+            }), 200
+        else:
+            return jsonify({'error': 'Failed to update status or log not found'}), 404
+
+    except Exception as e:
+        logger.error(f"Failed to update review log status: {e}")
+        return jsonify({'error': str(e)}), 500
+
+
 @bp.route('/api/review/stats', methods=['GET'])
 @jwt_required()
 def get_review_stats():

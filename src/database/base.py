@@ -418,3 +418,28 @@ class BaseDatabase(ABC):
             Tuple[pd.DataFrame, int]: (审查记录列表, 总数)
         """
         pass
+
+    @abstractmethod
+    def update_review_log_status(
+        self,
+        review_type: str,
+        log_id: int,
+        status: str,
+        processed_by: str,
+        process_note: Optional[str] = None
+    ) -> bool:
+        """
+        更新审查日志的处理状态
+        Update review log processing status
+
+        Args:
+            review_type: 审查类型 ('mr', 'push', 'file')
+            log_id: 记录 ID
+            status: 状态 ('pending', 'processed')
+            processed_by: 处理人
+            process_note: 处理备注
+
+        Returns:
+            bool: 是否更新成功
+        """
+        pass

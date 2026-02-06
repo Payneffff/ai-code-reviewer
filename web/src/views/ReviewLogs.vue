@@ -86,6 +86,13 @@
             </el-tag>
           </template>
         </el-table-column>
+        <el-table-column label="状态" width="100">
+          <template #default="{ row }">
+            <el-tag :type="getStatusType(row.status)" size="small">
+              {{ getStatusText(row.status) }}
+            </el-tag>
+          </template>
+        </el-table-column>
         <el-table-column
           v-if="filters.type !== 'file'"
           label="链接"
@@ -147,6 +154,7 @@
       v-model="detailDialogVisible"
       :detail="currentDetail"
       :detail-type="filters.type"
+      @processed="fetchLogs"
     />
   </div>
 </template>
@@ -163,7 +171,6 @@ const authors = ref([])
 const projects = ref([])
 const loading = ref(false)
 const detailDialogVisible = ref(false)
-const detailLoading = ref(false)
 const currentDetail = ref(null)
 const pagination = ref({
   page: 1,
@@ -267,6 +274,16 @@ const getScoreType = (score) => {
   return 'danger'
 }
 
+const getStatusType = (status) => {
+  if (status === 'processed') return 'success'
+  return 'warning'  // pending
+}
+
+const getStatusText = (status) => {
+  if (status === 'processed') return '已处理'
+  return '未处理'
+}
+
 const openUrl = (url) => {
   if (url) {
     window.open(url, '_blank')
@@ -289,7 +306,6 @@ const handleDetailAction = (row) => {
 }
 
 const showDetail = async (log) => {
-  detailLoading.value = true
   detailDialogVisible.value = true
   currentDetail.value = null
 
@@ -302,8 +318,6 @@ const showDetail = async (log) => {
     console.error('获取详情失败:', error)
     ElMessage.error('获取详情失败')
     detailDialogVisible.value = false
-  } finally {
-    detailLoading.value = false
   }
 }
 

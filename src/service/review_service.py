@@ -192,6 +192,36 @@ class ReviewService:
         """
         return self.db.get_review_log_detail(review_type, log_id)
 
+    def update_review_log_status(
+        self,
+        review_type: str,
+        log_id: int,
+        status: str,
+        processed_by: str,
+        process_note: Optional[str] = None
+    ) -> bool:
+        """
+        更新审查日志的处理状态
+        Update review log processing status
+
+        Args:
+            review_type: 审查类型 ('mr', 'push', 'file')
+            log_id: 记录 ID
+            status: 状态 ('pending', 'processed')
+            processed_by: 处理人
+            process_note: 处理备注
+
+        Returns:
+            bool: 是否更新成功
+        """
+        return self.db.update_review_log_status(
+            review_type=review_type,
+            log_id=log_id,
+            status=status,
+            processed_by=processed_by,
+            process_note=process_note
+        )
+
 
 # Initialize database on module import
 ReviewService.init_db()
