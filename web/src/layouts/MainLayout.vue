@@ -6,7 +6,7 @@
         <!-- Logo 和标题 -->
         <div class="logo-section">
           <n-icon class="logo-icon" :size="28" color="#009688">
-            <IconCodeSlash />
+            <CodeSlash />
           </n-icon>
           <h1 class="app-title">AI Code Review</h1>
         </div>
@@ -24,10 +24,10 @@
           <n-dropdown trigger="click" :options="userDropdownOptions" @select="handleUserCommand">
             <div class="user-info">
               <n-avatar class="user-avatar" round :size="32">
-                <n-icon><IconPerson /></n-icon>
+                <n-icon><Person /></n-icon>
               </n-avatar>
               <span class="username">{{ authStore.username || "Guest" }}</span>
-              <n-icon class="dropdown-icon"><IconChevronDown /></n-icon>
+              <n-icon class="dropdown-icon"><ChevronDown /></n-icon>
             </div>
           </n-dropdown>
         </div>
@@ -63,13 +63,13 @@ import { useRouter, useRoute } from "vue-router";
 import { useAuthStore } from "@/stores/auth";
 import { useDialog, useMessage } from "naive-ui";
 import {
-  IconHome,
-  IconDocument,
-  IconBarChart,
-  IconCodeSlash,
-  IconPerson,
-  IconChevronDown,
-  IconLogout,
+  Home,
+  DocumentText,
+  TrendingUp,
+  CodeSlash,
+  Person,
+  ChevronDown,
+  LogOut,
 } from "@vicons/ionicons5";
 
 const router = useRouter();
@@ -85,17 +85,17 @@ const menuOptions = computed(() => [
   {
     label: "仪表盘",
     key: "/",
-    icon: () => h(IconHome),
+    icon: () => h(Home),
   },
   {
     label: "审查日志",
     key: "/logs",
-    icon: () => h(IconDocument),
+    icon: () => h(DocumentText),
   },
   {
     label: "统计分析",
     key: "/statistics",
-    icon: () => h(IconBarChart),
+    icon: () => h(TrendingUp),
   },
 ]);
 
@@ -121,7 +121,7 @@ const userDropdownOptions = computed(() => [
   {
     label: "退出登录",
     key: "logout",
-    icon: () => h(IconLogout),
+    icon: () => h(LogOut),
     props: {
       style: {
         color: "#f5222d",

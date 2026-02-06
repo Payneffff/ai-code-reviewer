@@ -10,8 +10,8 @@
       <div class="stat-value">{{ displayValue }}</div>
       <div v-if="trend" class="stat-trend" :class="trendClass">
         <n-icon :size="14">
-          <IconCaretUp v-if="trend > 0" />
-          <IconCaretDown v-else />
+          <CaretUp v-if="trend > 0" />
+          <CaretDown v-else />
         </n-icon>
         <span>{{ Math.abs(trend) }}%</span>
       </div>
@@ -21,7 +21,7 @@
 
 <script setup>
 import { computed } from "vue";
-import { IconCaretUp, IconCaretDown } from "@vicons/ionicons5";
+import { CaretUp, CaretDown } from "@vicons/ionicons5";
 
 const props = defineProps({
   label: {

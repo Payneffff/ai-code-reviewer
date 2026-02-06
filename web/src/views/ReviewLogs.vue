@@ -66,7 +66,7 @@
         <span class="batch-info">已选择 {{ selectedLogs.length }} 项</span>
         <n-button type="success" size="small" @click="handleBatchProcess" :loading="batchLoading">
           <template #icon>
-            <n-icon><IconCheckmark /></n-icon>
+            <n-icon><Checkmark /></n-icon>
           </template>
           批量标记为已处理
         </n-button>
@@ -112,7 +112,7 @@
 import { ref, onMounted, computed, h } from "vue";
 import { reviewApi } from "@/api/review";
 import { useMessage, useDialog } from "naive-ui";
-import { IconCheckmark, IconArrowForward, IconOpen } from "@vicons/ionicons5";
+import { Checkmark, ArrowForward, Open } from "@vicons/ionicons5";
 import { NButton, NTag } from "naive-ui";
 import ReviewDetailDialog from "@/components/ReviewDetailDialog.vue";
 
@@ -256,7 +256,7 @@ const columns = computed(() => {
               type: "primary",
               onClick: () => openUrl(row.url),
             },
-            { icon: () => h(IconOpen), default: () => "跳转" }
+            { icon: () => h(Open), default: () => "跳转" }
           );
         }
         return h("span", { style: { color: "#909399" } }, "-");

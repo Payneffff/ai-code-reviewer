@@ -3,7 +3,7 @@
     <template #header>
       <n-space align="center" :size="12">
         <n-avatar :src="project.avatar_url" :size="48" class="project-avatar" round>
-          <n-icon :size="24"><IconFolder /></n-icon>
+          <n-icon :size="24"><FolderOpen /></n-icon>
         </n-avatar>
         <div class="project-header">
           <div class="project-name">
@@ -26,19 +26,19 @@
       <n-space wrap :size="8">
         <n-tag size="small" type="info" :bordered="false">
           <template #icon>
-            <n-icon><IconDocumentText /></n-icon>
+            <n-icon><DocumentText /></n-icon>
           </template>
           审查: {{ project.review_count || 0 }}
         </n-tag>
         <n-tag size="small" :type="getScoreType(project.average_score)" :bordered="false">
           <template #icon>
-            <n-icon><IconStar /></n-icon>
+            <n-icon><Star /></n-icon>
           </template>
           {{ formatScore(project.average_score) }}
         </n-tag>
         <n-tag size="small" type="success" :bordered="false">
           <template #icon>
-            <n-icon><IconPerson /></n-icon>
+            <n-icon><Person /></n-icon>
           </template>
           {{ project.developer_count || project.developers?.length || 0 }}
         </n-tag>
@@ -69,7 +69,7 @@
       </n-space>
 
       <div class="project-footer" v-if="project.updated_at">
-        <n-icon :size="13" color="#909399"><IconTime /></n-icon>
+        <n-icon :size="13" color="#909399"><Time /></n-icon>
         <span style="font-size: 12px; color: #909399; margin-left: 4px">
           更新于 {{ formatTime(project.updated_at) }}
         </span>
@@ -79,7 +79,7 @@
 </template>
 
 <script setup>
-import { IconFolder, IconDocumentText, IconStar, IconPerson, IconTime } from "@vicons/ionicons5";
+import { FolderOpen, DocumentText, Star, Person, Time } from "@vicons/ionicons5";
 
 const props = defineProps({
   project: {

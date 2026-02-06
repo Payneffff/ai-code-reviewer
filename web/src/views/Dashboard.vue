@@ -46,7 +46,7 @@
               @update:value="handleSearch"
             >
               <template #prefix>
-                <n-icon><IconSearch /></n-icon>
+                <n-icon><Search /></n-icon>
               </template>
             </n-input>
           </div>
@@ -88,7 +88,7 @@
             :size="80"
           >
             <template #icon>
-              <n-icon :size="80" color="#909399"><IconFolder /></n-icon>
+              <n-icon :size="80" color="#909399"><FolderOpen /></n-icon>
             </template>
           </n-empty>
         </n-spin>
@@ -101,7 +101,7 @@
 import { ref, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import { useMessage } from "naive-ui";
-import { IconSearch, IconFolder } from "@vicons/ionicons5";
+import { Search, FolderOpen } from "@vicons/ionicons5";
 import StatCard from "@/components/common/StatCard.vue";
 import ProjectCard from "@/components/projects/ProjectCard.vue";
 import { useProjectStore } from "@/stores/projects";

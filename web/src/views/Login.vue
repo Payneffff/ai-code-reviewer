@@ -24,7 +24,7 @@
             clearable
           >
             <template #prefix>
-              <n-icon><IconPerson /></n-icon>
+              <n-icon><Person /></n-icon>
             </template>
           </n-input>
         </n-form-item>
@@ -39,7 +39,7 @@
             show-password-on="click"
           >
             <template #prefix>
-              <n-icon><IconLockClosed /></n-icon>
+              <n-icon><LockClosed /></n-icon>
             </template>
           </n-input>
         </n-form-item>
@@ -70,7 +70,7 @@ import { ref, reactive } from "vue";
 import { useRouter } from "vue-router";
 import { useAuthStore } from "@/stores/auth";
 import { useMessage } from "naive-ui";
-import { IconPerson, IconLockClosed } from "@vicons/ionicons5";
+import { Person, LockClosed } from "@vicons/ionicons5";
 
 const router = useRouter();
 const authStore = useAuthStore();

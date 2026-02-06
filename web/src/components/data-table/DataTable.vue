@@ -17,7 +17,7 @@ import { computed, h, ref } from "vue";
 import { useFilterStore } from "@/stores/filter";
 import { useReviewStore } from "@/stores/review";
 import { NButton, NTag } from "naive-ui";
-import { IconOpen } from "@vicons/ionicons5";
+import { Open } from "@vicons/ionicons5";
 
 const filterStore = useFilterStore();
 const reviewStore = useReviewStore();
@@ -156,7 +156,7 @@ const columns = computed(() => {
               onClick: () => openUrl(row.url),
             },
             {
-              icon: () => h(IconOpen),
+              icon: () => h(Open),
               default: () => "查看",
             }
           );
