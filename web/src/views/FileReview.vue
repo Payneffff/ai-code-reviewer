@@ -57,7 +57,7 @@
               label-field="name"
               :render-label="renderTreeLabel"
               :cascade="true"
-              style="max-height: 400px; overflow: auto"
+              style="max-height: calc(100vh - 340px); overflow: auto"
             />
           </div>
 
@@ -420,7 +420,7 @@ onMounted(async () => {
 .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
 .header-left { display: flex; align-items: center; gap: 12px; }
 .title { font-size: 16px; font-weight: 600; }
-.main-content { display: grid; grid-template-columns: 350px 1fr; gap: 16px; }
+.main-content { display: grid; grid-template-columns: 480px 1fr; gap: 16px; }
 .card-header { display: flex; justify-content: space-between; align-items: center; width: 100%; }
 .file-tree-wrapper { max-height: 400px; overflow: auto; margin: 12px 0; border: 1px solid #e5e7eb; border-radius: 6px; padding: 8px; }
 .action-bar { display: flex; gap: 8px; padding-top: 12px; border-top: 1px solid #e5e7eb; }
