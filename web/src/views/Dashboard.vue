@@ -1,6 +1,6 @@
 <template>
   <div class="dashboard">
-    <n-space vertical :size="16" fill style="width: 100%">
+    <n-space vertical :size="16" fill class="dashboard-space">
       <div class="stats-row">
         <div class="stat-card orange">
           <div class="stat-icon">
@@ -40,7 +40,7 @@
         </div>
       </div>
 
-      <n-card :bordered="false" size="small">
+      <n-card :bordered="false" size="small" class="projects-card">
         <template #header>
           <div class="card-header">
             <span>项目列表</span>
@@ -80,7 +80,10 @@
             </div>
           </div>
 
-          <n-empty v-if="!loading && projects.length === 0" description="暂无项目" />
+          <n-empty
+            v-if="!loading && projects.length === 0"
+            description="暂无项目"
+          />
         </n-spin>
       </n-card>
     </n-space>
@@ -190,12 +193,51 @@ onMounted(async () => {
 
 <style scoped>
 .dashboard {
-  padding: 0;
-  overflow-y: auto;
+  padding: 16px;
   height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.dashboard :deep(.n-space) {
+  width: 100% !important;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.dashboard :deep(.n-space-item) {
+  width: 100% !important;
+}
+
+.dashboard :deep(.n-space-item:first-child) {
+  flex-shrink: 0;
+}
+
+.dashboard :deep(.n-space-item:last-child) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.projects-card {
+  height: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.projects-card :deep(.n-card__content) {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
 }
 
 .stats-row {
+  margin-bottom: 0;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 12px;
@@ -220,34 +262,34 @@ onMounted(async () => {
 }
 
 .stat-card.orange {
-  background: linear-gradient(135deg, #FFF7ED 0%, #FFEDD5 100%);
+  background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
 }
 .stat-card.orange .stat-icon {
-  background: #F97316;
+  background: #f97316;
   color: white;
 }
 
 .stat-card.blue {
-  background: linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%);
+  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
 }
 .stat-card.blue .stat-icon {
-  background: #3B82F6;
+  background: #3b82f6;
   color: white;
 }
 
 .stat-card.green {
-  background: linear-gradient(135deg, #F0FDF4 0%, #DCFCE7 100%);
+  background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
 }
 .stat-card.green .stat-icon {
-  background: #22C55E;
+  background: #22c55e;
   color: white;
 }
 
 .stat-card.purple {
-  background: linear-gradient(135deg, #FAF5FF 0%, #F3E8FF 100%);
+  background: linear-gradient(135deg, #faf5ff 0%, #f3e8ff 100%);
 }
 .stat-card.purple .stat-icon {
-  background: #8B5CF6;
+  background: #8b5cf6;
   color: white;
 }
 
@@ -296,5 +338,9 @@ onMounted(async () => {
   .stat-card {
     padding: 12px;
   }
+}
+
+.dashboard :deep(.n-card) {
+  width: 100%;
 }
 </style>

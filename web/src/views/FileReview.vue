@@ -11,7 +11,7 @@
         <span class="title">文件审查 - {{ project?.name }}</span>
       </div>
       <n-space>
-        <n-button @click="showHistoryDialog">历史</n-button>
+        <n-button @click="goToHistory">历史</n-button>
         <n-button @click="exportResults" :disabled="chatMessages.length === 0"
           >导出</n-button
         >
@@ -157,70 +157,6 @@
         </n-card>
       </div>
     </div>
-
-    <n-modal
-      v-model:show="historyDialogVisible"
-      preset="card"
-      title="历史记录"
-      style="width: 60%"
-    >
-      <n-spin :show="historyLoading">
-        <n-timeline v-if="reviewHistory.length > 0">
-          <n-timeline-item
-            v-for="(item, index) in reviewHistory"
-            :key="item.id || index"
-            :time="formatDate(item.created_at)"
-            :title="item.project_name"
-          >
-            <n-card size="small">
-              <div class="history-item">
-                <div class="history-header">
-                  <n-tag size="small" type="info"
-                    >用户：{{ item.user_id }}</n-tag
-                  >
-                  <n-tag size="small">分支：{{ item.branch }}</n-tag>
-                  <n-tag :type="getScoreType(item.score)" size="small">
-                    {{ item.score?.toFixed(1) || "-" }}分
-                  </n-tag>
-                </div>
-                <div class="history-files">
-                  <n-tag
-                    v-for="file in (item.file_paths || []).slice(0, 3)"
-                    :key="file"
-                    size="small"
-                    style="margin: 2px"
-                  >
-                    {{ file }}
-                  </n-tag>
-                  <n-tag
-                    v-if="(item.file_paths || []).length > 3"
-                    size="small"
-                    type="info"
-                  >
-                    +{{ (item.file_paths || []).length - 3 }} 更多
-                  </n-tag>
-                </div>
-                <n-button
-                  size="small"
-                  text
-                  type="primary"
-                  @click="showHistoryDetail(item)"
-                >
-                  查看详情
-                </n-button>
-              </div>
-            </n-card>
-          </n-timeline-item>
-        </n-timeline>
-        <n-empty v-else description="暂无历史记录" />
-      </n-spin>
-    </n-modal>
-
-    <ReviewDetailDialog
-      v-model="historyDetailDialogVisible"
-      :detail="currentHistoryDetail"
-      :detail-type="'history'"
-    />
   </div>
 </template>
 
@@ -234,7 +170,6 @@ import { ArrowBack, Search } from "@vicons/ionicons5";
 import MarkdownIt from "markdown-it";
 import hljs from "highlight.js";
 import "highlight.js/styles/github-dark.css";
-import ReviewDetailDialog from "@/components/ReviewDetailDialog.vue";
 
 const md = new MarkdownIt({
   highlight: (str, lang) => {
@@ -263,11 +198,6 @@ const reviewing = ref(false);
 const chatMessages = ref([]);
 const errorMessages = ref([]);
 const searchKeyword = ref("");
-const historyDialogVisible = ref(false);
-const reviewHistory = ref([]);
-const historyDetailDialogVisible = ref(false);
-const currentHistoryDetail = ref(null);
-const historyLoading = ref(false);
 const checkedKeys = ref([]);
 const branchCache = ref({});
 const fileTreeCache = ref({});
@@ -285,11 +215,6 @@ const renderTreeLabel = ({ option }) => {
     h("span", { class: option.type === "tree" ? "icon-folder" : "icon-doc" }),
     h("span", { style: "margin-left: 4px" }, option.name),
   ]);
-};
-
-const formatDate = (ts) => {
-  if (!ts) return "-";
-  return new Date(ts * 1000).toLocaleString("zh-CN");
 };
 
 const getFileName = (path) => (path ? path.split("/").pop() : "");
@@ -435,24 +360,11 @@ const startReview = async () => {
   }
 };
 
-const showHistoryDialog = async () => {
-  historyLoading.value = true;
-  historyDialogVisible.value = true;
-  reviewHistory.value = [];
-  try {
-    const pid = parseInt(route.params.id);
-    const resp = await fileReviewApi.getFileReviewLogs(pid, { limit: 50 });
-    reviewHistory.value = resp.data || [];
-  } catch (error) {
-    message.error("加载历史失败");
-  } finally {
-    historyLoading.value = false;
-  }
-};
-
-const showHistoryDetail = (item) => {
-  currentHistoryDetail.value = { ...item, updated_at: item.created_at };
-  historyDetailDialogVisible.value = true;
+const goToHistory = () => {
+  router.push({
+    name: "FileReviewHistory",
+    params: { id: route.params.id },
+  });
 };
 
 const exportResults = () => {
@@ -632,22 +544,6 @@ onMounted(async () => {
 }
 .error-text {
   color: #dc2626;
-}
-
-.history-item {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.history-header {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.history-files {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 3px;
 }
 
 .icon-folder::before {

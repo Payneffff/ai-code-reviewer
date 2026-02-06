@@ -27,6 +27,12 @@ const routes = [
         component: () => import("@/views/ReviewLogs.vue"),
       },
       {
+        path: "logs/:id",
+        name: "ReviewDetail",
+        component: () => import("@/views/ReviewDetail.vue"),
+        meta: { title: "审查详情" },
+      },
+      {
         path: "statistics",
         name: "Statistics",
         component: () => import("@/views/Statistics.vue"),
@@ -42,6 +48,12 @@ const routes = [
         name: "FileReview",
         component: () => import("@/views/FileReview.vue"),
         meta: { title: "文件审查" },
+      },
+      {
+        path: "project/:id/file-review/history",
+        name: "FileReviewHistory",
+        component: () => import("@/views/FileReviewHistory.vue"),
+        meta: { title: "文件审查历史" },
       },
       {
         path: "project/:id/chat-review",

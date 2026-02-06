@@ -6,8 +6,8 @@
         @update:value="handleTypeChange"
         size="small"
       >
-        <n-tab name="push">Push</n-tab>
-        <n-tab name="mr">Merge Request</n-tab>
+        <n-tab name="push">推送</n-tab>
+        <n-tab name="mr">合并请求</n-tab>
         <n-tab name="file">文件</n-tab>
       </n-tabs>
     </div>
@@ -77,23 +77,17 @@
         <n-empty v-if="!loading && logs.length === 0" description="暂无数据" />
       </n-spin>
     </n-card>
-
-    <ReviewDetailDialog
-      v-model="detailDialogVisible"
-      :detail="currentDetail"
-      :detail-type="filters.type"
-      @processed="fetchLogs"
-    />
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted, computed, h } from "vue";
+import { useRouter } from "vue-router";
 import { reviewApi } from "@/api/review";
 import { useMessage, useDialog, NTag, NButton } from "naive-ui";
 import { Checkmark, OpenOutline } from "@vicons/ionicons5";
-import ReviewDetailDialog from "@/components/ReviewDetailDialog.vue";
 
+const router = useRouter();
 const message = useMessage();
 const dialog = useDialog();
 
@@ -102,8 +96,6 @@ const authors = ref([]);
 const projects = ref([]);
 const loading = ref(false);
 const batchLoading = ref(false);
-const detailDialogVisible = ref(false);
-const currentDetail = ref(null);
 const selectedLogs = ref([]);
 const checkedRowKeys = ref([]);
 
@@ -115,9 +107,9 @@ const pagination = ref({
 
 const filters = ref({
   type: "push",
-  status: "",
-  author: "",
-  project: "",
+  status: null,
+  author: null,
+  project: null,
 });
 
 const statusOptions = [
@@ -198,7 +190,7 @@ const columns = computed(() => {
     title: "时间",
     key: "time",
     width: 150,
-    render: (row) => row.updated_at,
+    render: (row) => row.updated_at || row.created_at,
   });
 
   base.push({
@@ -252,22 +244,22 @@ const fetchFilterOptions = async () => {
   try {
     const data = await reviewApi.getFilterOptions({ type: filters.value.type });
     authors.value = data.authors || [];
-    projects.value = data.projects || [];
+    projects.value = data.project_names || [];
   } catch (error) {
     console.error("获取筛选选项失败:", error);
   }
 };
 
 const handleTypeChange = () => {
-  filters.value.author = "";
-  filters.value.project = "";
+  filters.value.author = null;
+  filters.value.project = null;
   pagination.value.page = 1;
   fetchFilterOptions();
   fetchLogs();
 };
 
 const resetFilters = () => {
-  filters.value = { type: "push", status: "", author: "", project: "" };
+  filters.value = { type: "push", status: null, author: null, project: null };
   pagination.value.page = 1;
   fetchLogs();
 };
@@ -326,17 +318,11 @@ const formatDate = (timestamp) => {
 };
 
 const showDetail = async (log) => {
-  detailDialogVisible.value = true;
-  currentDetail.value = null;
-  try {
-    const data = await reviewApi.getLogDetail(log.id, {
-      type: filters.value.type,
-    });
-    currentDetail.value = data;
-  } catch (error) {
-    message.error("获取详情失败");
-    detailDialogVisible.value = false;
-  }
+  router.push({
+    name: "ReviewDetail",
+    params: { id: log.id },
+    query: { type: filters.value.type },
+  });
 };
 
 onMounted(() => {
