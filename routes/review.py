@@ -21,14 +21,15 @@ def get_review_logs():
     """获取审查日志数据（支持分页）"""
     try:
         # 获取查询参数并进行验证
-        review_type = request.args.get('type', 'push')  # 'mr' 或 'push'
+        review_type = request.args.get('type', 'push')  # 'mr' 或 'push' 或 'file'
 
         # 输入验证
-        if review_type not in ['push', 'mr']:
+        if review_type not in ['push', 'mr', 'file']:
             return jsonify({'error': 'Invalid review type'}), 400
 
         authors = request.args.getlist('authors') if request.args.get('authors') else None
         project_names = request.args.getlist('project_names') if request.args.get('project_names') else None
+        user_ids = request.args.getlist('user_ids') if request.args.get('user_ids') else None
 
         # 分页参数
         try:
@@ -88,12 +89,19 @@ def get_review_logs():
                 limit=page_size,
                 offset=offset
             )
-        else:
+        elif review_type == 'mr':
             df, total = ReviewService().get_mr_review_logs(
                 authors=authors,
                 project_names=project_names,
                 updated_at_gte=updated_at_gte,
                 updated_at_lte=updated_at_lte,
+                limit=page_size,
+                offset=offset
+            )
+        else:  # file
+            # 文件审查使用不同的参数
+            df, total = ReviewService().get_file_review_logs(
+                user_id=user_ids[0] if user_ids else None,
                 limit=page_size,
                 offset=offset
             )
@@ -109,11 +117,12 @@ def get_review_logs():
                 'average_score': 0
             })
 
-        # 格式化时间戳
-        if 'updated_at' in df.columns:
-            df['updated_at'] = df['updated_at'].apply(
+        # 格式化时间戳（文件审查使用 created_at，其他使用 updated_at）
+        timestamp_column = 'created_at' if review_type == 'file' else 'updated_at'
+        if timestamp_column in df.columns:
+            df[timestamp_column] = df[timestamp_column].apply(
                 lambda ts: datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M:%S")
-                if isinstance(ts, (int, float)) else ts
+                if isinstance(ts, (int, float)) and ts > 0 else ts
             )
 
         # 格式化代码变更
@@ -361,21 +370,27 @@ def get_filter_options():
     """获取所有可用的筛选选项（用户名和项目名）"""
     try:
         review_type = request.args.get('type', 'push')
-        
+
         # 获取所有数据（不应用任何筛选条件）
         if review_type == 'push':
             df, _ = ReviewService().get_push_review_logs()
-        else:
+        elif review_type == 'mr':
             df, _ = ReviewService().get_mr_review_logs()
+        else:  # file
+            df, _ = ReviewService().get_file_review_logs()
 
         # 提取唯一的用户名和项目名
         authors = []
         project_names = []
-        
+
         if not df.empty:
-            authors = sorted(df['author'].dropna().unique().tolist())
+            # 文件审查使用 user_id，其他使用 author
+            if review_type == 'file':
+                authors = sorted(df['user_id'].dropna().unique().tolist())
+            else:
+                authors = sorted(df['author'].dropna().unique().tolist())
             project_names = sorted(df['project_name'].dropna().unique().tolist())
-        
+
         return jsonify({
             'authors': authors,
             'project_names': project_names

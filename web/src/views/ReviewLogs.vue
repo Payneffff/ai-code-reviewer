@@ -62,16 +62,21 @@
         style="width: 100%"
       >
         <el-table-column prop="project_name" label="项目" width="200" show-overflow-tooltip />
-        <el-table-column prop="author" label="作者" width="120" />
+        <el-table-column label="作者/用户" width="120">
+          <template #default="{ row }">
+            {{ row.author || row.user_id || '-' }}
+          </template>
+        </el-table-column>
         <el-table-column
+          v-if="filters.type !== 'file'"
           :prop="filters.type === 'push' ? 'branch' : 'source_branch'"
           :label="filters.type === 'push' ? '分支' : '源分支'"
           width="180"
           show-overflow-tooltip
         />
-        <el-table-column label="更新时间" width="180">
+        <el-table-column label="时间" width="180">
           <template #default="{ row }">
-            {{ formatDate(row.updated_at) }}
+            {{ formatDate(row.updated_at || row.created_at) }}
           </template>
         </el-table-column>
         <el-table-column label="分数" width="100">
@@ -81,7 +86,11 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="链接" width="100">
+        <el-table-column
+          v-if="filters.type !== 'file'"
+          label="链接"
+          width="100"
+        >
           <template #default="{ row }">
             <el-button
               v-if="row.url"
@@ -149,7 +158,7 @@
           <el-descriptions-item label="作者/用户">
             {{ currentDetail.author || currentDetail.user_id || '-' }}
           </el-descriptions-item>
-          <el-descriptions-item label="分支">
+          <el-descriptions-item v-if="filters.type !== 'file'" label="分支">
             {{ currentDetail.source_branch || currentDetail.branch || '-' }}
           </el-descriptions-item>
           <el-descriptions-item v-if="currentDetail.target_branch" label="目标分支">
@@ -168,6 +177,13 @@
               {{ currentDetail.url }}
               <el-icon><Right /></el-icon>
             </el-link>
+          </el-descriptions-item>
+          <!-- 文件审查特有: 新增/删除行数 -->
+          <el-descriptions-item v-if="filters.type === 'file' && currentDetail.additions !== undefined" label="新增行数">
+            {{ currentDetail.additions || 0 }}
+          </el-descriptions-item>
+          <el-descriptions-item v-if="filters.type === 'file' && currentDetail.deletions !== undefined" label="删除行数">
+            {{ currentDetail.deletions || 0 }}
           </el-descriptions-item>
         </el-descriptions>
 
@@ -246,22 +262,16 @@ const filters = ref({
 })
 
 const fetchLogs = async () => {
-  // 文件审查类型需要在项目详情页面查看
-  if (filters.value.type === 'file') {
-    ElMessage.info('文件审查记录请在项目详情页面查看')
-    logs.value = []
-    pagination.value.total = 0
-    pagination.value.totalPages = 0
-    return
-  }
-
   loading.value = true
   try {
     const params = {
       type: filters.value.type,
       page: pagination.value.page,
       page_size: pagination.value.pageSize,
-      ...(filters.value.author && { authors: filters.value.author }),
+      ...(filters.value.author && {
+        // 文件审查使用 user_ids，其他使用 authors
+        [filters.value.type === 'file' ? 'user_ids' : 'authors']: filters.value.author
+      }),
       ...(filters.value.project && { project_names: filters.value.project })
     }
 
@@ -323,7 +333,14 @@ const resetFilters = () => {
 
 const formatDate = (timestamp) => {
   if (!timestamp) return '-'
-  return new Date(timestamp * 1000).toLocaleString('zh-CN')
+  // 检查是否已经是格式化的字符串（YYYY-MM-DD HH:MM:SS）
+  if (typeof timestamp === 'string' && timestamp.includes('-')) {
+    return timestamp
+  }
+  // 如果是时间戳（数字或字符串数字），进行转换
+  const ts = typeof timestamp === 'string' ? parseInt(timestamp) : timestamp
+  if (isNaN(ts)) return '-'
+  return new Date(ts * 1000).toLocaleString('zh-CN')
 }
 
 const getScoreType = (score) => {
@@ -341,11 +358,15 @@ const openUrl = (url) => {
 
 // 处理"查看详情"按钮点击事件
 const handleDetailAction = (row) => {
+  // 文件审查：直接打开对话框
+  if (filters.value.type === 'file') {
+    showDetail(row)
+  }
   // Push 和 MR 事件：如果有 URL，直接跳转
-  if ((filters.value.type === 'push' || filters.value.type === 'mr') && row.url) {
+  else if ((filters.value.type === 'push' || filters.value.type === 'mr') && row.url) {
     openUrl(row.url)
   } else {
-    // 文件审查或其他情况：打开对话框
+    // 其他情况：打开对话框
     showDetail(row)
   }
 }
