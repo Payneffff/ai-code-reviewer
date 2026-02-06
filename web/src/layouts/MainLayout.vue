@@ -31,16 +31,6 @@
             <el-icon><IconEpDataAnalysis /></el-icon>
             <span>统计分析</span>
           </el-menu-item>
-          <el-sub-menu index="settings">
-            <template #title>
-              <el-icon><IconEpSetting /></el-icon>
-              <span>设置</span>
-            </template>
-            <el-menu-item index="/settings/notification">
-              <el-icon><IconEpBell /></el-icon>
-              通知配置
-            </el-menu-item>
-          </el-sub-menu>
         </el-menu>
 
         <!-- 用户信息 -->
@@ -58,7 +48,10 @@
                 <el-dropdown-item disabled>
                   <el-icon><IconEpUser /></el-icon>
                   <span>当前用户</span>
-                  <span style="color: var(--text-secondary); margin-left: 8px;">{{ authStore.username || "Guest" }}</span>
+                  <span
+                    style="color: var(--text-secondary); margin-left: 8px"
+                    >{{ authStore.username || "Guest" }}</span
+                  >
                 </el-dropdown-item>
                 <el-dropdown-item divided command="logout">
                   <el-icon><IconEpSwitchButton /></el-icon>
@@ -170,10 +163,11 @@ const handleLogout = async () => {
 }
 
 @keyframes pulse {
-  0%, 100% {
+  0%,
+  100% {
     opacity: 1;
   }
-   50% {
+  50% {
     opacity: 0.7;
   }
 }
@@ -282,7 +276,9 @@ const handleLogout = async () => {
 /* 页面切换动画 */
 .fade-enter-active,
 .fade-leave-active {
-  transition: opacity 0.3s ease, transform 0.3s ease;
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease;
 }
 
 .fade-enter-from,

@@ -171,6 +171,7 @@ import {
   Document
 } from '@element-plus/icons-vue'
 import { projectApi } from '@/api/projects'
+import { fileReviewApi } from '@/api/fileReview'
 import { chatReviewApi } from '@/api/chatReview'
 import MarkdownIt from 'markdown-it'
 import hljs from 'highlight.js'
@@ -241,7 +242,7 @@ const loadProject = async () => {
 // 加载分支列表
 const loadBranches = async () => {
   try {
-    const data = await projectApi.getProjectBranches(projectId.value)
+    const data = await fileReviewApi.getBranches(projectId.value)
     branches.value = data.branches || []
   } catch (error) {
     console.error('加载分支失败:', error)
