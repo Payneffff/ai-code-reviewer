@@ -31,7 +31,7 @@ REQUEST_TIMEOUT=30
 #### 启动后端服务
 ```bash
 # 在项目根目录
-python ui_server.py
+python ui_main.py
 
 # 看到以下输出表示启动成功：
 #  * Running on http://0.0.0.0:5002
@@ -314,7 +314,7 @@ npm run dev
 3. **重启服务**：
    ```bash
    # 重启后端
-   python ui_server.py
+   python ui_main.py
 
    # 重启前端
    cd web

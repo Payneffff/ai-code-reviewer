@@ -43,13 +43,13 @@ DATABASE_TYPE=sqlite
 ### 3. 启动服务
 
 ```bash
-# 启动 API 服务
-python api.py
+# 启动统一服务
 
-# 启动 Dashboard 服务
-python server.py
 
-# 或者同时启动两个服务
+# 启动服务
+python main.py
+
+# 或者同时启动统一服务
 python main.py
 ```
 
