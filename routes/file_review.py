@@ -105,6 +105,15 @@ def review_project_file(project_id):
         from src.service.git_service import GitLabPlatform
         platform = GitLabPlatform(project)
 
+        # 准备项目配置
+        project_config = None
+        if project.get('language') or project.get('architecture'):
+            project_config = {
+                'language': project.get('language'),
+                'architecture': project.get('architecture')
+            }
+            logger.info(f"使用项目配置: {project_config}")
+
         # 调用代码审查器
         from src.utils.code_reviewer import CodeReviewer
         reviewer = CodeReviewer()
@@ -137,7 +146,8 @@ def review_project_file(project_id):
             # 使用 review_and_strip_code 方法进行审查
             review_result = reviewer.review_and_strip_code(
                 changes_text=diff_text,
-                commits_text=f"文件路径: {file_path}\n分支: {branch}"
+                commits_text=f"文件路径: {file_path}\n分支: {branch}",
+                project_config=project_config
             )
 
             # 解析分数

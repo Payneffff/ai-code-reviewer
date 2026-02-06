@@ -134,10 +134,12 @@ const formRules = {
 
 // 编程语言选项
 const languageOptions = [
+  { label: 'Java', value: 'Java' },
   { label: 'Python', value: 'Python' },
   { label: 'JavaScript', value: 'JavaScript' },
   { label: 'TypeScript', value: 'TypeScript' },
-  { label: 'Java', value: 'Java' },
+  { label: 'Vue2', value: 'Vue2' },
+  { label: 'Vue3', value: 'Vue3' },
   { label: 'Kotlin', value: 'Kotlin' },
   { label: 'Go', value: 'Go' },
   { label: 'Rust', value: 'Rust' },
@@ -147,25 +149,23 @@ const languageOptions = [
   { label: 'PHP', value: 'PHP' },
   { label: 'Ruby', value: 'Ruby' },
   { label: 'Swift', value: 'Swift' },
-  { label: 'Objective-C', value: 'Objective-C' },
   { label: 'Scala', value: 'Scala' },
-  { label: 'Dart', value: 'Dart' },
-  { label: 'Vue.js', value: 'Vue' },
-  { label: 'React', value: 'React' },
-  { label: 'Angular', value: 'Angular' }
+  { label: 'Dart', value: 'Dart' }
 ]
 
 // 项目架构选项
 const architectureOptions = [
+  { label: 'Spring Boot', value: 'Spring Boot' },
+  { label: 'Spring MVC', value: 'Spring MVC' },
+  { label: 'TypeScript', value: 'TypeScript' },
+  { label: 'JavaScript', value: 'JavaScript' },
   { label: '单体应用 (Monolith)', value: 'monolith' },
   { label: '微服务 (Microservices)', value: 'microservices' },
   { label: 'Serverless', value: 'serverless' },
-  { label: '分层架构 (Layered)', value: 'layered' },
-  { label: '事件驱动 (Event-Driven)', value: 'event-driven' },
-  { label: '六边形架构 (Hexagonal)', value: 'hexagonal' },
-  { label: '洋葱架构 (Onion)', value: 'onion' },
   { label: 'MVC', value: 'mvc' },
   { label: 'MVVM', value: 'mvvm' },
+  { label: '分层架构 (Layered)', value: 'layered' },
+  { label: '事件驱动 (Event-Driven)', value: 'event-driven' },
   { label: 'Clean Architecture', value: 'clean' }
 ]
 

@@ -13,6 +13,35 @@ from src.utils.messaging import notifier
 from src.utils.log import logger
 
 
+def get_project_config(project_name: str) -> dict:
+    """
+    获取项目配置信息
+
+    Args:
+        project_name: 项目名称
+
+    Returns:
+        dict: 包含 language 和 architecture 的配置字典，如果未配置则返回 None
+    """
+    try:
+        project_service = ProjectService()
+        project = project_service.get_project_detail(project_name)
+
+        if project and (project.get('language') or project.get('architecture')):
+            config = {
+                'language': project.get('language'),
+                'architecture': project.get('architecture')
+            }
+            logger.info(f"获取到项目配置: {config}")
+            return config
+
+        logger.info(f"项目 {project_name} 未配置语言和架构信息，将使用自动检测")
+        return None
+    except Exception as e:
+        logger.error(f"获取项目配置失败: {e}")
+        return None
+
+
 
 def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gitlab_url_slug: str):
     push_review_enabled = os.environ.get('PUSH_REVIEW_ENABLED', '0') == '1'
@@ -49,7 +78,12 @@ def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gi
 
             if len(changes) > 0:
                 commits_text = ';'.join(commit.get('message', '').strip() for commit in commits)
-                review_result = CodeReviewer().review_and_strip_code(changes, commits_text, changes)
+
+                # 获取项目配置
+                project_name = webhook_data.get('project', {}).get('name', '') or webhook_data.get('repository', {}).get('name', '')
+                project_config = get_project_config(project_name)
+
+                review_result = CodeReviewer().review_and_strip_code(changes, commits_text, changes, project_config)
                 score = CodeReviewer.parse_review_score(review_text=review_result)
                 for item in changes:
                     additions += item['additions']
@@ -136,7 +170,12 @@ def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitlab_url
 
         # review 代码 - 使用 .get() 方法避免 KeyError
         commits_text = ';'.join(commit.get('title', commit.get('message', '')) for commit in commits)
-        review_result = CodeReviewer().review_and_strip_code(changes, commits_text, changes)
+
+        # 获取项目配置
+        project_name = webhook_data.get('project', {}).get('name', '')
+        project_config = get_project_config(project_name)
+
+        review_result = CodeReviewer().review_and_strip_code(changes, commits_text, changes, project_config)
 
         # 将review结果提交到Gitlab的 notes
         handler.add_merge_request_notes(f'Auto Review Result: \n{review_result}')
@@ -190,7 +229,12 @@ def handle_github_push_event(webhook_data: dict, github_token: str, github_url: 
 
             if len(changes) > 0:
                 commits_text = ';'.join(commit.get('message', '').strip() for commit in commits)
-                review_result = CodeReviewer().review_and_strip_code(changes, commits_text, changes)
+
+                # 获取项目配置
+                project_name = webhook_data.get('project', {}).get('name', '') or webhook_data.get('repository', {}).get('name', '')
+                project_config = get_project_config(project_name)
+
+                review_result = CodeReviewer().review_and_strip_code(changes, commits_text, changes, project_config)
                 score = CodeReviewer.parse_review_score(review_text=review_result)
                 for item in changes:
                     additions += item.get('additions', 0)
@@ -268,7 +312,12 @@ def handle_github_pull_request_event(webhook_data: dict, github_token: str, gith
 
         # review 代码
         commits_text = ';'.join(commit['title'] for commit in commits)
-        review_result = CodeReviewer().review_and_strip_code(changes, commits_text, changes)
+
+        # 获取项目配置
+        project_name = webhook_data.get('repository', {}).get('name', '')
+        project_config = get_project_config(project_name)
+
+        review_result = CodeReviewer().review_and_strip_code(changes, commits_text, changes, project_config)
 
         # 将review结果提交到GitHub的 notes
         handler.add_pull_request_notes(f'Auto Review Result: \n{review_result}')
@@ -334,7 +383,12 @@ def handle_gitea_push_event(webhook_data: dict, gitea_token: str, gitea_url: str
 
             if len(changes) > 0:
                 commits_text = ';'.join(commit.get('message', '').strip() for commit in commits)
-                review_result = CodeReviewer().review_and_strip_code(changes, commits_text, changes)
+
+                # 获取项目配置
+                project_name = webhook_data.get('project', {}).get('name', '') or webhook_data.get('repository', {}).get('name', '')
+                project_config = get_project_config(project_name)
+
+                review_result = CodeReviewer().review_and_strip_code(changes, commits_text, changes, project_config)
                 score = CodeReviewer.parse_review_score(review_text=review_result)
                 for item in changes:
                     additions += item.get('additions', 0)
@@ -467,7 +521,12 @@ def handle_gitea_pull_request_event(webhook_data: dict, gitea_token: str, gitea_
             for commit in commits
             if commit  # 确保commit不为None
         )
-        review_result = CodeReviewer().review_and_strip_code(changes, commits_text, changes)
+
+        # 获取项目配置
+        project_name = webhook_data.get('project', {}).get('name', '') or webhook_data.get('repository', {}).get('name', '')
+        project_config = get_project_config(project_name)
+
+        review_result = CodeReviewer().review_and_strip_code(changes, commits_text, changes, project_config)
 
         # 检查是否启用 Issue 模式（默认开启）
         use_issue_mode = os.environ.get('GITEA_USE_ISSUE_MODE', '1') == '1'

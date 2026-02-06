@@ -82,6 +82,59 @@ class CodeReviewer(BaseReviewer):
             'vue_vue3_ts': 'vue3_typescript_review_prompt',
         }
 
+    def _map_project_config_to_prompt_key(self, project_config: dict) -> str:
+        """
+        将项目配置（语言和架构）映射到提示词 key
+
+        Args:
+            project_config: 项目配置，包含 language 和 architecture
+
+        Returns:
+            str: 提示词 key，如果无法映射则返回 None
+        """
+        if not project_config:
+            return None
+
+        language = project_config.get('language', '').strip().lower()
+        architecture = project_config.get('architecture', '').strip().lower()
+
+        if not language:
+            return None
+
+        logger.info(f"项目配置 - 语言: {language}, 架构: {architecture}")
+
+        # Java + SpringBoot 组合
+        if language == 'java' and 'spring' in architecture:
+            logger.info("使用项目配置: Java + SpringBoot")
+            return 'springboot'
+
+        # Vue 组合检测
+        if 'vue' in language:
+            # 解析 Vue 版本和脚本类型
+            vue_version = 'vue2' if 'vue2' in language or 'vue 2' in language else 'vue3'
+            script_type = 'ts' if 'typescript' in architecture or 'ts' in architecture else 'js'
+
+            prompt_key = f'vue_{vue_version}_{script_type}'
+            logger.info(f"使用项目配置: {prompt_key}")
+            return prompt_key
+
+        # 其他语言映射
+        language_mapping = {
+            'python': 'python',
+            'javascript': 'javascript',
+            'typescript': 'javascript',
+            'java': 'java',
+            'go': 'go',
+            'php': 'php',
+            'cpp': 'cpp',
+            'c': 'c',
+        }
+
+        prompt_key = language_mapping.get(language)
+        if prompt_key:
+            logger.info(f"使用项目配置语言: {prompt_key}")
+        return prompt_key
+
     def _detect_language_from_diff(self, diffs_text: str) -> str:
         """从diff文本中检测主要编程语言，支持区分 Vue2/Vue3 和 JS/TS"""
         # 文件扩展名到语言的映射
@@ -608,25 +661,26 @@ class CodeReviewer(BaseReviewer):
         
         return "\n".join(diff_content)
 
-    def review_and_strip_code(self, changes_text: str, commits_text: str = "", changes_data: list = None) -> str:
+    def review_and_strip_code(self, changes_text: str, commits_text: str = "", changes_data: list = None, project_config: dict = None) -> str:
         """
         Review判断changes_text超出取前REVIEW_MAX_TOKENS个token，超出则截断changes_text，
         调用review_code方法，返回review_result，如果review_result是markdown格式，则去掉头尾的```
         :param changes_text: 可以是字符串或列表格式的changes
         :param commits_text:
         :param changes_data: 原始的changes数据，用于语言检测
+        :param project_config: 项目配置，包含 language 和 architecture
         :return:
         """
         # 保存原始的changes数据用于语言检测
         original_changes_data = changes_data
-        
+
         # 如果changes_text是列表格式，转换为diff格式
         if isinstance(changes_text, list):
             changes_text = self._convert_changes_to_diff_format(changes_text)
         elif hasattr(changes_text, '__iter__') and not isinstance(changes_text, str):
             # 处理其他可迭代对象
             changes_text = self._convert_changes_to_diff_format(list(changes_text))
-        
+
         # 如果changes为空,打印日志
         if not changes_text:
             logger.info("代码为空, diffs_text = %", str(changes_text))
@@ -662,23 +716,41 @@ class CodeReviewer(BaseReviewer):
         else:
             final_language = detected_language
 
-        review_result = self.review_code(changes_text, commits_text, final_language, original_changes_data).strip()
+        review_result = self.review_code(changes_text, commits_text, final_language, original_changes_data, project_config).strip()
         if review_result.startswith("```markdown") and review_result.endswith("```"):
             return review_result[11:-3].strip()
         return review_result
 
-    def review_code(self, diffs_text: str, commits_text: str = "", pre_detected_language: str = None, changes_data: list = None) -> str:
-        """Review 代码并返回结果"""
-        # 智能选择提示词
-        if pre_detected_language and pre_detected_language != 'default':
-            # 使用预先检测到的语言
+    def review_code(self, diffs_text: str, commits_text: str = "", pre_detected_language: str = None, changes_data: list = None, project_config: dict = None) -> str:
+        """
+        Review 代码并返回结果
+
+        Args:
+            diffs_text: 代码差异文本
+            commits_text: 提交信息文本
+            pre_detected_language: 预先检测到的语言（已弃用，建议使用 project_config）
+            changes_data: 变更数据列表
+            project_config: 项目配置，包含 language 和 architecture 信息
+        """
+        # 智能选择提示词 - 优先级：项目配置 > 预检测语言 > 自动检测
+        detected_lang = None
+
+        # 1. 优先使用项目配置
+        if project_config:
+            detected_lang = self._map_project_config_to_prompt_key(project_config)
+            if detected_lang:
+                logger.info(f"✅ 使用项目配置选择的提示词: {detected_lang}")
+
+        # 2. 如果项目配置无效，使用预检测语言
+        if not detected_lang and pre_detected_language and pre_detected_language != 'default':
             detected_lang = pre_detected_language
             logger.info(f"使用预先检测到的语言: {detected_lang}")
-        else:
-            # 重新检测语言
+
+        # 3. 如果都没有，自动检测
+        if not detected_lang:
             detected_lang = self._detect_language_from_diff(diffs_text)
-            logger.info(f"重新检测到的语言: {detected_lang}")
-            
+            logger.info(f"自动检测到的语言: {detected_lang}")
+
             # 如果从diff中检测失败，尝试从changes数据中检测
             if detected_lang == 'default' and changes_data:
                 logger.info("从diff中检测语言失败，尝试从changes数据中检测")
