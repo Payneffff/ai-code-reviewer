@@ -36,7 +36,7 @@ class TrendService:
         """
         try:
             # 计算时间范围
-            end_time = int(datetime.now().timestamp())
+            end_time = int(datetime.now(timezone.utc).timestamp())
             start_time = int((datetime.now() - timedelta(days=days)).timestamp())
 
             # 获取 MR 和 Push 审查记录
@@ -144,7 +144,7 @@ class TrendService:
             dict: 质量摘要数据
         """
         try:
-            end_time = int(datetime.now().timestamp())
+            end_time = int(datetime.now(timezone.utc).timestamp())
             start_time = int((datetime.now() - timedelta(days=days)).timestamp())
 
             # 获取 MR 审查记录
@@ -258,7 +258,7 @@ class TrendService:
             dict: 作者绩效数据
         """
         try:
-            end_time = int(datetime.now().timestamp())
+            end_time = int(datetime.now(timezone.utc).timestamp())
             start_time = int((datetime.now() - timedelta(days=days)).timestamp())
 
             # 获取 MR 审查记录

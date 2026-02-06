@@ -1,6 +1,6 @@
 import os
 import traceback
-from datetime import datetime
+from datetime import datetime, timezone
 
 from src.entity.review_entity import MergeRequestReviewEntity, PushReviewEntity
 from src.event.event_manager import event_manager
@@ -98,7 +98,7 @@ def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gi
             project_name=webhook_data['project']['name'],
             author=webhook_data['user_username'],
             branch=handler.branch_name,
-            updated_at=int(datetime.now().timestamp()),  # 当前时间
+            updated_at=int(datetime.now(timezone.utc).timestamp()),  # 当前 UTC 时间
             commits=commits,
             score=score,
             review_result=review_result,
@@ -187,7 +187,7 @@ def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitlab_url
                 author=webhook_data['user']['username'],
                 source_branch=webhook_data['object_attributes']['source_branch'],
                 target_branch=webhook_data['object_attributes']['target_branch'],
-                updated_at=int(datetime.now().timestamp()),
+                updated_at=int(datetime.now(timezone.utc).timestamp()),
                 commits=commits,
                 score=CodeReviewer.parse_review_score(review_text=review_result),
                 url=webhook_data['object_attributes']['url'],
@@ -249,7 +249,7 @@ def handle_github_push_event(webhook_data: dict, github_token: str, github_url: 
             project_name=webhook_data['repository']['name'],
             author=webhook_data['sender']['login'],
             branch=webhook_data['ref'].replace('refs/heads/', ''),
-            updated_at=int(datetime.now().timestamp()),  # 当前时间
+            updated_at=int(datetime.now(timezone.utc).timestamp()),  # 当前 UTC 时间
             commits=commits,
             score=score,
             review_result=review_result,
@@ -329,7 +329,7 @@ def handle_github_pull_request_event(webhook_data: dict, github_token: str, gith
                 author=webhook_data['pull_request']['user']['login'],
                 source_branch=webhook_data['pull_request']['head']['ref'],
                 target_branch=webhook_data['pull_request']['base']['ref'],
-                updated_at=int(datetime.now().timestamp()),
+                updated_at=int(datetime.now(timezone.utc).timestamp()),
                 commits=commits,
                 score=CodeReviewer.parse_review_score(review_text=review_result),
                 url=webhook_data['pull_request']['html_url'],
@@ -442,7 +442,7 @@ def handle_gitea_push_event(webhook_data: dict, gitea_token: str, gitea_url: str
             project_name=project_name,
             author=author,
             branch=branch,
-            updated_at=int(datetime.now().timestamp()),  # 当前时间
+            updated_at=int(datetime.now(timezone.utc).timestamp()),  # 当前 UTC 时间
             commits=commits,
             score=score,
             review_result=review_result,
@@ -578,7 +578,7 @@ def handle_gitea_pull_request_event(webhook_data: dict, gitea_token: str, gitea_
                 author=author,
                 source_branch=source_branch,
                 target_branch=target_branch,
-                updated_at=int(datetime.now().timestamp()),
+                updated_at=int(datetime.now(timezone.utc).timestamp()),
                 commits=commits,
                 score=CodeReviewer.parse_review_score(review_text=review_result),
                 url=html_url,

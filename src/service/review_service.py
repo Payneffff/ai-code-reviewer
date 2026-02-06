@@ -1,6 +1,6 @@
 import pandas as pd
 from typing import List, Dict, Optional, Tuple
-from datetime import datetime
+from datetime import datetime, timezone
 
 from src.database.factory import DatabaseFactory
 from src.database.base import BaseDatabase
@@ -130,7 +130,7 @@ class ReviewService:
         Returns:
             int: 记录 ID
         """
-        created_at = int(datetime.now().timestamp())
+        created_at = int(datetime.now(timezone.utc).timestamp())
         return self.db.insert_file_review_log(
             project_id=project_id,
             project_name=project_name,

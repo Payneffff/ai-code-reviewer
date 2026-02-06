@@ -67,7 +67,7 @@ class ChatReviewService:
             str: 会话 ID
         """
         session_id = str(uuid.uuid4())
-        created_at = int(datetime.now().timestamp())
+        created_at = int(datetime.now(timezone.utc).timestamp())
 
         # 如果没有提供标题，生成默认标题
         if not title:
@@ -104,7 +104,7 @@ class ChatReviewService:
             bool: 保存成功返回 True
         """
         try:
-            created_at = int(datetime.now().timestamp())
+            created_at = int(datetime.now(timezone.utc).timestamp())
             self.db.insert_chat_message(
                 session_id=session_id,
                 role=role,

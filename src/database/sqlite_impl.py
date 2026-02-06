@@ -7,6 +7,7 @@ import sqlite3
 import os
 import json
 from typing import Optional, List, Tuple, Dict
+from datetime import datetime, timezone
 import pandas as pd
 
 from src.database.base import BaseDatabase
@@ -895,7 +896,7 @@ class SQLiteDatabase(BaseDatabase):
                 cursor = conn.cursor()
                 if created_at is None:
                     from datetime import datetime
-                    created_at = int(datetime.now().timestamp())
+                    created_at = int(datetime.now(timezone.utc).timestamp())
 
                 cursor.execute('''
                     INSERT INTO file_review_log
@@ -1005,7 +1006,7 @@ class SQLiteDatabase(BaseDatabase):
                     return False
 
                 # 获取当前时间戳
-                processed_at = int(datetime.now().timestamp())
+                processed_at = int(datetime.now(timezone.utc).timestamp())
 
                 # 更新记录
                 cursor.execute(f'''

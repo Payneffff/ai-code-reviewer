@@ -6,6 +6,7 @@ MySQL 数据库实现，处理 MySQL 特定语法
 import pymysql
 import json
 from typing import Optional, List, Tuple, Dict
+from datetime import datetime, timezone
 import pandas as pd
 
 from src.database.base import BaseDatabase
@@ -723,8 +724,8 @@ class MySQLDatabase(BaseDatabase):
             conn = self._get_connection()
             cursor = conn.cursor()
             if created_at is None:
-                from datetime import datetime
-                created_at = int(datetime.now().timestamp())
+                from datetime import datetime, timezone
+                created_at = int(datetime.now(timezone.utc).timestamp())
 
             cursor.execute('''
                 INSERT INTO file_review_log
@@ -1098,7 +1099,7 @@ class MySQLDatabase(BaseDatabase):
                 return False
 
             # 获取当前时间戳
-            processed_at = int(datetime.now().timestamp())
+            processed_at = int(datetime.now(timezone.utc).timestamp())
 
             # 更新记录
             cursor.execute(f'''
