@@ -26,14 +26,18 @@
             <div class="msg-header">
               <span class="role">{{ msg.role === 'assistant' ? 'AI' : '我' }}</span>
             </div>
-            <div class="msg-body" v-html="renderMarkdown(msg.content)" />
+            <div class="msg-body">
+              <MarkdownRenderer :content="msg.content" />
+            </div>
           </div>
         </div>
 
         <div v-if="streaming" class="msg assistant">
           <div class="msg-content">
             <div class="msg-header"><span class="role">AI</span></div>
-            <div class="msg-body" v-html="renderMarkdown(streamingMessage || '...')" />
+            <div class="msg-body">
+              <MarkdownRenderer :content="streamingMessage || '...'" />
+            </div>
           </div>
         </div>
       </div>
@@ -90,18 +94,7 @@ import { ArrowBack } from "@vicons/ionicons5";
 import { projectApi } from "@/api/projects";
 import { fileReviewApi } from "@/api/fileReview";
 import { chatReviewApi } from "@/api/chatReview";
-import MarkdownIt from "markdown-it";
-import hljs from "highlight.js";
-import "highlight.js/styles/github-dark.css";
-
-const md = new MarkdownIt({
-  highlight: (str, lang) => {
-    if (lang && hljs.getLanguage(lang)) {
-      try { return `<pre class="hljs"><code>${hljs.highlight(str, { language: lang, ignoreIllegals: true }).value}</code></pre>`; } catch (__) {}
-    }
-    return `<pre class="hljs"><code>${md.utils.escapeHtml(str)}</code></pre>`;
-  },
-});
+import MarkdownRenderer from "@/components/common/MarkdownRenderer.vue";
 
 const route = useRoute();
 const router = useRouter();
@@ -122,8 +115,6 @@ const formatDate = (ts) => {
   if (!ts) return "";
   return new Date(ts * 1000).toLocaleString("zh-CN");
 };
-
-const renderMarkdown = (content) => md.render(content || "");
 
 const loadProject = async () => {
   try {

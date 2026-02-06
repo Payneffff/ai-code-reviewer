@@ -130,10 +130,9 @@
                   {{ msg.score?.toFixed(1) || "-" }}分
                 </n-tag>
               </div>
-              <div
-                class="result-content"
-                v-html="renderMarkdown(msg.content)"
-              />
+              <div class="result-content">
+                <MarkdownRenderer :content="msg.content" />
+              </div>
             </div>
 
             <div
@@ -166,20 +165,7 @@ import { useProjectStore } from "@/stores/projects";
 import { fileReviewApi } from "@/api/fileReview";
 import { useMessage, NIcon } from "naive-ui";
 import { ArrowBack, Search } from "@vicons/ionicons5";
-import MarkdownIt from "markdown-it";
-import hljs from "highlight.js";
-import "highlight.js/styles/github-dark.css";
-
-const md = new MarkdownIt({
-  highlight: (str, lang) => {
-    if (lang && hljs.getLanguage(lang)) {
-      try {
-        return hljs.highlight(str, { language: lang }).value;
-      } catch (__) {}
-    }
-    return "";
-  },
-});
+import MarkdownRenderer from "@/components/common/MarkdownRenderer.vue";
 
 const route = useRoute();
 const router = useRouter();
@@ -223,8 +209,6 @@ const getScoreType = (score) => {
   if (score >= 60) return "warning";
   return "error";
 };
-
-const renderMarkdown = (content) => md.render(content || "");
 
 const loadBranches = async () => {
   branchesLoading.value = true;
