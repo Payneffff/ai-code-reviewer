@@ -446,8 +446,17 @@ const renderMarkdown = (content) => {
 // 滚动到底部
 const scrollToBottom = () => {
   if (scrollbarRef.value) {
-    const scrollbar = scrollbarRef.value.wrapRef$
-    scrollbar.scrollTop = scrollbar.scrollHeight
+    // 尝试多种方式获取滚动容器
+    let scrollbar = scrollbarRef.value.wrapRef$ || scrollbarRef.value.wrapRef
+
+    // 如果还是找不到，尝试通过查询选择器获取
+    if (!scrollbar && scrollbarRef.value.$el) {
+      scrollbar = scrollbarRef.value.$el.querySelector('.el-scrollbar__wrap')
+    }
+
+    if (scrollbar) {
+      scrollbar.scrollTop = scrollbar.scrollHeight
+    }
   }
 }
 
