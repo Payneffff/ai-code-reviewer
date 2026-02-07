@@ -9,11 +9,10 @@ from pydantic import BaseModel
 from datetime import datetime
 
 from src.database.factory import DatabaseFactory
-from src.entity.user_entity import UserEntity
 from dependencies import get_current_user
 from src.utils.log import logger
 
-router = APIRouter(prefix="/api/issues", tags=["issues"])
+router = APIRouter(tags=["issues"])
 
 
 class IssueResponse(BaseModel):
@@ -63,7 +62,7 @@ async def get_issues(
     is_false_positive: Optional[bool] = None,
     page: int = 1,
     page_size: int = 20,
-    current_user: UserEntity = Depends(get_current_user)
+    current_user: str = Depends(get_current_user)
 ):
     """
     获取审查问题列表
@@ -111,7 +110,7 @@ async def get_issues(
                 created_at=int(row["created_at"])
             ))
 
-        logger.info(f"用户 {current_user.username} 查询问题列表: 返回 {len(issues)}/{total} 条")
+        logger.info(f"用户 {current_user} 查询问题列表: 返回 {len(issues)}/{total} 条")
         return issues
 
     except Exception as e:
@@ -122,7 +121,7 @@ async def get_issues(
 @router.get("/{issue_id}", response_model=IssueResponse)
 async def get_issue(
     issue_id: int,
-    current_user: UserEntity = Depends(get_current_user)
+    current_user: str = Depends(get_current_user)
 ):
     """获取单个问题详情"""
     try:
@@ -164,7 +163,7 @@ async def get_issue(
 async def mark_false_positive(
     issue_id: int,
     request: MarkFalsePositiveRequest,
-    current_user: UserEntity = Depends(get_current_user)
+    current_user: str = Depends(get_current_user)
 ):
     """
     标记问题为误报
@@ -176,7 +175,7 @@ async def mark_false_positive(
 
         db.mark_false_positive(issue_id, request.is_false_positive)
 
-        logger.info(f"用户 {current_user.username} 标记问题 {issue_id} 为误报={request.is_false_positive}")
+        logger.info(f"用户 {current_user} 标记问题 {issue_id} 为误报={request.is_false_positive}")
 
         return {
             "success": True,
@@ -190,7 +189,7 @@ async def mark_false_positive(
 
 @router.get("/stats/summary", response_model=IssueStatsResponse)
 async def get_issue_stats(
-    current_user: UserEntity = Depends(get_current_user)
+    current_user: str = Depends(get_current_user)
 ):
     """
     获取问题统计摘要
@@ -221,7 +220,7 @@ async def get_issue_stats(
         false_positive_count = df[df["is_false_positive"] == True].shape[0]
         false_positive_rate = false_positive_count / total if total > 0 else 0.0
 
-        logger.info(f"用户 {current_user.username} 查询问题统计: 总数={total}, 误报率={false_positive_rate:.2%}")
+        logger.info(f"用户 {current_user} 查询问题统计: 总数={total}, 误报率={false_positive_rate:.2%}")
 
         return IssueStatsResponse(
             total=int(total),
@@ -238,7 +237,7 @@ async def get_issue_stats(
 @router.post("/rules/false-positive")
 async def create_false_positive_rule(
     request: CreateFalsePositiveRuleRequest,
-    current_user: UserEntity = Depends(get_current_user)
+    current_user: str = Depends(get_current_user)
 ):
     """
     创建误报规则
@@ -261,12 +260,12 @@ async def create_false_positive_rule(
             rule_id=request.rule_id,
             file_pattern=request.file_pattern,
             line_pattern=request.line_pattern,
-            created_by=current_user.id
+            created_by=0  # 配置文件用户 ID 为 0
         )
 
         rule_id = db.insert_false_positive_rule(rule)
 
-        logger.info(f"用户 {current_user.username} 创建误报规则 {rule_id}: {request.rule_id}")
+        logger.info(f"用户 {current_user} 创建误报规则 {rule_id}: {request.rule_id}")
 
         return {
             "success": True,
@@ -283,7 +282,7 @@ async def create_false_positive_rule(
 async def get_false_positive_rules(
     project_id: Optional[int] = None,
     rule_id: Optional[str] = None,
-    current_user: UserEntity = Depends(get_current_user)
+    current_user: str = Depends(get_current_user)
 ):
     """获取误报规则列表"""
     try:
@@ -306,7 +305,7 @@ async def get_false_positive_rules(
                 "created_at": int(row["created_at"])
             })
 
-        logger.info(f"用户 {current_user.username} 查询误报规则: 返回 {len(rules)} 条")
+        logger.info(f"用户 {current_user} 查询误报规则: 返回 {len(rules)} 条")
 
         return {
             "data": rules,

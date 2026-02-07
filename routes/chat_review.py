@@ -50,7 +50,7 @@ class ChatReviewRequest(BaseModel):
 async def create_chat_session(
     project_id: int,
     request_data: CreateSessionRequest,
-    current_user: str = Depends(get_current_user_async)
+    current_user: dict = Depends(get_current_user_async)
 ):
     """创建新的对话会话
 
@@ -72,12 +72,12 @@ async def create_chat_session(
         service = ChatReviewService()
         session_id = service.create_session(
             project_id=project_id,
-            user_id=current_user,
+            user_id=current_user.get("username"),
             branch=request_data.branch,
             title=request_data.title
         )
 
-        logger.info(f"用户 {current_user} 创建了对话会话 {session_id}")
+        logger.info(f"用户 {current_user.get('username')} 创建了对话会话 {session_id}")
 
         return {"session_id": session_id}
 
@@ -94,7 +94,7 @@ async def create_chat_session(
 @router.get("/api/projects/{project_id}/chat/sessions", response_model=ChatSessionsResponse, summary="获取对话会话列表")
 async def get_chat_sessions(
     project_id: int,
-    current_user: str = Depends(get_current_user_async)
+    current_user: dict = Depends(get_current_user_async)
 ):
     """获取项目的对话会话列表
 
@@ -115,7 +115,7 @@ async def get_chat_sessions(
         service = ChatReviewService()
         sessions = service.get_user_sessions(
             project_id=project_id,
-            user_id=current_user,
+            user_id=current_user.get("username"),
             limit=50
         )
 
@@ -135,7 +135,7 @@ async def get_chat_sessions(
 async def get_chat_history(
     project_id: int,
     session_id: str,
-    current_user: str = Depends(get_current_user_async)
+    current_user: dict = Depends(get_current_user_async)
 ):
     """获取会话的历史消息
 
@@ -183,7 +183,7 @@ async def get_chat_history(
 async def chat_review_stream(
     project_id: int,
     request_data: ChatReviewRequest,
-    current_user: str = Depends(get_current_user_async)
+    current_user: dict = Depends(get_current_user_async)
 ):
     """SSE 流式对话审查
 
