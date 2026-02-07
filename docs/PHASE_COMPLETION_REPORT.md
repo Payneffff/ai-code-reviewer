@@ -405,10 +405,11 @@ TypeScript API 客户端，包含：
 
 - **Vue 3** - 前端框架
 - **TypeScript** - 类型安全
-- **Element Plus** - UI 组件库
+- **Naive UI** - UI 组件库
 - **ECharts** - 数据可视化
 - **Pinia** - 状态管理
 - **Vue Router** - 路由管理
+- **@vicons/ionicons5** - 图标库
 
 ### AI/ML
 
