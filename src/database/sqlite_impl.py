@@ -14,6 +14,7 @@ from src.database.base import BaseDatabase
 from src.database.sqlite_user_impl import SQLiteUserMixin
 from src.entity.review_entity import MergeRequestReviewEntity, PushReviewEntity
 from src.entity.project_entity import ProjectEntity
+from src.entity.report_entity import ReportEntity
 from src.utils.log import logger
 
 
@@ -269,6 +270,24 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
                     )
                 ''')
                 cursor.execute('CREATE INDEX IF NOT EXISTS idx_project_rule ON false_positive_rules(project_id, rule_id)')
+
+                # ===== 新增: 报告记录表 =====
+                cursor.execute('''
+                    CREATE TABLE IF NOT EXISTS report_records (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        report_type VARCHAR(20) NOT NULL,
+                        report_title VARCHAR(200) NOT NULL,
+                        report_content TEXT NOT NULL,
+                        start_time INTEGER NOT NULL,
+                        end_time INTEGER NOT NULL,
+                        generated_at INTEGER DEFAULT (strftime('%s', 'now')),
+                        summary TEXT,
+                        file_path VARCHAR(500),
+                        status VARCHAR(20) DEFAULT 'completed'
+                    )
+                ''')
+                cursor.execute('CREATE INDEX IF NOT EXISTS idx_report_type ON report_records(report_type)')
+                cursor.execute('CREATE INDEX IF NOT EXISTS idx_report_generated_at ON report_records(generated_at DESC)')
 
                 conn.commit()
                 logger.info(f"SQLite 数据库初始化成功: {self.db_path}")
@@ -1437,3 +1456,154 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
         except Exception as e:
             logger.error(f"Error getting false positive rules: {e}")
             return pd.DataFrame()
+
+    # ==================== 报告记录相关方法 ====================
+
+    def insert_report_record(self, entity: ReportEntity) -> int:
+        """
+        插入报告记录
+        Insert report record
+
+        Args:
+            entity: ReportEntity 实例
+
+        Returns:
+            int: 新报告记录的 ID
+        """
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+                cursor.execute('''
+                    INSERT INTO report_records
+                    (report_type, report_title, report_content, start_time, end_time, generated_at, summary, file_path, status)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ''', (
+                    entity.report_type,
+                    entity.report_title,
+                    entity.report_content,
+                    entity.start_time,
+                    entity.end_time,
+                    entity.generated_at,
+                    entity.summary,
+                    entity.file_path,
+                    entity.status
+                ))
+                conn.commit()
+                return cursor.lastrowid
+        except sqlite3.DatabaseError as e:
+            logger.error(f"Error inserting report record: {e}")
+            raise
+
+    def get_report_record(self, report_id: int) -> Optional[Dict]:
+        """
+        根据 ID 获取报告记录
+        Get report record by ID
+
+        Args:
+            report_id: 报告 ID
+
+        Returns:
+            Optional[Dict]: 报告记录，不存在返回 None
+        """
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+                cursor.execute('SELECT * FROM report_records WHERE id = ?', (report_id,))
+                row = cursor.fetchone()
+
+                if row:
+                    columns = [desc[0] for desc in cursor.description]
+                    return dict(zip(columns, row))
+                return None
+        except Exception as e:
+            logger.error(f"Error getting report record: {e}")
+            return None
+
+    def get_report_records(
+        self,
+        report_type: Optional[str] = None,
+        start_time_gte: Optional[int] = None,
+        start_time_lte: Optional[int] = None,
+        limit: int = 50,
+        offset: int = 0
+    ) -> Tuple[pd.DataFrame, int]:
+        """
+        查询报告记录列表（支持分页）
+        Get report records with pagination
+
+        Args:
+            report_type: 报告类型过滤
+            start_time_gte: 生成时间大于等于
+            start_time_lte: 生成时间小于等于
+            limit: 每页数量
+            offset: 偏移量
+
+        Returns:
+            Tuple[pd.DataFrame, int]: (查询结果, 总数)
+        """
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                # 构建查询条件
+                where_clause = "WHERE 1=1"
+                params = []
+
+                if report_type:
+                    where_clause += " AND report_type = ?"
+                    params.append(report_type)
+
+                if start_time_gte:
+                    where_clause += " AND generated_at >= ?"
+                    params.append(start_time_gte)
+
+                if start_time_lte:
+                    where_clause += " AND generated_at <= ?"
+                    params.append(start_time_lte)
+
+                # 查询总数
+                count_query = f"SELECT COUNT(*) FROM report_records {where_clause}"
+                total = pd.read_sql_query(count_query, conn, params=params).iloc[0, 0]
+
+                # 查询数据
+                data_query = f"""
+                    SELECT * FROM report_records
+                    {where_clause}
+                    ORDER BY generated_at DESC
+                    LIMIT ? OFFSET ?
+                """
+                params.extend([limit, offset])
+                df = pd.read_sql_query(data_query, conn, params=params)
+
+                return df, int(total)
+        except Exception as e:
+            logger.error(f"Error getting report records: {e}")
+            return pd.DataFrame(), 0
+
+    def get_latest_report(self, report_type: str) -> Optional[Dict]:
+        """
+        获取指定类型的最新报告
+        Get latest report by type
+
+        Args:
+            report_type: 报告类型
+
+        Returns:
+            Optional[Dict]: 最新报告记录，不存在返回 None
+        """
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+                cursor.execute('''
+                    SELECT * FROM report_records
+                    WHERE report_type = ?
+                    ORDER BY generated_at DESC
+                    LIMIT 1
+                ''', (report_type,))
+                row = cursor.fetchone()
+
+                if row:
+                    columns = [desc[0] for desc in cursor.description]
+                    return dict(zip(columns, row))
+                return None
+        except Exception as e:
+            logger.error(f"Error getting latest report: {e}")
+            return None

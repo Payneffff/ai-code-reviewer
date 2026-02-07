@@ -187,6 +187,7 @@ def create_app():
         frontend,
         webhook,
         daily_report,
+        reports,    # 报告管理
         issues,     # Phase 1: 问题管理
         queue,      # Phase 2: 队列管理和增量审查
         quality,    # Phase 3: 质量分析和趋势预测
@@ -202,6 +203,7 @@ def create_app():
     app.include_router(frontend.router, tags=["前端"])
     app.include_router(webhook.router, tags=["Webhook"])
     app.include_router(daily_report.router, tags=["定时任务"])
+    app.include_router(reports.router, tags=["报告管理"])
 
     # Phase 1: 问题管理路由
     app.include_router(issues.router, prefix="/api/issues", tags=["问题管理"])

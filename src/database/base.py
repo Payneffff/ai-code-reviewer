@@ -10,6 +10,7 @@ from src.entity.review_entity import MergeRequestReviewEntity, PushReviewEntity
 from src.entity.project_entity import ProjectEntity
 from src.entity.user_entity import UserEntity, ProjectMemberEntity
 from src.entity.issue_entity import IssueEntity, FalsePositiveRuleEntity
+from src.entity.report_entity import ReportEntity
 
 
 class BaseDatabase(ABC):
@@ -756,5 +757,74 @@ class BaseDatabase(ABC):
 
         Returns:
             规则列表
+        """
+        pass
+
+    # ==================== 报告记录相关方法 ====================
+
+    @abstractmethod
+    def insert_report_record(self, entity: ReportEntity) -> int:
+        """
+        插入报告记录
+        Insert report record
+
+        Args:
+            entity: ReportEntity 实例
+
+        Returns:
+            int: 新报告记录的 ID
+        """
+        pass
+
+    @abstractmethod
+    def get_report_record(self, report_id: int) -> Optional[Dict]:
+        """
+        根据 ID 获取报告记录
+        Get report record by ID
+
+        Args:
+            report_id: 报告 ID
+
+        Returns:
+            Optional[Dict]: 报告记录，不存在返回 None
+        """
+        pass
+
+    @abstractmethod
+    def get_report_records(
+        self,
+        report_type: Optional[str] = None,
+        start_time_gte: Optional[int] = None,
+        start_time_lte: Optional[int] = None,
+        limit: int = 50,
+        offset: int = 0
+    ) -> Tuple[pd.DataFrame, int]:
+        """
+        查询报告记录列表（支持分页）
+        Get report records with pagination
+
+        Args:
+            report_type: 报告类型过滤
+            start_time_gte: 生成时间大于等于
+            start_time_lte: 生成时间小于等于
+            limit: 每页数量
+            offset: 偏移量
+
+        Returns:
+            Tuple[pd.DataFrame, int]: (查询结果, 总数)
+        """
+        pass
+
+    @abstractmethod
+    def get_latest_report(self, report_type: str) -> Optional[Dict]:
+        """
+        获取指定类型的最新报告
+        Get latest report by type
+
+        Args:
+            report_type: 报告类型
+
+        Returns:
+            Optional[Dict]: 最新报告记录，不存在返回 None
         """
         pass

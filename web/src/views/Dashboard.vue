@@ -40,6 +40,44 @@
         </div>
       </div>
 
+      <!-- 最新日报卡片 -->
+      <n-card v-if="latestReport" :bordered="false" size="small" class="report-card">
+        <template #header>
+          <div class="card-header">
+            <span>📊 最新日报</span>
+            <n-button text type="primary" @click="goToReports">
+              查看全部
+            </n-button>
+          </div>
+        </template>
+
+        <div v-if="latestReport.exists" class="latest-report">
+          <div class="report-title">{{ latestReport.report_title }}</div>
+          <div class="report-meta">
+            <span>生成时间: {{ formatReportTime(latestReport.generated_at) }}</span>
+          </div>
+          <div class="report-stats">
+            <div class="stat-item">
+              <span class="value">{{ latestReport.summary?.mr_count || 0 }}</span>
+              <span class="label">个 MR</span>
+            </div>
+            <div class="stat-item">
+              <span class="value">{{ latestReport.summary?.push_count || 0 }}</span>
+              <span class="label">次提交</span>
+            </div>
+            <div class="stat-item">
+              <span class="value">{{ latestReport.summary?.issues_count || 0 }}</span>
+              <span class="label">个问题</span>
+            </div>
+          </div>
+          <n-button type="primary" size="small" @click="viewReportDetail" block>
+            查看详情
+          </n-button>
+        </div>
+
+        <n-empty v-else description="暂无日报数据" size="small" />
+      </n-card>
+
       <n-card :bordered="false" size="small" class="projects-card">
         <template #header>
           <div class="card-header">
@@ -98,6 +136,7 @@ import { Search, Folder, GitCommit, Star, People } from "@vicons/ionicons5";
 import ProjectCard from "@/components/projects/ProjectCard.vue";
 import { useProjectStore } from "@/stores/projects";
 import { reviewApi } from "@/api/review";
+import { reportsApi } from "@/api/reports";
 
 const router = useRouter();
 const projectStore = useProjectStore();
@@ -119,6 +158,8 @@ const pagination = ref({
   pageSize: 12,
   total: 0,
 });
+
+const latestReport = ref(null);
 
 const formatScore = (score) => {
   if (typeof score !== "number" || isNaN(score)) return "-";
@@ -185,8 +226,41 @@ const goToProject = (projectId) => {
   router.push(`/project/${projectId}`);
 };
 
+// 加载最新日报
+const loadLatestReport = async () => {
+  try {
+    const data = await reportsApi.getLatestReport('daily');
+    latestReport.value = data;
+  } catch (error) {
+    console.error('加载最新日报失败:', error);
+  }
+};
+
+// 跳转到报告列表
+const goToReports = () => {
+  router.push({ name: 'Reports' });
+};
+
+// 查看报告详情
+const viewReportDetail = () => {
+  if (latestReport.value?.id) {
+    router.push({ name: 'ReportDetail', params: { id: latestReport.value.id } });
+  }
+};
+
+// 格式化报告时间
+const formatReportTime = (timestamp) => {
+  const date = new Date(timestamp * 1000);
+  return date.toLocaleString('zh-CN', {
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+};
+
 onMounted(async () => {
-  await Promise.all([loadStats(), loadProjects()]);
+  await Promise.all([loadStats(), loadProjects(), loadLatestReport()]);
   message.success("加载成功");
 });
 </script>
@@ -342,5 +416,53 @@ onMounted(async () => {
 
 .dashboard :deep(.n-card) {
   width: 100%;
+}
+
+/* 报告卡片样式 */
+.report-card {
+  margin-bottom: 0;
+}
+
+.latest-report {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.report-title {
+  font-size: 16px;
+  font-weight: 500;
+  color: #111827;
+}
+
+.report-meta {
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.report-stats {
+  display: flex;
+  gap: 24px;
+  padding: 12px;
+  background-color: #f9fafb;
+  border-radius: 6px;
+}
+
+.stat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.stat-item .value {
+  font-size: 20px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.stat-item .label {
+  font-size: 12px;
+  color: #6b7280;
 }
 </style>

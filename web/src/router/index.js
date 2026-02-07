@@ -91,6 +91,18 @@ const routes = [
         component: () => import("@/views/QualityView.vue"),
         meta: { title: "质量仪表盘" },
       },
+      {
+        path: "reports",
+        name: "Reports",
+        component: () => import("@/views/Reports.vue"),
+        meta: { title: "报告中心" },
+      },
+      {
+        path: "reports/:id",
+        name: "ReportDetail",
+        component: () => import("@/views/ReportDetail.vue"),
+        meta: { title: "报告详情" },
+      },
     ],
   },
 ];

@@ -61,6 +61,7 @@ import {
   People,
   Warning,
   Analytics,
+  Document,
 } from "@vicons/ionicons5";
 
 function renderIcon(icon) {
@@ -109,6 +110,12 @@ const menuOptions = computed(() => {
         h(RouterLink, { to: "/quality" }, { default: () => "质量仪表盘" }),
       key: "/quality",
       icon: renderIcon(Analytics),
+    },
+    {
+      label: () =>
+        h(RouterLink, { to: "/reports" }, { default: () => "报告中心" }),
+      key: "/reports",
+      icon: renderIcon(Document),
     },
   ]
 
