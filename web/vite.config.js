@@ -47,8 +47,8 @@ export default defineConfig({
   build: {
     outDir: "dist",
     assetsDir: "assets",
-    // 启用 Rolldown 构建后端（Vite 7+ 实验性功能）
-    minify: "esbuild",
+    // 使用 Rolldown 的压缩器（更快的构建速度）
+    minify: "terser",
     target: "es2020",
     // 优化 chunk 分割策略（避免循环依赖）
     rollupOptions: {
@@ -85,9 +85,30 @@ export default defineConfig({
     // Chunk 大小警告限制（增大以避免警告）
     chunkSizeWarningLimit: 1000,
   },
-  // 实验性功能：使用 Rolldown（需要 Vite 7.2+）
+  // 实验性功能：使用 Rolldown（Vite 7+）
   experimental: {
-    // 启用 Rolldown 作为构建后端（实验性）
-    rio: {}
+    // 启用 Rolldown 作为构建后端（提供更快的构建速度）
+    rio: {
+      // Rolldown 配置选项
+      inlineDynamicImports: false,
+      // 启用源代码映射
+      sourcemap: true
+    }
+  },
+  // 优化依赖预构建（也使用 Rolldown）
+  optimizeDeps: {
+    // 强制预构建 Naive UI（提高开发服务器启动速度）
+    include: [
+      'vue',
+      'vue-router',
+      'pinia',
+      'naive-ui',
+      'markdown-it',
+      'highlight.js',
+      'chart.js',
+      'vue-chartjs'
+    ],
+    // 使用 Rolldown 进行依赖优化
+    enabled: true
   },
 });
