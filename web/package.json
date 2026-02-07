@@ -6,8 +6,6 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "build:rolldown": "VITE_USE_RIO=true vite build",
-    "build:analyze": "vite build --mode analyze",
     "preview": "vite preview"
   },
   "dependencies": {
