@@ -79,6 +79,18 @@ const routes = [
         component: () => import("@/views/Users.vue"),
         meta: { title: "用户管理", adminOnly: true },
       },
+      {
+        path: "issues",
+        name: "Issues",
+        component: () => import("@/views/Issues.vue"),
+        meta: { title: "问题列表" },
+      },
+      {
+        path: "quality",
+        name: "Quality",
+        component: () => import("@/views/QualityView.vue"),
+        meta: { title: "质量仪表盘" },
+      },
     ],
   },
 ];

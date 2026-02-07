@@ -59,6 +59,8 @@ import {
   Person,
   LogOut,
   People,
+  Warning,
+  Analytics,
 } from "@vicons/ionicons5";
 
 function renderIcon(icon) {
@@ -92,10 +94,21 @@ const menuOptions = computed(() => {
       icon: renderIcon(DocumentText),
     },
     {
+      label: () => h(RouterLink, { to: "/issues" }, { default: () => "问题列表" }),
+      key: "/issues",
+      icon: renderIcon(Warning),
+    },
+    {
       label: () =>
         h(RouterLink, { to: "/statistics" }, { default: () => "统计分析" }),
       key: "/statistics",
       icon: renderIcon(TrendingUp),
+    },
+    {
+      label: () =>
+        h(RouterLink, { to: "/quality" }, { default: () => "质量仪表盘" }),
+      key: "/quality",
+      icon: renderIcon(Analytics),
     },
   ]
 
