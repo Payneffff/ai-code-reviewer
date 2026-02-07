@@ -252,6 +252,44 @@ class MySQLDatabase(MySQLUserMixin, BaseDatabase):
             cursor.execute(MySQLUserMixin.PROJECT_MEMBERS_TABLE_SQL)
             logger.info("MySQL 用户管理表初始化成功")
 
+            # ===== Phase 1: 智能问题分类与分级系统表 =====
+            # 创建 review_issues 表
+            cursor.execute('''
+                CREATE TABLE IF NOT EXISTS review_issues (
+                    id INT AUTO_INCREMENT PRIMARY KEY COMMENT '主键ID',
+                    review_log_id INT NOT NULL COMMENT '审查日志ID',
+                    issue_type VARCHAR(20) NOT NULL COMMENT '问题类型',
+                    severity VARCHAR(10) NOT NULL COMMENT '严重程度',
+                    rule_id VARCHAR(50) COMMENT '规则ID',
+                    title VARCHAR(200) COMMENT '问题标题',
+                    description TEXT COMMENT '问题描述',
+                    file_path VARCHAR(500) COMMENT '文件路径',
+                    line_number INT COMMENT '行号',
+                    suggestion TEXT COMMENT '修复建议',
+                    confidence DECIMAL(3,2) COMMENT '置信度',
+                    is_false_positive BOOLEAN DEFAULT 0 COMMENT '是否误报',
+                    created_at BIGINT DEFAULT 0 COMMENT '创建时间戳',
+                    updated_at BIGINT DEFAULT 0 COMMENT '更新时间戳',
+                    INDEX idx_review_log (review_log_id),
+                    INDEX idx_type_severity (issue_type, severity)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='审查问题表'
+            ''')
+
+            # 创建 false_positive_rules 表
+            cursor.execute('''
+                CREATE TABLE IF NOT EXISTS false_positive_rules (
+                    id INT AUTO_INCREMENT PRIMARY KEY COMMENT '主键ID',
+                    project_id INT COMMENT '项目ID',
+                    rule_id VARCHAR(50) NOT NULL COMMENT '规则ID',
+                    file_pattern VARCHAR(200) COMMENT '文件匹配模式',
+                    line_pattern VARCHAR(500) COMMENT '代码行匹配模式',
+                    created_by INT COMMENT '创建人ID',
+                    created_at BIGINT DEFAULT 0 COMMENT '创建时间戳',
+                    INDEX idx_project_rule (project_id, rule_id)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='误报规则表'
+            ''')
+            logger.info("MySQL 智能问题分类表初始化成功")
+
             # ===== 初始化对话审查数据库表 =====
             self.init_chat_review_db()
 
