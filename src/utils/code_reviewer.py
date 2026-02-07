@@ -9,6 +9,9 @@ from jinja2 import Template
 from src.llm.factory import Factory
 from src.utils.log import logger
 from src.utils.token_util import count_tokens, truncate_text_by_tokens
+from src.utils.issue_classifier import IssueClassifier
+from src.database.factory import DatabaseFactory
+from src.entity.issue_entity import IssueEntity
 
 
 class BaseReviewer(abc.ABC):
@@ -17,6 +20,16 @@ class BaseReviewer(abc.ABC):
     def __init__(self, prompt_key: str):
         self.client = Factory().getClient()
         self.prompts = self._load_prompts(prompt_key, os.getenv("REVIEW_STYLE", "professional"))
+
+        # Phase 1: 新增 - 初始化分类器和数据库
+        try:
+            self.classifier = IssueClassifier()
+            self.db = DatabaseFactory.create_database()
+            logger.info("✅ 分类器和数据库初始化成功")
+        except Exception as e:
+            logger.warning(f"⚠️ 分类器初始化失败: {e}")
+            self.classifier = None
+            self.db = None
 
     def _load_prompts(self, prompt_key: str, style="professional") -> Dict[str, Any]:
         """加载提示词配置"""
@@ -46,7 +59,90 @@ class BaseReviewer(abc.ABC):
         logger.info(f"向 AI 发送代码 Review 请求, messages: {messages}")
         review_result = self.client.completions(messages=messages)
         logger.info(f"收到 AI 返回结果: {review_result}")
+
+        # Phase 1: 新增 - 自动分类和存储（返回原始结果保持向后兼容）
+        self._classify_and_store_background(review_result)
+
         return review_result
+
+    def _classify_and_store_background(self, raw_review: str) -> None:
+        """
+        分类并存储审查结果（后台处理，不影响主流程）
+
+        Args:
+            raw_review: 原始审查文本
+        """
+        if not self.classifier or not self.db:
+            logger.debug("分类器或数据库未初始化，跳过分类存储")
+            return
+
+        try:
+            # 尝试从审查结果中提取文件路径
+            import re
+            file_match = re.search(r'[`"\'/]([/\w\-_.]+\.\w+)', raw_review[:500])
+            file_path = file_match.group(1) if file_match else ""
+
+            # 分类问题
+            issues = self.classifier.classify(raw_review, file_path)
+
+            if issues:
+                logger.info(f"✅ 分类成功: 识别到 {len(issues)} 个问题")
+
+                # 注意: 这里无法获取review_log_id，实际集成时需要从外部传入
+                # 当前版本仅记录日志，不实际存储
+                # 后续在Webhook等具体场景中会传入review_log_id进行存储
+                logger.debug(f"分类结果: {issues[:2]}")  # 只记录前2个避免日志过长
+
+        except Exception as e:
+            logger.error(f"❌ 分类存储失败: {e}")
+
+    def classify_and_store(self, raw_review: str, file_path: str, review_log_id: int = None) -> list:
+        """
+        分类并存储审查结果（供外部调用的公共方法）
+
+        Args:
+            raw_review: 原始审查文本
+            file_path: 文件路径
+            review_log_id: 审查记录ID（用于数据库存储）
+
+        Returns:
+            分类后的问题列表
+        """
+        if not self.classifier:
+            logger.warning("分类器未初始化")
+            return []
+
+        try:
+            # 分类问题
+            issues = self.classifier.classify(raw_review, file_path)
+
+            # 如果有review_log_id，存储到数据库
+            if review_log_id and self.db and issues:
+                entities = []
+                for issue_data in issues:
+                    entity = IssueEntity(
+                        review_log_id=review_log_id,
+                        issue_type=issue_data.get("issue_type", "best_practice"),
+                        severity=issue_data.get("severity", "info"),
+                        rule_id=issue_data.get("rule_id"),
+                        title=issue_data.get("title", "代码审查建议"),
+                        description=issue_data.get("description"),
+                        file_path=issue_data.get("file_path") or file_path,
+                        line_number=issue_data.get("line_number"),
+                        suggestion=issue_data.get("suggestion"),
+                        confidence=issue_data.get("confidence")
+                    )
+                    entities.append(entity)
+
+                # 批量存储
+                self.db.insert_review_issues(entities)
+                logger.info(f"✅ 已存储 {len(entities)} 个分类问题到数据库")
+
+            return issues
+
+        except Exception as e:
+            logger.error(f"❌ 分类存储失败: {e}")
+            return []
 
     @abc.abstractmethod
     def review_code(self, *args, **kwargs) -> str:

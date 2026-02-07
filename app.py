@@ -214,6 +214,7 @@ def create_app():
         frontend,
         webhook,
         daily_report,
+        issues,     # Phase 1: 问题管理
     )
 
     # 用户管理路由（包含认证、用户管理等）
@@ -226,6 +227,9 @@ def create_app():
     app.include_router(frontend.router, tags=["前端"])
     app.include_router(webhook.router, tags=["Webhook"])
     app.include_router(daily_report.router, tags=["定时任务"])
+
+    # Phase 1: 问题管理路由
+    app.include_router(issues.router, tags=["问题管理"])
 
     logger.info("FastAPI 路由已注册完成")
 
