@@ -37,61 +37,67 @@ class SQLiteDatabase(BaseDatabase):
                 cursor = conn.cursor()
                 cursor.execute('''
                         CREATE TABLE IF NOT EXISTS mr_review_log (
-                            id INTEGER PRIMARY KEY AUTOINCREMENT,
-                            project_name TEXT,
-                            author TEXT,
-                            source_branch TEXT,
-                            target_branch TEXT,
-                            updated_at INTEGER,
-                            commit_messages TEXT,
-                            score INTEGER,
-                            url TEXT,
-                            review_result TEXT,
-                            additions INTEGER DEFAULT 0,
-                            deletions INTEGER DEFAULT 0,
-                            status TEXT DEFAULT 'pending',
-                            processed_by TEXT,
-                            processed_at INTEGER,
-                            process_note TEXT
+                            id INTEGER PRIMARY KEY AUTOINCREMENT, -- 自增主键
+                            project_name TEXT, -- 项目名称
+                            author TEXT, -- 提交者
+                            source_branch TEXT, -- 源分支
+                            target_branch TEXT, -- 目标分支
+                            updated_at INTEGER, -- 更新时间戳（秒）
+                            commit_messages TEXT, -- 提交信息
+                            score INTEGER, -- 审查分数（0-100）
+                            url TEXT, -- MR 链接
+                            review_result TEXT, -- 审查结果内容
+                            additions INTEGER DEFAULT 0, -- 新增行数
+                            deletions INTEGER DEFAULT 0, -- 删除行数
+                            status TEXT DEFAULT 'pending', -- 处理状态
+                            processed_by TEXT, -- 处理人
+                            processed_at INTEGER, -- 处理时间
+                            process_note TEXT -- 处理备注
                         )
+                        -- MR 审查记录表
                     ''')
                 cursor.execute('''
                         CREATE TABLE IF NOT EXISTS push_review_log (
-                            id INTEGER PRIMARY KEY AUTOINCREMENT,
-                            project_name TEXT,
-                            author TEXT,
-                            branch TEXT,
-                            updated_at INTEGER,
-                            commit_messages TEXT,
-                            score INTEGER,
-                            review_result TEXT,
-                            additions INTEGER DEFAULT 0,
-                            deletions INTEGER DEFAULT 0,
-                            url TEXT,
-                            status TEXT DEFAULT 'pending',
-                            processed_by TEXT,
-                            processed_at INTEGER,
-                            process_note TEXT
+                            id INTEGER PRIMARY KEY AUTOINCREMENT, -- 自增主键
+                            project_name TEXT, -- 项目名称
+                            author TEXT, -- 提交者
+                            branch TEXT, -- 分支名称
+                            updated_at INTEGER, -- 更新时间戳（秒）
+                            commit_messages TEXT, -- 提交信息
+                            score INTEGER, -- 审查分数（0-100）
+                            review_result TEXT, -- 审查结果内容
+                            additions INTEGER DEFAULT 0, -- 新增行数
+                            deletions INTEGER DEFAULT 0, -- 删除行数
+                            url TEXT, -- Push 链接
+                            status TEXT DEFAULT 'pending', -- 处理状态
+                            processed_by TEXT, -- 处理人
+                            processed_at INTEGER, -- 处理时间
+                            process_note TEXT -- 处理备注
                         )
+                        -- Push 审查记录表
                     ''')
                 cursor.execute('''
                         CREATE TABLE IF NOT EXISTS projects (
-                            id INTEGER PRIMARY KEY AUTOINCREMENT,
-                            name TEXT NOT NULL UNIQUE,
-                            url TEXT,
-                            description TEXT,
-                            avatar_url TEXT,
-                            namespace TEXT,
-                            created_at INTEGER DEFAULT 0,
-                            updated_at INTEGER DEFAULT 0,
-                            last_activity_at INTEGER DEFAULT 0,
-                            repository_url TEXT,
-                            default_branch TEXT,
-                            developers TEXT,
-                            stats TEXT,
-                            language TEXT,
-                            architecture TEXT
+                            id INTEGER PRIMARY KEY AUTOINCREMENT, -- 自增主键
+                            name TEXT NOT NULL UNIQUE, -- 项目名称（唯一）
+                            url TEXT, -- 项目 URL
+                            description TEXT, -- 项目描述
+                            avatar_url TEXT, -- 项目头像 URL
+                            namespace TEXT, -- 项目命名空间
+                            created_at INTEGER DEFAULT 0, -- 创建时间戳（秒）
+                            updated_at INTEGER DEFAULT 0, -- 更新时间戳（秒）
+                            last_activity_at INTEGER DEFAULT 0, -- 最后活动时间戳（秒）
+                            repository_url TEXT, -- 仓库 URL
+                            default_branch TEXT, -- 默认分支
+                            developers TEXT, -- 开发者列表（JSON）
+                            stats TEXT, -- 项目统计信息（JSON）
+                            language TEXT, -- 主要编程语言（JSON）
+                            architecture TEXT, -- 架构类型（JSON）
+                            custom_system_prompt TEXT, -- 项目自定义 System Prompt
+                            custom_user_prompt TEXT, -- 项目自定义 User Prompt
+                            use_custom_prompt BOOLEAN DEFAULT 0 -- 是否启用自定义提示词
                         )
+                        -- 项目信息表
                     ''')
                 cursor.execute('CREATE INDEX IF NOT EXISTS idx_projects_name ON projects(name)')
                 cursor.execute('CREATE INDEX IF NOT EXISTS idx_projects_namespace ON projects(namespace)')
@@ -154,24 +160,25 @@ class SQLiteDatabase(BaseDatabase):
                 # ===== 新增: 创建 file_review_log 表 =====
                 cursor.execute('''
                     CREATE TABLE IF NOT EXISTS file_review_log (
-                        id INTEGER PRIMARY KEY AUTOINCREMENT,
-                        project_id INTEGER NOT NULL,
-                        project_name TEXT NOT NULL,
-                        user_id TEXT NOT NULL,
-                        branch TEXT NOT NULL,
-                        file_paths TEXT NOT NULL,
-                        review_result TEXT,
-                        score REAL,
-                        file_count INTEGER DEFAULT 1,
-                        additions INTEGER DEFAULT 0,
-                        deletions INTEGER DEFAULT 0,
-                        created_at INTEGER DEFAULT (strftime('%s', 'now')),
-                        status TEXT DEFAULT 'pending',
-                        processed_by TEXT,
-                        processed_at INTEGER,
-                        process_note TEXT,
+                        id INTEGER PRIMARY KEY AUTOINCREMENT, -- 自增主键
+                        project_id INTEGER NOT NULL, -- 项目 ID
+                        project_name TEXT NOT NULL, -- 项目名称
+                        user_id TEXT NOT NULL, -- 用户 ID
+                        branch TEXT NOT NULL, -- 分支名称
+                        file_paths TEXT NOT NULL, -- 文件路径列表（JSON）
+                        review_result TEXT, -- 审查结果内容
+                        score REAL, -- 审查分数（0-100）
+                        file_count INTEGER DEFAULT 1, -- 文件数量
+                        additions INTEGER DEFAULT 0, -- 新增行数
+                        deletions INTEGER DEFAULT 0, -- 删除行数
+                        created_at INTEGER DEFAULT (strftime('%s', 'now')), -- 创建时间戳（秒）
+                        status TEXT DEFAULT 'pending', -- 处理状态
+                        processed_by TEXT, -- 处理人
+                        processed_at INTEGER, -- 处理时间
+                        process_note TEXT, -- 处理备注
                         FOREIGN KEY (project_id) REFERENCES projects(id)
                     )
+                    -- 文件审查记录表
                 ''')
 
                 # 为 file_review_log 创建索引
@@ -615,28 +622,30 @@ class SQLiteDatabase(BaseDatabase):
                 # 创建会话表
                 cursor.execute('''
                     CREATE TABLE IF NOT EXISTS chat_review_sessions (
-                        id INTEGER PRIMARY KEY AUTOINCREMENT,
-                        session_id TEXT UNIQUE NOT NULL,
-                        project_id INTEGER NOT NULL,
-                        user_id TEXT NOT NULL,
-                        branch TEXT,
-                        title TEXT,
-                        created_at INTEGER DEFAULT (strftime('%s', 'now')),
-                        updated_at INTEGER DEFAULT (strftime('%s', 'now')),
-                        message_count INTEGER DEFAULT 0,
+                        id INTEGER PRIMARY KEY AUTOINCREMENT, -- 自增主键
+                        session_id TEXT UNIQUE NOT NULL, -- 会话 ID（唯一）
+                        project_id INTEGER NOT NULL, -- 项目 ID
+                        user_id TEXT NOT NULL, -- 用户 ID
+                        branch TEXT, -- 分支名称
+                        title TEXT, -- 会话标题
+                        created_at INTEGER DEFAULT (strftime('%s', 'now')), -- 创建时间戳（秒）
+                        updated_at INTEGER DEFAULT (strftime('%s', 'now')), -- 更新时间戳（秒）
+                        message_count INTEGER DEFAULT 0, -- 消息数量
                         FOREIGN KEY (project_id) REFERENCES projects(id)
                     )
+                    -- 对话审查会话表
                 ''')
                 # 创建消息表
                 cursor.execute('''
                     CREATE TABLE IF NOT EXISTS chat_review_messages (
-                        id INTEGER PRIMARY KEY AUTOINCREMENT,
-                        session_id TEXT NOT NULL,
-                        role TEXT NOT NULL,
-                        content TEXT NOT NULL,
-                        created_at INTEGER DEFAULT (strftime('%s', 'now')),
+                        id INTEGER PRIMARY KEY AUTOINCREMENT, -- 自增主键
+                        session_id TEXT NOT NULL, -- 会话 ID
+                        role TEXT NOT NULL, -- 角色（user/assistant）
+                        content TEXT NOT NULL, -- 消息内容
+                        created_at INTEGER DEFAULT (strftime('%s', 'now')), -- 创建时间戳（秒）
                         FOREIGN KEY (session_id) REFERENCES chat_review_sessions(session_id)
                     )
+                    -- 对话审查消息表
                 ''')
                 # 创建索引
                 cursor.execute('CREATE INDEX IF NOT EXISTS idx_chat_sessions_project ON chat_review_sessions(project_id)')

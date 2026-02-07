@@ -57,58 +57,73 @@ class MySQLDatabase(BaseDatabase):
             # 创建 mr_review_log 表
             cursor.execute('''
                 CREATE TABLE IF NOT EXISTS mr_review_log (
-                    id INT AUTO_INCREMENT PRIMARY KEY,
-                    project_name VARCHAR(255),
-                    author VARCHAR(100),
-                    source_branch VARCHAR(255),
-                    target_branch VARCHAR(255),
-                    updated_at BIGINT,
-                    commit_messages TEXT,
-                    score INT,
-                    url VARCHAR(500),
-                    review_result TEXT,
-                    additions INT DEFAULT 0,
-                    deletions INT DEFAULT 0
-                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+                    id INT AUTO_INCREMENT PRIMARY KEY COMMENT '自增主键',
+                    project_name VARCHAR(255) COMMENT '项目名称',
+                    author VARCHAR(100) COMMENT '提交者',
+                    source_branch VARCHAR(255) COMMENT '源分支',
+                    target_branch VARCHAR(255) COMMENT '目标分支',
+                    updated_at BIGINT COMMENT '更新时间戳（秒）',
+                    commit_messages TEXT COMMENT '提交信息',
+                    score INT COMMENT '审查分数（0-100）',
+                    url VARCHAR(500) COMMENT 'MR 链接',
+                    review_result TEXT COMMENT '审查结果内容',
+                    additions INT DEFAULT 0 COMMENT '新增行数',
+                    deletions INT DEFAULT 0 COMMENT '删除行数',
+                    status VARCHAR(50) DEFAULT 'pending' COMMENT '处理状态',
+                    processed_by VARCHAR(100) COMMENT '处理人',
+                    processed_at BIGINT COMMENT '处理时间',
+                    process_note TEXT COMMENT '处理备注',
+                    INDEX idx_mr_updated (updated_at DESC)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='MR 审查记录表'
             ''')
 
             # 创建 push_review_log 表
             cursor.execute('''
                 CREATE TABLE IF NOT EXISTS push_review_log (
-                    id INT AUTO_INCREMENT PRIMARY KEY,
-                    project_name VARCHAR(255),
-                    author VARCHAR(100),
-                    branch VARCHAR(255),
-                    updated_at BIGINT,
-                    commit_messages TEXT,
-                    score INT,
-                    review_result TEXT,
-                    additions INT DEFAULT 0,
-                    deletions INT DEFAULT 0
-                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+                    id INT AUTO_INCREMENT PRIMARY KEY COMMENT '自增主键',
+                    project_name VARCHAR(255) COMMENT '项目名称',
+                    author VARCHAR(100) COMMENT '提交者',
+                    branch VARCHAR(255) COMMENT '分支名称',
+                    updated_at BIGINT COMMENT '更新时间戳（秒）',
+                    commit_messages TEXT COMMENT '提交信息',
+                    score INT COMMENT '审查分数（0-100）',
+                    review_result TEXT COMMENT '审查结果内容',
+                    additions INT DEFAULT 0 COMMENT '新增行数',
+                    deletions INT DEFAULT 0 COMMENT '删除行数',
+                    url VARCHAR(500) COMMENT 'Push 链接',
+                    status VARCHAR(50) DEFAULT 'pending' COMMENT '处理状态',
+                    processed_by VARCHAR(100) COMMENT '处理人',
+                    processed_at BIGINT COMMENT '处理时间',
+                    process_note TEXT COMMENT '处理备注',
+                    INDEX idx_push_updated (updated_at DESC)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Push 审查记录表'
             ''')
 
             # 创建 projects 表
             cursor.execute('''
                 CREATE TABLE IF NOT EXISTS projects (
-                    id INT AUTO_INCREMENT PRIMARY KEY,
-                    name VARCHAR(255) NOT NULL UNIQUE,
-                    url VARCHAR(500),
-                    description TEXT,
-                    avatar_url VARCHAR(500),
-                    namespace VARCHAR(255),
-                    created_at BIGINT DEFAULT 0,
-                    updated_at BIGINT DEFAULT 0,
-                    last_activity_at BIGINT DEFAULT 0,
-                    repository_url VARCHAR(500),
-                    default_branch VARCHAR(100),
-                    developers TEXT,
-                    stats TEXT,
-                    language VARCHAR(100),
-                    architecture VARCHAR(100),
+                    id INT AUTO_INCREMENT PRIMARY KEY COMMENT '自增主键',
+                    name VARCHAR(255) NOT NULL UNIQUE COMMENT '项目名称（唯一）',
+                    url VARCHAR(500) COMMENT '项目 URL',
+                    description TEXT COMMENT '项目描述',
+                    avatar_url VARCHAR(500) COMMENT '项目头像 URL',
+                    namespace VARCHAR(255) COMMENT '项目命名空间',
+                    created_at BIGINT DEFAULT 0 COMMENT '创建时间戳（秒）',
+                    updated_at BIGINT DEFAULT 0 COMMENT '更新时间戳（秒）',
+                    last_activity_at BIGINT DEFAULT 0 COMMENT '最后活动时间戳（秒）',
+                    repository_url VARCHAR(500) COMMENT '仓库 URL',
+                    default_branch VARCHAR(100) COMMENT '默认分支',
+                    developers TEXT COMMENT '开发者列表（JSON）',
+                    stats TEXT COMMENT '项目统计信息（JSON）',
+                    gitlab_project_id INT COMMENT 'GitLab 项目 ID',
+                    language VARCHAR(100) COMMENT '主要编程语言（JSON）',
+                    architecture VARCHAR(100) COMMENT '架构类型（JSON）',
+                    custom_system_prompt TEXT COMMENT '项目自定义 System Prompt',
+                    custom_user_prompt TEXT COMMENT '项目自定义 User Prompt',
+                    use_custom_prompt TINYINT(1) DEFAULT 0 COMMENT '是否启用自定义提示词',
                     INDEX idx_name (name),
                     INDEX idx_namespace (namespace)
-                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='项目信息表'
             ''')
 
             # 检查并添加缺失的列（向后兼容）
@@ -156,27 +171,27 @@ class MySQLDatabase(BaseDatabase):
             # ===== 新增: 创建 file_review_log 表 =====
             cursor.execute('''
                 CREATE TABLE IF NOT EXISTS file_review_log (
-                    id INT AUTO_INCREMENT PRIMARY KEY,
-                    project_id INT NOT NULL,
-                    project_name VARCHAR(255) NOT NULL,
-                    user_id VARCHAR(100) NOT NULL,
-                    branch VARCHAR(255) NOT NULL,
-                    file_paths TEXT NOT NULL,
-                    review_result TEXT,
-                    score FLOAT,
-                    file_count INT DEFAULT 1,
-                    additions INT DEFAULT 0,
-                    deletions INT DEFAULT 0,
-                    created_at BIGINT DEFAULT (UNIX_TIMESTAMP()),
-                    status VARCHAR(50) DEFAULT 'pending',
-                    processed_by VARCHAR(100),
-                    processed_at BIGINT,
-                    process_note TEXT,
+                    id INT AUTO_INCREMENT PRIMARY KEY COMMENT '自增主键',
+                    project_id INT NOT NULL COMMENT '项目 ID',
+                    project_name VARCHAR(255) NOT NULL COMMENT '项目名称',
+                    user_id VARCHAR(100) NOT NULL COMMENT '用户 ID',
+                    branch VARCHAR(255) NOT NULL COMMENT '分支名称',
+                    file_paths TEXT NOT NULL COMMENT '文件路径列表（JSON）',
+                    review_result TEXT COMMENT '审查结果内容',
+                    score FLOAT COMMENT '审查分数（0-100）',
+                    file_count INT DEFAULT 1 COMMENT '文件数量',
+                    additions INT DEFAULT 0 COMMENT '新增行数',
+                    deletions INT DEFAULT 0 COMMENT '删除行数',
+                    created_at BIGINT DEFAULT (UNIX_TIMESTAMP()) COMMENT '创建时间戳（秒）',
+                    status VARCHAR(50) DEFAULT 'pending' COMMENT '处理状态',
+                    processed_by VARCHAR(100) COMMENT '处理人',
+                    processed_at BIGINT COMMENT '处理时间',
+                    process_note TEXT COMMENT '处理备注',
                     INDEX idx_project (project_id),
                     INDEX idx_created (created_at DESC),
                     INDEX idx_user (user_id),
                     INDEX idx_project_created (project_id, created_at DESC, user_id)
-                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='文件审查记录表'
             ''')
 
             # ===== 新增: 为现有表添加性能索引 =====
@@ -837,30 +852,30 @@ class MySQLDatabase(BaseDatabase):
             # 创建会话表
             cursor.execute('''
                 CREATE TABLE IF NOT EXISTS chat_review_sessions (
-                    id INT AUTO_INCREMENT PRIMARY KEY,
-                    session_id VARCHAR(255) UNIQUE NOT NULL,
-                    project_id INT NOT NULL,
-                    user_id VARCHAR(100) NOT NULL,
-                    branch VARCHAR(255),
-                    title VARCHAR(500),
-                    created_at BIGINT DEFAULT (UNIX_TIMESTAMP()),
-                    updated_at BIGINT DEFAULT (UNIX_TIMESTAMP()),
-                    message_count INT DEFAULT 0,
+                    id INT AUTO_INCREMENT PRIMARY KEY COMMENT '自增主键',
+                    session_id VARCHAR(255) UNIQUE NOT NULL COMMENT '会话 ID（唯一）',
+                    project_id INT NOT NULL COMMENT '项目 ID',
+                    user_id VARCHAR(100) NOT NULL COMMENT '用户 ID',
+                    branch VARCHAR(255) COMMENT '分支名称',
+                    title VARCHAR(500) COMMENT '会话标题',
+                    created_at BIGINT DEFAULT (UNIX_TIMESTAMP()) COMMENT '创建时间戳（秒）',
+                    updated_at BIGINT DEFAULT (UNIX_TIMESTAMP()) COMMENT '更新时间戳（秒）',
+                    message_count INT DEFAULT 0 COMMENT '消息数量',
                     INDEX idx_session_project (project_id),
                     INDEX idx_session_user (user_id)
-                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='对话审查会话表'
             ''')
 
             # 创建消息表
             cursor.execute('''
                 CREATE TABLE IF NOT EXISTS chat_review_messages (
-                    id INT AUTO_INCREMENT PRIMARY KEY,
-                    session_id VARCHAR(255) NOT NULL,
-                    role VARCHAR(50) NOT NULL,
-                    content TEXT NOT NULL,
-                    created_at BIGINT DEFAULT (UNIX_TIMESTAMP()),
+                    id INT AUTO_INCREMENT PRIMARY KEY COMMENT '自增主键',
+                    session_id VARCHAR(255) NOT NULL COMMENT '会话 ID',
+                    role VARCHAR(50) NOT NULL COMMENT '角色（user/assistant）',
+                    content TEXT NOT NULL COMMENT '消息内容',
+                    created_at BIGINT DEFAULT (UNIX_TIMESTAMP()) COMMENT '创建时间戳（秒）',
                     INDEX idx_message_session (session_id)
-                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='对话审查消息表'
             ''')
 
             conn.commit()
