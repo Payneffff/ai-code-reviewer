@@ -58,6 +58,7 @@ import {
   CodeSlash,
   Person,
   LogOut,
+  People,
 } from "@vicons/ionicons5";
 
 function renderIcon(icon) {
@@ -103,7 +104,7 @@ const menuOptions = computed(() => {
     options.push({
       label: () => h(RouterLink, { to: "/users" }, { default: () => "用户管理" }),
       key: "/users",
-      icon: renderIcon(User),
+      icon: renderIcon(People),
     })
   }
 
