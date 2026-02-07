@@ -5,7 +5,6 @@
 用于生成各种安全配置所需的随机密钥：
 - JWT_SECRET_KEY
 - WEBHOOK_SECRET
-- FLASK_SECRET_KEY
 等
 """
 import secrets

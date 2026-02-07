@@ -1,7 +1,11 @@
 .DS_Store
 venv/
 test/
+tests/
 .idea/
+.trae/
+.vscode/
+.claude/
 
 logs/*
 !logs/.gitkeep
@@ -11,6 +15,7 @@ data/*
 config/.env
 .pyc
 __pycache__/
+.pytest_cache/
 .cursorignore
 test_*.py
 

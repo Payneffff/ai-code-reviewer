@@ -372,7 +372,7 @@ def is_request_size_allowed(request, max_size_mb: int = None) -> bool:
     检查请求大小是否在允许的范围内
 
     Args:
-        request: Flask request 对象
+        request: FastAPI Request 对象
         max_size_mb: 最大允许的请求大小（MB），如果为 None 则从环境变量读取
 
     Returns:
@@ -387,7 +387,7 @@ def is_request_size_allowed(request, max_size_mb: int = None) -> bool:
     # 获取内容长度
     content_length = request.content_length
 
-    # 如果无法确定内容长度，允许通过（后续会由 Flask 处理）
+    # 如果无法确定内容长度，允许通过（后续会由 FastAPI 处理）
     if content_length is None:
         return True
 
