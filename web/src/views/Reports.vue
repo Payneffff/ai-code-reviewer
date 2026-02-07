@@ -115,6 +115,9 @@ import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useMessage } from 'naive-ui';
 import { reportsApi } from '@/api/reports';
+import logger from '@/utils/logger';
+import { formatTimestamp } from '@/utils/format';
+import { REPORT_TYPE_OPTIONS, getReportTypeLabel } from '@/constants/report';
 
 const router = useRouter();
 const message = useMessage();
@@ -152,33 +155,13 @@ const reportTypeOptions = [
   { label: '月报', value: 'monthly' }
 ];
 
-const generateTypeOptions = [
-  { label: '日报', value: 'daily' },
-  { label: '周报', value: 'weekly' },
-  { label: '月报', value: 'monthly' }
-];
+const generateTypeOptions = REPORT_TYPE_OPTIONS.filter(opt => opt.value !== null);
 
 // 获取报告类型标签
-const getTypeLabel = (type) => {
-  const labels = {
-    daily: '日报',
-    weekly: '周报',
-    monthly: '月报'
-  };
-  return labels[type] || type;
-};
+const getTypeLabel = (type) => getReportTypeLabel(type);
 
 // 格式化时间
-const formatTime = (timestamp) => {
-  const date = new Date(timestamp * 1000);
-  return date.toLocaleString('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit'
-  });
-};
+const formatTime = (timestamp) => formatTimestamp(timestamp);
 
 // 日期范围变化处理
 const handleDateChange = (value) => {
@@ -227,7 +210,7 @@ const fetchReports = async () => {
     reports.value = data.reports;
     total.value = data.total;
   } catch (error) {
-    console.error('获取报告列表失败:', error);
+    logger.error('获取报告列表失败:', error);
     message.error('获取报告列表失败');
   } finally {
     loading.value = false;
@@ -261,7 +244,7 @@ const downloadReport = async (reportId) => {
 
     message.success('下载成功');
   } catch (error) {
-    console.error('下载报告失败:', error);
+    logger.error('下载报告失败:', error);
     message.error('下载报告失败');
   }
 };
@@ -280,7 +263,7 @@ const handleGenerate = async () => {
     // 刷新列表
     fetchReports();
   } catch (error) {
-    console.error('生成报告失败:', error);
+    logger.error('生成报告失败:', error);
     message.error('生成报告失败');
   } finally {
     generating.value = false;

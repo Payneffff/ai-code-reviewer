@@ -4,8 +4,9 @@
 提供报告列表、详情、生成和下载功能
 """
 import os
+import json
 from datetime import datetime
-from typing import Optional
+from typing import Optional, Dict, Any
 
 from fastapi import APIRouter, HTTPException, status, Query
 from fastapi.responses import FileResponse
@@ -144,10 +145,9 @@ async def get_report_detail(report_id: int):
         summary_dict = None
         if report.get('summary'):
             try:
-                import json
                 summary_dict = json.loads(report['summary'])
-            except:
-                pass
+            except json.JSONDecodeError as e:
+                logger.warning(f"解析摘要 JSON 失败 (报告ID: {report.get('id')}): {e}")
 
         return {
             'id': report['id'],

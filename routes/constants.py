@@ -10,6 +10,9 @@ MAX_PAGE_SIZE = 100  # 最大每页大小
 MIN_PAGE_SIZE = 1  # 最小每页大小
 
 # ==================== 时间范围常量 ====================
+ONE_WEEK_DAYS = 7  # 一周天数
+ONE_MONTH_DAYS = 30  # 一个月天数
+THREE_MONTHS_DAYS = 90  # 三个月天数
 DEFAULT_DAYS = 30  # 默认统计天数
 MAX_DAYS = 365  # 最大统计天数（一年）
 MIN_DAYS = 1  # 最小统计天数

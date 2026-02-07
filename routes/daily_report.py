@@ -198,13 +198,6 @@ def _export_report_to_file(report_entity: ReportEntity) -> Optional[str]:
         logger.info(f"报告已导出到: {file_path}")
         return file_path
 
-    except (DatabaseError, FileOperationError) as e:
-        logger.error(f"报告生成失败: {e.message}")
-        return {
-            'success': False,
-            'report_type': report_type,
-            'error': e.message
-        }
     except Exception as e:
         logger.error(f"导出报告文件失败: {e}")
         return None
@@ -323,13 +316,6 @@ def setup_scheduler():
         atexit.register(lambda: _scheduler.shutdown())
         return True
 
-    except (DatabaseError, FileOperationError) as e:
-        logger.error(f"报告生成失败: {e.message}")
-        return {
-            'success': False,
-            'report_type': report_type,
-            'error': e.message
-        }
     except Exception as e:
         logger.error(f"设置调度器失败: {e}")
         import traceback

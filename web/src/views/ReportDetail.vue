@@ -64,6 +64,9 @@ import { useRouter, useRoute } from 'vue-router';
 import { useMessage } from 'naive-ui';
 import { ArrowBack } from '@vicons/ionicons5';
 import { reportsApi } from '@/api/reports';
+import logger from '@/utils/logger';
+import { formatTimestamp } from '@/utils/format';
+import { getReportTypeLabel } from '@/constants/report';
 
 const router = useRouter();
 const route = useRoute();
@@ -84,26 +87,10 @@ const renderedContent = computed(() => {
 });
 
 // 获取报告类型标签
-const getTypeLabel = (type) => {
-  const labels = {
-    daily: '日报',
-    weekly: '周报',
-    monthly: '月报'
-  };
-  return labels[type] || type;
-};
+const getTypeLabel = (type) => getReportTypeLabel(type);
 
 // 格式化时间
-const formatTime = (timestamp) => {
-  const date = new Date(timestamp * 1000);
-  return date.toLocaleString('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit'
-  });
-};
+const formatTime = (timestamp) => formatTimestamp(timestamp);
 
 // 返回上一页
 const goBack = () => {
@@ -119,7 +106,7 @@ const copyContent = async () => {
     await navigator.clipboard.writeText(report.value.report_content);
     message.success('已复制到剪贴板');
   } catch (error) {
-    console.error('复制失败:', error);
+    logger.error('复制失败:', error);
     message.error('复制失败');
   } finally {
     copying.value = false;
@@ -146,7 +133,7 @@ const downloadReport = async () => {
 
     message.success('下载成功');
   } catch (error) {
-    console.error('下载报告失败:', error);
+    logger.error('下载报告失败:', error);
     message.error('下载报告失败');
   }
 };
@@ -158,7 +145,7 @@ const fetchReportDetail = async () => {
   try {
     report.value = await reportsApi.getReportDetail(reportId);
   } catch (error) {
-    console.error('获取报告详情失败:', error);
+    logger.error('获取报告详情失败:', error);
     if (error.message === '报告不存在') {
       message.error('报告不存在');
     } else {

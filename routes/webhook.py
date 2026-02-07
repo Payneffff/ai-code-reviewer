@@ -200,10 +200,8 @@ async def handle_gitlab_webhook(data: dict, request: Request) -> Dict[str, str]:
             from urllib.parse import urlparse
             parsed_url = urlparse(homepage)
             gitlab_url = f"{parsed_url.scheme}://{parsed_url.netloc}/"
-        except (WebhookError, GitPlatformError) as e:
-        logger.error(f"Webhook处理失败: {e.message}")
-        raise HTTPException(status_code=400, detail=e.message)
-    except Exception as e:
+        except (ValueError, Exception) as e:
+            logger.error(f"解析 GitLab URL 失败: {e}")
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"Failed to parse homepage URL: {str(e)}"
@@ -282,20 +280,17 @@ async def handle_gitea_webhook(event_type: str, data: dict, request: Request) ->
             logger.debug(f'HTML URL from repository: {html_url}')
             if html_url:
                 try:
-                    from urllib.parse import urlparse
-                    parsed_url = urlparse(html_url)
-                    gitea_url = f"{parsed_url.scheme}://{parsed_url.netloc}"
-                    logger.info(f'Extracted Gitea URL from payload: {gitea_url}')
-                except (WebhookError, GitPlatformError) as e:
-        logger.error(f"Webhook处理失败: {e.message}")
-        raise HTTPException(status_code=400, detail=e.message)
-    except Exception as e:
-                    error_msg = f"Failed to parse repository URL: {str(e)}"
-                    logger.error(error_msg)
-                    raise HTTPException(
-                        status_code=status.HTTP_400_BAD_REQUEST,
-                        detail=error_msg
-                    )
+                from urllib.parse import urlparse
+                parsed_url = urlparse(html_url)
+                gitea_url = f"{parsed_url.scheme}://{parsed_url.netloc}"
+                logger.info(f'Extracted Gitea URL from payload: {gitea_url}')
+            except (ValueError, Exception) as e:
+                error_msg = f"Failed to parse repository URL: {str(e)}"
+                logger.error(error_msg)
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=error_msg
+                )
         if not gitea_url:
             error_msg = 'Missing Gitea URL. Please set GITEA_URL environment variable.'
             logger.error(error_msg)
