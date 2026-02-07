@@ -78,7 +78,6 @@ async def lifespan(app: FastAPI):
     # 注意：当前使用配置文件用户（DASHBOARD_USER/DASHBOARD_PASSWORD）
     # 数据库用户功能已预留但未启用，避免两个 admin 账户混淆
     try:
-        import os
         default_username = os.environ.get("DASHBOARD_USER", "admin")
         default_password = os.environ.get("DASHBOARD_PASSWORD", "admin")
         logger.info(f"配置文件管理员: {default_username} / {default_password}")
