@@ -47,64 +47,18 @@ export default defineConfig({
   build: {
     outDir: "dist",
     assetsDir: "assets",
-    // 使用 esbuild 压缩器（Vite 默认，速度快）
+    // 使用 esbuild 压缩器（Vite 默认，速度最快）
     minify: "esbuild",
     target: "es2020",
-    // 优化 chunk 分割策略（避免循环依赖）
-    rollupOptions: {
-      output: {
-        manualChunks(id) {
-          // 将 node_modules 中的依赖打包成单独的 chunk
-          if (id.includes("node_modules")) {
-            // Vue 核心 + Naive UI（合并以避免循环依赖）
-            if (id.includes("/vue/") || id.includes("naive-ui")) {
-              return "vue-vendor";
-            }
-            // Vue 生态系统（pinia 和 router）
-            if (id.includes("pinia") || id.includes("vue-router") || id.includes("@vue")) {
-              return "vue-ecosystem";
-            }
-            // 图表库
-            if (id.includes("chart.js") || id.includes("vue-chartjs")) {
-              return "charts";
-            }
-            // Markdown 和高亮
-            if (id.includes("markdown-it") || id.includes("highlight.js")) {
-              return "markdown";
-            }
-            // 其他依赖
-            return "vendor";
-          }
-        },
-      },
-    },
-    // Chunk 大小警告限制（增大以避免警告）
-    chunkSizeWarningLimit: 1000,
+    // 完全禁用 sourcemap（生产环境不需要，大幅提升构建速度）
+    sourcemap: false,
+    // 禁用 CSS code splitting（减少构建开销）
+    cssCodeSplit: false,
+    // 禁用压缩大小报告（减少统计开销）
+    reportCompressedSize: false,
+    // Chunk 大小警告限制
+    chunkSizeWarningLimit: 3000,
   },
-  // 实验性功能：使用 Rolldown（Vite 7+）
-  experimental: {
-    // 启用 Rolldown 作为构建后端（提供更快的构建速度）
-    rio: {
-      // Rolldown 配置选项
-      inlineDynamicImports: false,
-      // 启用源代码映射
-      sourcemap: true
-    }
-  },
-  // 优化依赖预构建（也使用 Rolldown）
-  optimizeDeps: {
-    // 强制预构建 Naive UI（提高开发服务器启动速度）
-    include: [
-      'vue',
-      'vue-router',
-      'pinia',
-      'naive-ui',
-      'markdown-it',
-      'highlight.js',
-      'chart.js',
-      'vue-chartjs'
-    ],
-    // 使用 Rolldown 进行依赖优化
-    enabled: true
-  },
+  // 移除实验性 Rolldown（使用传统 Rollup，更稳定）
+  // experimental: { rio: {...} }
 });
