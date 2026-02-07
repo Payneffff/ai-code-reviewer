@@ -21,11 +21,6 @@ def generate_webhook_secret():
     return secrets.token_urlsafe(32)
 
 
-def generate_flask_secret():
-    """生成 Flask 密钥（推荐 24 字节）"""
-    return secrets.token_hex(24)
-
-
 def main():
     print("=" * 70)
     print("安全密钥生成工具")
@@ -35,7 +30,6 @@ def main():
     # 生成各种密钥
     jwt_secret = generate_jwt_secret()
     webhook_secret = generate_webhook_secret()
-    flask_secret = generate_flask_secret()
 
     print("✅ 已生成以下安全密钥：\n")
 
@@ -82,11 +76,9 @@ def main():
             print(jwt_secret)
         elif key_type == 'webhook':
             print(webhook_secret)
-        elif key_type == 'flask':
-            print(flask_secret)
         else:
             print(f"未知类型: {key_type}")
-            print("支持类型: jwt, webhook, flask")
+            print("支持类型: jwt, webhook")
             sys.exit(1)
 
 
