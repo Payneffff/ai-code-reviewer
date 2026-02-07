@@ -2,31 +2,43 @@
 
 ## 项目简介
 
-本项目是一个基于大模型的自动化代码审查工具，帮助开发团队在代码合并或提交时，快速进行智能化的审查(Code Review)，提升代码质量和开发效率。
+Easy-AI-CodeReview 是一个基于大模型的自动化代码审查工具，通过 Webhook 接收 GitLab/GitHub/Gitea 事件，调用 LLM 进行智能代码审查，并将结果发布回平台和 IM 工具。
 
-## 功能
+## 核心功能
 
-- 🚀 多模型灵活切换
-  - 全面兼容 **DeepSeek、OpenAI、通义千问、Ollama** 想用哪个，用哪个！轻松上手，自由切换。
-- 📢 消息实时送达
-  - 审查结果 **一键推送** 到 **钉钉、企业微信、飞书** 及时响应，代码问题无所遁形！
-- 📅 自动生成开发日报
-  - 基于 **GitHub / GitLab / Gitea Commit** 记录，自动梳理每日开发动态：
-    谁在认真敲代码，谁在划水，一清二楚 😼。
-- 🔗 多平台支持
-  - 全面支持 **GitLab、GitHub、Gitea** 三大主流代码托管平台，一套系统，多平台通用！
-- 📊 数据可视化 Dashboard
-  - 集中展示所有 **Code Review 记录**，提供清晰的：
-    - 项目整体统计
-    - 成员贡献分析
-  - 数据说话，甩锅无门！
+### 🚀 智能代码审查
 
-- | 🎭 多种审查风格，任你挑！ | 风格               | 描述                                   | 示例 |
-  | ------------------------- | ------------------ | -------------------------------------- | ---- |
-  | 🤵**专业型**              | 严谨细致、正式专业 | _建议优化此函数的命名，以提升可读性。_ |      |
-  | 😈**毒舌型**              | 毒舌吐槽、直击要害 | _你确定这是人能读的代码？_             |      |
-  | 🌸**绅士型**              | 温柔委婉、如沐春风 | _或许这里可以再优化一下呢~_            |      |
-  | 🤪**幽默型**              | 搞笑风趣、快乐改码 | _这段 if-else 比我相亲经历还复杂！_    |      |
+- **多模型支持**: DeepSeek、OpenAI、通义千问、Ollama 自由切换
+- **审查类型**: MR/PR 审查、Push 事件审查、文件审查、对话审查
+- **多种风格**: 专业型、毒舌型、绅士型、幽默型四款审查风格
+- **语言识别**: 自动检测代码语言并选择对应的审查提示词
+
+### 🎯 审查队列系统
+
+- **智能队列管理**: 支持多用户并发审查，自动排队处理
+- **任务取消**: 可随时取消排队中的审查任务
+- **进度统计**: 实时显示队列位置、预计等待时间
+- **会话恢复**: 对话审查支持会话恢复和历史查询
+- **SSE 流式输出**: 支持自动重连，稳定可靠的流式响应
+
+### 📊 可视化 Dashboard
+
+- **Vue 3 + Element Plus**: 现代化的前端界面
+- **数据统计**: 项目概览、成员贡献分析、趋势图表
+- **分页查询**: 高效的大数据量查询体验
+- **JWT 认证**: 安全的用户认证机制
+
+### 🔔 多平台集成
+
+- **代码托管平台**: GitLab、GitHub、Gitea 全支持
+- **消息推送**: 钉钉、企业微信、飞书、自定义 Webhook
+- **日报功能**: 自动生成每日代码开发日报
+
+### 💾 双数据库支持
+
+- **SQLite**: 开发环境默认，开箱即用
+- **MySQL**: 生产环境推荐，性能更强
+- **抽象层设计**: 统一的数据库接口，无缝切换
 
 ## 原理
 
@@ -95,48 +107,51 @@ flowchart TD
 
 ## 快速开始
 
-### 方式一：Docker 部署（推荐）
+### Docker 部署（推荐）
 
 ```bash
-# 1. 克隆项目
+# 克隆项目
 git clone https://github.com/spherical-up/Easy-AI-CodeReview
 cd Easy-AI-CodeReview
 
-# 2. 配置环境变量
+# 配置环境变量
 cp config/.env.dist config/.env
-# 编辑 config/.env 文件，配置必要参数
+# 编辑 config/.env，配置 LLM API 等必要参数
 
-# 3. 启动服务
+# 启动服务
 docker-compose up -d
 
-# 4. 访问 Dashboard
-# 浏览器打开 http://localhost:5001
+# 访问 Dashboard
+open http://localhost:5001
 ```
 
-### 方式二：本地 Python 部署
+### 本地部署
 
 ```bash
-# 1. 克隆项目
+# 克隆项目
 git clone https://github.com/spherical-up/Easy-AI-CodeReview
 cd Easy-AI-CodeReview
 
-# 2. 安装 Python 依赖
+# 安装依赖
 pip install -r requirements.txt
 
-# 3. 配置环境变量
+# 配置环境变量
 cp config/.env.dist config/.env
-# 编辑 config/.env 文件，配置必要参数
 
-# 4. 启动统一服务（推荐）
+# 启动服务
 python main.py
-# 或者直接访问浏览器
+
+# 访问 http://localhost:5001
 ```
 
-**服务端口**: 默认 5001（可通过 `SERVER_PORT` 环境变量配置）
+### 前端开发
 
-**访问地址**: http://localhost:5001
-
-**注意**: 前端使用 Vue 3 构建，位于 `web/dist/` 目录。
+```bash
+cd web
+npm install
+npm run dev     # 开发服务器（端口 5173）
+npm run build   # 构建生产版本
+```
 
 ## 配置 Webhook
 
@@ -180,9 +195,28 @@ python main.py
 项目采用统一服务架构，所有功能（Dashboard、API、Webhook）通过单一端口提供：
 
 - **主启动脚本**: `main.py`
-- **应用工厂**: `app.py` (FastAPI)
-- **路由模块**: `routes/` 目录 (FastAPI APIRouter)
+- **应用框架**: FastAPI（异步高性能）
+- **路由模块**: `routes/` 目录
 - **默认端口**: 5001
+
+### 核心流程
+
+```mermaid
+flowchart LR
+    A[GitLab/GitHub/Gitea] --> B[Webhook 接收]
+    B --> C[平台识别]
+    C --> D{事件类型}
+    D -->|MR/PR| E[代码审查]
+    D -->|Push| F[可选审查]
+    D -->|文件审查| G[队列系统]
+    E --> H[LLM 分析]
+    F --> H
+    G --> H
+    H --> I[结果发布]
+    I --> J[平台评论]
+    I --> K[IM 推送]
+    I --> L[数据库存储]
+```
 
 ### 目录结构
 
@@ -241,55 +275,72 @@ web/                 # Vue 3 前端
 - 📄 分页查询
 - 🔐 JWT 认证保护
 
-## 配置说明
+## 核心配置
 
-### 核心环境变量
+### 必要配置
 
 ```bash
-# 服务端口
-SERVER_PORT=5001
+# LLM 提供商（四选一）
+LLM_PROVIDER=deepseek|openai|qwen|ollama
 
-# LLM 配置
-LLM_PROVIDER=deepseek
+# DeepSeek 配置（示例）
 DEEPSEEK_API_KEY=your_api_key
+DEEPSEEK_API_BASE=https://api.deepseek.com
 
-# 数据库
-DATABASE_TYPE=mysql
-MYSQL_HOST=localhost
-MYSQL_PORT=3306
-MYSQL_USERNAME=root
-MYSQL_PASSWORD=password
-MYSQL_DATABASE=ai_code_review
+# 数据库类型（默认 sqlite）
+DATABASE_TYPE=sqlite|mysql
+```
 
-# Git 平台
+### 可选配置
+
+```bash
+# Git 平台 Token（用于发布评论）
 GITLAB_ACCESS_TOKEN=your_token
 GITHUB_ACCESS_TOKEN=your_token
 GITEA_ACCESS_TOKEN=your_token
 
-# 审查配置
+# 审查风格：professional|sarcastic|gentle|humorous
 REVIEW_STYLE=professional
-REVIEW_MAX_TOKENS=15000
-SUPPORTED_EXTENSIONS=.java,.py,.js,.vue,.go
+
+# 队列配置
+QUEUE_MAX_CONCURRENT=3
+QUEUE_AVG_REVIEW_TIME=30
 
 # 功能开关
 PUSH_REVIEW_ENABLED=1
 ENABLE_DAILY_REPORT=1
-REPORT_CRONTAB_EXPRESSION=0 18 * * 1-5
 ```
 
-详细配置说明请查看 [配置指南](docs/CONFIGURATION_GUIDE.md)。
+详细配置请参考 [配置指南](docs/CONFIGURATION_GUIDE.md)
 
 ## 📚 文档
 
-详细的文档请查看 [docs/](docs/) 目录：
+- [配置指南](docs/CONFIGURATION_GUIDE.md) - 环境变量和功能配置
+- [文件审查指南](docs/FILE_REVIEW_GUIDE.md) - 文件审查功能使用
+- [常见问题](docs/faq.md) - 问题排查和解决方案
+- [平台对比](docs/PLATFORM_COMPARISON.md) - GitLab/GitHub/Gitea 对比
 
-- [功能测试报告](docs/FUNCTIONALITY_TEST_REPORT.md)
-- [优化功能总结](docs/OPTIMIZATION_SUMMARY.md)
-- [配置指南](docs/CONFIGURATION_GUIDE.md)
-- [文件审查指南](docs/FILE_REVIEW_GUIDE.md)
-- [常见问题](docs/faq.md)
-- 更多...
+## 📝 目录结构
 
-## License
+```text
+src/
+├── database/       # 数据库抽象层（SQLite/MySQL）
+├── llm/            # LLM 客户端工厂
+├── service/        # 业务服务层（队列、趋势、审查）
+├── queue/          # 异步队列 worker
+├── utils/          # 工具类（审查器、消息通知）
+├── gitlab/         # GitLab Webhook 处理
+├── github/         # GitHub Webhook 处理
+└── gitea/          # Gitea Webhook 处理
+
+routes/             # FastAPI 路由
+web/                # Vue 3 前端
+```
+
+## 📄 许可证
 
 MIT License
+
+---
+
+**项目地址**: [Easy-AI-CodeReview](https://github.com/spherical-up/Easy-AI-CodeReview)
