@@ -45,6 +45,7 @@ export const fileReviewApi = {
     const controller = new AbortController()
     const maxRetries = 3
     let retryCount = 0
+    let isCancelled = false
 
     const connectStream = () => {
       fetch(url, {
@@ -57,6 +58,8 @@ export const fileReviewApi = {
         signal: controller.signal
       })
         .then(response => {
+          if (isCancelled) return
+
           // 成功连接后重置重试计数
           retryCount = 0
 
@@ -69,8 +72,8 @@ export const fileReviewApi = {
           let buffer = ''
 
           const processText = ({ done, value }) => {
-            if (done) {
-              onDone && onDone()
+            if (done || isCancelled) {
+              if (!isCancelled) onDone && onDone()
               return
             }
 
@@ -120,6 +123,8 @@ export const fileReviewApi = {
           return reader.read().then(processText)
         })
         .catch(error => {
+          if (isCancelled) return
+
           if (error.name === 'AbortError') {
             console.log('Stream cancelled by user')
             return
@@ -135,7 +140,7 @@ export const fileReviewApi = {
 
             // 延迟重连（递增延迟：1s, 2s, 3s）
             setTimeout(() => {
-              connectStream()
+              if (!isCancelled) connectStream()
             }, 1000 * retryCount)
           } else {
             console.error('Max retries reached, giving up')
@@ -148,7 +153,10 @@ export const fileReviewApi = {
     connectStream()
 
     // 返回取消函数
-    return () => controller.abort()
+    return () => {
+      isCancelled = true
+      controller.abort()
+    }
   },
 
   /**

@@ -70,14 +70,21 @@
             <n-button
               type="primary"
               @click="startReview"
-              :disabled="selectedFiles.length === 0"
+              :disabled="selectedFiles.length === 0 || reviewing"
               :loading="reviewing"
             >
               开始审查 ({{ selectedFiles.length }})
             </n-button>
             <n-button
+              v-if="reviewing"
+              type="error"
+              @click="handleCancelReview"
+            >
+              取消审查
+            </n-button>
+            <n-button
               @click="clearSelection"
-              :disabled="selectedFiles.length === 0"
+              :disabled="selectedFiles.length === 0 || reviewing"
             >
               清空
             </n-button>
@@ -126,9 +133,14 @@
             >
               <div class="result-header">
                 <span class="file-name">{{ getFileName(msg.file_path) }}</span>
-                <n-tag :type="getScoreType(msg.score)" size="small">
-                  {{ msg.score?.toFixed(1) || "-" }}分
-                </n-tag>
+                <n-space>
+                  <n-tag v-if="getFileTiming(msg.file_path)" size="small" type="info">
+                    {{ formatDuration(getFileTiming(msg.file_path)) }}
+                  </n-tag>
+                  <n-tag :type="getScoreType(msg.score)" size="small">
+                    {{ msg.score?.toFixed(1) || "-" }}分
+                  </n-tag>
+                </n-space>
               </div>
               <div class="result-content">
                 <MarkdownRenderer :content="msg.content" />
@@ -222,6 +234,11 @@ const retryStatus = ref({
   retryCount: 0,
   maxRetries: 3
 });
+// 取消函数
+const cancelReview = ref(null);
+// 审查时间统计
+const fileTimings = ref([]); // [{file, startTime, endTime, duration}]
+const reviewStartTime = ref(null);
 
 const branchOptions = computed(() =>
   branches.value.map((b) => ({ label: b.name, value: b.name })),
@@ -355,19 +372,103 @@ const clearSelection = () => {
   selectedFiles.value = [];
 };
 
+// 取消审查
+const handleCancelReview = () => {
+  if (cancelReview.value) {
+    cancelReview.value();
+    cancelReview.value = null;
+  }
+  reviewing.value = false;
+  reviewProgress.value = { current: 0, total: 0, currentFile: '' };
+  retryStatus.value = { isRetrying: false, retryCount: 0, maxRetries: 3 };
+
+  // 清除会话状态
+  const sessionKey = `file_review_${route.params.id}`;
+  localStorage.removeItem(sessionKey);
+
+  message.info("已取消审查");
+};
+
+// 检查并恢复会话
+const checkAndRestoreSession = () => {
+  const sessionKey = `file_review_${route.params.id}`;
+  const sessionData = localStorage.getItem(sessionKey);
+
+  if (sessionData) {
+    try {
+      const session = JSON.parse(sessionData);
+      const sessionAge = Date.now() - session.timestamp;
+
+      // 会话超过 1 小时则不恢复
+      if (sessionAge > 3600000) {
+        localStorage.removeItem(sessionKey);
+        return;
+      }
+
+      // 提示用户恢复
+      const shouldRestore = confirm(
+        `检测到未完成的审查会话（${session.selectedFiles.length} 个文件，${Math.round((Date.now() - session.startTime) / 1000)}秒前开始），是否恢复？`
+      );
+
+      if (shouldRestore) {
+        selectedFiles.value = session.selectedFiles;
+        selectedBranch.value = session.selectedBranch;
+        checkedKeys.value = session.selectedFiles;
+        message.info("已恢复审查会话，请点击开始审查");
+      } else {
+        localStorage.removeItem(sessionKey);
+      }
+    } catch (e) {
+      console.error('恢复会话失败:', e);
+      localStorage.removeItem(sessionKey);
+    }
+  }
+};
+
+// 格式化耗时
+const formatDuration = (ms) => {
+  if (!ms) return '-';
+  if (ms < 1000) return `${ms}ms`;
+  return `${(ms / 1000).toFixed(1)}s`;
+};
+
+// 获取文件耗时
+const getFileTiming = (filePath) => {
+  const timing = fileTimings.value.find(t => t.file === filePath);
+  return timing?.duration;
+};
+
 const startReview = async () => {
   if (selectedFiles.value.length === 0) return message.warning("请选择文件");
+
+  // 清空之前的取消函数
+  if (cancelReview.value) {
+    cancelReview.value();
+    cancelReview.value = null;
+  }
+
   reviewing.value = true;
   chatMessages.value = [];
   errorMessages.value = [];
   reviewProgress.value = { current: 0, total: 0, currentFile: '' };
   retryStatus.value = { isRetrying: false, retryCount: 0, maxRetries: 3 };
+  fileTimings.value = [];
+  reviewStartTime.value = Date.now();
+
+  // 保存会话状态到 localStorage（用于会话恢复）
+  const sessionKey = `file_review_${route.params.id}`;
+  localStorage.setItem(sessionKey, JSON.stringify({
+    selectedFiles: selectedFiles.value,
+    selectedBranch: selectedBranch.value,
+    startTime: reviewStartTime.value,
+    timestamp: Date.now()
+  }));
 
   try {
     const pid = parseInt(route.params.id);
 
     // 使用流式 API
-    fileReviewApi.reviewFilesStream(
+    cancelReview.value = fileReviewApi.reviewFilesStream(
       pid,
       {
         branch: selectedBranch.value,
@@ -379,11 +480,31 @@ const startReview = async () => {
           console.log(`开始审查 ${total} 个文件`);
         },
         onProgress: (current, total, filePath) => {
+          // 记录文件开始时间
+          if (reviewProgress.value.current !== current) {
+            const existingTiming = fileTimings.value.find(t => t.file === filePath);
+            if (!existingTiming) {
+              fileTimings.value.push({
+                file: filePath,
+                startTime: Date.now(),
+                endTime: null,
+                duration: null
+              });
+            }
+          }
+
           reviewProgress.value.current = current;
           reviewProgress.value.currentFile = filePath;
           console.log(`进度: ${current}/${total} - ${filePath}`);
         },
         onResult: (fileIndex, data) => {
+          // 记录文件结束时间
+          const timing = fileTimings.value.find(t => t.file === data.file_path);
+          if (timing) {
+            timing.endTime = Date.now();
+            timing.duration = timing.endTime - timing.startTime;
+          }
+
           if (data.error) {
             errorMessages.value.push(data);
           } else {
@@ -394,8 +515,20 @@ const startReview = async () => {
           reviewing.value = false;
           reviewProgress.value = { current: 0, total: 0, currentFile: '' };
           retryStatus.value = { isRetrying: false, retryCount: 0, maxRetries: 3 };
+          cancelReview.value = null;
+
+          // 清除会话状态
+          const sessionKey = `file_review_${route.params.id}`;
+          localStorage.removeItem(sessionKey);
+
+          // 计算总耗时
+          const totalDuration = Date.now() - reviewStartTime.value;
+          const avgDuration = fileTimings.value.length > 0
+            ? Math.round(fileTimings.value.reduce((sum, t) => sum + (t.duration || 0), 0) / fileTimings.value.length)
+            : 0;
+
           message.success(
-            `完成：${totalResults} 成功，${totalErrors} 失败`,
+            `完成：${totalResults} 成功，${totalErrors} 失败（总耗时: ${Math.round(totalDuration / 1000)}s，平均: ${avgDuration}ms/文件）`,
           );
         },
         onRetrying: (retryCount, maxRetries) => {
@@ -412,6 +545,11 @@ const startReview = async () => {
           reviewing.value = false;
           reviewProgress.value = { current: 0, total: 0, currentFile: '' };
           retryStatus.value = { isRetrying: false, retryCount: 0, maxRetries: 3 };
+          cancelReview.value = null;
+
+          // 清除会话状态
+          const sessionKey = `file_review_${route.params.id}`;
+          localStorage.removeItem(sessionKey);
         }
       }
     );
@@ -421,6 +559,11 @@ const startReview = async () => {
     reviewing.value = false;
     reviewProgress.value = { current: 0, total: 0, currentFile: '' };
     retryStatus.value = { isRetrying: false, retryCount: 0, maxRetries: 3 };
+    cancelReview.value = null;
+
+    // 清除会话状态
+    const sessionKey = `file_review_${route.params.id}`;
+    localStorage.removeItem(sessionKey);
   }
 };
 
@@ -454,6 +597,8 @@ onMounted(async () => {
   await projectStore.fetchProjectComplete(pid);
   project.value = projectStore.currentProject;
   await loadBranches();
+  // 检查并恢复会话
+  checkAndRestoreSession();
 });
 </script>
 
