@@ -696,6 +696,105 @@ class MySQLDatabase(MySQLUserMixin, BaseDatabase):
             logger.error(f"Error getting project stats: {e}")
             return {}
 
+    def batch_get_project_stats(self, project_ids: List[int]) -> Dict[int, dict]:
+        """
+        批量获取项目统计信息（优化 N+1 查询）
+        Batch get project statistics
+
+        Args:
+            project_ids: 项目 ID 列表
+
+        Returns:
+            Dict[int, dict]: 项目 ID 到统计信息的映射
+        """
+        try:
+            if not project_ids:
+                return {}
+
+            # 首先获取项目名称映射
+            project_name_map = {}
+            conn = self._get_connection()
+            cursor = conn.cursor()
+
+            placeholders = ','.join(['%s' for _ in project_ids])
+            cursor.execute(f'''
+                SELECT id, name FROM projects WHERE id IN ({placeholders})
+            ''', project_ids)
+
+            for row in cursor.fetchall():
+                project_name_map[row[0]] = row[1]
+
+            if not project_name_map:
+                conn.close()
+                return {}
+
+            # 批量查询 MR 审查统计
+            mr_placeholders = ','.join(['%s' for _ in project_name_map.values()])
+            mr_query = f'''
+                SELECT
+                    project_name,
+                    COUNT(*) as review_count,
+                    AVG(score) as average_score,
+                    SUM(additions) as total_additions,
+                    SUM(deletions) as total_deletions,
+                    COUNT(DISTINCT author) as author_count
+                FROM mr_review_log
+                WHERE project_name IN ({mr_placeholders})
+                GROUP BY project_name
+            '''
+            cursor.execute(mr_query, list(project_name_map.values()))
+            mr_stats_map = {row[0]: row for row in cursor.fetchall()}
+
+            # 批量查询 Push 审查统计
+            push_query = f'''
+                SELECT
+                    project_name,
+                    COUNT(*) as review_count,
+                    AVG(score) as average_score,
+                    SUM(additions) as total_additions,
+                    SUM(deletions) as total_deletions,
+                    COUNT(DISTINCT author) as author_count
+                FROM push_review_log
+                WHERE project_name IN ({mr_placeholders})
+                GROUP BY project_name
+            '''
+            cursor.execute(push_query, list(project_name_map.values()))
+            push_stats_map = {row[0]: row for row in cursor.fetchall()}
+
+            conn.close()
+
+            # 组合结果
+            result = {}
+            for project_id, project_name in project_name_map.items():
+                mr_stats = mr_stats_map.get(project_name, [0, 0, 0, 0, 0, 0])
+                push_stats = push_stats_map.get(project_name, [0, 0, 0, 0, 0, 0])
+
+                total_reviews = (mr_stats[1] or 0) + (push_stats[1] or 0)
+                weighted_avg = 0
+                if total_reviews > 0:
+                    mr_avg = mr_stats[2] or 0
+                    push_avg = push_stats[2] or 0
+                    mr_count = mr_stats[1] or 0
+                    push_count = push_stats[1] or 0
+                    weighted_avg = (mr_avg * mr_count + push_avg * push_count) / total_reviews
+
+                result[project_id] = {
+                    'review_count': total_reviews,
+                    'average_score': round(weighted_avg, 2) if weighted_avg else 0,
+                    'total_additions': (mr_stats[3] or 0) + (push_stats[3] or 0),
+                    'total_deletions': (mr_stats[4] or 0) + (push_stats[4] or 0),
+                    'total_lines': (mr_stats[3] or 0) + (push_stats[3] or 0) + (mr_stats[4] or 0) + (push_stats[4] or 0),
+                    'author_count': max(mr_stats[5] or 0, push_stats[5] or 0),
+                    'mr_review_count': mr_stats[1] or 0,
+                    'push_review_count': push_stats[1] or 0
+                }
+
+            return result
+
+        except Exception as e:
+            logger.error(f"Error batch getting project stats: {e}")
+            return {}
+
     # ==================== 文件审查记录相关方法 ====================
 
     def get_review_log_detail(self, review_type: str, log_id: int) -> Optional[Dict]:

@@ -76,17 +76,16 @@ async def get_projects(
             # 更新总数
             result['total'] = len(result['data'])
 
-        # 为每个项目添加实时统计信息
+        # 批量获取项目统计信息（优化 N+1 查询）
+        project_ids = [p['id'] for p in result['data']]
+        stats_map = service.batch_get_project_statistics(project_ids)
+
+        # 为每个项目添加统计信息
         for project in result['data']:
-            try:
-                stats = service.get_project_statistics(project['id'])
-                project['review_count'] = stats.get('review_count', 0)
-                project['average_score'] = stats.get('average_score', 0)
-                project['developer_count'] = stats.get('author_count', 0)
-            except:
-                project['review_count'] = 0
-                project['average_score'] = 0
-                project['developer_count'] = 0
+            stats = stats_map.get(project['id'], {})
+            project['review_count'] = stats.get('review_count', 0)
+            project['average_score'] = stats.get('average_score', 0)
+            project['developer_count'] = stats.get('author_count', 0)
 
         return result
 

@@ -277,6 +277,23 @@ class ProjectService:
             logger.error(f"Error getting project statistics: {e}")
             return {}
 
+    def batch_get_project_statistics(self, project_ids: List[int]) -> Dict[int, Dict]:
+        """
+        批量获取项目统计信息（优化 N+1 查询）
+        Batch get project statistics
+
+        Args:
+            project_ids: 项目 ID 列表
+
+        Returns:
+            Dict[int, Dict]: 项目 ID 到统计信息的映射
+        """
+        try:
+            return self.db.batch_get_project_stats(project_ids)
+        except Exception as e:
+            logger.error(f"Error batch getting project statistics: {e}")
+            return {}
+
     def update_project_developers(self, project_name: str, new_developer: str) -> bool:
         """
         更新项目的开发者列表

@@ -31,7 +31,9 @@ class MySQLUserMixin:
         updated_at INT DEFAULT 0 COMMENT '更新时间戳',
         last_login_at INT DEFAULT NULL COMMENT '最后登录时间',
         INDEX idx_username (username),
-        INDEX idx_role (role)
+        INDEX idx_role (role),
+        INDEX idx_is_active (is_active),
+        INDEX idx_created_at (created_at DESC)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户表';
     """
 
@@ -154,25 +156,35 @@ class MySQLUserMixin:
             cursor = conn.cursor()
 
             try:
-                # 构建查询条件
-                where_clause = "" if include_inactive else "WHERE is_active = 1"
+                # 使用参数化查询
+                if include_inactive:
+                    # 查询所有用户
+                    count_query = "SELECT COUNT(*) FROM users"
+                    query = '''
+                        SELECT id, username, full_name, email, avatar_url, role,
+                               is_active, created_at, updated_at, last_login_at
+                        FROM users
+                        ORDER BY created_at DESC
+                        LIMIT %s OFFSET %s
+                    '''
+                    cursor.execute(count_query)
+                    total = cursor.fetchone()[0]
+                    cursor.execute(query, (limit, offset))
+                else:
+                    # 仅查询激活用户（使用参数化查询）
+                    count_query = "SELECT COUNT(*) FROM users WHERE is_active = %s"
+                    query = '''
+                        SELECT id, username, full_name, email, avatar_url, role,
+                               is_active, created_at, updated_at, last_login_at
+                        FROM users
+                        WHERE is_active = %s
+                        ORDER BY created_at DESC
+                        LIMIT %s OFFSET %s
+                    '''
+                    cursor.execute(count_query, (1,))
+                    total = cursor.fetchone()[0]
+                    cursor.execute(query, (1, limit, offset))
 
-                # 查询总数
-                count_query = f"SELECT COUNT(*) FROM users {where_clause}"
-                cursor.execute(count_query)
-                total = cursor.fetchone()[0]
-
-                # 查询数据
-                query = f'''
-                    SELECT id, username, full_name, email, avatar_url, role,
-                           is_active, created_at, updated_at, last_login_at
-                    FROM users
-                    {where_clause}
-                    ORDER BY created_at DESC
-                    LIMIT %s OFFSET %s
-                '''
-
-                cursor.execute(query, (limit, offset))
                 rows = cursor.fetchall()
                 columns = [desc[0] for desc in cursor.description]
                 df = pd.DataFrame(rows, columns=columns)

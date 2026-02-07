@@ -145,26 +145,38 @@ class SQLiteUserMixin:
         """
         try:
             with sqlite3.connect(self.db_path) as conn:
-                # 构建查询条件
-                where_clause = "" if include_inactive else "WHERE is_active = 1"
+                # 构建查询条件（使用参数化查询）
+                if include_inactive:
+                    # 查询所有用户
+                    count_query = "SELECT COUNT(*) FROM users"
+                    query = '''
+                        SELECT id, username, full_name, email, avatar_url, role,
+                               is_active, created_at, updated_at, last_login_at
+                        FROM users
+                        ORDER BY created_at DESC
+                        LIMIT ? OFFSET ?
+                    '''
+                    params = (limit, offset)
+                else:
+                    # 仅查询激活用户（使用参数化查询）
+                    count_query = "SELECT COUNT(*) FROM users WHERE is_active = ?"
+                    query = '''
+                        SELECT id, username, full_name, email, avatar_url, role,
+                               is_active, created_at, updated_at, last_login_at
+                        FROM users
+                        WHERE is_active = ?
+                        ORDER BY created_at DESC
+                        LIMIT ? OFFSET ?
+                    '''
+                    params = (1, limit, offset)
 
                 # 查询总数
-                count_query = f"SELECT COUNT(*) FROM users {where_clause}"
                 cursor = conn.cursor()
-                cursor.execute(count_query)
+                cursor.execute(count_query, (1,) if not include_inactive else ())
                 total = cursor.fetchone()[0]
 
                 # 查询数据
-                query = f'''
-                    SELECT id, username, full_name, email, avatar_url, role,
-                           is_active, created_at, updated_at, last_login_at
-                    FROM users
-                    {where_clause}
-                    ORDER BY created_at DESC
-                    LIMIT ? OFFSET ?
-                '''
-
-                df = pd.read_sql_query(sql=query, con=conn, params=(limit, offset))
+                df = pd.read_sql_query(sql=query, con=conn, params=params)
 
                 return df, total
 

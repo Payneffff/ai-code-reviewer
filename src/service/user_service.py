@@ -3,6 +3,9 @@
 User service layer
 """
 import bcrypt
+import re
+import secrets
+import string
 import time
 from typing import Optional, List, Dict, Tuple
 import requests
@@ -15,8 +18,13 @@ from src.utils.log import logger
 class UserService:
     """用户服务 / User Service"""
 
-    # 默认密码
+    # 默认密码（用于自动注册）
     DEFAULT_PASSWORD = "123456"
+
+    # 密码策略配置
+    MIN_PASSWORD_LENGTH = 8
+    MAX_PASSWORD_LENGTH = 128
+    RESET_PASSWORD_LENGTH = 12
 
     def __init__(self):
         """初始化用户服务"""
@@ -29,6 +37,87 @@ class UserService:
             import os
             self.gitlab_token = os.environ.get("GITLAB_ACCESS_TOKEN")
         return self.gitlab_token
+
+    def generate_reset_password(self, length: int = None) -> str:
+        """
+        生成安全的随机密码
+        Generate secure random password
+
+        Args:
+            length: 密码长度，默认使用 RESET_PASSWORD_LENGTH
+
+        Returns:
+            str: 随机密码
+        """
+        if length is None:
+            length = self.RESET_PASSWORD_LENGTH
+
+        # 确保密码包含大写字母、小写字母、数字和特殊字符
+        alphabet = (
+            string.ascii_letters +  # 大小写字母
+            string.digits +         # 数字
+            "!@#$%^&*"              # 特殊字符
+        )
+
+        password = ''.join(secrets.choice(alphabet) for _ in range(length))
+        return password
+
+    def validate_username(self, username: str) -> bool:
+        """
+        验证用户名格式
+        Validate username format
+
+        Args:
+            username: 用户名
+
+        Returns:
+            bool: 是否有效
+        """
+        if not username:
+            return False
+
+        # 长度限制
+        if len(username) > 100 or len(username) < 1:
+            logger.warning(f"Invalid username length: {len(username)}")
+            return False
+
+        # 格式验证：只允许字母、数字、下划线、连字符、点号
+        if not re.match(r'^[a-zA-Z0-9_.-]+$', username):
+            logger.warning(f"Invalid username format: {username}")
+            return False
+
+        return True
+
+    def validate_password_strength(self, password: str) -> Tuple[bool, str]:
+        """
+        验证密码强度
+        Validate password strength
+
+        Args:
+            password: 密码
+
+        Returns:
+            Tuple[bool, str]: (是否有效, 错误消息)
+        """
+        # 长度检查
+        if len(password) < self.MIN_PASSWORD_LENGTH:
+            return False, f"密码至少需要{self.MIN_PASSWORD_LENGTH}个字符"
+
+        if len(password) > self.MAX_PASSWORD_LENGTH:
+            return False, f"密码不能超过{self.MAX_PASSWORD_LENGTH}个字符"
+
+        # 复杂度检查
+        has_upper = re.search(r'[A-Z]', password)
+        has_lower = re.search(r'[a-z]', password)
+        has_digit = re.search(r'\d', password)
+        has_special = re.search(r'[!@#$%^&*(),.?":{}|<>]', password)
+
+        complexity_score = sum([bool(has_upper), bool(has_lower), bool(has_digit), bool(has_special)])
+
+        if complexity_score < 3:
+            return False, "密码必须包含大写字母、小写字母、数字和特殊符号中的至少3种"
+
+        return True, "密码强度符合要求"
 
     def hash_password(self, password: str) -> str:
         """
@@ -85,8 +174,9 @@ class UserService:
                 commit_data.get('author_username')
             )
 
-            if not username:
-                logger.warning("No username found in commit data")
+            # 验证用户名
+            if not username or not self.validate_username(username):
+                logger.warning(f"Invalid or missing username in commit data")
                 return None
 
             # 检查用户是否存在
@@ -192,6 +282,11 @@ class UserService:
             if not self.verify_password(old_password, user['password_hash']):
                 return False, "旧密码错误"
 
+            # 验证新密码强度
+            is_valid, message = self.validate_password_strength(new_password)
+            if not is_valid:
+                return False, message
+
             new_password_hash = self.hash_password(new_password)
             success = self.db.update_user_password(user_id, new_password_hash)
 
@@ -207,8 +302,8 @@ class UserService:
 
     def reset_password(self, user_id: int) -> Tuple[bool, str]:
         """
-        重置用户密码为默认密码
-        Reset user password to default
+        重置用户密码为随机安全密码
+        Reset user password to secure random password
 
         Args:
             user_id: 用户 ID
@@ -217,12 +312,14 @@ class UserService:
             Tuple[bool, str]: (是否成功, 消息)
         """
         try:
-            default_password_hash = self.hash_password(self.DEFAULT_PASSWORD)
-            success = self.db.update_user_password(user_id, default_password_hash)
+            # 生成安全的随机密码
+            new_password = self.generate_reset_password()
+            password_hash = self.hash_password(new_password)
+            success = self.db.update_user_password(user_id, password_hash)
 
             if success:
                 logger.info(f"Password reset for user ID: {user_id}")
-                return True, f"密码已重置为默认密码：{self.DEFAULT_PASSWORD}"
+                return True, f"密码已重置为：{new_password}"
             else:
                 return False, "密码重置失败"
 

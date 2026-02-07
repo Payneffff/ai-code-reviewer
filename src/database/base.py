@@ -206,6 +206,20 @@ class BaseDatabase(ABC):
         """
         pass
 
+    @abstractmethod
+    def batch_get_project_stats(self, project_ids: List[int]) -> Dict[int, dict]:
+        """
+        批量获取项目统计信息（优化 N+1 查询）
+        Batch get project statistics
+
+        Args:
+            project_ids: 项目 ID 列表
+
+        Returns:
+            Dict[int, dict]: 项目 ID 到统计信息的映射
+        """
+        pass
+
     # ==================== 对话审查相关方法 ====================
 
     @abstractmethod
