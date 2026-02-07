@@ -57,12 +57,21 @@ class QualityAnalyticsService:
             # 误报率
             false_positive_rate = df[df["is_false_positive"] == True].shape[0] / total if total > 0 else 0
 
+            # 计算覆盖率（基于审查记录）
+            df_mr, mr_total = self.db.get_mr_review_logs(limit=10000)
+            coverage_rate = self._calculate_coverage_rate(df_mr)
+
+            # 计算趋势率
+            trend_rate = self._calculate_trend_rate(df_mr)
+
             return {
                 "total_issues": int(total),
                 "by_type": by_type,
                 "by_severity": by_severity,
                 "quality_score": quality_score,
                 "false_positive_rate": round(false_positive_rate * 100, 2),
+                "coverage_rate": coverage_rate,
+                "trend_rate": trend_rate,
                 "period_days": days
             }
 
@@ -78,8 +87,87 @@ class QualityAnalyticsService:
             "by_severity": {},
             "quality_score": 100,
             "false_positive_rate": 0.0,
+            "coverage_rate": 0.0,
+            "trend_rate": 0.0,
             "period_days": 30
         }
+
+    def _calculate_coverage_rate(self, df_mr: pd.DataFrame) -> float:
+        """
+        计算审查覆盖率
+
+        Args:
+            df_mr: 审查记录数据框
+
+        Returns:
+            覆盖率百分比
+        """
+        try:
+            if df_mr.empty:
+                return 0.0
+
+            # 简单计算：有审查记录的提交占比
+            # 实际应该基于所有提交数
+            total_reviews = len(df_mr)
+
+            # 这里简化处理，假设覆盖率基于审查次数
+            # 实际应该从 Git API 获取总提交数
+            if total_reviews == 0:
+                return 0.0
+
+            # 临时算法：基于最近30天的审查次数估算
+            # 假设每天平均有 10 次提交需要审查
+            estimated_total_commits = 300  # 30天 * 10次/天
+            coverage_rate = min(100, (total_reviews / estimated_total_commits) * 100)
+
+            return round(float(coverage_rate), 2)
+
+        except Exception as e:
+            logger.error(f"计算覆盖率失败: {e}")
+            return 0.0
+
+    def _calculate_trend_rate(self, df_mr: pd.DataFrame) -> float:
+        """
+        计算质量趋势率
+
+        Args:
+            df_mr: 审查记录数据框
+
+        Returns:
+            趋势率（正数表示提升，负数表示下降）
+        """
+        try:
+            if df_mr.empty or "score" not in df_mr.columns:
+                return 0.0
+
+            # 按时间排序
+            df_mr = df_mr.sort_values("updated_at")
+
+            # 取最近30条记录
+            recent_df = df_mr.tail(30)
+
+            if len(recent_df) < 2:
+                return 0.0
+
+            # 计算前半部分和后半部分的平均分
+            mid = len(recent_df) // 2
+            first_half_avg = recent_df.iloc[:mid]["score"].mean()
+            second_half_avg = recent_df.iloc[mid:]["score"].mean()
+
+            if pd.isna(first_half_avg) or pd.isna(second_half_avg):
+                return 0.0
+
+            # 计算变化率
+            if first_half_avg > 0:
+                trend_rate = ((second_half_avg - first_half_avg) / first_half_avg) * 100
+            else:
+                trend_rate = 0.0
+
+            return round(float(trend_rate), 2)
+
+        except Exception as e:
+            logger.error(f"计算趋势率失败: {e}")
+            return 0.0
 
     def _calculate_quality_score(self, df: pd.DataFrame) -> int:
         """
@@ -168,7 +256,7 @@ class QualityAnalyticsService:
 
     def get_trend_data(self, project_id: Optional[int] = None, days: int = 90) -> Dict[str, Any]:
         """
-        获取趋势数据
+        获取趋势数据（按严重程度分组）
 
         Args:
             project_id: 项目ID
@@ -178,40 +266,221 @@ class QualityAnalyticsService:
             趋势数据
         """
         try:
-            # 获取审查记录
-            df_mr, _ = self.db.get_mr_review_logs(limit=10000)
+            # 获取问题数据
+            df_issues, total = self.db.get_review_issues(limit=10000)
 
-            if df_mr.empty:
+            if df_issues.empty:
                 return {
                     "dates": [],
-                    "counts": [],
-                    "avg_scores": []
+                    "series": {
+                        "critical": [],
+                        "high": [],
+                        "medium": [],
+                        "low": [],
+                        "info": []
+                    }
                 }
 
-            # 按日期聚合
-            df_mr["date"] = pd.to_datetime(df_mr["updated_at"], unit="s")
-            df_mr = df_mr[df_mr["date"] > (datetime.now() - timedelta(days=days))]
+            # 按日期和严重程度分组
+            df_issues["date"] = pd.to_datetime(df_issues["created_at"], unit="s")
+            df_issues = df_issues[df_issues["date"] > (datetime.now() - timedelta(days=days))]
 
-            daily_stats = df_mr.groupby(df_mr["date"].dt.date).agg({
-                "id": "count",
-                "score": "mean"
-            }).reset_index()
+            # 按日期和严重程度聚合
+            daily_severity = df_issues.groupby([df_issues["date"].dt.date, "severity"]).size().unstack(fill_value=0)
 
-            daily_stats.columns = ["date", "count", "avg_score"]
+            if daily_severity.empty:
+                return {
+                    "dates": [],
+                    "series": {
+                        "critical": [],
+                        "high": [],
+                        "medium": [],
+                        "low": [],
+                        "info": []
+                    }
+                }
+
+            # 确保所有严重程度都存在
+            for severity in ["critical", "high", "medium", "low", "info"]:
+                if severity not in daily_severity.columns:
+                    daily_severity[severity] = 0
+
+            # 转换为前端需要的格式
+            dates = [str(d) for d in daily_severity.index.tolist()]
 
             return {
-                "dates": [str(d) for d in daily_stats["date"].tolist()],
-                "counts": daily_stats["count"].tolist(),
-                "avg_scores": [round(float(s), 2) for s in daily_stats["avg_score"].tolist()]
+                "dates": dates,
+                "series": {
+                    "critical": daily_severity["critical"].tolist(),
+                    "high": daily_severity["high"].tolist(),
+                    "medium": daily_severity["medium"].tolist(),
+                    "low": daily_severity["low"].tolist(),
+                    "info": daily_severity["info"].tolist()
+                }
             }
 
         except Exception as e:
             logger.error(f"获取趋势数据失败: {e}")
             return {
                 "dates": [],
-                "counts": [],
-                "avg_scores": []
+                "series": {
+                    "critical": [],
+                    "high": [],
+                    "medium": [],
+                    "low": [],
+                    "info": []
+                }
             }
+
+    def get_bug_trend(self, days: int = 30) -> List[int]:
+        """
+        获取Bug数量趋势
+
+        Args:
+            days: 统计天数
+
+        Returns:
+            每天的Bug数量列表
+        """
+        try:
+            df, _ = self.db.get_review_issues(limit=10000)
+
+            if df.empty:
+                return []
+
+            # 只统计 bug 类型的问题
+            df_bug = df[df["issue_type"] == "bug"].copy()
+
+            if df_bug.empty:
+                return []
+
+            # 按日期分组
+            df_bug["date"] = pd.to_datetime(df_bug["created_at"], unit="s")
+            df_bug = df_bug[df_bug["date"] > (datetime.now() - timedelta(days=days))]
+
+            daily_counts = df_bug.groupby(df_bug["date"].dt.date).size().tolist()
+
+            return daily_counts
+
+        except Exception as e:
+            logger.error(f"获取Bug趋势失败: {e}")
+            return []
+
+    def get_recent_quality_scores(self, days: int = 7) -> List[float]:
+        """
+        获取最近的质量评分列表
+
+        Args:
+            days: 统计天数
+
+        Returns:
+            质量评分列表
+        """
+        try:
+            df_mr, _ = self.db.get_mr_review_logs(limit=10000)
+
+            if df_mr.empty or "score" not in df_mr.columns:
+                return []
+
+            # 按日期过滤
+            df_mr["date"] = pd.to_datetime(df_mr["updated_at"], unit="s")
+            df_mr = df_mr[df_mr["date"] > (datetime.now() - timedelta(days=days))]
+
+            # 按日期分组计算平均分
+            daily_scores = df_mr.groupby(df_mr["date"].dt.date)["score"].mean().tolist()
+
+            return daily_scores
+
+        except Exception as e:
+            logger.error(f"获取最近质量评分失败: {e}")
+            return []
+
+    def get_issue_distribution(self, days: int = 30) -> Dict[str, Any]:
+        """
+        获取问题分布
+
+        Args:
+            days: 统计天数
+
+        Returns:
+            问题分布数据
+        """
+        try:
+            df, total = self.db.get_review_issues(limit=10000)
+
+            if total == 0:
+                return {
+                    "by_type": {},
+                    "by_severity": {},
+                    "total": 0
+                }
+
+            # 按类型统计
+            by_type = df["issue_type"].value_counts().to_dict()
+
+            # 按严重程度统计
+            by_severity = df["severity"].value_counts().to_dict()
+
+            return {
+                "by_type": by_type,
+                "by_severity": by_severity,
+                "total": int(total)
+            }
+
+        except Exception as e:
+            logger.error(f"获取问题分布失败: {e}")
+            return {
+                "by_type": {},
+                "by_severity": {},
+                "total": 0
+            }
+
+    def get_file_quality_analysis(self, project_id: int, days: int = 30) -> List[Dict[str, Any]]:
+        """
+        获取文件质量分析
+
+        Args:
+            project_id: 项目ID
+            days: 统计天数
+
+        Returns:
+            高风险文件列表
+        """
+        try:
+            df, total = self.db.get_review_issues(limit=10000)
+
+            if total == 0:
+                return []
+
+            # 按文件路径统计
+            df_files = df[df["file_path"].notna()].copy()
+
+            if df_files.empty:
+                return []
+
+            # 按文件分组统计
+            file_stats = df_files.groupby("file_path").agg({
+                "id": "count",
+                "severity": lambda x: (x == "critical").sum() + (x == "high").sum() * 0.5
+            }).reset_index()
+
+            file_stats.columns = ["file_path", "issue_count", "severity_score"]
+            file_stats = file_stats.sort_values(["severity_score", "issue_count"], ascending=False)
+
+            # 转换为列表
+            result = []
+            for _, row in file_stats.head(20).iterrows():
+                result.append({
+                    "file_path": row["file_path"],
+                    "issue_count": int(row["issue_count"]),
+                    "risk_score": round(float(row["severity_score"]), 2)
+                })
+
+            return result
+
+        except Exception as e:
+            logger.error(f"获取文件质量分析失败: {e}")
+            return []
 
 
 class TrendPredictor:
