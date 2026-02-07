@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 
 from dependencies import get_current_user_async
+from src.middleware.permission import get_accessible_projects_filter
 from src.service.project_service import ProjectService
 from src.service.review_service import ReviewService
 from src.utils.log import logger
@@ -42,7 +43,7 @@ async def get_projects(
     page: int = Query(default=1, ge=1, description="页码"),
     page_size: int = Query(default=20, ge=1, le=100, description="每页大小"),
     search: Optional[str] = Query(default=None, description="搜索关键词"),
-    current_user: str = Depends(get_current_user_async)
+    current_user: dict = Depends(get_current_user_async)
 ):
     """获取项目列表
 
@@ -50,18 +51,30 @@ async def get_projects(
         page: 页码（从 1 开始）
         page_size: 每页大小（1-100）
         search: 搜索关键词
-        current_user: 当前登录用户
+        current_user: 当前登录用户（dict，包含 username、role、user_id）
 
     Returns:
         项目列表和分页信息
     """
     try:
+        # 获取用户可访问的项目 ID 列表（数据权限隔离）
+        accessible_project_ids = await get_accessible_projects_filter(current_user)
+
         service = ProjectService()
         result = service.list_projects(
             page=page,
             page_size=page_size,
             search=search
         )
+
+        # 权限过滤：如果不是管理员，过滤无权访问的项目
+        if accessible_project_ids is not None:
+            result['data'] = [
+                p for p in result['data']
+                if p['id'] in accessible_project_ids
+            ]
+            # 更新总数
+            result['total'] = len(result['data'])
 
         # 为每个项目添加实时统计信息
         for project in result['data']:
@@ -88,13 +101,13 @@ async def get_projects(
 @router.get("/api/projects/{project_id}", summary="获取项目详情")
 async def get_project_detail(
     project_id: int,
-    current_user: str = Depends(get_current_user_async)
+    current_user: dict = Depends(get_current_user_async)
 ):
     """获取项目详情
 
     Args:
         project_id: 项目 ID
-        current_user: 当前登录用户
+        current_user: 当前登录用户（dict，包含 username、role、user_id）
 
     Returns:
         项目详情
@@ -104,6 +117,23 @@ async def get_project_detail(
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="无效的项目ID"
+            )
+
+        # 权限检查：验证用户是否有权访问该项目
+        user_service = __import__('src.service.user_service', fromlist=['get_user_service']).get_user_service()
+        user_id = current_user.get('user_id', 0)
+        role = current_user.get('role', 'user')
+
+        has_access = user_service.check_project_access(
+            user_id=user_id,
+            project_id=project_id,
+            role=role
+        )
+
+        if not has_access:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="无权访问该项目"
             )
 
         service = ProjectService()
