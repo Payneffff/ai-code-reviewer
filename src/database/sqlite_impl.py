@@ -232,6 +232,44 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
                 cursor.execute('CREATE INDEX IF NOT EXISTS idx_project_members_project ON project_members(project_id)')
                 cursor.execute('CREATE INDEX IF NOT EXISTS idx_project_members_user ON project_members(user_id)')
 
+                # ===== 新增: Phase 1 - 智能问题分类与分级系统 =====
+                # 创建 review_issues 表
+                cursor.execute('''
+                    CREATE TABLE IF NOT EXISTS review_issues (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        review_log_id INTEGER NOT NULL,
+                        issue_type VARCHAR(20) NOT NULL,
+                        severity VARCHAR(10) NOT NULL,
+                        rule_id VARCHAR(50),
+                        title VARCHAR(200),
+                        description TEXT,
+                        file_path VARCHAR(500),
+                        line_number INTEGER,
+                        suggestion TEXT,
+                        confidence DECIMAL(3,2),
+                        is_false_positive BOOLEAN DEFAULT 0,
+                        created_at INTEGER DEFAULT 0,
+                        updated_at INTEGER DEFAULT 0,
+                        FOREIGN KEY (review_log_id) REFERENCES mr_review_log(id)
+                    )
+                ''')
+                cursor.execute('CREATE INDEX IF NOT EXISTS idx_review_log ON review_issues(review_log_id)')
+                cursor.execute('CREATE INDEX IF NOT EXISTS idx_type_severity ON review_issues(issue_type, severity)')
+
+                # 创建 false_positive_rules 表
+                cursor.execute('''
+                    CREATE TABLE IF NOT EXISTS false_positive_rules (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        project_id INTEGER,
+                        rule_id VARCHAR(50) NOT NULL,
+                        file_pattern VARCHAR(200),
+                        line_pattern VARCHAR(500),
+                        created_by INTEGER,
+                        created_at INTEGER DEFAULT 0
+                    )
+                ''')
+                cursor.execute('CREATE INDEX IF NOT EXISTS idx_project_rule ON false_positive_rules(project_id, rule_id)')
+
                 conn.commit()
                 logger.info(f"SQLite 数据库初始化成功: {self.db_path}")
         except sqlite3.DatabaseError as e:
@@ -1201,3 +1239,201 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
         except Exception as e:
             logger.error(f"Error updating review log status: {e}")
             return False
+
+    # ===== 新增: Phase 1 - 问题管理方法 =====
+
+    def insert_review_issues(self, issues: List) -> None:
+        """
+        批量插入审查问题
+
+        Args:
+            issues: IssueEntity 列表
+        """
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+
+                for issue in issues:
+                    cursor.execute('''
+                        INSERT INTO review_issues (
+                            review_log_id, issue_type, severity, rule_id,
+                            title, description, file_path, line_number,
+                            suggestion, confidence, is_false_positive,
+                            created_at, updated_at
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ''', (
+                        issue.review_log_id,
+                        issue.issue_type,
+                        issue.severity,
+                        issue.rule_id,
+                        issue.title,
+                        issue.description,
+                        issue.file_path,
+                        issue.line_number,
+                        issue.suggestion,
+                        issue.confidence,
+                        1 if issue.is_false_positive else 0,
+                        issue.created_at,
+                        issue.updated_at
+                    ))
+
+                conn.commit()
+                logger.info(f"Inserted {len(issues)} review issues")
+
+        except sqlite3.DatabaseError as e:
+            logger.error(f"Error inserting review issues: {e}")
+            raise
+
+    def get_review_issues(
+        self,
+        review_log_id: Optional[int] = None,
+        issue_type: Optional[str] = None,
+        severity: Optional[str] = None,
+        is_false_positive: Optional[bool] = None,
+        limit: int = 100,
+        offset: int = 0
+    ) -> Tuple[pd.DataFrame, int]:
+        """
+        查询审查问题
+
+        Args:
+            review_log_id: 审查记录ID
+            issue_type: 问题类型过滤
+            severity: 严重程度过滤
+            is_false_positive: 是否误报过滤
+            limit: 每页数量
+            offset: 偏移量
+
+        Returns:
+            Tuple[pd.DataFrame, int]: (查询结果, 总数)
+        """
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                query = "SELECT * FROM review_issues WHERE 1=1"
+                params = []
+
+                if review_log_id is not None:
+                    query += " AND review_log_id = ?"
+                    params.append(review_log_id)
+
+                if issue_type is not None:
+                    query += " AND issue_type = ?"
+                    params.append(issue_type)
+
+                if severity is not None:
+                    query += " AND severity = ?"
+                    params.append(severity)
+
+                if is_false_positive is not None:
+                    query += " AND is_false_positive = ?"
+                    params.append(1 if is_false_positive else 0)
+
+                # 获取总数
+                count_query = query.replace("SELECT *", "SELECT COUNT(*)")
+                total_df = pd.read_sql_query(count_query, conn, params=params)
+                total = int(total_df.iloc[0, 0])
+
+                # 分页查询
+                query += " ORDER BY created_at DESC LIMIT ? OFFSET ?"
+                params.extend([limit, offset])
+
+                df = pd.read_sql_query(query, conn, params=params)
+                return df, total
+
+        except Exception as e:
+            logger.error(f"Error getting review issues: {e}")
+            return pd.DataFrame(), 0
+
+    def mark_false_positive(self, issue_id: int, is_false_positive: bool) -> None:
+        """
+        标记误报
+
+        Args:
+            issue_id: 问题ID
+            is_false_positive: 是否误报
+        """
+        try:
+            import time
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+                cursor.execute('''
+                    UPDATE review_issues
+                    SET is_false_positive = ?, updated_at = ?
+                    WHERE id = ?
+                ''', (1 if is_false_positive else 0, int(time.time()), issue_id))
+                conn.commit()
+                logger.info(f"Marked issue {issue_id} as false_positive={is_false_positive}")
+
+        except sqlite3.DatabaseError as e:
+            logger.error(f"Error marking false positive: {e}")
+            raise
+
+    def insert_false_positive_rule(self, rule) -> int:
+        """
+        插入误报规则
+
+        Args:
+            rule: FalsePositiveRuleEntity 实例
+
+        Returns:
+            插入的规则ID
+        """
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+                cursor.execute('''
+                    INSERT INTO false_positive_rules (
+                        project_id, rule_id, file_pattern,
+                        line_pattern, created_by, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?)
+                ''', (
+                    rule.project_id,
+                    rule.rule_id,
+                    rule.file_pattern,
+                    rule.line_pattern,
+                    rule.created_by,
+                    rule.created_at
+                ))
+
+                conn.commit()
+                rule_id = cursor.lastrowid
+                logger.info(f"Inserted false positive rule {rule_id}")
+                return rule_id
+
+        except sqlite3.DatabaseError as e:
+            logger.error(f"Error inserting false positive rule: {e}")
+            raise
+
+    def get_false_positive_rules(
+        self,
+        project_id: Optional[int] = None,
+        rule_id: Optional[str] = None
+    ) -> pd.DataFrame:
+        """
+        查询误报规则
+
+        Args:
+            project_id: 项目ID过滤
+            rule_id: 规则ID过滤
+
+        Returns:
+            规则列表
+        """
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                query = "SELECT * FROM false_positive_rules WHERE 1=1"
+                params = []
+
+                if project_id is not None:
+                    query += " AND project_id = ?"
+                    params.append(project_id)
+
+                if rule_id is not None:
+                    query += " AND rule_id = ?"
+                    params.append(rule_id)
+
+                return pd.read_sql_query(query, conn, params=params)
+
+        except Exception as e:
+            logger.error(f"Error getting false positive rules: {e}")
+            return pd.DataFrame()

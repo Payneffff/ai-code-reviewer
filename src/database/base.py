@@ -9,6 +9,7 @@ import pandas as pd
 from src.entity.review_entity import MergeRequestReviewEntity, PushReviewEntity
 from src.entity.project_entity import ProjectEntity
 from src.entity.user_entity import UserEntity, ProjectMemberEntity
+from src.entity.issue_entity import IssueEntity, FalsePositiveRuleEntity
 
 
 class BaseDatabase(ABC):
@@ -670,5 +671,90 @@ class BaseDatabase(ABC):
 
         Returns:
             List[int]: 可访问的项目 ID 列表
+        """
+        pass
+
+    # ===== 新增: Phase 1 - 问题管理抽象方法 =====
+
+    @abstractmethod
+    def insert_review_issues(self, issues: List[IssueEntity]) -> None:
+        """
+        批量插入审查问题
+        Insert review issues
+
+        Args:
+            issues: IssueEntity 列表
+        """
+        pass
+
+    @abstractmethod
+    def get_review_issues(
+        self,
+        review_log_id: Optional[int] = None,
+        issue_type: Optional[str] = None,
+        severity: Optional[str] = None,
+        is_false_positive: Optional[bool] = None,
+        limit: int = 100,
+        offset: int = 0
+    ) -> Tuple[pd.DataFrame, int]:
+        """
+        查询审查问题
+
+        Args:
+            review_log_id: 审查记录ID
+            issue_type: 问题类型过滤
+            severity: 严重程度过滤
+            is_false_positive: 是否误报过滤
+            limit: 每页数量
+            offset: 偏移量
+
+        Returns:
+            Tuple[pd.DataFrame, int]: (查询结果, 总数)
+        """
+        pass
+
+    @abstractmethod
+    def mark_false_positive(
+        self,
+        issue_id: int,
+        is_false_positive: bool
+    ) -> None:
+        """
+        标记误报
+
+        Args:
+            issue_id: 问题ID
+            is_false_positive: 是否误报
+        """
+        pass
+
+    @abstractmethod
+    def insert_false_positive_rule(self, rule: FalsePositiveRuleEntity) -> int:
+        """
+        插入误报规则
+
+        Args:
+            rule: FalsePositiveRuleEntity 实例
+
+        Returns:
+            插入的规则ID
+        """
+        pass
+
+    @abstractmethod
+    def get_false_positive_rules(
+        self,
+        project_id: Optional[int] = None,
+        rule_id: Optional[str] = None
+    ) -> pd.DataFrame:
+        """
+        查询误报规则
+
+        Args:
+            project_id: 项目ID过滤
+            rule_id: 规则ID过滤
+
+        Returns:
+            规则列表
         """
         pass
