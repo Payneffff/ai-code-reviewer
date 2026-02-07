@@ -8,6 +8,7 @@ MySQL user-related database operations implementation
 import time
 from typing import Optional, List, Tuple, Dict
 import pandas as pd
+import pymysql
 
 from src.entity.user_entity import UserEntity, ProjectMemberEntity
 from src.utils.log import logger
@@ -100,7 +101,7 @@ class MySQLUserMixin:
         """根据用户名获取用户"""
         try:
             conn = self.connection_pool.get_connection()
-            cursor = conn.cursor(dictionary=True)
+            cursor = conn.cursor(pymysql.cursors.DictCursor)
 
             try:
                 cursor.execute('''
@@ -124,7 +125,7 @@ class MySQLUserMixin:
         """根据 ID 获取用户"""
         try:
             conn = self.connection_pool.get_connection()
-            cursor = conn.cursor(dictionary=True)
+            cursor = conn.cursor(pymysql.cursors.DictCursor)
 
             try:
                 cursor.execute('''
@@ -323,7 +324,7 @@ class MySQLUserMixin:
         """获取用户关联的项目列表"""
         try:
             conn = self.connection_pool.get_connection()
-            cursor = conn.cursor(dictionary=True)
+            cursor = conn.cursor(pymysql.cursors.DictCursor)
 
             try:
                 cursor.execute('''
@@ -350,7 +351,7 @@ class MySQLUserMixin:
         """获取项目的成员列表"""
         try:
             conn = self.connection_pool.get_connection()
-            cursor = conn.cursor(dictionary=True)
+            cursor = conn.cursor(pymysql.cursors.DictCursor)
 
             try:
                 cursor.execute('''

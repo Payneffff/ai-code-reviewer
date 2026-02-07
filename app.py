@@ -75,42 +75,16 @@ async def lifespan(app: FastAPI):
         logger.error(f"审查队列启动失败: {e}")
 
     # 初始化默认管理员用户
+    # 注意：当前使用配置文件用户（DASHBOARD_USER/DASHBOARD_PASSWORD）
+    # 数据库用户功能已预留但未启用，避免两个 admin 账户混淆
     try:
-        from src.service.user_service import get_user_service
-        from src.database.factory import DatabaseFactory
-
-        user_service = get_user_service()
-        db = DatabaseFactory.create_database()
-
-        # 检查是否有管理员用户
-        df, total = db.get_all_users(limit=1, offset=0)
-
-        if total == 0:
-            logger.info("未检测到用户，创建默认管理员用户...")
-            import time
-
-            # 创建默认管理员（admin/admin123）
-            from src.entity.user_entity import UserEntity
-
-            admin_user = UserEntity(
-                username="admin",
-                password_hash=user_service.hash_password("admin123"),
-                full_name="系统管理员",
-                role="admin",
-                is_active=True,
-                created_at=int(time.time()),
-                updated_at=int(time.time())
-            )
-
-            admin_id = db.create_user(admin_user)
-            logger.info(f"默认管理员用户已创建 (ID: {admin_id})")
-            logger.info("用户名: admin, 密码: admin123")
-            logger.warning("⚠️  请在生产环境中立即修改默认密码！")
-        else:
-            logger.debug("用户已存在，跳过初始化")
-
+        import os
+        default_username = os.environ.get("DASHBOARD_USER", "admin")
+        default_password = os.environ.get("DASHBOARD_PASSWORD", "admin")
+        logger.info(f"配置文件管理员: {default_username} / {default_password}")
+        logger.info("提示：如需使用数据库用户管理功能，请在 Web 界面中创建")
     except Exception as e:
-        logger.error(f"初始化管理员用户失败: {e}")
+        logger.error(f"读取管理员配置失败: {e}")
 
     yield
 

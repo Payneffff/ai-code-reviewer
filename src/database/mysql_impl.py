@@ -45,9 +45,21 @@ class MySQLDatabase(MySQLUserMixin, BaseDatabase):
             'autocommit': True
         }
 
+        # 创建连接池包装器（供 MySQLUserMixin 使用）
+        class ConnectionPool:
+            """简单的 MySQL 连接池包装器"""
+            def __init__(self, params):
+                self.params = params
+
+            def get_connection(self):
+                """获取新连接"""
+                return pymysql.connect(**self.params)
+
+        self.connection_pool = ConnectionPool(self.connection_params)
+
     def _get_connection(self):
         """获取 MySQL 连接"""
-        return pymysql.connect(**self.connection_params)
+        return self.connection_pool.get_connection()
 
     def init_db(self) -> None:
         """初始化数据库表结构"""
@@ -234,6 +246,11 @@ class MySQLDatabase(MySQLUserMixin, BaseDatabase):
                             logger.info(f"Added {column} column to {table} table")
                 except Exception as e:
                     logger.warning(f"Error adding columns to {table}: {e}")
+
+            # ===== 初始化用户管理表 =====
+            cursor.execute(MySQLUserMixin.USERS_TABLE_SQL)
+            cursor.execute(MySQLUserMixin.PROJECT_MEMBERS_TABLE_SQL)
+            logger.info("MySQL 用户管理表初始化成功")
 
             # ===== 初始化对话审查数据库表 =====
             self.init_chat_review_db()
