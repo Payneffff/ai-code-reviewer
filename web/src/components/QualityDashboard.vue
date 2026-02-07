@@ -5,25 +5,26 @@ Phase 3 - 数据洞察与质量分析
 
 <template>
   <div class="quality-dashboard">
-    <!-- 时间范围选择器 -->
-    <n-card class="mb-4" :bordered="false">
-      <n-space justify="space-between" align="center">
-        <div class="title-section">
-          <h3>📊 质量仪表盘</h3>
-        </div>
-        <n-radio-group v-model:value="timeRange" @update:value="handleTimeRangeChange">
-          <n-radio-button value="7">
-            近7天
-          </n-radio-button>
-          <n-radio-button value="30">
-            近30天
-          </n-radio-button>
-          <n-radio-button value="90">
-            近90天
-          </n-radio-button>
-        </n-radio-group>
-      </n-space>
-    </n-card>
+    <n-spin :show="loading" description="加载中...">
+      <!-- 时间范围选择器 -->
+      <n-card class="mb-4" :bordered="false">
+        <n-space justify="space-between" align="center">
+          <div class="title-section">
+            <h3>📊 质量仪表盘</h3>
+          </div>
+          <n-radio-group v-model:value="timeRange" @update:value="handleTimeRangeChange">
+            <n-radio-button value="7">
+              近7天
+            </n-radio-button>
+            <n-radio-button value="30">
+              近30天
+            </n-radio-button>
+            <n-radio-button value="90">
+              近90天
+            </n-radio-button>
+          </n-radio-group>
+        </n-space>
+      </n-card>
 
     <!-- 关键指标卡片 -->
     <n-grid :cols="24" :x-gap="16" class="mb-4">
@@ -149,11 +150,13 @@ Phase 3 - 数据洞察与质量分析
         </n-card>
       </n-gi>
     </n-grid>
+    </n-spin>
   </div>
 </template>
 
 <script setup>
 import { ref, reactive, onMounted, computed, h } from 'vue'
+import { useMessage } from 'naive-ui'
 import { NTag, NProgress } from 'naive-ui'
 import * as echarts from 'echarts'
 import {
@@ -161,12 +164,18 @@ import {
   DocumentOutline,
   CheckmarkCircleOutline
 } from '@vicons/ionicons5'
+import { qualityApi } from '@/api/quality'
+
+const message = useMessage()
 
 // 响应式数据
 const timeRange = ref('30')
-const qualityScore = ref(85.5)
-const qualityTrend = ref(5.2)
-const coverageRate = ref(87.0)
+const loading = ref(false)
+
+const qualityScore = ref(0)
+const qualityTrend = ref(0)
+const coverageRate = ref(0)
+
 const coverageStatus = computed(() => {
   if (coverageRate.value >= 90) return '优秀'
   if (coverageRate.value >= 70) return '良好'
@@ -174,47 +183,22 @@ const coverageStatus = computed(() => {
 })
 
 const stats = reactive({
-  total_issues: 156,
-  by_type: {
-    security: 12,
-    bug: 45,
-    performance: 28,
-    code_smell: 52,
-    best_practice: 19
-  },
-  by_severity: {
-    critical: 3,
-    high: 25,
-    medium: 68,
-    low: 48,
-    info: 12
-  },
-  false_positive_rate: 8.5
+  total_issues: 0,
+  by_type: {},
+  by_severity: {},
+  false_positive_rate: 0
 })
 
-const teamMetrics = ref([
-  { author: '张三', commit_count: 42, avg_score: 88.5, total_additions: 2500, total_deletions: 800, total_changes: 3300 },
-  { author: '李四', commit_count: 38, avg_score: 82.3, total_additions: 1800, total_deletions: 600, total_changes: 2400 },
-  { author: '王五', commit_count: 31, avg_score: 91.2, total_additions: 2200, total_deletions: 900, total_changes: 3100 },
-  { author: '赵六', commit_count: 28, avg_score: 79.8, total_additions: 1500, total_deletions: 400, total_changes: 1900 }
-])
+const teamMetrics = ref([])
+const alerts = ref([])
 
-const alerts = ref([
-  {
-    level: 'warning',
-    title: '代码质量持续下降',
-    description: '最近7天质量评分下降12%，请关注代码审查质量'
-  },
-  {
-    level: 'info',
-    title: '审查覆盖率略低',
-    description: '当前审查覆盖率为87%，建议提升至90%以上'
-  }
-])
-
-// 图表引用
+// 图表数据和引用
 const radarChartRef = ref()
 const trendChartRef = ref()
+const trendData = ref({
+  dates: [],
+  series: {}
+})
 
 // 团队效能表格列定义
 const teamColumns = [
@@ -255,17 +239,25 @@ const initRadarChart = () => {
 
   const chart = echarts.init(radarChartRef.value)
 
+  const maxValues = {
+    security: Math.max(stats.by_type.security || 0, 50),
+    bug: Math.max(stats.by_type.bug || 0, 100),
+    performance: Math.max(stats.by_type.performance || 0, 50),
+    code_smell: Math.max(stats.by_type.code_smell || 0, 100),
+    best_practice: Math.max(stats.by_type.best_practice || 0, 50)
+  }
+
   const option = {
     tooltip: {
       trigger: 'item'
     },
     radar: {
       indicator: [
-        { name: '安全', max: 50 },
-        { name: 'Bug', max: 100 },
-        { name: '性能', max: 50 },
-        { name: '代码异味', max: 100 },
-        { name: '最佳实践', max: 50 }
+        { name: '安全', max: maxValues.security },
+        { name: 'Bug', max: maxValues.bug },
+        { name: '性能', max: maxValues.performance },
+        { name: '代码异味', max: maxValues.code_smell },
+        { name: '最佳实践', max: maxValues.best_practice }
       ]
     },
     series: [
@@ -300,6 +292,9 @@ const initTrendChart = () => {
 
   const chart = echarts.init(trendChartRef.value)
 
+  const dates = trendData.value.dates.length > 0 ? trendData.value.dates : ['暂无数据']
+  const seriesData = trendData.value.series
+
   const option = {
     tooltip: {
       trigger: 'axis'
@@ -316,7 +311,7 @@ const initTrendChart = () => {
     xAxis: {
       type: 'category',
       boundaryGap: false,
-      data: ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
+      data: dates
     },
     yAxis: {
       type: 'value'
@@ -325,37 +320,129 @@ const initTrendChart = () => {
       {
         name: '严重',
         type: 'line',
-        data: [2, 1, 3, 2, 1, 2, 1],
+        data: seriesData.critical || [],
         smooth: true
       },
       {
         name: '高',
         type: 'line',
-        data: [8, 5, 12, 9, 6, 7, 5],
+        data: seriesData.high || [],
         smooth: true
       },
       {
         name: '中',
         type: 'line',
-        data: [15, 12, 18, 16, 14, 13, 11],
+        data: seriesData.medium || [],
         smooth: true
       },
       {
         name: '低',
         type: 'line',
-        data: [10, 8, 12, 11, 9, 8, 7],
+        data: seriesData.low || [],
         smooth: true
       },
       {
         name: '提示',
         type: 'line',
-        data: [5, 4, 6, 5, 4, 3, 3],
+        data: seriesData.info || [],
         smooth: true
       }
     ]
   }
 
   chart.setOption(option)
+}
+
+// 加载质量概览数据
+const loadQualitySummary = async () => {
+  try {
+    const days = parseInt(timeRange.value)
+    const response = await qualityApi.getSummary({ days })
+
+    if (response.success) {
+      const data = response.data
+
+      qualityScore.value = data.quality_score || 0
+      qualityTrend.value = data.trend_rate || 0
+      coverageRate.value = data.coverage_rate || 0
+
+      stats.total_issues = data.total_issues || 0
+      stats.by_type = data.by_type || {}
+      stats.by_severity = data.by_severity || {}
+      stats.false_positive_rate = data.false_positive_rate || 0
+    }
+  } catch (error) {
+    console.error('Failed to load quality summary:', error)
+  }
+}
+
+// 加载团队效能数据
+const loadTeamMetrics = async () => {
+  try {
+    const days = parseInt(timeRange.value)
+    const response = await qualityApi.getTeamMetrics({ days, limit: 10 })
+
+    if (response.success) {
+      teamMetrics.value = response.data || []
+    }
+  } catch (error) {
+    console.error('Failed to load team metrics:', error)
+  }
+}
+
+// 加载预警数据
+const loadAlerts = async () => {
+  try {
+    const response = await qualityApi.getAlerts({})
+
+    if (response.success) {
+      alerts.value = response.data || []
+    }
+  } catch (error) {
+    console.error('Failed to load alerts:', error)
+  }
+}
+
+// 加载趋势数据
+const loadTrendData = async () => {
+  try {
+    const days = parseInt(timeRange.value)
+    const response = await qualityApi.getTrends({ days })
+
+    if (response.success) {
+      const data = response.data
+      trendData.value = {
+        dates: data.historical?.dates || [],
+        series: data.historical?.series || {}
+      }
+    }
+  } catch (error) {
+    console.error('Failed to load trend data:', error)
+  }
+}
+
+// 加载所有数据
+const loadAllData = async () => {
+  loading.value = true
+  try {
+    await Promise.all([
+      loadQualitySummary(),
+      loadTeamMetrics(),
+      loadAlerts(),
+      loadTrendData()
+    ])
+
+    // 数据加载完成后初始化图表
+    setTimeout(() => {
+      initRadarChart()
+      initTrendChart()
+    }, 100)
+  } catch (error) {
+    message.error('数据加载失败')
+    console.error(error)
+  } finally {
+    loading.value = false
+  }
 }
 
 const getScoreType = (score) => {
@@ -383,14 +470,11 @@ const getFalsePositiveRateColor = (rate) => {
 
 // 时间范围改变
 const handleTimeRangeChange = () => {
-  console.log('Time range changed to:', timeRange.value)
+  loadAllData()
 }
 
 onMounted(() => {
-  setTimeout(() => {
-    initRadarChart()
-    initTrendChart()
-  }, 100)
+  loadAllData()
 })
 </script>
 
