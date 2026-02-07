@@ -11,6 +11,7 @@ from datetime import datetime, timedelta
 import pandas as pd
 from src.database.factory import DatabaseFactory
 from src.utils.log import logger
+from routes.constants import UNLIMITED
 
 
 class QualityAnalyticsService:
@@ -40,7 +41,7 @@ class QualityAnalyticsService:
         """
         try:
             # 获取问题数据
-            df, total = self.db.get_review_issues(limit=10000)
+            df, total = self.db.get_review_issues(limit=UNLIMITED)
 
             if total == 0:
                 return self._empty_quality_summary()
@@ -58,7 +59,7 @@ class QualityAnalyticsService:
             false_positive_rate = df[df["is_false_positive"] == True].shape[0] / total if total > 0 else 0
 
             # 计算覆盖率（基于审查记录）
-            df_mr, mr_total = self.db.get_mr_review_logs(limit=10000)
+            df_mr, mr_total = self.db.get_mr_review_logs(limit=UNLIMITED)
             coverage_rate = self._calculate_coverage_rate(df_mr)
 
             # 计算趋势率
@@ -215,7 +216,7 @@ class QualityAnalyticsService:
         """
         try:
             # 获取审查记录
-            df_mr, _ = self.db.get_mr_review_logs(limit=10000)
+            df_mr, _ = self.db.get_mr_review_logs(limit=UNLIMITED)
 
             if df_mr.empty:
                 return []
@@ -267,7 +268,7 @@ class QualityAnalyticsService:
         """
         try:
             # 获取问题数据
-            df_issues, total = self.db.get_review_issues(limit=10000)
+            df_issues, total = self.db.get_review_issues(limit=UNLIMITED)
 
             if df_issues.empty:
                 return {
@@ -343,7 +344,7 @@ class QualityAnalyticsService:
             每天的Bug数量列表
         """
         try:
-            df, _ = self.db.get_review_issues(limit=10000)
+            df, _ = self.db.get_review_issues(limit=UNLIMITED)
 
             if df.empty:
                 return []
@@ -377,7 +378,7 @@ class QualityAnalyticsService:
             质量评分列表
         """
         try:
-            df_mr, _ = self.db.get_mr_review_logs(limit=10000)
+            df_mr, _ = self.db.get_mr_review_logs(limit=UNLIMITED)
 
             if df_mr.empty or "score" not in df_mr.columns:
                 return []
@@ -406,7 +407,7 @@ class QualityAnalyticsService:
             问题分布数据
         """
         try:
-            df, total = self.db.get_review_issues(limit=10000)
+            df, total = self.db.get_review_issues(limit=UNLIMITED)
 
             if total == 0:
                 return {
@@ -447,7 +448,7 @@ class QualityAnalyticsService:
             高风险文件列表
         """
         try:
-            df, total = self.db.get_review_issues(limit=10000)
+            df, total = self.db.get_review_issues(limit=UNLIMITED)
 
             if total == 0:
                 return []

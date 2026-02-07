@@ -28,7 +28,6 @@ if not SECRET_KEY:
     import secrets
 
     SECRET_KEY = secrets.token_urlsafe(32)
-    logger.warning(f"⚠️  当前临时密钥: {SECRET_KEY}")
 
 # HTTP Bearer 安全方案
 security = HTTPBearer()

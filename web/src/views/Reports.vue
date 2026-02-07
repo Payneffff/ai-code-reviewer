@@ -111,7 +111,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue';
+import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useMessage } from 'naive-ui';
 import { reportsApi } from '@/api/reports';
@@ -244,11 +244,16 @@ const downloadReport = async (reportId) => {
   try {
     const blob = await reportsApi.downloadReport(reportId);
 
+    // 获取报告标题用于文件名
+    const report = reports.value.find(r => r.id === reportId);
+    const title = report?.report_title || `report_${reportId}`;
+    const filename = `${title.replace(/[^a-zA-Z0-9\u4e00-\u9fa5_-]/g, '_')}.md`;
+
     // 创建下载链接
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `report_${reportId}.md`;
+    a.download = filename;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

@@ -133,11 +133,12 @@ const downloadReport = async () => {
   try {
     const blob = await reportsApi.downloadReport(report.value.id);
 
-    // 创建下载链接
+    // 创建下载链接（使用报告标题作为文件名）
+    const filename = `${report.value.report_title.replace(/[^a-zA-Z0-9\u4e00-\u9fa5_-]/g, '_')}.md`;
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `report_${report.value.id}.md`;
+    a.download = filename;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

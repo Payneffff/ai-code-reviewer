@@ -16,6 +16,7 @@ import pandas as pd
 from src.database.factory import DatabaseFactory
 from src.entity.report_entity import ReportConfig, ReportEntity
 from src.utils.log import logger
+from routes.constants import UNLIMITED
 
 
 class ReportService:
@@ -87,7 +88,7 @@ class ReportService:
             df, total = self.db.get_mr_review_logs(
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
-                limit=10000  # 获取所有数据
+                limit=UNLIMITED  # 获取所有数据
             )
 
             if df.empty:
@@ -158,7 +159,7 @@ class ReportService:
             df, total = self.db.get_push_review_logs(
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
-                limit=10000
+                limit=UNLIMITED
             )
 
             if df.empty:
@@ -217,7 +218,7 @@ class ReportService:
         """
         try:
             df, total = self.db.get_review_issues(
-                limit=10000
+                limit=UNLIMITED
             )
 
             if df.empty:
@@ -268,13 +269,13 @@ class ReportService:
             mr_df, _ = self.db.get_mr_review_logs(
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
-                limit=10000
+                limit=UNLIMITED
             )
 
             push_df, _ = self.db.get_push_review_logs(
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
-                limit=10000
+                limit=UNLIMITED
             )
 
             # 计算平均分数

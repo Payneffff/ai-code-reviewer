@@ -1,6 +1,6 @@
 from enum import Enum
 from dataclasses import dataclass, field
-from typing import Optional
+from typing import Optional, Dict, Any
 import time
 
 
@@ -39,8 +39,12 @@ class IssueEntity:
     created_at: int = field(default_factory=lambda: int(time.time()))
     updated_at: int = field(default_factory=lambda: int(time.time()))
 
-    def to_dict(self) -> dict:
-        """转换为字典"""
+    def to_dict(self) -> Dict[str, Any]:
+        """转换为字典
+
+        Returns:
+            Dict[str, Any]: 实体字典
+        """
         return {
             "review_log_id": self.review_log_id,
             "issue_type": self.issue_type,
@@ -69,8 +73,12 @@ class FalsePositiveRuleEntity:
     id: Optional[int] = None
     created_at: int = field(default_factory=lambda: int(time.time()))
 
-    def to_dict(self) -> dict:
-        """转换为字典"""
+    def to_dict(self) -> Dict[str, Any]:
+        """转换为字典
+
+        Returns:
+            Dict[str, Any]: 实体字典
+        """
         return {
             "id": self.id,
             "project_id": self.project_id,

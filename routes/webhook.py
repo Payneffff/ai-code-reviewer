@@ -18,6 +18,7 @@ from src.queue.worker import (
     handle_gitea_push_event, handle_gitea_pull_request_event
 )
 from src.utils.log import logger
+from src.utils.exceptions import WebhookError, GitPlatformError
 from src.utils.queue import handle_queue
 from src.utils.security import verify_webhook_signature, verify_webhook_token
 
@@ -88,6 +89,9 @@ async def handle_webhook(request: Request):
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Invalid JSON format: {str(e)}"
         )
+    except (WebhookError, GitPlatformError) as e:
+        logger.error(f"Webhook处理失败: {e.message}")
+        raise HTTPException(status_code=400, detail=e.message)
     except Exception as e:
         logger.error(f'解析请求数据失败: {str(e)}')
         raise HTTPException(
@@ -196,7 +200,10 @@ async def handle_gitlab_webhook(data: dict, request: Request) -> Dict[str, str]:
             from urllib.parse import urlparse
             parsed_url = urlparse(homepage)
             gitlab_url = f"{parsed_url.scheme}://{parsed_url.netloc}/"
-        except Exception as e:
+        except (WebhookError, GitPlatformError) as e:
+        logger.error(f"Webhook处理失败: {e.message}")
+        raise HTTPException(status_code=400, detail=e.message)
+    except Exception as e:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"Failed to parse homepage URL: {str(e)}"
@@ -279,7 +286,10 @@ async def handle_gitea_webhook(event_type: str, data: dict, request: Request) ->
                     parsed_url = urlparse(html_url)
                     gitea_url = f"{parsed_url.scheme}://{parsed_url.netloc}"
                     logger.info(f'Extracted Gitea URL from payload: {gitea_url}')
-                except Exception as e:
+                except (WebhookError, GitPlatformError) as e:
+        logger.error(f"Webhook处理失败: {e.message}")
+        raise HTTPException(status_code=400, detail=e.message)
+    except Exception as e:
                     error_msg = f"Failed to parse repository URL: {str(e)}"
                     logger.error(error_msg)
                     raise HTTPException(

@@ -18,6 +18,7 @@ from src.entity.report_entity import ReportEntity, ReportConfig
 from src.service.report_service import ReportService
 from src.utils.report_generator import ReportGenerator
 from src.utils.log import logger
+from src.utils.exceptions import DatabaseError, FileOperationError
 
 router = APIRouter()
 
@@ -152,6 +153,13 @@ def generate_report(report_type: str) -> Dict:
             'message': f'{ReportConfig.get_type_label(report_type)}生成成功'
         }
 
+    except (DatabaseError, FileOperationError) as e:
+        logger.error(f"报告生成失败: {e.message}")
+        return {
+            'success': False,
+            'report_type': report_type,
+            'error': e.message
+        }
     except Exception as e:
         logger.error(f"生成 {report_type} 报告失败: {e}")
         import traceback
@@ -190,6 +198,13 @@ def _export_report_to_file(report_entity: ReportEntity) -> Optional[str]:
         logger.info(f"报告已导出到: {file_path}")
         return file_path
 
+    except (DatabaseError, FileOperationError) as e:
+        logger.error(f"报告生成失败: {e.message}")
+        return {
+            'success': False,
+            'report_type': report_type,
+            'error': e.message
+        }
     except Exception as e:
         logger.error(f"导出报告文件失败: {e}")
         return None
@@ -212,45 +227,6 @@ async def daily_report():
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to generate daily report: {result.get('error')}"
-        )
-
-
-@router.get("/review/daily_report", include_in_schema=False)
-async def daily_report():
-    """生成并发送每日代码日报"""
-    # 获取当前日期0点和23点59分59秒的时间戳
-    start_time = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
-    end_time = datetime.now().replace(hour=23, minute=59, second=59, microsecond=0).timestamp()
-
-    try:
-        if push_review_enabled:
-            df, _ = ReviewService().get_push_review_logs(updated_at_gte=start_time, updated_at_lte=end_time)
-        else:
-            df, _ = ReviewService().get_mr_review_logs(updated_at_gte=start_time, updated_at_lte=end_time)
-
-        if df.empty:
-            logger.info("No data to process.")
-            return {'message': 'No data to process.'}
-
-        # 去重：基于 (author, message) 组合
-        df_unique = df.drop_duplicates(subset=["author", "commit_messages"])
-        # 按照 author 排序
-        df_sorted = df_unique.sort_values(by="author")
-        # 转换为适合生成日报的格式
-        commits = df_sorted.to_dict(orient="records")
-        # 生成日报内容
-        report_txt = Reporter().generate_report(json.dumps(commits))
-        # 发送钉钉通知
-        notifier.send_notification(content=report_txt, msg_type="markdown", title="代码提交日报")
-
-        # 返回生成的日报内容
-        return report_txt
-
-    except Exception as e:
-        logger.error(f"Failed to generate daily report: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to generate daily report: {e}"
         )
 
 
@@ -347,6 +323,13 @@ def setup_scheduler():
         atexit.register(lambda: _scheduler.shutdown())
         return True
 
+    except (DatabaseError, FileOperationError) as e:
+        logger.error(f"报告生成失败: {e.message}")
+        return {
+            'success': False,
+            'report_type': report_type,
+            'error': e.message
+        }
     except Exception as e:
         logger.error(f"设置调度器失败: {e}")
         import traceback

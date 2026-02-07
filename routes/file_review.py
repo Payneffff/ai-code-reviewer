@@ -18,6 +18,8 @@ from src.service.review_queue import review_queue
 from src.utils.code_reviewer import CodeReviewer
 from src.utils.log import logger
 from src.utils.pandas_helper import clean_dataframe_for_json, safe_json_loads
+from routes.constants import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, MIN_PAGE_SIZE
+from src.utils.exceptions import DatabaseError, ReviewError, ValidationError
 from src.utils.security import validate_input
 
 router = APIRouter()
@@ -83,6 +85,9 @@ async def get_project_branches(
 
     except HTTPException:
         raise
+    except (DatabaseError, ReviewError, ValidationError) as e:
+        logger.error(f"操作失败: {e.message}")
+        raise HTTPException(status_code=400, detail=e.message)
     except Exception as e:
         logger.error(f"Failed to get project branches: {e}")
         raise HTTPException(
@@ -134,6 +139,9 @@ async def get_project_filetree(
 
     except HTTPException:
         raise
+    except (DatabaseError, ReviewError, ValidationError) as e:
+        logger.error(f"操作失败: {e.message}")
+        raise HTTPException(status_code=400, detail=e.message)
     except Exception as e:
         logger.error(f"Failed to get project filetree: {e}")
         raise HTTPException(
@@ -264,6 +272,9 @@ async def review_project_file(
 
             logger.info(f"File review saved to database: log_id={log_id}, project={project['name']}, files={len(all_file_paths)}")
 
+        except (DatabaseError, ReviewError, ValidationError) as e:
+            logger.error(f"操作失败: {e.message}")
+            raise HTTPException(status_code=400, detail=e.message)
         except Exception as e:
             logger.error(f"Failed to save file review log: {e}")
             # 不影响返回结果，只记录错误
@@ -272,6 +283,9 @@ async def review_project_file(
 
     except HTTPException:
         raise
+    except (DatabaseError, ReviewError, ValidationError) as e:
+        logger.error(f"操作失败: {e.message}")
+        raise HTTPException(status_code=400, detail=e.message)
     except Exception as e:
         logger.error(f"Failed to review project file: {e}")
         raise HTTPException(
@@ -386,6 +400,9 @@ async def review_project_file_stream(
                     # 发送结果事件（单个文件完成）
                     yield f"data: {json.dumps({'type': 'result', 'file_index': idx - 1, 'data': result_item}, ensure_ascii=False)}\n\n"
 
+                except (DatabaseError, ReviewError, ValidationError) as e:
+                    logger.error(f"操作失败: {e.message}")
+                    raise HTTPException(status_code=400, detail=e.message)
                 except Exception as e:
                     logger.error(f"Failed to review file {file_path}: {e}")
                     error_msg = f'审查失败: {str(e)}'
@@ -424,6 +441,9 @@ async def review_project_file_stream(
 
                 logger.info(f"File review saved to database: log_id={log_id}, project={project['name']}, files={len(all_file_paths)}")
 
+            except (DatabaseError, ReviewError, ValidationError) as e:
+                logger.error(f"操作失败: {e.message}")
+                raise HTTPException(status_code=400, detail=e.message)
             except Exception as e:
                 logger.error(f"Failed to save file review log: {e}")
                 # 不影响返回结果，只记录错误
@@ -431,6 +451,9 @@ async def review_project_file_stream(
             # 发送完成事件
             yield f"data: {json.dumps({'type': 'done', 'total_results': len(results), 'total_errors': len(errors)}, ensure_ascii=False)}\n\n"
 
+        except (DatabaseError, ReviewError, ValidationError) as e:
+            logger.error(f"操作失败: {e.message}")
+            raise HTTPException(status_code=400, detail=e.message)
         except Exception as e:
             logger.error(f"Failed to review project file stream: {e}")
             yield f"data: {json.dumps({'type': 'error', 'message': f'审查失败: {str(e)}'}, ensure_ascii=False)}\n\n"
@@ -450,7 +473,7 @@ async def review_project_file_stream(
 async def get_file_review_logs(
     project_id: int,
     branch: Optional[str] = Query(default=None, description="分支名称"),
-    limit: int = Query(default=50, ge=1, le=100, description="限制数量"),
+    limit: int = Query(default=50, ge=MIN_PAGE_SIZE, le=MAX_PAGE_SIZE, description="限制数量"),
     current_user: str = Depends(get_current_user_async)
 ):
     """获取项目的文件审查记录
@@ -501,6 +524,9 @@ async def get_file_review_logs(
             'total': total
         }
 
+    except (DatabaseError, ReviewError, ValidationError) as e:
+        logger.error(f"操作失败: {e.message}")
+        raise HTTPException(status_code=400, detail=e.message)
     except Exception as e:
         logger.error(f"Failed to get file review logs: {e}")
         raise HTTPException(
@@ -519,6 +545,9 @@ async def get_queue_status(current_user: str = Depends(get_current_user_async)):
     try:
         status = review_queue.get_queue_status()
         return status
+    except (DatabaseError, ReviewError, ValidationError) as e:
+        logger.error(f"操作失败: {e.message}")
+        raise HTTPException(status_code=400, detail=e.message)
     except Exception as e:
         logger.error(f"Failed to get queue status: {e}")
         raise HTTPException(

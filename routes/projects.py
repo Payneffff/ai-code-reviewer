@@ -13,6 +13,7 @@ from src.middleware.permission import get_accessible_projects_filter
 from src.service.project_service import ProjectService
 from src.service.review_service import ReviewService
 from src.utils.log import logger
+from routes.constants import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, MIN_PAGE_SIZE
 
 router = APIRouter()
 
@@ -41,7 +42,7 @@ class UpdateProjectConfigRequest(BaseModel):
 @router.get("/api/projects", response_model=ProjectListResponse, summary="获取项目列表")
 async def get_projects(
     page: int = Query(default=1, ge=1, description="页码"),
-    page_size: int = Query(default=20, ge=1, le=100, description="每页大小"),
+    page_size: int = Query(default=DEFAULT_PAGE_SIZE, ge=MIN_PAGE_SIZE, le=MAX_PAGE_SIZE, description="每页大小"),
     search: Optional[str] = Query(default=None, description="搜索关键词"),
     current_user: dict = Depends(get_current_user_async)
 ):
@@ -207,7 +208,7 @@ async def get_project_reviews(
     project_id: int,
     type: str = Query(default="push", description="审查类型 (push/mr)"),
     page: int = Query(default=1, ge=1, description="页码"),
-    page_size: int = Query(default=20, ge=1, le=100, description="每页大小"),
+    page_size: int = Query(default=DEFAULT_PAGE_SIZE, ge=MIN_PAGE_SIZE, le=MAX_PAGE_SIZE, description="每页大小"),
     current_user: str = Depends(get_current_user_async)
 ):
     """获取特定项目的审查日志

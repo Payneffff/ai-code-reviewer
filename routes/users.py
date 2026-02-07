@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from dependencies import create_access_token, get_current_user_async
 from src.service.user_service import get_user_service
 from src.utils.log import logger
+from src.utils.exceptions import DatabaseError, RecordNotFoundError, AuthenticationError, ValidationError
 
 router = APIRouter()
 
@@ -125,6 +126,9 @@ async def login(credentials: LoginRequest):
 
     except HTTPException:
         raise
+    except (DatabaseError, RecordNotFoundError, AuthenticationError, ValidationError) as e:
+        logger.error(f"操作失败: {e.message}")
+        raise HTTPException(status_code=400, detail=e.message)
     except Exception as e:
         logger.error(f"Login error: {e}")
         raise HTTPException(
@@ -168,6 +172,9 @@ async def get_current_user(
 
     except HTTPException:
         raise
+    except (DatabaseError, RecordNotFoundError, AuthenticationError, ValidationError) as e:
+        logger.error(f"操作失败: {e.message}")
+        raise HTTPException(status_code=400, detail=e.message)
     except Exception as e:
         logger.error(f"Error getting current user: {e}")
         raise HTTPException(
@@ -220,6 +227,9 @@ async def get_users(
 
     except HTTPException:
         raise
+    except (DatabaseError, RecordNotFoundError, AuthenticationError, ValidationError) as e:
+        logger.error(f"操作失败: {e.message}")
+        raise HTTPException(status_code=400, detail=e.message)
     except Exception as e:
         logger.error(f"Error getting users: {e}")
         raise HTTPException(
@@ -265,6 +275,9 @@ async def disable_user(
 
     except HTTPException:
         raise
+    except (DatabaseError, RecordNotFoundError, AuthenticationError, ValidationError) as e:
+        logger.error(f"操作失败: {e.message}")
+        raise HTTPException(status_code=400, detail=e.message)
     except Exception as e:
         logger.error(f"Error disabling user: {e}")
         raise HTTPException(
@@ -301,6 +314,9 @@ async def enable_user(
 
     except HTTPException:
         raise
+    except (DatabaseError, RecordNotFoundError, AuthenticationError, ValidationError) as e:
+        logger.error(f"操作失败: {e.message}")
+        raise HTTPException(status_code=400, detail=e.message)
     except Exception as e:
         logger.error(f"Error enabling user: {e}")
         raise HTTPException(
@@ -337,6 +353,9 @@ async def reset_user_password(
 
     except HTTPException:
         raise
+    except (DatabaseError, RecordNotFoundError, AuthenticationError, ValidationError) as e:
+        logger.error(f"操作失败: {e.message}")
+        raise HTTPException(status_code=400, detail=e.message)
     except Exception as e:
         logger.error(f"Error resetting password: {e}")
         raise HTTPException(
@@ -385,6 +404,9 @@ async def change_my_password(
 
     except HTTPException:
         raise
+    except (DatabaseError, RecordNotFoundError, AuthenticationError, ValidationError) as e:
+        logger.error(f"操作失败: {e.message}")
+        raise HTTPException(status_code=400, detail=e.message)
     except Exception as e:
         logger.error(f"Error changing password: {e}")
         raise HTTPException(
@@ -414,6 +436,9 @@ async def get_my_projects(
             "total": len(projects)
         }
 
+    except (DatabaseError, RecordNotFoundError, AuthenticationError, ValidationError) as e:
+        logger.error(f"操作失败: {e.message}")
+        raise HTTPException(status_code=400, detail=e.message)
     except Exception as e:
         logger.error(f"Error getting user projects: {e}")
         raise HTTPException(

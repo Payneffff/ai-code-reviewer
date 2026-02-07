@@ -14,6 +14,7 @@ from src.service.review_service import ReviewService
 from src.service.trend_service import TrendService
 from src.utils.log import logger
 from src.utils.pandas_helper import clean_dataframe_for_json
+from routes.constants import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, MIN_PAGE_SIZE, DEFAULT_DAYS, MAX_DAYS, MIN_DAYS, DEFAULT_LIMIT, MAX_LIMIT
 
 router = APIRouter()
 
@@ -93,7 +94,7 @@ class StatisticsResponse(BaseModel):
 async def get_review_logs(
     type: str = Query(default="push", description="审查类型 (push/mr/file)"),
     page: int = Query(default=1, ge=1, description="页码"),
-    page_size: int = Query(default=20, ge=1, le=100, description="每页大小"),
+    page_size: int = Query(default=DEFAULT_PAGE_SIZE, ge=MIN_PAGE_SIZE, le=MAX_PAGE_SIZE, description="每页大小"),
     authors: Optional[List[str]] = Query(default=None, description="作者列表"),
     project_names: Optional[List[str]] = Query(default=None, description="项目名称列表"),
     user_ids: Optional[List[str]] = Query(default=None, description="用户 ID 列表（仅文件审查）"),
@@ -472,7 +473,7 @@ async def get_review_stats(
 @router.get("/api/review/trends", response_model=TrendAnalysisResponse, summary="获取审查趋势")
 async def get_review_trends(
     project_names: Optional[List[str]] = Query(default=None, description="项目名称列表"),
-    days: int = Query(default=30, ge=1, le=365, description="天数"),
+    days: int = Query(default=DEFAULT_DAYS, ge=MIN_DAYS, le=MAX_DAYS, description="天数"),
     interval: str = Query(default="daily", description="时间间隔 (daily/weekly)"),
     current_user: str = Depends(get_current_user_async)
 ):
@@ -631,8 +632,8 @@ async def get_filter_options(
 @router.get("/api/review/statistics", response_model=StatisticsResponse, summary="获取统计分析")
 async def get_statistics(
     dimension: str = Query(default="overview", description="分析维度"),
-    days: int = Query(default=30, ge=1, le=365, description="天数"),
-    limit: int = Query(default=10, ge=1, le=100, description="限制数量"),
+    days: int = Query(default=DEFAULT_DAYS, ge=MIN_DAYS, le=MAX_DAYS, description="天数"),
+    limit: int = Query(default=DEFAULT_LIMIT, ge=MIN_PAGE_SIZE, le=MAX_LIMIT, description="限制数量"),
     interval: str = Query(default="daily", description="时间间隔 (daily/weekly)"),
     current_user: str = Depends(get_current_user_async)
 ):

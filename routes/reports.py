@@ -13,8 +13,9 @@ from pydantic import BaseModel
 
 from src.database.factory import DatabaseFactory
 from src.entity.report_entity import ReportConfig
-from routes.daily_report import generate_report, _export_report_to_file, ReportService, ReportGenerator
+from routes.daily_report import generate_report
 from src.utils.log import logger
+from routes.constants import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, MIN_PAGE_SIZE
 
 router = APIRouter()
 
@@ -42,7 +43,7 @@ async def get_reports(
     start_date: Optional[str] = Query(None, description="开始日期 (YYYY-MM-DD)"),
     end_date: Optional[str] = Query(None, description="结束日期 (YYYY-MM-DD)"),
     page: int = Query(1, ge=1, description="页码"),
-    page_size: int = Query(20, ge=1, le=100, description="每页数量")
+    page_size: int = Query(DEFAULT_PAGE_SIZE, ge=MIN_PAGE_SIZE, le=MAX_PAGE_SIZE, description="每页数量")
 ):
     """
     获取报告列表

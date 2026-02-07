@@ -4,9 +4,10 @@ Phase 3 - 数据洞察与质量分析
 """
 
 from fastapi import APIRouter, HTTPException
-from typing import List, Dict, Any, Optional
+from typing import List, Optional
 from src.service.quality_analytics_service import QualityAnalyticsService, TrendPredictor
 from src.utils.log import logger
+from src.utils.exceptions import DatabaseError
 
 router = APIRouter()
 
@@ -42,6 +43,9 @@ async def get_quality_summary(
             "success": True,
             "data": summary
         }
+    except DatabaseError as e:
+        logger.error(f"质量分析失败: {e.message}")
+        raise HTTPException(status_code=500, detail=e.message)
     except Exception as e:
         logger.error(f"获取质量概览失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -84,6 +88,9 @@ async def get_quality_trends(
                 "degradation": degradation
             }
         }
+    except DatabaseError as e:
+        logger.error(f"质量分析失败: {e.message}")
+        raise HTTPException(status_code=500, detail=e.message)
     except Exception as e:
         logger.error(f"获取质量趋势失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -114,6 +121,9 @@ async def get_team_metrics(
             "success": True,
             "data": metrics
         }
+    except DatabaseError as e:
+        logger.error(f"质量分析失败: {e.message}")
+        raise HTTPException(status_code=500, detail=e.message)
     except Exception as e:
         logger.error(f"获取团队效能失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -142,6 +152,9 @@ async def get_issue_distribution(
             "success": True,
             "data": distribution
         }
+    except DatabaseError as e:
+        logger.error(f"质量分析失败: {e.message}")
+        raise HTTPException(status_code=500, detail=e.message)
     except Exception as e:
         logger.error(f"获取问题分布失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -198,6 +211,9 @@ async def get_quality_alerts(
             "success": True,
             "data": alerts
         }
+    except DatabaseError as e:
+        logger.error(f"质量分析失败: {e.message}")
+        raise HTTPException(status_code=500, detail=e.message)
     except Exception as e:
         logger.error(f"获取质量预警失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -229,6 +245,9 @@ async def get_file_analysis(
             "success": True,
             "data": analysis
         }
+    except DatabaseError as e:
+        logger.error(f"质量分析失败: {e.message}")
+        raise HTTPException(status_code=500, detail=e.message)
     except Exception as e:
         logger.error(f"获取文件分析失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -259,6 +278,9 @@ async def get_coverage_rate(
                 "reviewed_commits": summary.get("reviewed_commits", 0)
             }
         }
+    except DatabaseError as e:
+        logger.error(f"质量分析失败: {e.message}")
+        raise HTTPException(status_code=500, detail=e.message)
     except Exception as e:
         logger.error(f"获取覆盖率失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))

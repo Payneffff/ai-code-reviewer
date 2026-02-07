@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from dependencies import get_current_user_async
 from src.service.chat_review_service import ChatReviewService
 from src.utils.log import logger
+from src.utils.exceptions import DatabaseError, LLMError
 
 router = APIRouter()
 
@@ -83,6 +84,9 @@ async def create_chat_session(
 
     except HTTPException:
         raise
+    except (DatabaseError, LLMError) as e:
+        logger.error(f"对话审查失败: {e.message}")
+        raise HTTPException(status_code=500, detail=e.message)
     except Exception as e:
         logger.error(f"Failed to create chat session: {e}")
         raise HTTPException(
@@ -123,6 +127,9 @@ async def get_chat_sessions(
 
     except HTTPException:
         raise
+    except (DatabaseError, LLMError) as e:
+        logger.error(f"对话审查失败: {e.message}")
+        raise HTTPException(status_code=500, detail=e.message)
     except Exception as e:
         logger.error(f"Failed to get chat sessions: {e}")
         raise HTTPException(
@@ -171,6 +178,9 @@ async def get_chat_history(
 
     except HTTPException:
         raise
+    except (DatabaseError, LLMError) as e:
+        logger.error(f"对话审查失败: {e.message}")
+        raise HTTPException(status_code=500, detail=e.message)
     except Exception as e:
         logger.error(f"Failed to get chat history: {e}")
         raise HTTPException(
@@ -242,7 +252,10 @@ async def chat_review_stream(
 
                 yield f"data: {json.dumps({'type': 'done'})}\n\n"
 
-            except Exception as e:
+            except (DatabaseError, LLMError) as e:
+        logger.error(f"对话审查失败: {e.message}")
+        raise HTTPException(status_code=500, detail=e.message)
+    except Exception as e:
                 logger.error(f"Chat error: {e}")
                 yield f"data: {json.dumps({'type': 'error', 'message': str(e)})}\n\n"
 
@@ -258,6 +271,9 @@ async def chat_review_stream(
 
     except HTTPException:
         raise
+    except (DatabaseError, LLMError) as e:
+        logger.error(f"对话审查失败: {e.message}")
+        raise HTTPException(status_code=500, detail=e.message)
     except Exception as e:
         logger.error(f"Failed to start chat stream: {e}")
         raise HTTPException(

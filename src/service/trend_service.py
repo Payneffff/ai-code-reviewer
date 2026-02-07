@@ -9,6 +9,7 @@ from typing import List, Dict, Optional
 from datetime import datetime, timedelta, timezone
 from src.service.review_service import ReviewService
 from src.utils.log import logger
+from routes.constants import TREND_UNLIMITED
 
 
 class TrendService:
@@ -26,14 +27,14 @@ class TrendService:
             mr_df, _ = self.review_service.get_mr_review_logs(
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
-                limit=100000,
+                limit=TREND_UNLIMITED,
                 offset=0
             )
 
             push_df, _ = self.review_service.get_push_review_logs(
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
-                limit=100000,
+                limit=TREND_UNLIMITED,
                 offset=0
             )
 
@@ -85,14 +86,14 @@ class TrendService:
             mr_df, _ = self.review_service.get_mr_review_logs(
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
-                limit=100000,
+                limit=TREND_UNLIMITED,
                 offset=0
             )
 
             push_df, _ = self.review_service.get_push_review_logs(
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
-                limit=100000,
+                limit=TREND_UNLIMITED,
                 offset=0
             )
 
@@ -150,19 +151,19 @@ class TrendService:
             mr_df, mr_total = self.review_service.get_mr_review_logs(
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
-                limit=100000,
+                limit=TREND_UNLIMITED,
                 offset=0
             )
 
             push_df, push_total = self.review_service.get_push_review_logs(
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
-                limit=100000,
+                limit=TREND_UNLIMITED,
                 offset=0
             )
 
             file_df, _ = self.review_service.get_file_review_logs(
-                limit=100000,
+                limit=TREND_UNLIMITED,
                 offset=0
             )
 
@@ -204,14 +205,14 @@ class TrendService:
             mr_df, _ = self.review_service.get_mr_review_logs(
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
-                limit=100000,
+                limit=TREND_UNLIMITED,
                 offset=0
             )
 
             push_df, _ = self.review_service.get_push_review_logs(
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
-                limit=100000,
+                limit=TREND_UNLIMITED,
                 offset=0
             )
 
@@ -256,14 +257,14 @@ class TrendService:
             mr_df, _ = self.review_service.get_mr_review_logs(
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
-                limit=100000,
+                limit=TREND_UNLIMITED,
                 offset=0
             )
 
             push_df, _ = self.review_service.get_push_review_logs(
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
-                limit=100000,
+                limit=TREND_UNLIMITED,
                 offset=0
             )
 
@@ -313,7 +314,7 @@ class TrendService:
             push_df, _ = self.review_service.get_push_review_logs(
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
-                limit=100000,
+                limit=TREND_UNLIMITED,
                 offset=0
             )
 
@@ -346,14 +347,14 @@ class TrendService:
             mr_df, _ = self.review_service.get_mr_review_logs(
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
-                limit=100000,
+                limit=TREND_UNLIMITED,
                 offset=0
             )
 
             push_df, _ = self.review_service.get_push_review_logs(
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
-                limit=100000,
+                limit=TREND_UNLIMITED,
                 offset=0
             )
 
@@ -401,14 +402,14 @@ class TrendService:
             mr_df, _ = self.review_service.get_mr_review_logs(
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
-                limit=100000,
+                limit=TREND_UNLIMITED,
                 offset=0
             )
 
             push_df, _ = self.review_service.get_push_review_logs(
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
-                limit=100000,
+                limit=TREND_UNLIMITED,
                 offset=0
             )
 
@@ -478,7 +479,7 @@ class TrendService:
                 project_names=project_names,
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
-                limit=100000,
+                limit=TREND_UNLIMITED,
                 offset=0
             )
 
@@ -486,7 +487,7 @@ class TrendService:
                 project_names=project_names,
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
-                limit=100000,
+                limit=TREND_UNLIMITED,
                 offset=0
             )
 
@@ -578,7 +579,7 @@ class TrendService:
                 project_names=[project_name],
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
-                limit=100000,
+                limit=TREND_UNLIMITED,
                 offset=0
             )
 
@@ -586,7 +587,7 @@ class TrendService:
                 project_names=[project_name],
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
-                limit=100000,
+                limit=TREND_UNLIMITED,
                 offset=0
             )
 
@@ -677,7 +678,7 @@ class TrendService:
                 authors=[author],
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
-                limit=100000,
+                limit=TREND_UNLIMITED,
                 offset=0
             )
 
@@ -685,7 +686,7 @@ class TrendService:
                 authors=[author],
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
-                limit=100000,
+                limit=TREND_UNLIMITED,
                 offset=0
             )
 
