@@ -151,7 +151,10 @@
               <div class="loading-content">
                 <div class="loading-header">
                   <n-spin size="small" />
-                  <span>AI 审查中... ({{ reviewProgress.current }}/{{ reviewProgress.total }})</span>
+                  <span>
+                    {{ retryStatus.isRetrying ? '网络重连中...' : 'AI 审查中...' }}
+                    ({{ reviewProgress.current }}/{{ reviewProgress.total }})
+                  </span>
                 </div>
                 <n-progress
                   v-if="reviewProgress.total > 0"
@@ -159,10 +162,16 @@
                   :percentage="Math.round((reviewProgress.current / reviewProgress.total) * 100)"
                   :show-indicator="false"
                   :height="4"
+                  :status="retryStatus.isRetrying ? 'warning' : 'default'"
                   style="margin-top: 8px"
                 />
                 <div v-if="reviewProgress.currentFile" class="current-file">
                   正在审查: {{ getFileName(reviewProgress.currentFile) }}
+                </div>
+                <div v-if="retryStatus.isRetrying" class="retry-info">
+                  <n-alert type="warning" :show-icon="false" size="small">
+                    网络中断，正在重试连接 ({{ retryStatus.retryCount }}/{{ retryStatus.maxRetries }})
+                  </n-alert>
                 </div>
               </div>
             </div>
@@ -206,6 +215,12 @@ const reviewProgress = ref({
   current: 0,
   total: 0,
   currentFile: ''
+});
+// 重连状态
+const retryStatus = ref({
+  isRetrying: false,
+  retryCount: 0,
+  maxRetries: 3
 });
 
 const branchOptions = computed(() =>
@@ -346,6 +361,7 @@ const startReview = async () => {
   chatMessages.value = [];
   errorMessages.value = [];
   reviewProgress.value = { current: 0, total: 0, currentFile: '' };
+  retryStatus.value = { isRetrying: false, retryCount: 0, maxRetries: 3 };
 
   try {
     const pid = parseInt(route.params.id);
@@ -377,15 +393,25 @@ const startReview = async () => {
         onDone: (totalResults, totalErrors) => {
           reviewing.value = false;
           reviewProgress.value = { current: 0, total: 0, currentFile: '' };
+          retryStatus.value = { isRetrying: false, retryCount: 0, maxRetries: 3 };
           message.success(
             `完成：${totalResults} 成功，${totalErrors} 失败`,
           );
+        },
+        onRetrying: (retryCount, maxRetries) => {
+          retryStatus.value = {
+            isRetrying: true,
+            retryCount: retryCount,
+            maxRetries: maxRetries
+          };
+          message.warning(`网络中断，正在重连... (${retryCount}/${maxRetries})`);
         },
         onError: (error) => {
           console.error('审查错误:', error);
           message.error(`审查失败: ${error.message}`);
           reviewing.value = false;
           reviewProgress.value = { current: 0, total: 0, currentFile: '' };
+          retryStatus.value = { isRetrying: false, retryCount: 0, maxRetries: 3 };
         }
       }
     );
@@ -394,6 +420,7 @@ const startReview = async () => {
     message.error("审查失败");
     reviewing.value = false;
     reviewProgress.value = { current: 0, total: 0, currentFile: '' };
+    retryStatus.value = { isRetrying: false, retryCount: 0, maxRetries: 3 };
   }
 };
 
@@ -577,6 +604,14 @@ onMounted(async () => {
   font-size: 12px;
   color: #6b7280;
   margin-top: 4px;
+}
+
+.retry-info {
+  margin-top: 8px;
+}
+
+.retry-info :deep(.n-alert) {
+  padding: 6px 10px;
 }
 
 .result-header {

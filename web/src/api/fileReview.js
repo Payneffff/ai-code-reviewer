@@ -34,91 +34,118 @@ export const fileReviewApi = {
    * @param {Function} callbacks.onResult - 单个文件结果回调 (fileIndex, data)
    * @param {Function} callbacks.onDone - 完成回调 (totalResults, totalErrors)
    * @param {Function} callbacks.onError - 错误回调 (error)
+   * @param {Function} callbacks.onRetrying - 重试回调 (retryCount, maxRetries)
    * @returns {Function} - 取消函数
    */
-  reviewFilesStream(projectId, data, { onStart, onProgress, onResult, onDone, onError }) {
+  reviewFilesStream(projectId, data, { onStart, onProgress, onResult, onDone, onError, onRetrying }) {
     const token = localStorage.getItem('token')
     const baseURL = import.meta.env.VITE_API_BASE_URL || "/api"
     const url = `${baseURL}/projects/${projectId}/review/file/stream`
 
     const controller = new AbortController()
+    const maxRetries = 3
+    let retryCount = 0
 
-    fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`
-      },
-      body: JSON.stringify(data),
-      signal: controller.signal
-    })
-      .then(response => {
-        if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`)
-        }
+    const connectStream = () => {
+      fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(data),
+        signal: controller.signal
+      })
+        .then(response => {
+          // 成功连接后重置重试计数
+          retryCount = 0
 
-        const reader = response.body.getReader()
-        const decoder = new TextDecoder()
-        let buffer = ''
-
-        const processText = ({ done, value }) => {
-          if (done) {
-            onDone && onDone()
-            return
+          if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`)
           }
 
-          buffer += decoder.decode(value, { stream: true })
-          const lines = buffer.split('\n')
+          const reader = response.body.getReader()
+          const decoder = new TextDecoder()
+          let buffer = ''
 
-          // 保留最后一个不完整的行
-          buffer = lines.pop()
+          const processText = ({ done, value }) => {
+            if (done) {
+              onDone && onDone()
+              return
+            }
 
-          for (const line of lines) {
-            if (line.startsWith('data: ')) {
-              const jsonStr = line.slice(6).trim()
+            buffer += decoder.decode(value, { stream: true })
+            const lines = buffer.split('\n')
 
-              if (!jsonStr) continue
+            // 保留最后一个不完整的行
+            buffer = lines.pop()
 
-              try {
-                const data = JSON.parse(jsonStr)
+            for (const line of lines) {
+              if (line.startsWith('data: ')) {
+                const jsonStr = line.slice(6).trim()
 
-                if (data.type === 'start') {
-                  onStart && onStart(data.total)
-                } else if (data.type === 'progress') {
-                  onProgress && onProgress(data.current, data.total, data.file_path)
-                } else if (data.type === 'result') {
-                  onResult && onResult(data.file_index, data.data)
-                } else if (data.type === 'done') {
-                  onDone && onDone(data.total_results, data.total_errors)
-                  return
-                } else if (data.type === 'error') {
-                  // 文件级别的错误，通过 onResult 回调传递
-                  if (data.file_index !== undefined) {
-                    onResult && onResult(data.file_index, { file_path: data.file_path, error: data.message })
-                  } else {
-                    // 全局错误
-                    onError && onError(new Error(data.message))
+                if (!jsonStr) continue
+
+                try {
+                  const eventData = JSON.parse(jsonStr)
+
+                  if (eventData.type === 'start') {
+                    onStart && onStart(eventData.total)
+                  } else if (eventData.type === 'progress') {
+                    onProgress && onProgress(eventData.current, eventData.total, eventData.file_path)
+                  } else if (eventData.type === 'result') {
+                    onResult && onResult(eventData.file_index, eventData.data)
+                  } else if (eventData.type === 'done') {
+                    onDone && onDone(eventData.total_results, eventData.total_errors)
                     return
+                  } else if (eventData.type === 'error') {
+                    // 文件级别的错误，通过 onResult 回调传递
+                    if (eventData.file_index !== undefined) {
+                      onResult && onResult(eventData.file_index, { file_path: eventData.file_path, error: eventData.message })
+                    } else {
+                      // 全局错误，不重试
+                      onError && onError(new Error(eventData.message))
+                      return
+                    }
                   }
+                } catch (e) {
+                  console.error('Failed to parse SSE data:', jsonStr, e)
                 }
-              } catch (e) {
-                console.error('Failed to parse SSE data:', jsonStr, e)
               }
             }
+
+            return reader.read().then(processText)
           }
 
           return reader.read().then(processText)
-        }
+        })
+        .catch(error => {
+          if (error.name === 'AbortError') {
+            console.log('Stream cancelled by user')
+            return
+          }
 
-        return reader.read().then(processText)
-      })
-      .catch(error => {
-        if (error.name === 'AbortError') {
-          console.log('Stream cancelled by user')
-        } else {
-          onError && onError(error)
-        }
-      })
+          // 网络错误或超时，尝试重连
+          if (retryCount < maxRetries) {
+            retryCount++
+            console.log(`Connection lost, retrying... (${retryCount}/${maxRetries})`)
+
+            // 通知重试状态
+            onRetrying && onRetrying(retryCount, maxRetries)
+
+            // 延迟重连（递增延迟：1s, 2s, 3s）
+            setTimeout(() => {
+              connectStream()
+            }, 1000 * retryCount)
+          } else {
+            console.error('Max retries reached, giving up')
+            onError && onError(new Error(`连接失败，已重试 ${maxRetries} 次`))
+          }
+        })
+    }
+
+    // 开始连接
+    connectStream()
 
     // 返回取消函数
     return () => controller.abort()
