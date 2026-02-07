@@ -1,10 +1,45 @@
-# 文档中心
+# Easy-AI-CodeReview 文档
 
-本目录包含 Easy-AI-CodeReview 项目的核心文档。
+欢迎查阅 Easy-AI-CodeReview 项目的文档。
 
-## 架构说明
+## 📚 文档目录
 
-项目使用**统一服务架构**，所有功能通过单一端口（默认 5001）提供：
+### 快速开始
+
+- **[配置指南](CONFIGURATION_GUIDE.md)** - 环境配置、数据库设置、LLM 配置
+- **[FAQ](faq.md)** - 常见问题和故障排查
+
+### 核心功能
+
+- **[文件审查指南](FILE_REVIEW_GUIDE.md)** - 如何使用文件审查功能
+- **[用户系统指南](USER_SYSTEM_GUIDE.md)** - 用户管理和权限配置
+
+### 数据库
+
+- **[数据库架构](DATABASE_SCHEMA.md)** - 表结构、字段说明、关系图
+- **[MySQL 迁移指南](MYSQL_MIGRATION_GUIDE.md)** - 从 SQLite 迁移到 MySQL
+
+### 开发
+
+- **[测试套件总结](TEST_SUITE_SUMMARY.md)** - 单元测试说明和运行方法
+
+## 🎯 快速导航
+
+### 我想...
+
+**配置项目** → 查看 [配置指南](CONFIGURATION_GUIDE.md)
+
+**使用文件审查** → 查看 [文件审查指南](FILE_REVIEW_GUIDE.md)
+
+**解决数据库问题** → 查看 [FAQ](faq.md) 或 [数据库架构](DATABASE_SCHEMA.md)
+
+**迁移到 MySQL** → 查看 [MySQL 迁移指南](MYSQL_MIGRATION_GUIDE.md)
+
+**运行测试** → 查看 [测试套件总结](TEST_SUITE_SUMMARY.md)
+
+## 📖 项目架构
+
+项目使用**统一服务架构**（FastAPI），所有功能通过单一端口（默认 5001）提供：
 
 - 🎯 **Dashboard**: 前端管理界面（Vue 3 + Element Plus）
 - 🔌 **API**: RESTful API 接口
@@ -13,85 +48,14 @@
 
 **启动方式**: `python main.py`
 
----
+## 📝 文档贡献
 
-## 📋 文档索引
-
-### 🎯 快速开始
-
-| 文档 | 说明 | 适用场景 |
-|------|------|---------|
-| [FILE_REVIEW_QUICKSTART.md](FILE_REVIEW_QUICKSTART.md) | 文件审查快速指南 | 快速了解文件审查功能 |
-| [CONFIGURATION_GUIDE.md](CONFIGURATION_GUIDE.md) | 配置指南 | 环境配置和功能配置 |
-| [faq.md](faq.md) | 常见问题解答 | 遇到问题时查看 |
-
-### 📖 功能文档
-
-| 文档 | 说明 | 状态 |
-|------|------|------|
-| [FILE_REVIEW_GUIDE.md](FILE_REVIEW_GUIDE.md) | 文件审查详细指南 | ✅ 完整 |
-
-### 📚 参考文档
-
-| 文档 | 说明 |
-|------|------|
-| [PLATFORM_COMPARISON.md](PLATFORM_COMPARISON.md) | GitLab/GitHub/Gitea 平台对比 |
+欢迎改进文档！请确保：
+1. 保持简洁明了
+2. 包含实际示例
+3. 及时更新过时内容
 
 ---
 
-## 📝 文档规范
-
-### 命名规范
-
-- **指南类**: `*_GUIDE.md` (如 CONFIGURATION_GUIDE.md)
-- **快速入门**: `*_QUICKSTART.md` (如 FILE_REVIEW_QUICKSTART.md)
-
-### 文档结构
-
-```markdown
-# 文档标题
-
-## 简要说明
-1-2 句话描述文档内容和目的
-
-## 前置条件
-使用本文档前需要了解的内容或准备工作
-
-## 主要内容
-详细的步骤说明或技术文档
-
-## 示例代码
-如需要，提供示例代码
-
-## 相关文档
-链接到相关文档
-```
-
----
-
-## 🔍 快速查找
-
-### 我想...
-
-**开始使用项目** → 查看 [FILE_REVIEW_QUICKSTART.md](FILE_REVIEW_QUICKSTART.md)
-
-**配置环境** → 查看 [CONFIGURATION_GUIDE.md](CONFIGURATION_GUIDE.md)
-
-**解决问题** → 查看 [faq.md](faq.md)
-
-**对比不同平台** → 查看 [PLATFORM_COMPARISON.md](PLATFORM_COMPARISON.md)
-
----
-
-## 📅 文档更新记录
-
-| 日期 | 文档 | 更新内容 |
-|------|------|---------|
-| 2025-02-06 | 本文档 | 精简为核心文档，删除冗余实现报告 |
-| 2025-02-06 | 全部文档 | 统一更新为单服务架构（端口 5001） |
-| 2025-02-05 | FILE_REVIEW_*.md | 添加文件审查文档 |
-
----
-
-**最后更新**: 2025-02-06
+**最后更新**: 2026-02-07
 **维护者**: Easy-AI-CodeReview Team
