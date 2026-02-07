@@ -154,7 +154,9 @@ class CodeReviewer(BaseReviewer):
     """代码 Diff 级别的审查"""
 
     def __init__(self):
-        # 不预加载通用提示词，而是动态加载
+        # 调用父类初始化以设置 classifier 和 db
+        super().__init__(prompt_key="code_review_prompt")
+        # 重新设置 client（父类也会设置，但这里需要保持兼容性）
         self.client = Factory().getClient()
         # 语言到提示词映射
         self.language_prompts = {
