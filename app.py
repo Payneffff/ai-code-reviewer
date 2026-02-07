@@ -215,6 +215,8 @@ def create_app():
         webhook,
         daily_report,
         issues,     # Phase 1: 问题管理
+        queue,      # Phase 2: 队列管理和增量审查
+        quality,    # Phase 3: 质量分析和趋势预测
     )
 
     # 用户管理路由（包含认证、用户管理等）
@@ -229,7 +231,13 @@ def create_app():
     app.include_router(daily_report.router, tags=["定时任务"])
 
     # Phase 1: 问题管理路由
-    app.include_router(issues.router, tags=["问题管理"])
+    app.include_router(issues.router, prefix="/api/issues", tags=["问题管理"])
+
+    # Phase 2: 队列管理和增量审查路由
+    app.include_router(queue.router, prefix="/api/queue", tags=["队列管理"])
+
+    # Phase 3: 质量分析和趋势预测路由
+    app.include_router(quality.router, prefix="/api/quality", tags=["质量分析"])
 
     logger.info("FastAPI 路由已注册完成")
 
