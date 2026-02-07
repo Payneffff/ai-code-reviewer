@@ -6,177 +6,162 @@ Phase 3 - 数据洞察与质量分析
 <template>
   <div class="quality-dashboard">
     <!-- 时间范围选择器 -->
-    <el-card class="mb-4" shadow="never">
-      <el-row :gutter="16" align="middle">
-        <el-col :span="12">
-          <div class="title-section">
-            <h3>📊 质量仪表盘</h3>
-          </div>
-        </el-col>
-        <el-col :span="12" class="text-right">
-          <el-radio-group v-model="timeRange" @change="handleTimeRangeChange">
-            <el-radio-button label="7">近7天</el-radio-button>
-            <el-radio-button label="30">近30天</el-radio-button>
-            <el-radio-button label="90">近90天</el-radio-button>
-          </el-radio-group>
-        </el-col>
-      </el-row>
-    </el-card>
+    <n-card class="mb-4" :bordered="false">
+      <n-space justify="space-between" align="center">
+        <div class="title-section">
+          <h3>📊 质量仪表盘</h3>
+        </div>
+        <n-radio-group v-model:value="timeRange" @update:value="handleTimeRangeChange">
+          <n-radio-button value="7">
+            近7天
+          </n-radio-button>
+          <n-radio-button value="30">
+            近30天
+          </n-radio-button>
+          <n-radio-button value="90">
+            近90天
+          </n-radio-button>
+        </n-radio-group>
+      </n-space>
+    </n-card>
 
     <!-- 关键指标卡片 -->
-    <el-row :gutter="16" class="mb-4">
-      <el-col :span="6">
-        <el-card shadow="hover" class="metric-card">
-          <el-statistic title="质量评分" :value="qualityScore" :precision="1">
+    <n-grid :cols="24" :x-gap="16" class="mb-4">
+      <n-gi :span="6">
+        <n-card hoverable class="metric-card">
+          <n-statistic label="质量评分" :value="qualityScore" :precision="1">
             <template #suffix>
               <span class="score-suffix">/ 100</span>
             </template>
-          </el-statistic>
+          </n-statistic>
           <div class="metric-footer">
-            <el-icon><TrendCharts /></el-icon>
+            <n-icon :component="TrendingUpOutline" :size="16" />
             <span v-if="qualityTrend > 0" class="trend-up">+{{ qualityTrend }}% ⬆️</span>
             <span v-else-if="qualityTrend < 0" class="trend-down">{{ qualityTrend }}% ⬇️</span>
             <span v-else class="trend-stable">- 0%</span>
           </div>
-        </el-card>
-      </el-col>
+        </n-card>
+      </n-gi>
 
-      <el-col :span="6">
-        <el-card shadow="hover" class="metric-card">
-          <el-statistic title="问题总数" :value="stats.total_issues" />
+      <n-gi :span="6">
+        <n-card hoverable class="metric-card">
+          <n-statistic label="问题总数" :value="stats.total_issues" />
           <div class="metric-footer">
-            <el-icon><Document /></el-icon>
+            <n-icon :component="DocumentOutline" :size="16" />
             <span>近{{ timeRange }}天</span>
           </div>
-        </el-card>
-      </el-col>
+        </n-card>
+      </n-gi>
 
-      <el-col :span="6">
-        <el-card shadow="hover" class="metric-card">
-          <el-statistic title="误报率" :value="stats.false_positive_rate" suffix="%">
-            <el-progress
-              :percentage="stats.false_positive_rate"
-              :color="getFalsePositiveRateColor(stats.false_positive_rate)"
-              :stroke-width="8"
-            />
-          </el-statistic>
-        </el-card>
-      </el-col>
+      <n-gi :span="6">
+        <n-card hoverable class="metric-card">
+          <n-statistic label="误报率" :value="stats.false_positive_rate">
+            <template #suffix>
+              %
+            </template>
+          </n-statistic>
+          <n-progress
+            type="line"
+            :percentage="stats.false_positive_rate"
+            :color="getFalsePositiveRateColor(stats.false_positive_rate)"
+            :height="8"
+            :show-indicator="false"
+          />
+        </n-card>
+      </n-gi>
 
-      <el-col :span="6">
-        <el-card shadow="hover" class="metric-card">
-          <el-statistic title="审查覆盖率" :value="coverageRate" suffix="%" />
+      <n-gi :span="6">
+        <n-card hoverable class="metric-card">
+          <n-statistic label="审查覆盖率" :value="coverageRate">
+            <template #suffix>
+              %
+            </template>
+          </n-statistic>
           <div class="metric-footer">
-            <el-icon><CircleCheck /></el-icon>
+            <n-icon :component="CheckmarkCircleOutline" :size="16" />
             <span>{{ coverageStatus }}</span>
           </div>
-        </el-card>
-      </el-col>
-    </el-row>
+        </n-card>
+      </n-gi>
+    </n-grid>
 
     <!-- 图表区域 -->
-    <el-row :gutter="16" class="mb-4">
+    <n-grid :cols="24" :x-gap="16" class="mb-4">
       <!-- 问题分布雷达图 -->
-      <el-col :span="12">
-        <el-card shadow="hover">
+      <n-gi :span="12">
+        <n-card hoverable>
           <template #header>
-            <div class="card-header">
-              <span>🎯 问题类型分布</span>
-            </div>
+            <span class="card-header">🎯 问题类型分布</span>
           </template>
           <div ref="radarChartRef" class="chart-container" style="height: 300px"></div>
-        </el-card>
-      </el-col>
+        </n-card>
+      </n-gi>
 
       <!-- 严重程度趋势图 -->
-      <el-col :span="12">
-        <el-card shadow="hover">
+      <n-gi :span="12">
+        <n-card hoverable>
           <template #header>
-            <div class="card-header">
-              <span>📈 严重程度趋势</span>
-            </div>
+            <span class="card-header">📈 严重程度趋势</span>
           </template>
           <div ref="trendChartRef" class="chart-container" style="height: 300px"></div>
-        </el-card>
-      </el-col>
-    </el-row>
+        </n-card>
+      </n-gi>
+    </n-grid>
 
     <!-- 团队效能排行 -->
-    <el-row :gutter="16">
-      <el-col :span="24">
-        <el-card shadow="hover">
+    <n-grid :cols="24" class="mb-4">
+      <n-gi :span="24">
+        <n-card hoverable>
           <template #header>
-            <div class="card-header">
-              <span>👥 团队效能 Top 10</span>
-            </div>
+            <span class="card-header">👥 团队效能 Top 10</span>
           </template>
 
-          <el-table :data="teamMetrics" stripe style="width: 100%">
-            <el-table-column prop="author" label="成员" width="120" />
-            <el-table-column prop="commit_count" label="提交次数" width="100" sortable />
-            <el-table-column prop="avg_score" label="平均分" width="100" sortable>
-              <template #default="scope">
-                <el-tag :type="getScoreType(scope.row.avg_score)">
-                  {{ scope.row.avg_score }}
-                </el-tag>
-              </template>
-            </el-table-column>
-            <el-table-column prop="total_additions" label="新增行数" width="120" sortable />
-            <el-table-column prop="total_deletions" label="删除行数" width="120" sortable />
-            <el-table-column prop="total_changes" label="总变更" width="120" sortable />
-            <el-table-column label="修复率" width="120">
-              <template #default="scope">
-                <el-progress
-                  :percentage="calculateFixRate(scope.row)"
-                  :color="getFixRateColor(calculateFixRate(scope.row))"
-                />
-              </template>
-            </el-table-column>
-          </el-table>
-        </el-card>
-      </el-col>
-    </el-row>
+          <n-data-table
+            :columns="teamColumns"
+            :data="teamMetrics"
+            :striped="true"
+            :bordered="false"
+          />
+        </n-card>
+      </n-gi>
+    </n-grid>
 
     <!-- 质量预警 -->
-    <el-row :gutter="16" class="mt-4">
-      <el-col :span="24">
-        <el-card shadow="hover">
+    <n-grid :cols="24" class="mt-4">
+      <n-gi :span="24">
+        <n-card hoverable>
           <template #header>
-            <div class="card-header">
-              <span>🚨 质量预警</span>
-            </div>
+            <span class="card-header">🚨 质量预警</span>
           </template>
 
-          <div v-if="alerts.length === 0" class="empty-alerts">
-            <el-empty description="暂无预警" :image-size="100" />
-          </div>
+          <n-empty v-if="alerts.length === 0" description="暂无预警" :size="100" />
 
-          <div v-else>
-            <el-alert
+          <n-space v-else vertical :size="12">
+            <n-alert
               v-for="(alert, index) in alerts"
               :key="index"
               :type="alert.level === 'critical' ? 'error' : alert.level === 'warning' ? 'warning' : 'info'"
               :title="alert.title"
-              :description="alert.description"
-              show-icon
-              class="mb-2"
-            />
-          </div>
-        </el-card>
-      </el-col>
-    </el-row>
+            >
+              {{ alert.description }}
+            </n-alert>
+          </n-space>
+        </n-card>
+      </n-gi>
+    </n-grid>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, computed } from 'vue'
+import { ref, reactive, onMounted, computed, h } from 'vue'
+import { type DataTableColumns, NTag, NProgress } from 'naive-ui'
 import * as echarts from 'echarts'
 import type { EChartsOption } from 'echarts'
 import {
-  TrendCharts,
-  Document,
-  CircleCheck
-} from '@element-plus/icons-vue'
+  TrendingUpOutline,
+  DocumentOutline,
+  CheckmarkCircleOutline
+} from '@vicons/ionicons5'
 
 // 响应式数据
 const timeRange = ref('30')
@@ -231,6 +216,39 @@ const alerts = ref([
 // 图表引用
 const radarChartRef = ref<HTMLElement>()
 const trendChartRef = ref<HTMLElement>()
+
+// 团队效能表格列定义
+const teamColumns: DataTableColumns<{ author: string; commit_count: number; avg_score: number; total_additions: number; total_deletions: number; total_changes: number }> = [
+  { title: '成员', key: 'author', width: 120 },
+  { title: '提交次数', key: 'commit_count', width: 100, sortable: true },
+  {
+    title: '平均分',
+    key: 'avg_score',
+    width: 100,
+    sortable: true,
+    render: (row) => {
+      return h(NTag, { type: getScoreType(row.avg_score) }, { default: () => row.avg_score })
+    }
+  },
+  { title: '新增行数', key: 'total_additions', width: 120, sortable: true },
+  { title: '删除行数', key: 'total_deletions', width: 120, sortable: true },
+  { title: '总变更', key: 'total_changes', width: 120, sortable: true },
+  {
+    title: '修复率',
+    key: 'fixRate',
+    width: 120,
+    render: (row) => {
+      const rate = calculateFixRate(row)
+      return h(NProgress, {
+        type: 'line',
+        percentage: rate,
+        color: getFixRateColor(rate),
+        height: 8,
+        showIndicator: false
+      })
+    }
+  }
+]
 
 // 初始化雷达图
 const initRadarChart = () => {
@@ -341,39 +359,35 @@ const initTrendChart = () => {
   chart.setOption(option)
 }
 
-// 计算修复率
+const getScoreType = (score: number) => {
+  if (score >= 90) return 'success'
+  if (score >= 80) return 'default'
+  if (score >= 70) return 'warning'
+  return 'error'
+}
+
 const calculateFixRate = (row: any) => {
-  // 简化计算，实际应该从数据库查询
   return Math.round(row.avg_score * 0.8)
 }
 
-const getScoreType = (score: number) => {
-  if (score >= 90) return 'success'
-  if (score >= 80) return ''
-  if (score >= 70) return 'warning'
-  return 'danger'
-}
-
 const getFixRateColor = (rate: number) => {
-  if (rate >= 80) return '#67c23a'
-  if (rate >= 60) return '#e6a23c'
-  return '#f56c6c'
+  if (rate >= 80) return '#18a058'
+  if (rate >= 60) return '#f0a020'
+  return '#d03050'
 }
 
 const getFalsePositiveRateColor = (rate: number) => {
-  if (rate <= 10) return '#67c23a'
-  if (rate <= 20) return '#e6a23c'
-  return '#f56c6c'
+  if (rate <= 10) return '#18a058'
+  if (rate <= 20) return '#f0a020'
+  return '#d03050'
 }
 
 // 时间范围改变
 const handleTimeRangeChange = () => {
-  // 重新加载数据
   console.log('Time range changed to:', timeRange.value)
 }
 
 onMounted(() => {
-  // 延迟初始化图表,确保DOM已渲染
   setTimeout(() => {
     initRadarChart()
     initTrendChart()
@@ -414,12 +428,12 @@ onMounted(() => {
 }
 
 .trend-up {
-  color: #67c23a;
+  color: #18a058;
   font-weight: 600;
 }
 
 .trend-down {
-  color: #f56c6c;
+  color: #d03050;
   font-weight: 600;
 }
 
@@ -435,11 +449,6 @@ onMounted(() => {
 
 .chart-container {
   width: 100%;
-}
-
-.empty-alerts {
-  padding: 40px 0;
-  text-align: center;
 }
 
 .text-right {

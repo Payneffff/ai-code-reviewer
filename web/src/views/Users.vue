@@ -1,141 +1,172 @@
 <template>
   <div class="users-container">
-    <el-card>
+    <n-card>
       <template #header>
         <div class="card-header">
           <h2>用户管理</h2>
-          <el-button type="primary" @click="fetchUsers">刷新</el-button>
+          <n-button type="primary" @click="fetchUsers">
+            刷新
+          </n-button>
         </div>
       </template>
 
       <!-- 用户列表 -->
-      <el-table :data="users" v-loading="loading" border stripe>
-        <el-table-column prop="id" label="ID" width="80" />
-        <el-table-column prop="username" label="用户名" width="150" />
-        <el-table-column prop="full_name" label="姓名" width="150" />
-        <el-table-column prop="email" label="邮箱" width="200" />
-        <el-table-column prop="role" label="角色" width="100">
-          <template #default="{ row }">
-            <el-tag :type="row.role === 'admin' ? 'danger' : 'primary'">
-              {{ row.role === 'admin' ? '管理员' : '普通用户' }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column prop="is_active" label="状态" width="100">
-          <template #default="{ row }">
-            <el-tag :type="row.is_active ? 'success' : 'info'">
-              {{ row.is_active ? '启用' : '禁用' }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column prop="created_at" label="创建时间" width="180">
-          <template #default="{ row }">
-            {{ formatDate(row.created_at) }}
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" width="250" fixed="right">
-          <template #default="{ row }">
-            <el-button
-              v-if="row.is_active"
-              type="warning"
-              size="small"
-              @click="handleDisable(row)"
-            >
-              禁用
-            </el-button>
-            <el-button
-              v-else
-              type="success"
-              size="small"
-              @click="handleEnable(row)"
-            >
-              启用
-            </el-button>
-            <el-button
-              type="primary"
-              size="small"
-              @click="handleResetPassword(row)"
-            >
-              重置密码
-            </el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-
-      <!-- 分页 -->
-      <el-pagination
-        v-model:current-page="pagination.page"
-        v-model:page-size="pagination.pageSize"
-        :total="pagination.total"
-        :page-sizes="[10, 20, 50, 100]"
-        layout="total, sizes, prev, pager, next, jumper"
-        @size-change="handleSizeChange"
-        @current-change="handlePageChange"
-        style="margin-top: 20px; justify-content: center"
+      <n-data-table
+        :columns="columns"
+        :data="users"
+        :loading="loading"
+        :striped="true"
+        :bordered="true"
+        :pagination="paginationConfig"
       />
-    </el-card>
 
-    <!-- 修改密码对话框 -->
-    <el-dialog
-      v-model="passwordDialogVisible"
-      title="修改密码"
-      width="400px"
-      @close="resetPasswordForm"
-    >
-      <el-form
-        ref="passwordFormRef"
-        :model="passwordForm"
-        :rules="passwordRules"
-        label-width="100px"
+      <!-- 修改密码对话框 -->
+      <n-modal
+        v-model:show="passwordDialogVisible"
+        preset="dialog"
+        title="修改密码"
+        :style="{ width: '400px' }"
+        @after-leave="resetPasswordForm"
       >
-        <el-form-item label="旧密码" prop="oldPassword">
-          <el-input
-            v-model="passwordForm.oldPassword"
-            type="password"
-            placeholder="请输入旧密码"
-            show-password
-          />
-        </el-form-item>
-        <el-form-item label="新密码" prop="newPassword">
-          <el-input
-            v-model="passwordForm.newPassword"
-            type="password"
-            placeholder="请输入新密码（至少6位）"
-            show-password
-          />
-        </el-form-item>
-        <el-form-item label="确认密码" prop="confirmPassword">
-          <el-input
-            v-model="passwordForm.confirmPassword"
-            type="password"
-            placeholder="请再次输入新密码"
-            show-password
-          />
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="passwordDialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleSubmitPassword">确定</el-button>
-      </template>
-    </el-dialog>
+        <n-form
+          ref="passwordFormRef"
+          :model="passwordForm"
+          :rules="passwordRules"
+          label-width="100px"
+        >
+          <n-form-item label="旧密码" path="oldPassword">
+            <n-input
+              v-model:value="passwordForm.oldPassword"
+              type="password"
+              placeholder="请输入旧密码"
+              show-password-on="click"
+            />
+          </n-form-item>
+          <n-form-item label="新密码" path="newPassword">
+            <n-input
+              v-model:value="passwordForm.newPassword"
+              type="password"
+              placeholder="请输入新密码（至少6位）"
+              show-password-on="click"
+            />
+          </n-form-item>
+          <n-form-item label="确认密码" path="confirmPassword">
+            <n-input
+              v-model:value="passwordForm.confirmPassword"
+              type="password"
+              placeholder="请再次输入新密码"
+              show-password-on="click"
+            />
+          </n-form-item>
+        </n-form>
+        <template #action>
+          <n-space>
+            <n-button @click="passwordDialogVisible = false">取消</n-button>
+            <n-button type="primary" @click="handleSubmitPassword">确定</n-button>
+          </n-space>
+        </template>
+      </n-modal>
+    </n-card>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ref, reactive, onMounted, h } from 'vue'
+import { useDialog, useMessage, NButton, NTag } from 'naive-ui'
 import { useAuthStore } from '@/stores/auth'
 import * as usersApi from '@/api/users'
 
 const authStore = useAuthStore()
+const dialog = useDialog()
+const message = useMessage()
 
 // 状态
 const loading = ref(false)
 const users = ref([])
-const pagination = reactive({
+
+// 表格列定义
+const columns = reactive([
+  { title: 'ID', key: 'id', width: 80 },
+  { title: '用户名', key: 'username', width: 150 },
+  { title: '姓名', key: 'full_name', width: 150 },
+  { title: '邮箱', key: 'email', width: 200 },
+  {
+    title: '角色',
+    key: 'role',
+    width: 100,
+    render: (row) => {
+      return h(NTag, {
+        type: row.role === 'admin' ? 'error' : 'primary',
+        bordered: false
+      }, {
+        default: () => row.role === 'admin' ? '管理员' : '普通用户'
+      })
+    }
+  },
+  {
+    title: '状态',
+    key: 'is_active',
+    width: 100,
+    render: (row) => {
+      return h(NTag, {
+        type: row.is_active ? 'success' : 'info',
+        bordered: false
+      }, {
+        default: () => row.is_active ? '启用' : '禁用'
+      })
+    }
+  },
+  {
+    title: '创建时间',
+    key: 'created_at',
+    width: 180,
+    render: (row) => formatDate(row.created_at)
+  },
+  {
+    title: '操作',
+    key: 'actions',
+    width: 250,
+    fixed: 'right',
+    render: (row) => {
+      return h('div', { class: 'action-buttons' }, [
+        row.is_active
+          ? h(NButton, {
+            size: 'small',
+            type: 'warning',
+            onClick: () => handleDisable(row)
+          }, { default: () => '禁用' })
+          : h(NButton, {
+            size: 'small',
+            type: 'success',
+            onClick: () => handleEnable(row)
+          }, { default: () => '启用' }),
+        h(NButton, {
+          size: 'small',
+          type: 'primary',
+          style: 'margin-left: 8px',
+          onClick: () => handleResetPassword(row)
+        }, { default: () => '重置密码' })
+      ])
+    }
+  }
+])
+
+// 分页配置
+const paginationConfig = reactive({
   page: 1,
   pageSize: 20,
-  total: 0
+  showSizePicker: true,
+  pageSizes: [10, 20, 50, 100],
+  onChange: (page) => {
+    paginationConfig.page = page
+    fetchUsers()
+  },
+  onUpdatePageSize: (pageSize) => {
+    paginationConfig.pageSize = pageSize
+    paginationConfig.page = 1
+    fetchUsers()
+  },
+  itemCount: 0
 })
 
 // 修改密码对话框
@@ -158,12 +189,11 @@ const passwordRules = {
   confirmPassword: [
     { required: true, message: '请确认新密码', trigger: 'blur' },
     {
-      validator: (rule, value, callback) => {
+      validator: (rule, value) => {
         if (value !== passwordForm.newPassword) {
-          callback(new Error('两次输入的密码不一致'))
-        } else {
-          callback()
+          return new Error('两次输入的密码不一致')
         }
+        return true
       },
       trigger: 'blur'
     }
@@ -175,13 +205,13 @@ const fetchUsers = async () => {
   loading.value = true
   try {
     const { data } = await usersApi.getUsers({
-      page: pagination.page,
-      page_size: pagination.pageSize
+      page: paginationConfig.page,
+      page_size: paginationConfig.pageSize
     })
     users.value = data.data
-    pagination.total = data.total
+    paginationConfig.itemCount = data.total
   } catch (error) {
-    ElMessage.error('获取用户列表失败')
+    message.error('获取用户列表失败')
     console.error(error)
   } finally {
     loading.value = false
@@ -189,67 +219,59 @@ const fetchUsers = async () => {
 }
 
 const handleDisable = async (row) => {
-  try {
-    await ElMessageBox.confirm(`确定要禁用用户 ${row.username} 吗？`, '确认', {
-      type: 'warning'
-    })
-
-    await usersApi.disableUser(row.id)
-    ElMessage.success('用户已禁用')
-    fetchUsers()
-  } catch (error) {
-    if (error !== 'cancel') {
-      ElMessage.error('操作失败')
+  dialog.warning({
+    title: '确认',
+    content: `确定要禁用用户 ${row.username} 吗？`,
+    positiveText: '确定',
+    negativeText: '取消',
+    onPositiveClick: async () => {
+      try {
+        await usersApi.disableUser(row.id)
+        message.success('用户已禁用')
+        fetchUsers()
+      } catch (error) {
+        message.error('操作失败')
+      }
     }
-  }
+  })
 }
 
 const handleEnable = async (row) => {
   try {
     await usersApi.enableUser(row.id)
-    ElMessage.success('用户已启用')
+    message.success('用户已启用')
     fetchUsers()
   } catch (error) {
-    ElMessage.error('操作失败')
+    message.error('操作失败')
   }
 }
 
 const handleResetPassword = async (row) => {
-  try {
-    await ElMessageBox.confirm(
-      `确定要将用户 ${row.username} 的密码重置为默认密码 "123456" 吗？`,
-      '确认',
-      { type: 'warning' }
-    )
-
-    await usersApi.resetUserPassword(row.id)
-    ElMessage.success('密码已重置为：123456')
-  } catch (error) {
-    if (error !== 'cancel') {
-      ElMessage.error('操作失败')
+  dialog.warning({
+    title: '确认',
+    content: `确定要将用户 ${row.username} 的密码重置为默认密码 "123456" 吗？`,
+    positiveText: '确定',
+    negativeText: '取消',
+    onPositiveClick: async () => {
+      try {
+        await usersApi.resetUserPassword(row.id)
+        message.success('密码已重置为：123456')
+      } catch (error) {
+        message.error('操作失败')
+      }
     }
-  }
-}
-
-const handleSizeChange = (val) => {
-  pagination.pageSize = val
-  fetchUsers()
-}
-
-const handlePageChange = (val) => {
-  pagination.page = val
-  fetchUsers()
+  })
 }
 
 const handleSubmitPassword = async () => {
   try {
-    await passwordFormRef.value.validate()
+    await passwordFormRef.value?.validate()
     await usersApi.changeMyPassword(passwordForm)
-    ElMessage.success('密码修改成功')
-    passwordDialogVisible = false
+    message.success('密码修改成功')
+    passwordDialogVisible.value = false
     resetPasswordForm()
   } catch (error) {
-    ElMessage.error(error.response?.data?.detail || '密码修改失败')
+    message.error(error.response?.data?.detail || '密码修改失败')
   }
 }
 
@@ -257,7 +279,7 @@ const resetPasswordForm = () => {
   passwordForm.oldPassword = ''
   passwordForm.newPassword = ''
   passwordForm.confirmPassword = ''
-  passwordFormRef.value?.resetFields()
+  passwordFormRef.value?.restoreValidation()
 }
 
 const formatDate = (timestamp) => {
@@ -284,5 +306,10 @@ onMounted(() => {
 
 .card-header h2 {
   margin: 0;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 8px;
 }
 </style>

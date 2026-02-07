@@ -1,26 +1,35 @@
 <template>
-  <el-card
+  <n-card
     class="issue-card"
     :class="`severity-${issue.severity}`"
-    shadow="hover"
+    :bordered="true"
+    size="small"
   >
     <template #header>
       <div class="issue-header">
-        <div class="tags">
-          <el-tag :type="severityTagType" size="small">
+        <n-space align="center">
+          <n-tag
+            :type="severityTagType"
+            size="small"
+            :bordered="false"
+          >
             {{ severityLabel }}
-          </el-tag>
-          <el-tag :type="typeTagType" size="small" class="ml-2">
+          </n-tag>
+          <n-tag
+            :type="typeTagType"
+            size="small"
+            :bordered="false"
+          >
             {{ typeLabel }}
-          </el-tag>
-        </div>
-        <el-checkbox
+          </n-tag>
+        </n-space>
+        <n-checkbox
           v-if="showCheckbox"
-          :model-value="issue.is_false_positive"
-          @change="handleFalsePositiveChange"
+          :checked="issue.is_false_positive"
+          @update:checked="handleFalsePositiveChange"
         >
           误报
-        </el-checkbox>
+        </n-checkbox>
       </div>
     </template>
 
@@ -29,66 +38,87 @@
       <h4 class="issue-title">{{ issue.title }}</h4>
 
       <!-- 描述 -->
-      <el-collapse v-if="issue.description" class="mt-2">
-        <el-collapse-item title="详细描述" name="description">
+      <n-collapse v-if="issue.description" class="mt-2">
+        <n-collapse-item title="详细描述" name="description">
           <div class="issue-description">
             {{ issue.description }}
           </div>
-        </el-collapse-item>
-      </el-collapse>
+        </n-collapse-item>
+      </n-collapse>
 
       <!-- 位置信息 -->
       <div v-if="issue.file_path" class="issue-location mt-2">
-        <el-icon><Location /></el-icon>
+        <n-icon :component="LocationOutline" :size="14" />
         <span class="file-path">{{ issue.file_path }}</span>
         <span v-if="issue.line_number" class="line-number">:{{ issue.line_number }}</span>
       </div>
 
       <!-- 修复建议 -->
-      <div v-if="issue.suggestion" class="issue-suggestion mt-2">
-        <el-icon><InfoFilled /></el-icon>
+      <n-alert
+        v-if="issue.suggestion"
+        type="info"
+        size="small"
+        class="mt-2"
+      >
+        <template #icon>
+          <n-icon :component="InformationCircleOutline" />
+        </template>
         <strong>建议：</strong>
         <span>{{ issue.suggestion }}</span>
-      </div>
+      </n-alert>
 
       <!-- 置信度 -->
       <div v-if="issue.confidence !== undefined && issue.confidence !== null" class="issue-confidence mt-2">
         <span class="label">置信度：</span>
-        <el-progress
+        <n-progress
+          type="line"
           :percentage="Math.round(issue.confidence * 100)"
           :color="getConfidenceColor(issue.confidence)"
-          :stroke-width="8"
+          :height="8"
+          :show-indicator="false"
         />
+        <span class="percentage">{{ Math.round(issue.confidence * 100) }}%</span>
       </div>
 
       <!-- 操作按钮 -->
       <div class="issue-actions mt-3">
-        <el-button
-          v-if="!issue.is_false_positive"
-          size="small"
-          type="warning"
-          @click="handleMarkFalsePositive"
-        >
-          <el-icon><Warning /></el-icon>
-          标记为误报
-        </el-button>
-        <el-button
-          v-else
-          size="small"
-          @click="handleUnmarkFalsePositive"
-        >
-          <el-icon><CircleCheck /></el-icon>
-          取消误报
-        </el-button>
+        <n-space justify="end">
+          <n-button
+            v-if="!issue.is_false_positive"
+            size="small"
+            type="warning"
+            @click="handleMarkFalsePositive"
+          >
+            <template #icon>
+              <n-icon :component="WarningOutline" />
+            </template>
+            标记为误报
+          </n-button>
+          <n-button
+            v-else
+            size="small"
+            @click="handleUnmarkFalsePositive"
+          >
+            <template #icon>
+              <n-icon :component="CheckmarkCircleOutline" />
+            </template>
+            取消误报
+          </n-button>
+        </n-space>
       </div>
     </div>
-  </el-card>
+  </n-card>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ElMessage } from 'element-plus'
-import { Location, InfoFilled, Warning, CircleCheck } from '@element-plus/icons-vue'
+import { useMessage, type TagType, type ProgressProps } from 'naive-ui'
+import {
+  LocationOutline,
+  InformationCircleOutline,
+  WarningOutline,
+  CheckmarkCircleOutline
+} from '@vicons/ionicons5'
 import { issuesApi, type Issue } from '@/api/issues'
 
 interface Props {
@@ -104,17 +134,17 @@ const emit = defineEmits<{
   updated: []
 }>()
 
-const severityClass = computed(() => `severity-${props.issue.severity}`)
+const message = useMessage()
 
-const severityTagType = computed(() => {
-  const map: Record<string, any> = {
-    critical: 'danger',
+const severityTagType = computed<TagType>(() => {
+  const map: Record<string, TagType> = {
+    critical: 'error',
     high: 'warning',
-    medium: '',
+    medium: 'default',
     low: 'info',
     info: 'info'
   }
-  return map[props.issue.severity] || ''
+  return map[props.issue.severity] || 'default'
 })
 
 const severityLabel = computed(() => {
@@ -128,15 +158,15 @@ const severityLabel = computed(() => {
   return map[props.issue.severity] || props.issue.severity
 })
 
-const typeTagType = computed(() => {
-  const map: Record<string, any> = {
-    security: 'danger',
+const typeTagType = computed<TagType>(() => {
+  const map: Record<string, TagType> = {
+    security: 'error',
     bug: 'warning',
     performance: 'warning',
-    code_smell: '',
+    code_smell: 'default',
     best_practice: 'info'
   }
-  return map[props.issue.issue_type] || ''
+  return map[props.issue.issue_type] || 'default'
 })
 
 const typeLabel = computed(() => {
@@ -150,10 +180,10 @@ const typeLabel = computed(() => {
   return map[props.issue.issue_type] || props.issue.issue_type
 })
 
-const getConfidenceColor = (confidence: number) => {
-  if (confidence >= 0.8) return '#67c23a'
-  if (confidence >= 0.6) return '#e6a23c'
-  return '#f56c6c'
+const getConfidenceColor: ProgressProps['color'] = (confidence: number) => {
+  if (confidence >= 0.8) return '#18a058'
+  if (confidence >= 0.6) return '#f0a020'
+  return '#d03050'
 }
 
 const handleMarkFalsePositive = async () => {
@@ -162,10 +192,10 @@ const handleMarkFalsePositive = async () => {
       is_false_positive: true,
       reason: '用户标记'
     })
-    ElMessage.success('已标记为误报')
+    message.success('已标记为误报')
     emit('updated')
   } catch (error) {
-    ElMessage.error('操作失败')
+    message.error('操作失败')
   }
 }
 
@@ -174,10 +204,10 @@ const handleUnmarkFalsePositive = async () => {
     await issuesApi.markFalsePositive(props.issue.id, {
       is_false_positive: false
     })
-    ElMessage.success('已取消误报标记')
+    message.success('已取消误报标记')
     emit('updated')
   } catch (error) {
-    ElMessage.error('操作失败')
+    message.error('操作失败')
   }
 }
 
@@ -202,15 +232,15 @@ const handleFalsePositiveChange = async (checked: boolean) => {
 }
 
 .issue-card.severity-critical {
-  border-left-color: #f56c6c;
+  border-left-color: #d03050;
 }
 
 .issue-card.severity-high {
-  border-left-color: #e6a23c;
+  border-left-color: #f0a020;
 }
 
 .issue-card.severity-medium {
-  border-left-color: #409eff;
+  border-left-color: #18a058;
 }
 
 .issue-card.severity-low {
@@ -256,19 +286,7 @@ const handleFalsePositiveChange = async (checked: boolean) => {
 }
 
 .line-number {
-  color: #409eff;
-}
-
-.issue-suggestion {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 12px;
-  background: #fef0f0;
-  border-left: 3px solid #f56c6c;
-  border-radius: 4px;
-  font-size: 14px;
-  line-height: 1.6;
+  color: #18a058;
 }
 
 .issue-confidence {
@@ -281,21 +299,17 @@ const handleFalsePositiveChange = async (checked: boolean) => {
 .issue-confidence .label {
   color: #606266;
   font-weight: 500;
+  min-width: 60px;
 }
 
-.issue-confidence .el-progress {
+.issue-confidence .n-progress {
   flex: 1;
   max-width: 200px;
 }
 
-.issue-actions {
-  display: flex;
-  gap: 8px;
-  justify-content: flex-end;
-}
-
-.ml-2 {
-  margin-left: 8px;
+.issue-confidence .percentage {
+  min-width: 45px;
+  text-align: right;
 }
 
 .mt-2 {
