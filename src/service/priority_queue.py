@@ -22,7 +22,7 @@ class Priority(Enum):
     LOW = 4       # 文档修改、格式调整
 
 
-@dataclass(order=True)
+@dataclass
 class PriorityReviewTask(ReviewTask):
     """
     带优先级的审查任务

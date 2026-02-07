@@ -1262,3 +1262,208 @@ class MySQLDatabase(MySQLUserMixin, BaseDatabase):
         except Exception as e:
             logger.error(f"Error updating review log status: {e}")
             return False
+
+    # ==================== Phase 1: 问题管理方法 ====================
+
+    def insert_review_issues(self, issues: List) -> None:
+        """
+        批量插入审查问题
+
+        Args:
+            issues: IssueEntity 列表
+        """
+        try:
+            conn = self._get_connection()
+            cursor = conn.cursor()
+
+            for issue in issues:
+                cursor.execute('''
+                    INSERT INTO review_issues (
+                        review_log_id, issue_type, severity, rule_id,
+                        title, description, file_path, line_number,
+                        suggestion, confidence, is_false_positive,
+                        created_at, updated_at
+                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                ''', (
+                    issue.review_log_id,
+                    issue.issue_type,
+                    issue.severity,
+                    issue.rule_id,
+                    issue.title,
+                    issue.description,
+                    issue.file_path,
+                    issue.line_number,
+                    issue.suggestion,
+                    issue.confidence,
+                    1 if issue.is_false_positive else 0,
+                    issue.created_at,
+                    issue.updated_at
+                ))
+
+            conn.commit()
+            logger.info(f"Inserted {len(issues)} review issues")
+            conn.close()
+
+        except Exception as e:
+            logger.error(f"Error inserting review issues: {e}")
+            raise
+
+    def get_review_issues(
+        self,
+        review_log_id: Optional[int] = None,
+        issue_type: Optional[str] = None,
+        severity: Optional[str] = None,
+        is_false_positive: Optional[bool] = None,
+        limit: int = 100,
+        offset: int = 0
+    ) -> Tuple[pd.DataFrame, int]:
+        """
+        查询审查问题
+
+        Args:
+            review_log_id: 审查记录ID
+            issue_type: 问题类型过滤
+            severity: 严重程度过滤
+            is_false_positive: 是否误报过滤
+            limit: 每页数量
+            offset: 偏移量
+
+        Returns:
+            Tuple[pd.DataFrame, int]: (查询结果, 总数)
+        """
+        try:
+            conn = self._get_connection()
+            query = "SELECT * FROM review_issues WHERE 1=1"
+            params = []
+
+            if review_log_id is not None:
+                query += " AND review_log_id = %s"
+                params.append(review_log_id)
+
+            if issue_type is not None:
+                query += " AND issue_type = %s"
+                params.append(issue_type)
+
+            if severity is not None:
+                query += " AND severity = %s"
+                params.append(severity)
+
+            if is_false_positive is not None:
+                query += " AND is_false_positive = %s"
+                params.append(1 if is_false_positive else 0)
+
+            # 获取总数
+            count_query = query.replace("SELECT *", "SELECT COUNT(*)")
+            cursor = conn.cursor()
+            cursor.execute(count_query, params)
+            total = cursor.fetchone()[0]
+
+            # 分页查询
+            query += " ORDER BY created_at DESC LIMIT %s OFFSET %s"
+            params.extend([limit, offset])
+
+            df = pd.read_sql_query(query, conn, params=params)
+            conn.close()
+            return df, total
+
+        except Exception as e:
+            logger.error(f"Error getting review issues: {e}")
+            return pd.DataFrame(), 0
+
+    def mark_false_positive(self, issue_id: int, is_false_positive: bool) -> None:
+        """
+        标记误报
+
+        Args:
+            issue_id: 问题ID
+            is_false_positive: 是否误报
+        """
+        try:
+            import time
+            conn = self._get_connection()
+            cursor = conn.cursor()
+            cursor.execute('''
+                UPDATE review_issues
+                SET is_false_positive = %s, updated_at = %s
+                WHERE id = %s
+            ''', (1 if is_false_positive else 0, int(time.time()), issue_id))
+            conn.commit()
+            conn.close()
+            logger.info(f"Marked issue {issue_id} as false_positive={is_false_positive}")
+
+        except Exception as e:
+            logger.error(f"Error marking false positive: {e}")
+            raise
+
+    def insert_false_positive_rule(self, rule) -> int:
+        """
+        插入误报规则
+
+        Args:
+            rule: FalsePositiveRuleEntity 实例
+
+        Returns:
+            插入的规则ID
+        """
+        try:
+            conn = self._get_connection()
+            cursor = conn.cursor()
+            cursor.execute('''
+                INSERT INTO false_positive_rules (
+                    project_id, rule_id, pattern, issue_type,
+                    created_by, created_at
+                ) VALUES (%s, %s, %s, %s, %s, %s)
+            ''', (
+                rule.project_id,
+                rule.rule_id,
+                rule.pattern,
+                rule.issue_type,
+                rule.created_by,
+                rule.created_at
+            ))
+
+            conn.commit()
+            rule_id = cursor.lastrowid
+            conn.close()
+            logger.info(f"Inserted false positive rule {rule_id}")
+            return rule_id
+
+        except Exception as e:
+            logger.error(f"Error inserting false positive rule: {e}")
+            raise
+
+    def get_false_positive_rules(
+        self,
+        project_id: Optional[int] = None,
+        rule_id: Optional[str] = None
+    ) -> pd.DataFrame:
+        """
+        查询误报规则
+
+        Args:
+            project_id: 项目ID过滤
+            rule_id: 规则ID过滤
+
+        Returns:
+            规则列表
+        """
+        try:
+            conn = self._get_connection()
+            query = "SELECT * FROM false_positive_rules WHERE 1=1"
+            params = []
+
+            if project_id is not None:
+                query += " AND project_id = %s"
+                params.append(project_id)
+
+            if rule_id is not None:
+                query += " AND rule_id = %s"
+                params.append(rule_id)
+
+            df = pd.read_sql_query(query, conn, params=params)
+            conn.close()
+            return df
+
+        except Exception as e:
+            logger.error(f"Error getting false positive rules: {e}")
+            return pd.DataFrame()

@@ -10,7 +10,7 @@ from datetime import datetime
 
 from src.database.factory import DatabaseFactory
 from src.entity.user_entity import UserEntity
-from src.utils.auth import get_current_user
+from dependencies import get_current_user
 from src.utils.log import logger
 
 router = APIRouter(prefix="/api/issues", tags=["issues"])
