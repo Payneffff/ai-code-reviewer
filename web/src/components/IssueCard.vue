@@ -110,34 +110,34 @@
   </n-card>
 </template>
 
-<script setup lang="ts">
+<script setup>
 import { computed } from 'vue'
-import { useMessage, type TagType, type ProgressProps } from 'naive-ui'
+import { useMessage } from 'naive-ui'
 import {
   LocationOutline,
   InformationCircleOutline,
   WarningOutline,
   CheckmarkCircleOutline
 } from '@vicons/ionicons5'
-import { issuesApi, type Issue } from '@/api/issues'
+import { issuesApi } from '@/api/issues'
 
-interface Props {
-  issue: Issue
-  showCheckbox?: boolean
-}
-
-const props = withDefaults(defineProps<Props>(), {
-  showCheckbox: false
+const props = defineProps({
+  issue: {
+    type: Object,
+    required: true
+  },
+  showCheckbox: {
+    type: Boolean,
+    default: false
+  }
 })
 
-const emit = defineEmits<{
-  updated: []
-}>()
+const emit = defineEmits(['updated'])
 
 const message = useMessage()
 
-const severityTagType = computed<TagType>(() => {
-  const map: Record<string, TagType> = {
+const severityTagType = computed(() => {
+  const map = {
     critical: 'error',
     high: 'warning',
     medium: 'default',
@@ -148,7 +148,7 @@ const severityTagType = computed<TagType>(() => {
 })
 
 const severityLabel = computed(() => {
-  const map: Record<string, string> = {
+  const map = {
     critical: '严重',
     high: '高',
     medium: '中',
@@ -158,8 +158,8 @@ const severityLabel = computed(() => {
   return map[props.issue.severity] || props.issue.severity
 })
 
-const typeTagType = computed<TagType>(() => {
-  const map: Record<string, TagType> = {
+const typeTagType = computed(() => {
+  const map = {
     security: 'error',
     bug: 'warning',
     performance: 'warning',
@@ -170,7 +170,7 @@ const typeTagType = computed<TagType>(() => {
 })
 
 const typeLabel = computed(() => {
-  const map: Record<string, string> = {
+  const map = {
     security: '安全',
     bug: 'Bug',
     performance: '性能',
@@ -180,7 +180,7 @@ const typeLabel = computed(() => {
   return map[props.issue.issue_type] || props.issue.issue_type
 })
 
-const getConfidenceColor: ProgressProps['color'] = (confidence: number) => {
+const getConfidenceColor = (confidence) => {
   if (confidence >= 0.8) return '#18a058'
   if (confidence >= 0.6) return '#f0a020'
   return '#d03050'
@@ -211,7 +211,7 @@ const handleUnmarkFalsePositive = async () => {
   }
 }
 
-const handleFalsePositiveChange = async (checked: boolean) => {
+const handleFalsePositiveChange = async (checked) => {
   if (checked) {
     await handleMarkFalsePositive()
   } else {

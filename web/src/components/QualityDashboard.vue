@@ -152,11 +152,10 @@ Phase 3 - 数据洞察与质量分析
   </div>
 </template>
 
-<script setup lang="ts">
+<script setup>
 import { ref, reactive, onMounted, computed, h } from 'vue'
-import { type DataTableColumns, NTag, NProgress } from 'naive-ui'
+import { NTag, NProgress } from 'naive-ui'
 import * as echarts from 'echarts'
-import type { EChartsOption } from 'echarts'
 import {
   TrendingUpOutline,
   DocumentOutline,
@@ -214,11 +213,11 @@ const alerts = ref([
 ])
 
 // 图表引用
-const radarChartRef = ref<HTMLElement>()
-const trendChartRef = ref<HTMLElement>()
+const radarChartRef = ref()
+const trendChartRef = ref()
 
 // 团队效能表格列定义
-const teamColumns: DataTableColumns<{ author: string; commit_count: number; avg_score: number; total_additions: number; total_deletions: number; total_changes: number }> = [
+const teamColumns = [
   { title: '成员', key: 'author', width: 120 },
   { title: '提交次数', key: 'commit_count', width: 100, sortable: true },
   {
@@ -256,7 +255,7 @@ const initRadarChart = () => {
 
   const chart = echarts.init(radarChartRef.value)
 
-  const option: EChartsOption = {
+  const option = {
     tooltip: {
       trigger: 'item'
     },
@@ -301,7 +300,7 @@ const initTrendChart = () => {
 
   const chart = echarts.init(trendChartRef.value)
 
-  const option: EChartsOption = {
+  const option = {
     tooltip: {
       trigger: 'axis'
     },
@@ -359,24 +358,24 @@ const initTrendChart = () => {
   chart.setOption(option)
 }
 
-const getScoreType = (score: number) => {
+const getScoreType = (score) => {
   if (score >= 90) return 'success'
   if (score >= 80) return 'default'
   if (score >= 70) return 'warning'
   return 'error'
 }
 
-const calculateFixRate = (row: any) => {
+const calculateFixRate = (row) => {
   return Math.round(row.avg_score * 0.8)
 }
 
-const getFixRateColor = (rate: number) => {
+const getFixRateColor = (rate) => {
   if (rate >= 80) return '#18a058'
   if (rate >= 60) return '#f0a020'
   return '#d03050'
 }
 
-const getFalsePositiveRateColor = (rate: number) => {
+const getFalsePositiveRateColor = (rate) => {
   if (rate <= 10) return '#18a058'
   if (rate <= 20) return '#f0a020'
   return '#d03050'

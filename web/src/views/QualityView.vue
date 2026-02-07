@@ -8,7 +8,7 @@ Phase 3 - 数据洞察与质量分析
   </div>
 </template>
 
-<script setup lang="ts">
+<script setup>
 import QualityDashboard from '@/components/QualityDashboard.vue'
 </script>
 

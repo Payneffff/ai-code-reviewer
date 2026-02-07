@@ -122,25 +122,19 @@
   </div>
 </template>
 
-<script setup lang="ts">
+<script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { useMessage } from 'naive-ui'
 import { SearchOutline, RefreshOutline } from '@vicons/ionicons5'
 import IssueCard from './IssueCard.vue'
-import { issuesApi, type Issue, type IssueStats } from '@/api/issues'
+import { issuesApi } from '@/api/issues'
 
-interface Filters {
-  review_log_id?: number
-  issue_type?: string | null
-  severity?: string | null
-  is_false_positive?: boolean | null
-  page: number
-  page_size: number
-}
-
-const props = defineProps<{
-  reviewLogId?: number
-}>()
+const props = defineProps({
+  reviewLogId: {
+    type: Number,
+    default: undefined
+  }
+})
 
 const message = useMessage()
 
@@ -166,16 +160,16 @@ const falsePositiveOptions = [
 ]
 
 const loading = ref(false)
-const issues = ref<Issue[]>([])
+const issues = ref([])
 const total = ref(0)
-const stats = ref<IssueStats>({
+const stats = ref({
   total: 0,
   by_type: {},
   by_severity: {},
   false_positive_rate: 0
 })
 
-const filters = reactive<Filters>({
+const filters = reactive({
   review_log_id: props.reviewLogId,
   issue_type: null,
   severity: null,
@@ -226,14 +220,14 @@ const handleReset = () => {
 }
 
 // 分页大小改变
-const handleSizeChange = (size: number) => {
+const handleSizeChange = (size) => {
   filters.page_size = size
   filters.page = 1
   loadData()
 }
 
 // 页码改变
-const handlePageChange = (page: number) => {
+const handlePageChange = (page) => {
   filters.page = page
   loadData()
 }

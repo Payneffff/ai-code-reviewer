@@ -18,7 +18,7 @@ Phase 1 - 智能问题分类和分级
   </div>
 </template>
 
-<script setup lang="ts">
+<script setup>
 import { WarningOutline } from '@vicons/ionicons5'
 import IssueList from '@/components/IssueList.vue'
 </script>
