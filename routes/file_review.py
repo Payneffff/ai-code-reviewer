@@ -3,6 +3,7 @@
 """
 import json
 import os
+import uuid
 from datetime import datetime, timezone
 from typing import List, Optional
 
@@ -13,6 +14,7 @@ from pydantic import BaseModel, Field
 from dependencies import get_current_user_async
 from src.service.project_service import ProjectService
 from src.service.review_service import ReviewService
+from src.service.review_queue import review_queue
 from src.utils.code_reviewer import CodeReviewer
 from src.utils.log import logger
 from src.utils.pandas_helper import clean_dataframe_for_json, safe_json_loads
@@ -505,3 +507,22 @@ async def get_file_review_logs(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=str(e)
         )
+
+
+@router.get("/api/review/queue/status", summary="获取审查队列状态")
+async def get_queue_status(current_user: str = Depends(get_current_user_async)):
+    """获取当前审查队列状态
+
+    Returns:
+        队列状态信息，包括活跃审查数、队列长度、预计等待时间
+    """
+    try:
+        status = review_queue.get_queue_status()
+        return status
+    except Exception as e:
+        logger.error(f"Failed to get queue status: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(e)
+        )
+

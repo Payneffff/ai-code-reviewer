@@ -66,10 +66,26 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         logger.error(f"定时任务调度器启动失败: {e}")
 
+    # 启动审查队列
+    try:
+        from src.service.review_queue import review_queue
+        review_queue.start()
+        logger.info("审查队列已启动")
+    except Exception as e:
+        logger.error(f"审查队列启动失败: {e}")
+
     yield
 
     # 关闭时执行
     logger.info("FastAPI 应用关闭中...")
+
+    # 停止审查队列
+    try:
+        from src.service.review_queue import review_queue
+        review_queue.stop()
+        logger.info("审查队列已停止")
+    except Exception as e:
+        logger.error(f"审查队列停止失败: {e}")
 
 
 def create_app():

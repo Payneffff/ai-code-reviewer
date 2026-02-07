@@ -96,7 +96,21 @@
         <n-card size="small">
           <template #header>
             <div class="card-header">
-              <span>审查结果</span>
+              <div class="header-left">
+                <span>审查结果</span>
+                <!-- 队列状态 -->
+                <n-tag
+                  v-if="queueStatus.active_count > 0"
+                  :type="queueStatus.active_count >= queueStatus.max_concurrent ? 'error' : 'warning'"
+                  size="small"
+                  style="margin-left: 12px"
+                >
+                  系统负载: {{ queueStatus.active_count }}/{{ queueStatus.max_concurrent }}
+                  <span v-if="queueStatus.queue_size > 0">
+                    (排队: {{ queueStatus.queue_size }})
+                  </span>
+                </n-tag>
+              </div>
               <n-space
                 v-if="chatMessages.length > 0 || errorMessages.length > 0"
               >
@@ -195,7 +209,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed, h } from "vue";
+import { ref, onMounted, onBeforeUnmount, computed, h } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useProjectStore } from "@/stores/projects";
 import { fileReviewApi } from "@/api/fileReview";
@@ -239,6 +253,16 @@ const cancelReview = ref(null);
 // 审查时间统计
 const fileTimings = ref([]); // [{file, startTime, endTime, duration}]
 const reviewStartTime = ref(null);
+// 队列状态
+const queueStatus = ref({
+  queue_size: 0,
+  active_count: 0,
+  max_concurrent: 3,
+  estimated_wait_seconds: 0,
+  completed_count: 0,
+  total_count: 0
+});
+let queuePollingTimer = null;
 
 const branchOptions = computed(() =>
   branches.value.map((b) => ({ label: b.name, value: b.name })),
@@ -438,6 +462,32 @@ const getFileTiming = (filePath) => {
   return timing?.duration;
 };
 
+// 轮询队列状态
+const startQueuePolling = () => {
+  // 立即查询一次
+  fetchQueueStatus();
+
+  // 每 3 秒查询一次
+  queuePollingTimer = setInterval(fetchQueueStatus, 3000);
+};
+
+const fetchQueueStatus = async () => {
+  try {
+    const status = await fileReviewApi.getQueueStatus();
+    queueStatus.value = status;
+  } catch (error) {
+    console.error('获取队列状态失败:', error);
+  }
+};
+
+// 停止轮询
+const stopQueuePolling = () => {
+  if (queuePollingTimer) {
+    clearInterval(queuePollingTimer);
+    queuePollingTimer = null;
+  }
+};
+
 const startReview = async () => {
   if (selectedFiles.value.length === 0) return message.warning("请选择文件");
 
@@ -599,6 +649,13 @@ onMounted(async () => {
   await loadBranches();
   // 检查并恢复会话
   checkAndRestoreSession();
+  // 开始轮询队列状态
+  startQueuePolling();
+});
+
+// 组件卸载时清理队列轮询
+onBeforeUnmount(() => {
+  stopQueuePolling();
 });
 </script>
 

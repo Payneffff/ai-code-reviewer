@@ -165,4 +165,12 @@ export const fileReviewApi = {
   getFileReviewLogs(projectId, params = {}) {
     return api.get(`/projects/${projectId}/file-review/logs`, { params });
   },
+
+  /**
+   * 获取审查队列状态
+   * @returns {Promise} 队列状态信息
+   */
+  getQueueStatus() {
+    return api.get('/review/queue/status');
+  },
 };
