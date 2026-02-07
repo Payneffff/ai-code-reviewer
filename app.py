@@ -167,7 +167,7 @@ def create_app():
 
     # 注册路由（必须在静态文件服务之前注册）
     from routes import (
-        auth,
+        users,      # 用户管理（包含登录）
         review,
         projects,
         file_review,
@@ -178,7 +178,8 @@ def create_app():
         daily_report,
     )
 
-    app.include_router(auth.router, tags=["认证"])
+    # 用户管理路由（包含认证、用户管理等）
+    app.include_router(users.router, tags=["用户管理"])
     app.include_router(review.router, tags=["审查日志"])
     app.include_router(projects.router, tags=["项目管理"])
     app.include_router(file_review.router, tags=["文件审查"])

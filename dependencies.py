@@ -35,12 +35,17 @@ security = HTTPBearer()
 
 
 def create_access_token(
-    username: str, expires_delta: Optional[timedelta] = None
+    username: str,
+    role: str = "user",
+    user_id: int = 0,
+    expires_delta: Optional[timedelta] = None
 ) -> str:
     """创建 JWT 访问令牌
 
     Args:
         username: 用户名
+        role: 用户角色（admin/user）
+        user_id: 用户 ID（0 表示配置文件用户）
         expires_delta: 过期时间增量，默认 24 小时
 
     Returns:
@@ -51,20 +56,29 @@ def create_access_token(
     else:
         expire = datetime.utcnow() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
 
-    to_encode = {"sub": username, "exp": expire}
+    to_encode = {
+        "sub": username,
+        "role": role,
+        "user_id": user_id,
+        "exp": expire
+    }
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
 
     return encoded_jwt
 
 
-def verify_token(credentials: HTTPAuthorizationCredentials = Depends(security)) -> str:
-    """验证 JWT 令牌并返回用户名
+def verify_token(credentials: HTTPAuthorizationCredentials = Depends(security)) -> dict:
+    """验证 JWT 令牌并返回用户信息
 
     Args:
         credentials: HTTP Bearer 凭证
 
     Returns:
-        用户名
+        包含用户信息的字典 {
+            "username": str,
+            "role": str,
+            "user_id": int
+        }
 
     Raises:
         HTTPException: 令牌无效或过期
@@ -79,39 +93,49 @@ def verify_token(credentials: HTTPAuthorizationCredentials = Depends(security)) 
         token = credentials.credentials
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         username: str = payload.get("sub")
+        role: str = payload.get("role", "user")
+        user_id: int = payload.get("user_id", 0)
 
         if username is None:
             raise credentials_exception
 
-        return username
+        return {
+            "username": username,
+            "role": role,
+            "user_id": user_id
+        }
 
     except JWTError as e:
         logger.warning(f"JWT 验证失败: {e}")
         raise credentials_exception
 
 
-def get_current_user(username: str = Depends(verify_token)) -> str:
-    """获取当前登录用户
+def get_current_user(user_info: dict = Depends(verify_token)) -> str:
+    """获取当前登录用户（仅返回用户名，兼容旧代码）
 
     Args:
-        username: 从令牌中解析的用户名
+        user_info: 从令牌中解析的用户信息
 
     Returns:
         用户名
     """
-    return username
+    return user_info["username"]
 
 
 # 依赖注入快捷方式
 async def get_current_user_async(
     credentials: HTTPAuthorizationCredentials = Depends(security),
-) -> str:
-    """获取当前登录用户（异步版本）
+) -> dict:
+    """获取当前登录用户（异步版本，返回完整信息）
 
     Args:
         credentials: HTTP Bearer 凭证
 
     Returns:
-        用户名
+        包含用户信息的字典 {
+            "username": str,
+            "role": str,
+            "user_id": int
+        }
     """
     return verify_token(credentials)

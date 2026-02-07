@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 
 from dependencies import get_current_user_async
+from src.middleware.permission import get_accessible_projects_filter
 from src.service.review_service import ReviewService
 from src.service.trend_service import TrendService
 from src.utils.log import logger
@@ -99,7 +100,7 @@ async def get_review_logs(
     status: Optional[str] = Query(default=None, description="状态 (pending/processed)"),
     updated_at_gte: Optional[int] = Query(default=None, description="更新时间起始（时间戳）"),
     updated_at_lte: Optional[int] = Query(default=None, description="更新时间结束（时间戳）"),
-    current_user: str = Depends(get_current_user_async)
+    current_user: dict = Depends(get_current_user_async)
 ):
     """获取审查日志数据（支持分页）
 
@@ -113,7 +114,7 @@ async def get_review_logs(
         status: 状态筛选
         updated_at_gte: 更新时间起始（Unix 时间戳）
         updated_at_lte: 更新时间结束（Unix 时间戳）
-        current_user: 当前登录用户
+        current_user: 当前登录用户（dict，包含 username、role、user_id）
 
     Returns:
         审查日志列表和分页信息
@@ -131,6 +132,20 @@ async def get_review_logs(
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Invalid status parameter"
+            )
+
+        # 获取用户可访问的项目列表（数据权限隔离）
+        accessible_project_ids = await get_accessible_projects_filter(current_user)
+
+        # 如果用户不是管理员且没有可访问的项目，返回空结果
+        if accessible_project_ids is not None and len(accessible_project_ids) == 0:
+            return ReviewLogsResponse(
+                data=[],
+                total=0,
+                page=page,
+                page_size=page_size,
+                total_pages=0,
+                average_score=0.0
             )
 
         offset = (page - 1) * page_size
@@ -182,6 +197,13 @@ async def get_review_logs(
                 lambda ts: datetime.fromtimestamp(ts, tz=timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
                 if isinstance(ts, (int, float)) and ts > 0 else ts
             )
+
+        # 数据权限过滤：如果用户不是管理员，过滤无权访问的项目
+        if accessible_project_ids is not None and 'project_id' in df.columns:
+            # 根据可访问的项目 ID 过滤数据
+            df = df[df['project_id'].isin(accessible_project_ids)].copy()
+            # 更新总数（过滤后）
+            total = len(df)
 
         # 格式化代码变更
         if 'additions' in df.columns and 'deletions' in df.columns:

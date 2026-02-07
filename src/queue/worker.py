@@ -49,11 +49,32 @@ def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gi
     # 维护项目信息
     try:
         project_service = ProjectService()
-        project_service.create_or_update_project(webhook_data, platform='gitlab')
-        logger.info(f"Project {webhook_data.get('project', {}).get('name')} updated")
+        project_id = project_service.create_or_update_project(webhook_data, platform='gitlab')
+        logger.info(f"Project {webhook_data.get('project', {}).get('name')} updated (ID: {project_id})")
     except Exception as e:
         logger.error(f"Failed to update project info: {e}")
         # 不中断主流程，项目信息更新失败不影响审查流程
+        project_id = 0
+
+    # 自动注册用户并关联项目
+    try:
+        from src.service.user_service import get_user_service
+        user_service = get_user_service()
+
+        # 从提交记录中注册用户
+        commits = webhook_data.get('commits', [])
+        for commit in commits:
+            user_id = user_service.auto_register_from_commit(
+                commit_data=commit,
+                project_id=project_id,
+                gitlab_url=gitlab_url
+            )
+            if user_id:
+                logger.debug(f"Auto-registered user from commit: {user_id}")
+
+    except Exception as e:
+        logger.error(f"Failed to auto-register users: {e}")
+        # 不中断主流程，用户注册失败不影响审查流程
 
     try:
         handler = PushHandler(webhook_data, gitlab_token, gitlab_url)
@@ -127,11 +148,32 @@ def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitlab_url
     # 维护项目信息
     try:
         project_service = ProjectService()
-        project_service.create_or_update_project(webhook_data, platform='gitlab')
-        logger.info(f"Project {webhook_data.get('project', {}).get('name')} updated")
+        project_id = project_service.create_or_update_project(webhook_data, platform='gitlab')
+        logger.info(f"Project {webhook_data.get('project', {}).get('name')} updated (ID: {project_id})")
     except Exception as e:
         logger.error(f"Failed to update project info: {e}")
         # 不中断主流程，项目信息更新失败不影响审查流程
+        project_id = 0
+
+    # 自动注册用户并关联项目
+    try:
+        from src.service.user_service import get_user_service
+        user_service = get_user_service()
+
+        # 从提交记录中注册用户
+        commits = webhook_data.get('commits', [])
+        for commit in commits:
+            user_id = user_service.auto_register_from_commit(
+                commit_data=commit,
+                project_id=project_id,
+                gitlab_url=gitlab_url
+            )
+            if user_id:
+                logger.debug(f"Auto-registered user from commit: {user_id}")
+
+    except Exception as e:
+        logger.error(f"Failed to auto-register users: {e}")
+        # 不中断主流程，用户注册失败不影响审查流程
 
     merge_review_only_protected_branches = os.environ.get('MERGE_REVIEW_ONLY_PROTECTED_BRANCHES_ENABLED', '0') == '1'
     try:
