@@ -73,6 +73,12 @@ const routes = [
         component: () => import("@/views/NotificationSettings.vue"),
         meta: { title: "通知配置" },
       },
+      {
+        path: "users",
+        name: "Users",
+        component: () => import("@/views/Users.vue"),
+        meta: { title: "用户管理", adminOnly: true },
+      },
     ],
   },
 ];

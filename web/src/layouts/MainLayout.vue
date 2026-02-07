@@ -78,24 +78,37 @@ watch(
   },
 );
 
-const menuOptions = computed(() => [
-  {
-    label: () => h(RouterLink, { to: "/" }, { default: () => "仪表盘" }),
-    key: "/",
-    icon: renderIcon(Home),
-  },
-  {
-    label: () => h(RouterLink, { to: "/logs" }, { default: () => "审查日志" }),
-    key: "/logs",
-    icon: renderIcon(DocumentText),
-  },
-  {
-    label: () =>
-      h(RouterLink, { to: "/statistics" }, { default: () => "统计分析" }),
-    key: "/statistics",
-    icon: renderIcon(TrendingUp),
-  },
-]);
+const menuOptions = computed(() => {
+  const options = [
+    {
+      label: () => h(RouterLink, { to: "/" }, { default: () => "仪表盘" }),
+      key: "/",
+      icon: renderIcon(Home),
+    },
+    {
+      label: () => h(RouterLink, { to: "/logs" }, { default: () => "审查日志" }),
+      key: "/logs",
+      icon: renderIcon(DocumentText),
+    },
+    {
+      label: () =>
+        h(RouterLink, { to: "/statistics" }, { default: () => "统计分析" }),
+      key: "/statistics",
+      icon: renderIcon(TrendingUp),
+    },
+  ]
+
+  // 如果是管理员，添加用户管理菜单
+  if (authStore.isAdmin) {
+    options.push({
+      label: () => h(RouterLink, { to: "/users" }, { default: () => "用户管理" }),
+      key: "/users",
+      icon: renderIcon(User),
+    })
+  }
+
+  return options
+})
 
 const userDropdownOptions = computed(() => [
   {
