@@ -148,8 +148,23 @@
             </div>
 
             <div v-if="reviewing" class="result-item loading">
-              <n-spin size="small" />
-              <span>AI 审查中...</span>
+              <div class="loading-content">
+                <div class="loading-header">
+                  <n-spin size="small" />
+                  <span>AI 审查中... ({{ reviewProgress.current }}/{{ reviewProgress.total }})</span>
+                </div>
+                <n-progress
+                  v-if="reviewProgress.total > 0"
+                  type="line"
+                  :percentage="Math.round((reviewProgress.current / reviewProgress.total) * 100)"
+                  :show-indicator="false"
+                  :height="4"
+                  style="margin-top: 8px"
+                />
+                <div v-if="reviewProgress.currentFile" class="current-file">
+                  正在审查: {{ getFileName(reviewProgress.currentFile) }}
+                </div>
+              </div>
             </div>
           </div>
         </n-card>
@@ -186,6 +201,12 @@ const searchKeyword = ref("");
 const checkedKeys = ref([]);
 const branchCache = ref({});
 const fileTreeCache = ref({});
+// 审查进度状态
+const reviewProgress = ref({
+  current: 0,
+  total: 0,
+  currentFile: ''
+});
 
 const branchOptions = computed(() =>
   branches.value.map((b) => ({ label: b.name, value: b.name })),
@@ -324,22 +345,55 @@ const startReview = async () => {
   reviewing.value = true;
   chatMessages.value = [];
   errorMessages.value = [];
+  reviewProgress.value = { current: 0, total: 0, currentFile: '' };
+
   try {
     const pid = parseInt(route.params.id);
-    const resp = await fileReviewApi.reviewFiles(pid, {
-      branch: selectedBranch.value,
-      file_paths: selectedFiles.value,
-    });
-    resp.results.forEach((r) =>
-      r.error ? errorMessages.value.push(r) : chatMessages.value.push(r),
-    );
-    message.success(
-      `完成：${chatMessages.value.length} 成功，${errorMessages.value.length} 失败`,
+
+    // 使用流式 API
+    fileReviewApi.reviewFilesStream(
+      pid,
+      {
+        branch: selectedBranch.value,
+        file_paths: selectedFiles.value,
+      },
+      {
+        onStart: (total) => {
+          reviewProgress.value.total = total;
+          console.log(`开始审查 ${total} 个文件`);
+        },
+        onProgress: (current, total, filePath) => {
+          reviewProgress.value.current = current;
+          reviewProgress.value.currentFile = filePath;
+          console.log(`进度: ${current}/${total} - ${filePath}`);
+        },
+        onResult: (fileIndex, data) => {
+          if (data.error) {
+            errorMessages.value.push(data);
+          } else {
+            chatMessages.value.push(data);
+          }
+        },
+        onDone: (totalResults, totalErrors) => {
+          reviewing.value = false;
+          reviewProgress.value = { current: 0, total: 0, currentFile: '' };
+          message.success(
+            `完成：${totalResults} 成功，${totalErrors} 失败`,
+          );
+        },
+        onError: (error) => {
+          console.error('审查错误:', error);
+          message.error(`审查失败: ${error.message}`);
+          reviewing.value = false;
+          reviewProgress.value = { current: 0, total: 0, currentFile: '' };
+        }
+      }
     );
   } catch (error) {
+    console.error('启动审查失败:', error);
     message.error("审查失败");
-  } finally {
     reviewing.value = false;
+    reviewProgress.value = { current: 0, total: 0, currentFile: '' };
   }
 };
 
@@ -503,7 +557,26 @@ onMounted(async () => {
 .result-item.loading {
   display: flex;
   align-items: center;
+  background: #fefce8;
+  border-color: #fef08a;
+  padding: 12px;
+}
+
+.loading-content {
+  width: 100%;
+}
+
+.loading-header {
+  display: flex;
+  align-items: center;
   gap: 8px;
+  margin-bottom: 4px;
+}
+
+.current-file {
+  font-size: 12px;
+  color: #6b7280;
+  margin-top: 4px;
 }
 
 .result-header {

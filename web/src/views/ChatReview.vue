@@ -177,15 +177,40 @@ const sendMessage = async () => {
   streaming.value = true;
   streamingMessage.value = "";
 
+  // 添加思考状态提示
+  const thinkingMessage = {
+    role: "assistant",
+    content: "🤔 思考中...",
+    isThinking: true
+  };
+  messages.value.push(thinkingMessage);
+
   try {
     chatReviewApi.chatStream(
       projectId,
       { session_id: currentSessionId.value, message: msg },
       {
         onChunk: (chunk) => {
+          // 第一次收到数据时，移除思考状态
+          if (thinkingMessage.isThinking) {
+            const index = messages.value.indexOf(thinkingMessage);
+            if (index !== -1) {
+              messages.value.splice(index, 1);
+              thinkingMessage.isThinking = false;
+            }
+          }
           streamingMessage.value += chunk;
         },
         onDone: () => {
+          // 移除思考状态（如果还在）
+          if (thinkingMessage.isThinking) {
+            const index = messages.value.indexOf(thinkingMessage);
+            if (index !== -1) {
+              messages.value.splice(index, 1);
+            }
+            thinkingMessage.isThinking = false;
+          }
+
           if (streamingMessage.value) {
             messages.value.push({ role: "assistant", content: streamingMessage.value });
           }
@@ -194,6 +219,13 @@ const sendMessage = async () => {
           loadSessions();
         },
         onError: (error) => {
+          // 移除思考状态
+          if (thinkingMessage.isThinking) {
+            const index = messages.value.indexOf(thinkingMessage);
+            if (index !== -1) {
+              messages.value.splice(index, 1);
+            }
+          }
           message.error("发送失败: " + error.message);
           streaming.value = false;
           streamingMessage.value = "";
@@ -201,6 +233,13 @@ const sendMessage = async () => {
       }
     );
   } catch (error) {
+    // 移除思考状态
+    if (thinkingMessage.isThinking) {
+      const index = messages.value.indexOf(thinkingMessage);
+      if (index !== -1) {
+        messages.value.splice(index, 1);
+      }
+    }
     message.error("发送失败: " + error.message);
     streaming.value = false;
   }
@@ -341,6 +380,27 @@ onMounted(async () => {
   font-size: 14px;
   line-height: 1.5;
   word-break: break-word;
+}
+
+/* 思考状态样式 */
+.msg-content.thinking {
+  opacity: 0.7;
+  font-style: italic;
+  color: #6b7280;
+}
+
+/* 加载动画 */
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.thinking {
+  animation: pulse 1.5s ease-in-out infinite;
 }
 
 .input-area {
