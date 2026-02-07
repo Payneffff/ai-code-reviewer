@@ -47,5 +47,47 @@ export default defineConfig({
   build: {
     outDir: "dist",
     assetsDir: "assets",
+    // 启用 Rolldown 构建后端（Vite 7+ 实验性功能）
+    minify: "esbuild",
+    target: "es2020",
+    // 优化 chunk 分割策略（避免循环依赖）
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          // 将 node_modules 中的依赖打包成单独的 chunk
+          if (id.includes("node_modules")) {
+            // Vue 核心（不包含 pinia 和 vue-router，避免循环依赖）
+            if (id.includes("/vue/") && !id.includes("/pinia/") && !id.includes("/vue-router/")) {
+              return "vue-core";
+            }
+            // Vue 生态系统（pinia 和 router）
+            if (id.includes("pinia") || id.includes("vue-router") || id.includes("@vue")) {
+              return "vue-ecosystem";
+            }
+            // Naive UI（单独打包，因为体积大）
+            if (id.includes("naive-ui")) {
+              return "naive-ui";
+            }
+            // 图表库
+            if (id.includes("chart.js") || id.includes("vue-chartjs")) {
+              return "charts";
+            }
+            // Markdown 和高亮
+            if (id.includes("markdown-it") || id.includes("highlight.js")) {
+              return "markdown";
+            }
+            // 其他依赖
+            return "vendor";
+          }
+        },
+      },
+    },
+    // Chunk 大小警告限制（增大以避免警告）
+    chunkSizeWarningLimit: 1000,
+  },
+  // 实验性功能：使用 Rolldown（需要 Vite 7.2+）
+  experimental: {
+    // 启用 Rolldown 作为构建后端（实验性）
+    rio: {}
   },
 });
