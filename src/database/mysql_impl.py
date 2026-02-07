@@ -10,12 +10,13 @@ from datetime import datetime, timezone
 import pandas as pd
 
 from src.database.base import BaseDatabase
+from src.database.mysql_user_impl import MySQLUserMixin
 from src.entity.review_entity import MergeRequestReviewEntity, PushReviewEntity
 from src.entity.project_entity import ProjectEntity
 from src.utils.log import logger
 
 
-class MySQLDatabase(BaseDatabase):
+class MySQLDatabase(MySQLUserMixin, BaseDatabase):
     """MySQL 数据库实现"""
 
     def __init__(self, host: str, port: int, username: str, password: str, database: str):

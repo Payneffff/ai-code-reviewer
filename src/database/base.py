@@ -8,6 +8,7 @@ from typing import Optional, List, Tuple, Dict
 import pandas as pd
 from src.entity.review_entity import MergeRequestReviewEntity, PushReviewEntity
 from src.entity.project_entity import ProjectEntity
+from src.entity.user_entity import UserEntity, ProjectMemberEntity
 
 
 class BaseDatabase(ABC):
@@ -447,5 +448,213 @@ class BaseDatabase(ABC):
 
         Returns:
             bool: 是否更新成功
+        """
+        pass
+
+    # ==================== 用户管理相关方法 ====================
+
+    @abstractmethod
+    def create_user(self, user: UserEntity) -> int:
+        """
+        创建用户
+        Create a new user
+
+        Args:
+            user: UserEntity 实例
+
+        Returns:
+            int: 新用户的 ID
+        """
+        pass
+
+    @abstractmethod
+    def get_user_by_username(self, username: str) -> Optional[Dict]:
+        """
+        根据用户名获取用户
+        Get user by username
+
+        Args:
+            username: 用户名
+
+        Returns:
+            Optional[Dict]: 用户信息，不存在返回 None
+        """
+        pass
+
+    @abstractmethod
+    def get_user_by_id(self, user_id: int) -> Optional[Dict]:
+        """
+        根据 ID 获取用户
+        Get user by ID
+
+        Args:
+            user_id: 用户 ID
+
+        Returns:
+            Optional[Dict]: 用户信息，不存在返回 None
+        """
+        pass
+
+    @abstractmethod
+    def get_all_users(
+        self,
+        limit: int = 50,
+        offset: int = 0,
+        include_inactive: bool = False
+    ) -> Tuple[pd.DataFrame, int]:
+        """
+        获取所有用户列表（支持分页）
+        Get all users with pagination
+
+        Args:
+            limit: 每页数量
+            offset: 偏移量
+            include_inactive: 是否包含禁用的用户
+
+        Returns:
+            Tuple[pd.DataFrame, int]: (用户列表, 总数)
+        """
+        pass
+
+    @abstractmethod
+    def update_user_password(self, user_id: int, password_hash: str) -> bool:
+        """
+        更新用户密码
+        Update user password
+
+        Args:
+            user_id: 用户 ID
+            password_hash: 新密码的哈希值
+
+        Returns:
+            bool: 是否更新成功
+        """
+        pass
+
+    @abstractmethod
+    def update_user_login_time(self, user_id: int) -> bool:
+        """
+        更新用户最后登录时间
+        Update user last login time
+
+        Args:
+            user_id: 用户 ID
+
+        Returns:
+            bool: 是否更新成功
+        """
+        pass
+
+    @abstractmethod
+    def toggle_user_active(self, user_id: int, is_active: bool) -> bool:
+        """
+        切换用户启用状态
+        Toggle user active status
+
+        Args:
+            user_id: 用户 ID
+            is_active: 是否启用
+
+        Returns:
+            bool: 是否更新成功
+        """
+        pass
+
+    # ==================== 项目成员相关方法 ====================
+
+    @abstractmethod
+    def add_project_member(self, member: ProjectMemberEntity) -> bool:
+        """
+        添加项目成员
+        Add project member
+
+        Args:
+            member: ProjectMemberEntity 实例
+
+        Returns:
+            bool: 是否添加成功
+        """
+        pass
+
+    @abstractmethod
+    def get_user_projects(self, user_id: int) -> List[Dict]:
+        """
+        获取用户关联的项目列表
+        Get projects associated with user
+
+        Args:
+            user_id: 用户 ID
+
+        Returns:
+            List[Dict]: 项目列表
+        """
+        pass
+
+    @abstractmethod
+    def get_project_members(self, project_id: int) -> List[Dict]:
+        """
+        获取项目的成员列表
+        Get project members
+
+        Args:
+            project_id: 项目 ID
+
+        Returns:
+            List[Dict]: 成员列表
+        """
+        pass
+
+    @abstractmethod
+    def check_project_membership(
+        self,
+        user_id: int,
+        project_id: int
+    ) -> bool:
+        """
+        检查用户是否是项目成员
+        Check if user is a member of project
+
+        Args:
+            user_id: 用户 ID
+            project_id: 项目 ID
+
+        Returns:
+            bool: 是否是成员
+        """
+        pass
+
+    @abstractmethod
+    def update_project_member_access(
+        self,
+        project_id: int,
+        user_id: int,
+        access_level: int
+    ) -> bool:
+        """
+        更新项目成员权限级别
+        Update project member access level
+
+        Args:
+            project_id: 项目 ID
+            user_id: 用户 ID
+            access_level: 权限级别 (10/30/40/50)
+
+        Returns:
+            bool: 是否更新成功
+        """
+        pass
+
+    @abstractmethod
+    def get_accessible_project_ids(self, user_id: int, role: str) -> List[int]:
+        """
+        获取用户可访问的项目 ID 列表
+        Get accessible project IDs for user
+
+        Args:
+            user_id: 用户 ID
+            role: 用户角色 ('admin' or 'user')
+
+        Returns:
+            List[int]: 可访问的项目 ID 列表
         """
         pass

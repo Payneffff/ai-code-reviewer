@@ -11,12 +11,13 @@ from datetime import datetime, timezone
 import pandas as pd
 
 from src.database.base import BaseDatabase
+from src.database.sqlite_user_impl import SQLiteUserMixin
 from src.entity.review_entity import MergeRequestReviewEntity, PushReviewEntity
 from src.entity.project_entity import ProjectEntity
 from src.utils.log import logger
 
 
-class SQLiteDatabase(BaseDatabase):
+class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
     """SQLite 数据库实现"""
 
     def __init__(self, db_path: str = "data/data.db"):
@@ -185,6 +186,45 @@ class SQLiteDatabase(BaseDatabase):
                 cursor.execute('CREATE INDEX IF NOT EXISTS idx_file_review_project ON file_review_log(project_id)')
                 cursor.execute('CREATE INDEX IF NOT EXISTS idx_file_review_created ON file_review_log(created_at DESC)')
                 cursor.execute('CREATE INDEX IF NOT EXISTS idx_file_review_user ON file_review_log(user_id)')
+
+                # ===== 新增: 创建 users 表 =====
+                cursor.execute('''
+                    CREATE TABLE IF NOT EXISTS users (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT, -- 自增主键
+                        username TEXT UNIQUE NOT NULL, -- GitLab 用户名（唯一）
+                        password_hash TEXT NOT NULL, -- 密码哈希（bcrypt）
+                        full_name TEXT, -- 全名
+                        email TEXT, -- 邮箱
+                        avatar_url TEXT, -- 头像 URL
+                        role TEXT DEFAULT 'user', -- 角色：admin/user
+                        is_active BOOLEAN DEFAULT 1, -- 是否启用（1=启用，0=禁用）
+                        created_at INTEGER DEFAULT (strftime('%s', 'now')), -- 创建时间戳
+                        updated_at INTEGER DEFAULT (strftime('%s', 'now')), -- 更新时间戳
+                        last_login_at INTEGER -- 最后登录时间
+                    )
+                    -- 用户表
+                ''')
+                cursor.execute('CREATE INDEX IF NOT EXISTS idx_users_username ON users(username)')
+                cursor.execute('CREATE INDEX IF NOT EXISTS idx_users_role ON users(role)')
+
+                # ===== 新增: 创建 project_members 表 =====
+                cursor.execute('''
+                    CREATE TABLE IF NOT EXISTS project_members (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT, -- 自增主键
+                        project_id INTEGER NOT NULL, -- 项目 ID
+                        user_id INTEGER NOT NULL, -- 用户 ID
+                        username TEXT NOT NULL, -- 用户名（冗余，便于查询）
+                        access_level INTEGER DEFAULT 30, -- GitLab 权限级别（10/30/40/50）
+                        source TEXT DEFAULT 'commit', -- 来源：commit/gitlab/manual
+                        synced_at INTEGER DEFAULT (strftime('%s', 'now')), -- 同步时间戳
+                        UNIQUE(project_id, user_id), -- 联合唯一索引
+                        FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE,
+                        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                    )
+                    -- 项目成员关系表
+                ''')
+                cursor.execute('CREATE INDEX IF NOT EXISTS idx_project_members_project ON project_members(project_id)')
+                cursor.execute('CREATE INDEX IF NOT EXISTS idx_project_members_user ON project_members(user_id)')
 
                 conn.commit()
                 logger.info(f"SQLite 数据库初始化成功: {self.db_path}")
