@@ -47,8 +47,8 @@ export default defineConfig({
   build: {
     outDir: "dist",
     assetsDir: "assets",
-    // 使用 Rolldown 的压缩器（更快的构建速度）
-    minify: "terser",
+    // 使用 esbuild 压缩器（Vite 默认，速度快）
+    minify: "esbuild",
     target: "es2020",
     // 优化 chunk 分割策略（避免循环依赖）
     rollupOptions: {
@@ -56,17 +56,13 @@ export default defineConfig({
         manualChunks(id) {
           // 将 node_modules 中的依赖打包成单独的 chunk
           if (id.includes("node_modules")) {
-            // Vue 核心（不包含 pinia 和 vue-router，避免循环依赖）
-            if (id.includes("/vue/") && !id.includes("/pinia/") && !id.includes("/vue-router/")) {
-              return "vue-core";
+            // Vue 核心 + Naive UI（合并以避免循环依赖）
+            if (id.includes("/vue/") || id.includes("naive-ui")) {
+              return "vue-vendor";
             }
             // Vue 生态系统（pinia 和 router）
             if (id.includes("pinia") || id.includes("vue-router") || id.includes("@vue")) {
               return "vue-ecosystem";
-            }
-            // Naive UI（单独打包，因为体积大）
-            if (id.includes("naive-ui")) {
-              return "naive-ui";
             }
             // 图表库
             if (id.includes("chart.js") || id.includes("vue-chartjs")) {
