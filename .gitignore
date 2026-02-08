@@ -1,4 +1,6 @@
+# ====================================
 # 操作系统文件
+# ====================================
 .DS_Store
 .DS_Store?
 ._*
@@ -8,36 +10,48 @@ ehthumbs.db
 Thumbs.db
 desktop.ini
 
+# ====================================
 # Python 环境
+# ====================================
+# 虚拟环境
 venv/
 env/
 ENV/
 .venv/
-*.pyc
+
+# 字节码/缓存
 __pycache__/
-*.pyo
-*.pyd
-.Python
+*.py[cod]
+*$py.class
 *.so
+.Python
+
+# 打包/分发
 *.egg
 *.egg-info/
 dist-python/
 build/
-*.egg-info
+.eggs/
+
+# 测试/覆盖率
 .pytest_cache/
 .coverage
 .coverage.*
 htmlcov/
 .tox/
+.nox/
+
+# 类型检查
 .mypy_cache/
 .dmypy.json
 dmypy.json
 .pyre/
 .pytype/
 cython_debug/
-.pytest_cache/
 
+# ====================================
 # IDE 配置
+# ====================================
 .idea/
 .vscode/
 .claude/
@@ -52,45 +66,58 @@ cython_debug/
 *.sublime-project
 *.sublime-workspace
 
-# 项目特定
+# ====================================
+# 项目特定 - 敏感配置
+# ====================================
 config/.env
+config/.env.local
+config/.env.*.local
+
+# ====================================
+# 项目特定 - 数据文件
+# ====================================
+# 日志文件（保留 .gitkeep）
 logs/*
 !logs/.gitkeep
+
+# 数据库文件（保留 .gitkeep）
 data/*
 !data/.gitkeep
 *.db
 *.sqlite
 *.sqlite3
 
-# 测试文件
-test/
-tests/
-test_*.py
-*_test.py
-
-# 前端
+# ====================================
+# 前端 - Node.js/Vue/Vite
+# ====================================
+# 依赖
 node_modules/
 web/node_modules/
+
+# 构建产物
 dist/
 web/dist/
 .webpack/
+
+# 缓存
+.vite/
 .webcache/
 .sass-cache/
 .cache/
 .parcel-cache/
+*.tsbuildinfo
 
-# 构建产物
-reports/
-*.log
-*.out
+# ====================================
+# Docker/部署
+# ====================================
+docker-compose.override.yml
 
-# 依赖锁定文件（可选）
-# requirements.lock
-
-# 旧目录
-web-vue/
-
+# ====================================
 # 临时文件
+# ====================================
 *.bak
 *.tmp
 *.temp
+*.log
+*.out
+.history/
