@@ -78,7 +78,7 @@
           </div>
           <div class="report-meta">
             <span
-              >生成时间: {{ formatReportTime(latestReport.generated_at) }}</span
+              >生成时间: {{ formatTimestamp(latestReport.generated_at, 'datetime') }}</span
             >
           </div>
           <div class="report-stats">
@@ -168,6 +168,7 @@ import ProjectCard from '@/components/projects/ProjectCard.vue'
 import { useProjectStore } from '@/stores/projects'
 import { reviewApi } from '@/api/review'
 import { reportsApi } from '@/api/reports'
+import { formatTimestamp } from '@/utils/format'
 
 const router = useRouter()
 const projectStore = useProjectStore()
@@ -280,17 +281,6 @@ const viewReportDetail = () => {
       params: { id: latestReport.value.id }
     })
   }
-}
-
-// 格式化报告时间
-const formatReportTime = (timestamp) => {
-  const date = new Date(timestamp * 1000)
-  return date.toLocaleString('zh-CN', {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit'
-  })
 }
 
 onMounted(async () => {

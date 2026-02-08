@@ -7,7 +7,7 @@ Phase 3 - 数据洞察与质量分析
 
 import time
 from typing import List, Dict, Any, Optional, Tuple
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import pandas as pd
 from src.database.factory import DatabaseFactory
 from src.utils.log import logger
@@ -284,7 +284,7 @@ class QualityAnalyticsService:
 
             # 按日期和严重程度分组
             df_issues["date"] = pd.to_datetime(df_issues["created_at"], unit="s")
-            df_issues = df_issues[df_issues["date"] > (datetime.now() - timedelta(days=days))]
+            df_issues = df_issues[df_issues["date"] > (datetime.now(timezone.utc) - timedelta(days=days))]
 
             # 按日期和严重程度聚合
             daily_severity = df_issues.groupby([df_issues["date"].dt.date, "severity"]).size().unstack(fill_value=0)
@@ -357,7 +357,7 @@ class QualityAnalyticsService:
 
             # 按日期分组
             df_bug["date"] = pd.to_datetime(df_bug["created_at"], unit="s")
-            df_bug = df_bug[df_bug["date"] > (datetime.now() - timedelta(days=days))]
+            df_bug = df_bug[df_bug["date"] > (datetime.now(timezone.utc) - timedelta(days=days))]
 
             daily_counts = df_bug.groupby(df_bug["date"].dt.date).size().tolist()
 
@@ -385,7 +385,7 @@ class QualityAnalyticsService:
 
             # 按日期过滤
             df_mr["date"] = pd.to_datetime(df_mr["updated_at"], unit="s")
-            df_mr = df_mr[df_mr["date"] > (datetime.now() - timedelta(days=days))]
+            df_mr = df_mr[df_mr["date"] > (datetime.now(timezone.utc) - timedelta(days=days))]
 
             # 按日期分组计算平均分
             daily_scores = df_mr.groupby(df_mr["date"].dt.date)["score"].mean().tolist()

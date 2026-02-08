@@ -109,7 +109,7 @@
           <n-timeline-item
             v-for="session in sessions"
             :key="session.session_id"
-            :time="formatDate(session.updated_at)"
+            :time="formatTimestamp(session.updated_at)"
             :title="session.title || '未命名对话'"
           >
             <n-card size="small">
@@ -151,6 +151,7 @@ import { projectApi } from '@/api/projects'
 import { fileReviewApi } from '@/api/fileReview'
 import { chatReviewApi } from '@/api/chatReview'
 import MarkdownRenderer from '@/components/common/MarkdownRenderer.vue'
+import { formatTimestamp } from '@/utils/format'
 
 const route = useRoute()
 const router = useRouter()
@@ -166,11 +167,6 @@ const userInput = ref('')
 const streaming = ref(false)
 const streamingMessage = ref('')
 const sessionDialogVisible = ref(false)
-
-const formatDate = (ts) => {
-  if (!ts) return ''
-  return new Date(ts * 1000).toLocaleString('zh-CN')
-}
 
 const loadProject = async () => {
   try {
@@ -318,7 +314,7 @@ const showSessionDialog = () => {
 }
 
 const exportChat = () => {
-  const content = `# 对话记录\n\n项目：${project.value?.name}\n时间：${new Date().toLocaleString()}\n\n${messages.value.map((m) => `## ${m.role === 'user' ? '用户' : 'AI'}\n\n${m.content}`).join('\n\n---\n\n')}`
+  const content = `# 对话记录\n\n项目：${project.value?.name}\n时间：${formatTimestamp(Date.now() / 1000, 'datetime')}\n\n${messages.value.map((m) => `## ${m.role === 'user' ? '用户' : 'AI'}\n\n${m.content}`).join('\n\n---\n\n')}`
   const blob = new Blob([content], { type: 'text/markdown' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')

@@ -301,6 +301,7 @@ import { useRoute } from 'vue-router'
 import { useMessage } from 'naive-ui'
 import { useProjectStore } from '@/stores/projects'
 import { projectApi } from '@/api/projects'
+import { formatTimestamp } from '@/utils/format'
 import { NTag } from 'naive-ui'
 import {
   ArrowBack,
@@ -348,7 +349,7 @@ const reviewColumns = computed(() => [
     key: 'updated_at',
     width: 180,
     render: (row) => {
-      return formatTime(row.updated_at)
+      return formatTimestamp(row.updated_at)
     }
   },
   {
@@ -376,12 +377,6 @@ const getScoreType = (score) => {
   if (score >= 80) return 'success'
   if (score >= 60) return 'warning'
   return 'error'
-}
-
-const formatTime = (timestamp) => {
-  if (!timestamp) return '-'
-  const date = new Date(timestamp * 1000)
-  return date.toLocaleString('zh-CN')
 }
 
 // 加载项目详情

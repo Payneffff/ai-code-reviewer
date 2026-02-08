@@ -5,6 +5,7 @@ MySQL 数据库实现，处理 MySQL 特定语法
 
 import pymysql
 import json
+import time
 from typing import Optional, List, Tuple, Dict
 from datetime import datetime, timezone
 import pandas as pd
@@ -935,7 +936,7 @@ class MySQLDatabase(MySQLUserMixin, BaseDatabase):
             cursor = conn.cursor()
             if created_at is None:
                 from datetime import datetime, timezone
-                created_at = int(datetime.now(timezone.utc).timestamp())
+                created_at = int(time.time())
 
             cursor.execute('''
                 INSERT INTO file_review_log
@@ -1314,7 +1315,7 @@ class MySQLDatabase(MySQLUserMixin, BaseDatabase):
                 return False
 
             # 获取当前时间戳
-            processed_at = int(datetime.now(timezone.utc).timestamp())
+            processed_at = int(time.time())
 
             # 更新记录
             cursor.execute(f'''

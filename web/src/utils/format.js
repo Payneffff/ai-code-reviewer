@@ -1,41 +1,96 @@
 /**
  * 格式化工具函数
+ *
+ * 时区策略：使用浏览器本地时区
  */
+import dayjs from 'dayjs'
+import relativeTime from 'dayjs/plugin/relativeTime'
+import 'dayjs/locale/zh-cn'
+
+// 配置 dayjs
+dayjs.extend(relativeTime)
+dayjs.locale('zh-cn')
 
 /**
- * 格式化时间戳
- * @param {number} timestamp - Unix 时间戳（秒）
- * @param {string} format - 格式类型：'date', 'time', 'datetime'
- * @returns {string} 格式化后的时间字符串
+ * 格式化时间戳（本地时区）
+ * @param {number|string} timestamp - Unix 时间戳（秒）或 ISO 字符串
+ * @param {string} format - 格式类型：'date', 'time', 'datetime', 'full'
+ * @returns {string} 格式化后的时间字符串（本地时区）
  */
 export function formatTimestamp(timestamp, format = 'datetime') {
   if (!timestamp) return '-'
 
-  const date = new Date(timestamp * 1000)
+  // 处理时间戳
+  let date
+  if (typeof timestamp === 'string') {
+    // 如果是 ISO 字符串
+    if (timestamp.includes('T') || timestamp.includes('-')) {
+      date = dayjs(timestamp)
+    } else {
+      // 如果是字符串形式的数字（秒级时间戳）
+      date = dayjs.unix(parseInt(timestamp))
+    }
+  } else if (typeof timestamp === 'number') {
+    // 如果是数字时间戳（秒）
+    date = dayjs.unix(timestamp)
+  } else {
+    return '-'
+  }
+
+  // 检查日期是否有效
+  if (!date.isValid()) return '-'
 
   if (format === 'date') {
-    return date.toLocaleString('zh-CN', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit'
-    })
+    return date.format('YYYY/MM/DD')
   }
 
   if (format === 'time') {
-    return date.toLocaleString('zh-CN', {
-      hour: '2-digit',
-      minute: '2-digit'
-    })
+    return date.format('HH:mm')
   }
 
-  // 默认 datetime
-  return date.toLocaleString('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit'
-  })
+  if (format === 'full') {
+    return date.format('YYYY/MM/DD HH:mm:ss')
+  }
+
+  // 默认 datetime (年/月/日 时:分)
+  return date.format('YYYY/MM/DD HH:mm')
+}
+
+/**
+ * 格式化相对时间（本地时区）
+ * @param {number|string} timestamp - Unix 时间戳（秒）或 ISO 字符串
+ * @returns {string} 相对时间字符串
+ */
+export function formatRelativeTime(timestamp) {
+  if (!timestamp) return '-'
+
+  // 处理时间戳
+  let date
+  if (typeof timestamp === 'string') {
+    if (timestamp.includes('T') || timestamp.includes('-')) {
+      date = dayjs(timestamp)
+    } else {
+      date = dayjs.unix(parseInt(timestamp))
+    }
+  } else if (typeof timestamp === 'number') {
+    date = dayjs.unix(timestamp)
+  } else {
+    return '-'
+  }
+
+  // 检查日期是否有效
+  if (!date.isValid()) return '-'
+
+  const now = dayjs()
+  const diffDays = now.diff(date, 'day')
+
+  // 如果超过30天，显示完整日期
+  if (Math.abs(diffDays) >= 30) {
+    return date.format('YYYY/MM/DD')
+  }
+
+  // 使用相对时间插件
+  return date.fromNow()
 }
 
 /**
@@ -77,6 +132,7 @@ export function truncateText(text, maxLength = 100) {
 
 export default {
   formatTimestamp,
+  formatRelativeTime,
   formatFileSize,
   formatNumber,
   truncateText

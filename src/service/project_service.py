@@ -1,10 +1,45 @@
 import time
+from datetime import datetime, timezone
 from typing import Optional, Dict, List
 
 from src.database.factory import DatabaseFactory
 from src.database.base import BaseDatabase
 from src.entity.project_entity import ProjectEntity
 from src.utils.log import logger
+
+
+def _parse_git_time(time_str: str, default_timestamp: int) -> int:
+    """
+    解析 Git 平台（GitLab/GitHub/Gitea）时间字符串为 UTC 时间戳
+
+    Args:
+        time_str: 时间字符串，支持多种格式
+            - ISO 8601: '2023-01-01T12:00:00Z'
+            - GitLab 格式: '2023-01-01 12:00:00'
+            - 其他: '2023-01-01T12:00:00.000Z'
+        default_timestamp: 解析失败时返回的默认时间戳
+
+    Returns:
+        int: Unix 时间戳（秒，UTC）
+    """
+    if not time_str:
+        return default_timestamp
+
+    try:
+        # 尝试解析 ISO 8601 格式（带 Z 后缀）
+        if 'T' in time_str and ('Z' in time_str or time_str.count('-') >= 2):
+            # 移除 Z 后缀和毫秒
+            clean_str = time_str.replace('Z', '').split('.')[0]
+            dt = datetime.strptime(clean_str, '%Y-%m-%dT%H:%M:%S')
+            return int(dt.replace(tzinfo=timezone.utc).timestamp())
+        else:
+            # 尝试解析简单格式 'YYYY-MM-DD HH:MM:SS'
+            dt = datetime.strptime(time_str, '%Y-%m-%d %H:%M:%S')
+            return int(dt.replace(tzinfo=timezone.utc).timestamp())
+    except (ValueError, AttributeError) as e:
+        logger.warning(f"Failed to parse time string '{time_str}': {e}, using default timestamp")
+        return default_timestamp
+
 
 
 class ProjectService:
@@ -77,10 +112,10 @@ class ProjectService:
         # 获取对象信息（MR 或 Push 事件）
         obj_attributes = data.get('object_attributes', {})
         if obj_attributes:
-            updated_at = int(time.mktime(time.strptime(
-                obj_attributes.get('updated_at', time.strftime('%Y-%m-%d %H:%M:%S')),
-                '%Y-%m-%d %H:%M:%S'
-            ))) if obj_attributes.get('updated_at') else current_time
+            updated_at = _parse_git_time(
+                obj_attributes.get('updated_at'),
+                current_time
+            )
         else:
             updated_at = current_time
 
@@ -90,15 +125,15 @@ class ProjectService:
             description=project_data.get('description', ''),
             avatar_url=project_data.get('avatar_url', ''),
             namespace=project_data.get('namespace', ''),
-            created_at=int(time.mktime(time.strptime(
-                project_data.get('created_at', time.strftime('%Y-%m-%d %H:%M:%S')),
-                '%Y-%m-%d %H:%M:%S'
-            ))) if project_data.get('created_at') else current_time,
+            created_at=_parse_git_time(
+                project_data.get('created_at'),
+                current_time
+            ),
             updated_at=updated_at,
-            last_activity_at=int(time.mktime(time.strptime(
-                project_data.get('last_activity_at', time.strftime('%Y-%m-%d %H:%M:%S')),
-                '%Y-%m-%d %H:%M:%S'
-            ))) if project_data.get('last_activity_at') else current_time,
+            last_activity_at=_parse_git_time(
+                project_data.get('last_activity_at'),
+                current_time
+            ),
             repository_url=project_data.get('git_http_url', ''),
             default_branch=project_data.get('default_branch', 'main'),
             developers=list(developers),
@@ -123,14 +158,14 @@ class ProjectService:
             description=repository.get('description', ''),
             avatar_url=repository.get('owner', {}).get('avatar_url', ''),
             namespace=repository.get('owner', {}).get('login', ''),
-            created_at=int(time.mktime(time.strptime(
-                repository.get('created_at', time.strftime('%Y-%m-%dT%H:%M:%SZ')),
-                '%Y-%m-%dT%H:%M:%SZ'
-            ))) if repository.get('created_at') else current_time,
-            updated_at=int(time.mktime(time.strptime(
-                repository.get('updated_at', time.strftime('%Y-%m-%dT%H:%M:%SZ')),
-                '%Y-%m-%dT%H:%M:%SZ'
-            ))) if repository.get('updated_at') else current_time,
+            created_at=_parse_git_time(
+                repository.get('created_at'),
+                current_time
+            ),
+            updated_at=_parse_git_time(
+                repository.get('updated_at'),
+                current_time
+            ),
             last_activity_at=current_time,
             repository_url=repository.get('clone_url', ''),
             default_branch=repository.get('default_branch', 'main'),
@@ -159,14 +194,14 @@ class ProjectService:
             description=repository.get('description', ''),
             avatar_url=repository.get('owner', {}).get('avatar_url', ''),
             namespace=repository.get('owner', {}).get('login', ''),
-            created_at=int(time.mktime(time.strptime(
-                repository.get('created_at', time.strftime('%Y-%m-%dT%H:%M:%SZ')),
-                '%Y-%m-%dT%H:%M:%SZ'
-            ))) if repository.get('created_at') else current_time,
-            updated_at=int(time.mktime(time.strptime(
-                repository.get('updated_at', time.strftime('%Y-%m-%dT%H:%M:%SZ')),
-                '%Y-%m-%dT%H:%M:%SZ'
-            ))) if repository.get('updated_at') else current_time,
+            created_at=_parse_git_time(
+                repository.get('created_at'),
+                current_time
+            ),
+            updated_at=_parse_git_time(
+                repository.get('updated_at'),
+                current_time
+            ),
             last_activity_at=current_time,
             repository_url=repository.get('clone_url', ''),
             default_branch=repository.get('default_branch', 'main'),

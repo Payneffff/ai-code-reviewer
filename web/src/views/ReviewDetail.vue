@@ -52,7 +52,7 @@
             {{ detail.target_branch }}
           </n-descriptions-item>
           <n-descriptions-item label="时间">
-            {{ detail.updated_at || detail.created_at || "-" }}
+            {{ formatTimestamp(detail.updated_at || detail.created_at) }}
           </n-descriptions-item>
           <n-descriptions-item label="分数">
             <n-tag :type="getScoreType(detail.score)">
@@ -278,6 +278,7 @@ import {
 } from '@vicons/ionicons5'
 import { reviewApi } from '@/api/review'
 import MarkdownRenderer from '@/components/common/MarkdownRenderer.vue'
+import { formatTimestamp } from '@/utils/format'
 
 const route = useRoute()
 const router = useRouter()
@@ -375,7 +376,7 @@ const exportDetail = () => {
 - 作者/用户: ${detailData.author || detailData.user_id || '-'}
 - 分支: ${detailData.source_branch || detailData.branch || '-'}
 ${detailData.target_branch ? `- 目标分支: ${detailData.target_branch}` : ''}
-- 时间: ${detailData.updated_at || detailData.created_at || '-'}
+- 时间: ${formatTimestamp(detailData.updated_at || detailData.created_at)}
 - 分数: ${detailData.score?.toFixed(1) || '-'}
 ${detailData.url ? `- 链接: ${detailData.url}` : ''}
 

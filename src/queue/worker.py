@@ -1,5 +1,6 @@
 import os
 import traceback
+import time
 from datetime import datetime, timezone
 
 from src.entity.review_entity import MergeRequestReviewEntity, PushReviewEntity
@@ -11,6 +12,7 @@ from src.service.project_service import ProjectService
 from src.utils.code_reviewer import CodeReviewer
 from src.utils.messaging import notifier
 from src.utils.log import logger
+from src.utils.time_formatter import format_timestamp
 
 
 def get_project_config(project_name: str) -> dict:
@@ -457,7 +459,7 @@ def handle_gitea_push_event(webhook_data: dict, gitea_token: str, gitea_url: str
                     review_metadata = {
                         'author': author or 'unknown',
                         'commit_sha': commit_sha,
-                        'review_time': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+                        'review_time': format_timestamp(int(time.time()), 'datetime'),
                         'file_count': len(changes),
                         'additions': additions,
                         'deletions': deletions,
@@ -579,7 +581,7 @@ def handle_gitea_pull_request_event(webhook_data: dict, gitea_token: str, gitea_
                 # 准备审核元数据
                 review_metadata = {
                     'author': author,
-                    'review_time': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+                    'review_time': format_timestamp(int(time.time()), 'datetime'),
                     'file_count': len(changes),
                     'additions': additions,
                     'deletions': deletions,

@@ -22,7 +22,7 @@ class TrendService:
         """获取仪表盘概览数据"""
         try:
             end_time = int(datetime.now(timezone.utc).timestamp())
-            start_time = int((datetime.now() - timedelta(days=days)).timestamp())
+            start_time = int((datetime.now(timezone.utc) - timedelta(days=days)).timestamp())
 
             mr_df, _ = self.review_service.get_mr_review_logs(
                 updated_at_gte=start_time,
@@ -81,7 +81,7 @@ class TrendService:
         """获取分数分布数据"""
         try:
             end_time = int(datetime.now(timezone.utc).timestamp())
-            start_time = int((datetime.now() - timedelta(days=days)).timestamp())
+            start_time = int((datetime.now(timezone.utc) - timedelta(days=days)).timestamp())
 
             mr_df, _ = self.review_service.get_mr_review_logs(
                 updated_at_gte=start_time,
@@ -146,7 +146,7 @@ class TrendService:
         """获取审查类型统计"""
         try:
             end_time = int(datetime.now(timezone.utc).timestamp())
-            start_time = int((datetime.now() - timedelta(days=days)).timestamp())
+            start_time = int((datetime.now(timezone.utc) - timedelta(days=days)).timestamp())
 
             mr_df, mr_total = self.review_service.get_mr_review_logs(
                 updated_at_gte=start_time,
@@ -200,7 +200,7 @@ class TrendService:
         """获取项目排行榜"""
         try:
             end_time = int(datetime.now(timezone.utc).timestamp())
-            start_time = int((datetime.now() - timedelta(days=days)).timestamp())
+            start_time = int((datetime.now(timezone.utc) - timedelta(days=days)).timestamp())
 
             mr_df, _ = self.review_service.get_mr_review_logs(
                 updated_at_gte=start_time,
@@ -252,7 +252,7 @@ class TrendService:
         """获取开发者排行榜"""
         try:
             end_time = int(datetime.now(timezone.utc).timestamp())
-            start_time = int((datetime.now() - timedelta(days=days)).timestamp())
+            start_time = int((datetime.now(timezone.utc) - timedelta(days=days)).timestamp())
 
             mr_df, _ = self.review_service.get_mr_review_logs(
                 updated_at_gte=start_time,
@@ -309,7 +309,7 @@ class TrendService:
         """获取分支统计"""
         try:
             end_time = int(datetime.now(timezone.utc).timestamp())
-            start_time = int((datetime.now() - timedelta(days=days)).timestamp())
+            start_time = int((datetime.now(timezone.utc) - timedelta(days=days)).timestamp())
 
             push_df, _ = self.review_service.get_push_review_logs(
                 updated_at_gte=start_time,
@@ -342,7 +342,7 @@ class TrendService:
         """获取时间维度分析"""
         try:
             end_time = int(datetime.now(timezone.utc).timestamp())
-            start_time = int((datetime.now() - timedelta(days=days)).timestamp())
+            start_time = int((datetime.now(timezone.utc) - timedelta(days=days)).timestamp())
 
             mr_df, _ = self.review_service.get_mr_review_logs(
                 updated_at_gte=start_time,
@@ -397,7 +397,7 @@ class TrendService:
         """获取代码增删趋势"""
         try:
             end_time = int(datetime.now(timezone.utc).timestamp())
-            start_time = int((datetime.now() - timedelta(days=days)).timestamp())
+            start_time = int((datetime.now(timezone.utc) - timedelta(days=days)).timestamp())
 
             mr_df, _ = self.review_service.get_mr_review_logs(
                 updated_at_gte=start_time,
@@ -473,7 +473,7 @@ class TrendService:
         """获取审查趋势数据（兼容旧接口）"""
         try:
             end_time = int(datetime.now(timezone.utc).timestamp())
-            start_time = int((datetime.now() - timedelta(days=days)).timestamp())
+            start_time = int((datetime.now(timezone.utc) - timedelta(days=days)).timestamp())
 
             mr_df, mr_total = self.review_service.get_mr_review_logs(
                 project_names=project_names,
@@ -573,7 +573,7 @@ class TrendService:
         """获取项目质量摘要"""
         try:
             end_time = int(datetime.now(timezone.utc).timestamp())
-            start_time = int((datetime.now() - timedelta(days=days)).timestamp())
+            start_time = int((datetime.now(timezone.utc) - timedelta(days=days)).timestamp())
 
             mr_df, _ = self.review_service.get_mr_review_logs(
                 project_names=[project_name],
@@ -645,7 +645,7 @@ class TrendService:
                     'type': row['review_type'],
                     'author': row['author'] if 'author' in row else row.get('author', 'Unknown'),
                     'score': float(row['score']),
-                    'updated_at': datetime.fromtimestamp(row['updated_at'], tz=timezone.utc).strftime('%Y-%m-%d %H:%M')
+                    'updated_at': int(row['updated_at'])  # 返回时间戳，由前端格式化
                 })
 
             return {
@@ -672,7 +672,7 @@ class TrendService:
         """获取作者绩效统计"""
         try:
             end_time = int(datetime.now(timezone.utc).timestamp())
-            start_time = int((datetime.now() - timedelta(days=days)).timestamp())
+            start_time = int((datetime.now(timezone.utc) - timedelta(days=days)).timestamp())
 
             mr_df, _ = self.review_service.get_mr_review_logs(
                 authors=[author],

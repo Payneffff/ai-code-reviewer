@@ -16,6 +16,7 @@
 import { computed, h, ref } from 'vue'
 import { useFilterStore } from '@/stores/filter'
 import { useReviewStore } from '@/stores/review'
+import { formatTimestamp } from '@/utils/format'
 import { NButton, NTag } from 'naive-ui'
 import { OpenOutline } from '@vicons/ionicons5'
 
@@ -24,12 +25,6 @@ const reviewStore = useReviewStore()
 
 const currentPage = ref(1)
 const pageSize = ref(20)
-
-const formatTime = (timestamp) => {
-  if (!timestamp) return '-'
-  const date = new Date(timestamp * 1000)
-  return date.toLocaleString('zh-CN')
-}
 
 const openUrl = (url) => {
   window.open(url, '_blank')
@@ -88,7 +83,7 @@ const columns = computed(() => {
       title: '更新时间',
       key: 'updated_at',
       width: 180,
-      render: (row) => formatTime(row.updated_at)
+      render: (row) => formatTimestamp(row.updated_at)
     },
     {
       title: '提交信息',

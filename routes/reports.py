@@ -18,6 +18,7 @@ from routes.daily_report import generate_report
 from src.utils.log import logger
 from src.utils.exceptions import (
     DatabaseError, RecordNotFoundError, ValidationError,
+from src.utils.time_formatter import format_timestamp
     AuthenticationError, GitPlatformError, ReviewError, ConfigurationError
 )
 from src.utils.error_handler import handle_exception
@@ -259,7 +260,7 @@ async def download_report(report_id: int):
         output_dir = os.environ.get('REPORT_OUTPUT_DIR', 'reports')
         os.makedirs(output_dir, exist_ok=True)
 
-        date_str = datetime.fromtimestamp(report['start_time']).strftime('%Y%m%d')
+        date_str = format_timestamp(report['start_time'], 'filename')
         filename = f"{report['report_type']}_{date_str}.md"
         file_path = os.path.join(output_dir, filename)
 

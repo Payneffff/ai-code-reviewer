@@ -44,6 +44,12 @@ class TestNotificationResponse(BaseModel):
     message: str = Field(..., description="操作结果消息")
 
 
+class TimezoneConfigResponse(BaseModel):
+    """时区配置响应模型"""
+    success: bool = Field(..., description="请求是否成功")
+    data: Dict[str, str] = Field(..., description="时区配置")
+
+
 # ==================== API 路由 ====================
 
 @router.get("/api/settings/notification", response_model=NotificationSettingsResponse, summary="获取通知配置")
@@ -166,4 +172,31 @@ async def test_notification(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="发送测试通知失败"
+        )
+
+
+@router.get("/api/settings/timezone", summary="获取系统时区配置")
+async def get_timezone_config():
+    """
+    获取系统时区配置
+
+    无需认证，返回当前配置的时区信息
+
+    Returns:
+        包含时区配置的响应对象
+    """
+    try:
+        from src.utils.time_formatter import get_timezone
+
+        return {
+            "success": True,
+            "data": {
+                "timezone": get_timezone()
+            }
+        }
+    except Exception as e:
+        logger.error(f"获取时区配置失败: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="获取时区配置失败"
         )

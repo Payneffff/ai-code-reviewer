@@ -9,7 +9,7 @@
 """
 import os
 import json
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional, Tuple
 import pandas as pd
 
@@ -328,7 +328,7 @@ class ReportService:
             Tuple[int, int]: (开始时间戳, 结束时间戳)
         """
         if base_date is None:
-            base_date = datetime.now()
+            base_date = datetime.now(timezone.utc)
 
         if report_type == ReportConfig.TYPE_DAILY:
             # 日报：当天 0 点到 23:59:59

@@ -108,6 +108,7 @@ import { useRouter } from 'vue-router'
 import { reviewApi } from '@/api/review'
 import { useMessage, useDialog, NTag, NButton } from 'naive-ui'
 import { Checkmark, OpenOutline } from '@vicons/ionicons5'
+import { formatTimestamp } from '@/utils/format'
 
 const router = useRouter()
 const message = useMessage()
@@ -212,7 +213,7 @@ const columns = computed(() => {
     title: '时间',
     key: 'time',
     width: 150,
-    render: (row) => row.updated_at || row.created_at
+    render: (row) => formatTimestamp(row.updated_at || row.created_at)
   })
 
   base.push({
@@ -330,13 +331,6 @@ const handleBatchProcess = async () => {
       batchLoading.value = false
     }
   })
-}
-
-const formatDate = (timestamp) => {
-  if (!timestamp) return '-'
-  const ts = typeof timestamp === 'string' ? parseInt(timestamp) : timestamp
-  if (isNaN(ts)) return '-'
-  return new Date(ts * 1000).toLocaleString('zh-CN')
 }
 
 const showDetail = async (log) => {

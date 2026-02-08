@@ -22,7 +22,7 @@
           <n-timeline-item
             v-for="(item, index) in reviewHistory"
             :key="item.id || index"
-            :time="formatDate(item.created_at)"
+            :time="formatTimestamp(item.created_at)"
           >
             <n-card size="small">
               <div class="history-item">
@@ -96,6 +96,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useProjectStore } from '@/stores/projects'
 import { fileReviewApi } from '@/api/fileReview'
 import { useMessage } from 'naive-ui'
+import { formatTimestamp } from '@/utils/format'
 
 const route = useRoute()
 const router = useRouter()
@@ -105,11 +106,6 @@ const message = useMessage()
 const project = ref(null)
 const loading = ref(false)
 const reviewHistory = ref([])
-
-const formatDate = (ts) => {
-  if (!ts) return '-'
-  return new Date(ts * 1000).toLocaleString('zh-CN')
-}
 
 const getScoreType = (score) => {
   if (typeof score !== 'number' || isNaN(score)) return 'default'

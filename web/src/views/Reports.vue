@@ -79,7 +79,7 @@
               </div>
             </div>
             <div class="report-meta">
-              <span>生成时间: {{ formatTime(report.generated_at) }}</span>
+              <span>生成时间: {{ formatTimestamp(report.generated_at) }}</span>
               <span v-if="report.summary">
                 • MR: {{ report.summary.mr_count || 0 }} 个
               </span>
@@ -203,14 +203,11 @@ const generateTypeOptions = REPORT_TYPE_OPTIONS.filter(opt => opt.value !== null
 // 获取报告类型标签
 const getTypeLabel = (type) => getReportTypeLabel(type)
 
-// 格式化时间
-const formatTime = (timestamp) => formatTimestamp(timestamp)
-
 // 日期范围变化处理
 const handleDateChange = (value) => {
   if (value && value.length === 2) {
-    filters.value.startDate = new Date(value[0]).toISOString().split('T')[0]
-    filters.value.endDate = new Date(value[1]).toISOString().split('T')[0]
+    filters.value.startDate = formatTimestamp(value[0], 'date')
+    filters.value.endDate = formatTimestamp(value[1], 'date')
   } else {
     filters.value.startDate = null
     filters.value.endDate = null

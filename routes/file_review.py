@@ -507,12 +507,7 @@ async def get_file_review_logs(
                 'total': total
             }
 
-        # 格式化时间戳
-        if 'created_at' in df.columns:
-            df['created_at'] = df['created_at'].apply(
-                lambda ts: datetime.fromtimestamp(ts, tz=timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-                if isinstance(ts, (int, float)) else ts
-            )
+        # 时间戳直接返回，不格式化（由前端使用 dayjs 处理）
 
         # 解析 file_paths JSON
         if 'file_paths' in df.columns:

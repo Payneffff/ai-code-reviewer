@@ -201,13 +201,7 @@ async def get_review_logs(
                 'average_score': 0
             }
 
-        # 格式化时间戳（使用 UTC 时间）
-        timestamp_column = 'created_at' if type == 'file' else 'updated_at'
-        if timestamp_column in df.columns:
-            df[timestamp_column] = df[timestamp_column].apply(
-                lambda ts: datetime.fromtimestamp(ts, tz=timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-                if isinstance(ts, (int, float)) and ts > 0 else ts
-            )
+        # 时间戳直接返回，不格式化（由前端使用 dayjs 处理）
 
         # 数据权限过滤：如果用户不是管理员，过滤无权访问的项目
         if accessible_project_ids is not None and 'project_id' in df.columns:
@@ -294,16 +288,7 @@ async def get_review_log_detail(
                 detail="Review log not found"
             )
 
-        # 格式化时间戳
-        if 'updated_at' in detail and detail['updated_at']:
-            detail['updated_at'] = datetime.fromtimestamp(
-                detail['updated_at'], tz=timezone.utc
-            ).strftime("%Y-%m-%d %H:%M:%S")
-
-        if 'created_at' in detail and detail['created_at']:
-            detail['created_at'] = datetime.fromtimestamp(
-                detail['created_at'], tz=timezone.utc
-            ).strftime("%Y-%m-%d %H:%M:%S")
+        # 时间戳直接返回，不格式化（由前端使用 dayjs 处理）
 
         # 解析 file_paths JSON（如果是文件审查）
         if type == 'file' and 'file_paths' in detail:

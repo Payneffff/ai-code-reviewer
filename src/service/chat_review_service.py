@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from src.database.factory import DatabaseFactory
 from src.database.base import BaseDatabase
 from src.utils.log import logger
+from src.utils.time_formatter import get_current_timestamp, format_timestamp
 
 
 class ChatReviewService:
@@ -67,11 +68,11 @@ class ChatReviewService:
             str: 会话 ID
         """
         session_id = str(uuid.uuid4())
-        created_at = int(datetime.now(timezone.utc).timestamp())
+        created_at = get_current_timestamp()
 
         # 如果没有提供标题，生成默认标题
         if not title:
-            title = f"对话审查 - {datetime.fromtimestamp(created_at, tz=timezone.utc).strftime('%Y-%m-%d %H:%M')}"
+            title = f"对话审查 - {format_timestamp(created_at, 'compact')}"
 
         self.db.insert_chat_session(
             session_id=session_id,

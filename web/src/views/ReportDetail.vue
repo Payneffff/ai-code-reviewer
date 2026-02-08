@@ -42,12 +42,12 @@
         </div>
         <div class="meta-item">
           <span class="label">生成时间:</span>
-          <span class="value">{{ formatTime(report.generated_at) }}</span>
+          <span class="value">{{ formatTimestamp(report.generated_at) }}</span>
         </div>
         <div class="meta-item">
           <span class="label">统计范围:</span>
           <span class="value">
-            {{ formatTime(report.start_time) }} ~ {{ formatTime(report.end_time) }}
+            {{ formatTimestamp(report.start_time) }} ~ {{ formatTimestamp(report.end_time) }}
           </span>
         </div>
         <div
@@ -105,9 +105,6 @@ const copying = ref(false)
 
 // 获取报告类型标签
 const getTypeLabel = (type) => getReportTypeLabel(type)
-
-// 格式化时间
-const formatTime = (timestamp) => formatTimestamp(timestamp)
 
 // 返回上一页
 const goBack = () => {

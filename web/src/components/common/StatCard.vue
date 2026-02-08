@@ -33,6 +33,7 @@
 <script setup>
 import { computed } from 'vue'
 import { CaretUp, CaretDown } from '@vicons/ionicons5'
+import { formatNumber } from '@/utils/format'
 
 const props = defineProps({
   label: {
@@ -61,7 +62,7 @@ const props = defineProps({
 
 const displayValue = computed(() => {
   if (typeof props.value === 'number') {
-    return props.value.toLocaleString()
+    return formatNumber(props.value)
   }
   return props.value
 })

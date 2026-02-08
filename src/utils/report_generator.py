@@ -4,12 +4,12 @@
 使用模板框架 + LLM 填充分析的方式生成报告
 """
 import json
-from datetime import datetime
 from typing import Dict, List
 
 from src.llm.factory import Factory
 from src.entity.report_entity import ReportConfig, ReportEntity
 from src.utils.log import logger
+from src.utils.time_formatter import format_timestamp, format_date_range
 
 
 class ReportGenerator:
@@ -60,7 +60,7 @@ class ReportGenerator:
             report_md += self._generate_developer_summary(data)
 
         # 添加生成时间
-        generated_time = datetime.fromtimestamp(end_time).strftime('%Y-%m-%d %H:%M:%S')
+        generated_time = format_timestamp(end_time, 'datetime')
         report_md += f"\n\n---\n\n*报告生成时间: {generated_time}*\n"
 
         return report_md
@@ -68,17 +68,16 @@ class ReportGenerator:
     def _generate_title(self, report_type: str, start_time: int, end_time: int) -> str:
         """生成报告标题"""
         type_label = ReportConfig.get_type_label(report_type)
-        date_str = datetime.fromtimestamp(start_time).strftime('%Y-%m-%d')
 
         if report_type == ReportConfig.TYPE_DAILY:
+            date_str = format_timestamp(start_time, 'date')
             return f"{type_label} - {date_str}"
         elif report_type == ReportConfig.TYPE_WEEKLY:
-            end_date_str = datetime.fromtimestamp(end_time).strftime('%Y-%m-%d')
-            return f"{type_label} - {date_str} 至 {end_date_str}"
+            return f"{type_label} - {format_date_range(start_time, end_time)}"
         elif report_type == ReportConfig.TYPE_MONTHLY:
-            end_date_str = datetime.fromtimestamp(end_time).strftime('%Y-%m-%d')
-            return f"{type_label} - {date_str} 至 {end_date_str}"
+            return f"{type_label} - {format_date_range(start_time, end_time)}"
         else:
+            date_str = format_timestamp(start_time, 'date')
             return f"{type_label} - {date_str}"
 
     def _generate_overview(self, data: Dict) -> str:

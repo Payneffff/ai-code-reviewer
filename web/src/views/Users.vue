@@ -92,10 +92,9 @@
 <script setup>
 import { ref, reactive, onMounted, h } from 'vue'
 import { useDialog, useMessage, NButton, NTag } from 'naive-ui'
-import { useAuthStore } from '@/stores/auth'
 import * as usersApi from '@/api/users'
+import { formatTimestamp } from '@/utils/format'
 
-const authStore = useAuthStore()
 const dialog = useDialog()
 const message = useMessage()
 
@@ -139,7 +138,7 @@ const columns = reactive([
     title: '创建时间',
     key: 'created_at',
     width: 180,
-    render: (row) => formatDate(row.created_at)
+    render: (row) => formatTimestamp(row.created_at)
   },
   {
     title: '操作',
@@ -299,11 +298,6 @@ const resetPasswordForm = () => {
   passwordForm.newPassword = ''
   passwordForm.confirmPassword = ''
   passwordFormRef.value?.restoreValidation()
-}
-
-const formatDate = (timestamp) => {
-  if (!timestamp) return '-'
-  return new Date(timestamp * 1000).toLocaleString('zh-CN')
 }
 
 // 生命周期

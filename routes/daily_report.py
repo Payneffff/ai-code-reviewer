@@ -23,6 +23,7 @@ from src.utils.exceptions import (
     AuthenticationError, GitPlatformError, ReviewError, ConfigurationError,
     FileOperationError
 )
+from src.utils.time_formatter import get_current_timestamp, format_timestamp
 from src.utils.error_handler import handle_exception
 
 router = APIRouter()
@@ -135,7 +136,7 @@ def generate_report(report_type: str) -> Dict:
             report_content=report_content,
             start_time=start_time,
             end_time=end_time,
-            generated_at=int(datetime.now().timestamp()),
+            generated_at=get_current_timestamp(),
             summary=summary
         )
 
@@ -194,7 +195,7 @@ def _export_report_to_file(report_entity: ReportEntity) -> Optional[str]:
         os.makedirs(output_dir, exist_ok=True)
 
         # 生成文件名
-        date_str = datetime.fromtimestamp(report_entity.start_time).strftime('%Y%m%d')
+        date_str = format_timestamp(report_entity.start_time, 'filename')
         filename = f"{report_entity.report_type}_{date_str}.md"
         file_path = os.path.join(output_dir, filename)
 

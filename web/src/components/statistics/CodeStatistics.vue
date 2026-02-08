@@ -142,6 +142,7 @@ import {
 } from 'chart.js'
 import { Doughnut, Line, Bar } from 'vue-chartjs'
 import { reviewApi } from '@/api/review'
+import { formatNumber } from '@/utils/format'
 
 ChartJS.register(ArcElement, LineElement, BarElement, PointElement, CategoryScale, LinearScale, Tooltip, Legend, Filler)
 
@@ -169,8 +170,6 @@ const scoreDistribution = ref({ distribution: { excellent: 0, good: 0, medium: 0
 const reviewTypes = ref({ types: { mr: { count: 0 }, push: { count: 0 }, file: { count: 0 } } })
 const projectRankings = ref({ by_count: [] })
 const trends = ref({ data: [] })
-
-const formatNumber = (num) => (typeof num === 'number' ? num.toLocaleString() : '0')
 
 const loadAllData = async () => {
   try {

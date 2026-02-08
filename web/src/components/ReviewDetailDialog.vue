@@ -36,7 +36,7 @@
           {{ detail.target_branch }}
         </n-descriptions-item>
         <n-descriptions-item label="时间">
-          {{ detail.updated_at || detail.created_at || "-" }}
+          {{ formatTimestamp(detail.updated_at || detail.created_at) }}
         </n-descriptions-item>
         <n-descriptions-item label="分数">
           <n-tag :type="getScoreType(detail.score)">
@@ -195,6 +195,7 @@ import { useMessage } from 'naive-ui'
 import { ArrowForward, Download } from '@vicons/ionicons5'
 import { reviewApi } from '@/api/review'
 import MarkdownRenderer from '@/components/common/MarkdownRenderer.vue'
+import { formatTimestamp } from '@/utils/format'
 
 const message = useMessage()
 
@@ -318,7 +319,7 @@ const exportDetail = () => {
 - 作者/用户: ${detail.author || detail.user_id || '-'}
 - 分支: ${detail.source_branch || detail.branch || '-'}
 ${detail.target_branch ? `- 目标分支: ${detail.target_branch}` : ''}
-- 时间: ${detail.updated_at || detail.created_at || '-'}
+- 时间: ${formatTimestamp(detail.updated_at || detail.created_at)}
 - 分数: ${detail.score?.toFixed(1) || '-'}
 ${detail.url ? `- 链接: ${detail.url}` : ''}
 

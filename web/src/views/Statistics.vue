@@ -138,6 +138,7 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue'
 import { useMessage } from 'naive-ui'
+import { formatNumber } from '@/utils/format'
 import {
   Chart as ChartJS,
   ArcElement,
@@ -176,8 +177,6 @@ const scoreDistribution = ref({ distribution: { excellent: 0, good: 0, medium: 0
 const reviewTypes = ref({ types: { mr: { count: 0 }, push: { count: 0 }, file: { count: 0 } } })
 const projectRankings = ref({ by_count: [] })
 const trends = ref({ data: [] })
-
-const formatNumber = (num) => (typeof num === 'number' ? num.toLocaleString() : '0')
 
 const loadAllData = async () => {
   loading.value = true
