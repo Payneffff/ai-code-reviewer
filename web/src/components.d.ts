@@ -13,6 +13,7 @@ declare module 'vue' {
   export interface GlobalComponents {
     AppHeader: typeof import('./components/common/AppHeader.vue')['default']
     DataTable: typeof import('./components/data-table/DataTable.vue')['default']
+    ErrorHandler: typeof import('./components/ErrorHandler.vue')['default']
     FilterBar: typeof import('./components/filters/FilterBar.vue')['default']
     HelloWorld: typeof import('./components/HelloWorld.vue')['default']
     IssueCard: typeof import('./components/IssueCard.vue')['default']
