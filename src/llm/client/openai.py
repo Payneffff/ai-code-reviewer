@@ -6,7 +6,6 @@ from openai import OpenAI
 from src.llm.client.base import BaseClient
 from src.llm.types import NotGiven, NOT_GIVEN
 from src.utils.log import logger
-import openai
 
 
 class OpenAIClient(BaseClient):
