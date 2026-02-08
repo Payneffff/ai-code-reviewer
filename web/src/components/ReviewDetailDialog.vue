@@ -1,12 +1,13 @@
 <template>
-  <n-modal
+  <n-drawer
     v-model:show="visible"
     :mask-closable="false"
-    preset="card"
-    title="审查详情"
-    style="width: 80%"
+    placement="right"
+    :width="800"
     @close="handleClose"
+    class="review-drawer"
   >
+    <n-drawer-content title="审查详情" :native-scrollbar="false" :closable="true">
     <n-spin
       v-if="detail"
       :show="loading"
@@ -184,7 +185,8 @@
         </n-button>
       </n-space>
     </template>
-  </n-modal>
+  </n-drawer-content>
+</n-drawer>
 </template>
 
 <script setup>

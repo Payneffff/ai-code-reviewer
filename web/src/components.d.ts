@@ -12,6 +12,7 @@ export {}
 declare module 'vue' {
   export interface GlobalComponents {
     AppHeader: typeof import('./components/common/AppHeader.vue')['default']
+    CodeStatistics: typeof import('./components/statistics/CodeStatistics.vue')['default']
     DataTable: typeof import('./components/data-table/DataTable.vue')['default']
     ErrorHandler: typeof import('./components/ErrorHandler.vue')['default']
     FilterBar: typeof import('./components/filters/FilterBar.vue')['default']
@@ -34,6 +35,8 @@ declare module 'vue' {
     NDescriptionsItem: typeof import('naive-ui')['NDescriptionsItem']
     NDialogProvider: typeof import('naive-ui')['NDialogProvider']
     NDivider: typeof import('naive-ui')['NDivider']
+    NDrawer: typeof import('naive-ui')['NDrawer']
+    NDrawerContent: typeof import('naive-ui')['NDrawerContent']
     NDropdown: typeof import('naive-ui')['NDropdown']
     NEmpty: typeof import('naive-ui')['NEmpty']
     NForm: typeof import('naive-ui')['NForm']

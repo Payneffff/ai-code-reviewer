@@ -360,6 +360,7 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  overflow-y: auto;
 }
 
 .page-header {

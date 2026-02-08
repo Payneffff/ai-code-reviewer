@@ -94,49 +94,51 @@
       </div>
     </div>
 
-    <n-modal
+    <n-drawer
       v-model:show="sessionDialogVisible"
-      preset="card"
-      title="历史会话"
-      style="width: 50%"
+      placement="right"
+      :width="500"
+      class="session-drawer"
     >
-      <n-empty
-        v-if="sessions.length === 0"
-        description="暂无会话"
-      />
-      <n-timeline v-else>
-        <n-timeline-item
-          v-for="session in sessions"
-          :key="session.session_id"
-          :time="formatDate(session.updated_at)"
-          :title="session.title || '未命名对话'"
-        >
-          <n-card size="small">
-            <div class="session-item">
-              <n-space>
-                <n-tag size="small">
-                  {{ session.branch || '默认' }}
-                </n-tag>
-                <n-tag
+      <n-drawer-content title="历史会话" :native-scrollbar="false" :closable="true">
+        <n-empty
+          v-if="sessions.length === 0"
+          description="暂无会话"
+        />
+        <n-timeline v-else>
+          <n-timeline-item
+            v-for="session in sessions"
+            :key="session.session_id"
+            :time="formatDate(session.updated_at)"
+            :title="session.title || '未命名对话'"
+          >
+            <n-card size="small">
+              <div class="session-item">
+                <n-space>
+                  <n-tag size="small">
+                    {{ session.branch || '默认' }}
+                  </n-tag>
+                  <n-tag
+                    size="small"
+                    type="info"
+                  >
+                    {{ session.message_count }} 条
+                  </n-tag>
+                </n-space>
+                <n-button
                   size="small"
-                  type="info"
+                  text
+                  type="primary"
+                  @click="loadSession(session)"
                 >
-                  {{ session.message_count }} 条
-                </n-tag>
-              </n-space>
-              <n-button
-                size="small"
-                text
-                type="primary"
-                @click="loadSession(session)"
-              >
-                加载
-              </n-button>
-            </div>
-          </n-card>
-        </n-timeline-item>
-      </n-timeline>
-    </n-modal>
+                  加载
+                </n-button>
+              </div>
+            </n-card>
+          </n-timeline-item>
+        </n-timeline>
+      </n-drawer-content>
+    </n-drawer>
   </div>
 </template>
 

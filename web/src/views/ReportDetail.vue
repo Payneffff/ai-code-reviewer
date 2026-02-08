@@ -71,10 +71,9 @@
       class="content-card"
     >
       <n-spin :show="loading">
-        <div
+        <MarkdownRenderer
           v-if="report"
-          class="markdown-content"
-          v-html="renderedContent"
+          :content="report.report_content"
         />
         <n-empty
           v-if="!loading && !report"
@@ -86,7 +85,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useMessage } from 'naive-ui'
 import { ArrowBack } from '@vicons/ionicons5'
@@ -94,6 +93,7 @@ import { reportsApi } from '@/api/reports'
 import logger from '@/utils/logger'
 import { formatTimestamp } from '@/utils/format'
 import { getReportTypeLabel } from '@/constants/report'
+import MarkdownRenderer from '@/components/common/MarkdownRenderer.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -102,16 +102,6 @@ const message = useMessage()
 const report = ref(null)
 const loading = ref(false)
 const copying = ref(false)
-
-// 渲染后的 Markdown 内容
-const renderedContent = computed(() => {
-  if (!report.value || !report.value.report_content) {
-    return ''
-  }
-  // 使用 MarkdownRenderer 组件渲染
-  // 这里简化处理，实际应该使用 MarkdownRenderer
-  return report.value.report_content
-})
 
 // 获取报告类型标签
 const getTypeLabel = (type) => getReportTypeLabel(type)
@@ -237,101 +227,5 @@ onMounted(() => {
 
 .content-card {
   margin-top: 16px;
-}
-
-.markdown-content {
-  line-height: 1.6;
-}
-
-.markdown-content :deep(h1) {
-  font-size: 24px;
-  font-weight: 600;
-  margin-top: 24px;
-  margin-bottom: 16px;
-  border-bottom: 1px solid #e5e7eb;
-  padding-bottom: 8px;
-}
-
-.markdown-content :deep(h2) {
-  font-size: 20px;
-  font-weight: 600;
-  margin-top: 20px;
-  margin-bottom: 12px;
-}
-
-.markdown-content :deep(h3) {
-  font-size: 18px;
-  font-weight: 600;
-  margin-top: 16px;
-  margin-bottom: 10px;
-}
-
-.markdown-content :deep(p) {
-  margin-bottom: 12px;
-}
-
-.markdown-content :deep(ul),
-.markdown-content :deep(ol) {
-  margin-bottom: 12px;
-  padding-left: 24px;
-}
-
-.markdown-content :deep(li) {
-  margin-bottom: 4px;
-}
-
-.markdown-content :deep(table) {
-  width: 100%;
-  border-collapse: collapse;
-  margin-bottom: 16px;
-}
-
-.markdown-content :deep(th),
-.markdown-content :deep(td) {
-  border: 1px solid #e5e7eb;
-  padding: 8px 12px;
-  text-align: left;
-}
-
-.markdown-content :deep(th) {
-  background-color: #f9fafb;
-  font-weight: 600;
-}
-
-.markdown-content :deep(code) {
-  background-color: #f3f4f6;
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-family: 'Courier New', monospace;
-  font-size: 0.9em;
-}
-
-.markdown-content :deep(pre) {
-  background-color: #1f2937;
-  color: #f9fafb;
-  padding: 12px;
-  border-radius: 6px;
-  overflow-x: auto;
-  margin-bottom: 16px;
-}
-
-.markdown-content :deep(pre code) {
-  background-color: transparent;
-  padding: 0;
-  color: inherit;
-}
-
-.markdown-content :deep(blockquote) {
-  border-left: 4px solid #d1d5db;
-  padding-left: 16px;
-  margin-left: 0;
-  color: #6b7280;
-  font-style: italic;
-}
-
-.markdown-content :deep(hr) {
-  border: none;
-  border-top: 1px solid #e5e7eb;
-  margin: 24px 0;
 }
 </style>

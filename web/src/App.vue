@@ -3,7 +3,7 @@
     :theme="theme"
     :theme-overrides="themeOverrides"
   >
-    <n-message-provider>
+    <n-message-provider placement="bottom" :max="3">
       <n-dialog-provider>
         <n-notification-provider>
           <div class="app-wrapper">
@@ -63,5 +63,30 @@ body {
   height: 100%;
   width: 100%;
   overflow: hidden;
+}
+
+/* Message 提示样式调整 - 避免遮挡顶部菜单 */
+:deep(.n-message-container) {
+  top: 70px !important; /* 从顶部菜单下方开始（菜单高度56px + 间距） */
+}
+
+/* 抽屉全局样式 - 去除所有抽屉的圆角 */
+:deep(.n-drawer) {
+  border-radius: 0 !important;
+}
+
+:deep(.n-drawer-content) {
+  border-radius: 0 !important;
+}
+
+:deep(.n-drawer-body-content-wrapper) {
+  border-radius: 0 !important;
+}
+
+/* 移动端适配 */
+@media (max-width: 768px) {
+  :deep(.n-message-container) {
+    top: 60px !important;
+  }
 }
 </style>

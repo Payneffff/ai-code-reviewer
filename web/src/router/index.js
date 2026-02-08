@@ -35,7 +35,8 @@ const routes = [
       {
         path: 'statistics',
         name: 'Statistics',
-        component: () => import('@/views/Statistics.vue')
+        component: () => import('@/views/DataStatistics.vue'),
+        meta: { title: '数据统计' }
       },
       {
         path: 'project/:id',

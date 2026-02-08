@@ -6,38 +6,9 @@ Phase 3 - 数据洞察与质量分析
 <template>
   <div class="quality-dashboard">
     <n-spin
-      :show="loading"
+      :show="internalLoading || loading"
       description="加载中..."
     >
-      <!-- 时间范围选择器 -->
-      <n-card
-        class="mb-4"
-        :bordered="false"
-      >
-        <n-space
-          justify="space-between"
-          align="center"
-        >
-          <div class="title-section">
-            <h3>📊 质量仪表盘</h3>
-          </div>
-          <n-radio-group
-            v-model:value="timeRange"
-            @update:value="handleTimeRangeChange"
-          >
-            <n-radio-button value="7">
-              近7天
-            </n-radio-button>
-            <n-radio-button value="30">
-              近30天
-            </n-radio-button>
-            <n-radio-button value="90">
-              近90天
-            </n-radio-button>
-          </n-radio-group>
-        </n-space>
-      </n-card>
-
       <!-- 关键指标卡片 -->
       <n-grid
         :cols="24"
@@ -215,7 +186,7 @@ Phase 3 - 数据洞察与质量分析
             <n-empty
               v-if="alerts.length === 0"
               description="暂无预警"
-              :size="100"
+              size="100"
             />
 
             <n-space
@@ -240,7 +211,7 @@ Phase 3 - 数据洞察与质量分析
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, computed, h } from 'vue'
+import { ref, reactive, computed, h, watch } from 'vue'
 import { useMessage } from 'naive-ui'
 import { NTag, NProgress } from 'naive-ui'
 import * as echarts from 'echarts'
@@ -251,11 +222,24 @@ import {
 } from '@vicons/ionicons5'
 import { qualityApi } from '@/api/quality'
 
+const props = defineProps({
+  dateRange: {
+    type: Number,
+    default: 30
+  },
+  loading: {
+    type: Boolean,
+    default: false
+  }
+})
+
 const message = useMessage()
 
+// 内部loading状态
+const internalLoading = ref(false)
+
 // 响应式数据
-const timeRange = ref('30')
-const loading = ref(false)
+const timeRange = computed(() => String(props.dateRange))
 
 const qualityScore = ref(0)
 const qualityTrend = ref(0)
@@ -508,7 +492,7 @@ const loadTrendData = async () => {
 
 // 加载所有数据
 const loadAllData = async () => {
-  loading.value = true
+  internalLoading.value = true
   try {
     await Promise.all([
       loadQualitySummary(),
@@ -526,7 +510,7 @@ const loadAllData = async () => {
     message.error('数据加载失败')
     console.error(error)
   } finally {
-    loading.value = false
+    internalLoading.value = false
   }
 }
 
@@ -553,14 +537,11 @@ const getFalsePositiveRateColor = (rate) => {
   return '#d03050'
 }
 
-// 时间范围改变
-const handleTimeRangeChange = () => {
+// 监听 dateRange 变化
+watch(() => props.dateRange, () => {
   loadAllData()
-}
+}, { immediate: true })
 
-onMounted(() => {
-  loadAllData()
-})
 </script>
 
 <style scoped>

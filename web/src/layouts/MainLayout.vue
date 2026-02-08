@@ -73,7 +73,6 @@ import {
   LogOut,
   People,
   Warning,
-  Analytics,
   Document
 } from '@vicons/ionicons5'
 
@@ -113,16 +112,9 @@ const menuOptions = computed(() => {
       icon: renderIcon(Warning)
     },
     {
-      label: () =>
-        h(RouterLink, { to: '/statistics' }, { default: () => '统计分析' }),
+      label: () => h(RouterLink, { to: '/statistics' }, { default: () => '数据统计' }),
       key: '/statistics',
       icon: renderIcon(TrendingUp)
-    },
-    {
-      label: () =>
-        h(RouterLink, { to: '/quality' }, { default: () => '质量仪表盘' }),
-      key: '/quality',
-      icon: renderIcon(Analytics)
     },
     {
       label: () =>

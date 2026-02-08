@@ -1,11 +1,6 @@
 <template>
   <div class="dashboard">
-    <n-space
-      vertical
-      :size="16"
-      fill
-      class="dashboard-space"
-    >
+    <n-space vertical :size="16" fill class="dashboard-space">
       <div class="stats-row">
         <div class="stat-card orange">
           <div class="stat-icon">
@@ -17,9 +12,7 @@
             <div class="stat-value">
               {{ stats.totalProjects }}
             </div>
-            <div class="stat-label">
-              项目
-            </div>
+            <div class="stat-label">项目</div>
           </div>
         </div>
         <div class="stat-card blue">
@@ -32,9 +25,7 @@
             <div class="stat-value">
               {{ stats.totalReviews }}
             </div>
-            <div class="stat-label">
-              审查
-            </div>
+            <div class="stat-label">审查</div>
           </div>
         </div>
         <div class="stat-card green">
@@ -47,9 +38,7 @@
             <div class="stat-value">
               {{ formatScore(stats.averageScore) }}
             </div>
-            <div class="stat-label">
-              平均分
-            </div>
+            <div class="stat-label">平均分</div>
           </div>
         </div>
         <div class="stat-card purple">
@@ -62,9 +51,7 @@
             <div class="stat-value">
               {{ stats.totalDevelopers }}
             </div>
-            <div class="stat-label">
-              开发者
-            </div>
+            <div class="stat-label">开发者</div>
           </div>
         </div>
       </div>
@@ -79,62 +66,50 @@
         <template #header>
           <div class="card-header">
             <span>📊 最新日报</span>
-            <n-button
-              text
-              type="primary"
-              @click="goToReports"
-            >
+            <n-button text type="primary" @click="goToReports">
               查看全部
             </n-button>
           </div>
         </template>
 
-        <div
-          v-if="latestReport.exists"
-          class="latest-report"
-        >
+        <div v-if="latestReport.exists" class="latest-report">
           <div class="report-title">
             {{ latestReport.report_title }}
           </div>
           <div class="report-meta">
-            <span>生成时间: {{ formatReportTime(latestReport.generated_at) }}</span>
+            <span
+              >生成时间: {{ formatReportTime(latestReport.generated_at) }}</span
+            >
           </div>
           <div class="report-stats">
             <div class="stat-item">
-              <span class="value">{{ latestReport.summary?.mr_count || 0 }}</span>
+              <span class="value">{{
+                latestReport.summary?.mr_count || 0
+              }}</span>
               <span class="label">个 MR</span>
             </div>
             <div class="stat-item">
-              <span class="value">{{ latestReport.summary?.push_count || 0 }}</span>
+              <span class="value">{{
+                latestReport.summary?.push_count || 0
+              }}</span>
               <span class="label">次提交</span>
             </div>
             <div class="stat-item">
-              <span class="value">{{ latestReport.summary?.issues_count || 0 }}</span>
+              <span class="value">{{
+                latestReport.summary?.issues_count || 0
+              }}</span>
               <span class="label">个问题</span>
             </div>
           </div>
-          <n-button
-            type="primary"
-            size="small"
-            block
-            @click="viewReportDetail"
-          >
+          <n-button type="primary" size="small" block @click="viewReportDetail">
             查看详情
           </n-button>
         </div>
 
-        <n-empty
-          v-else
-          description="暂无日报数据"
-          size="small"
-        />
+        <n-empty v-else description="暂无日报数据" size="small" />
       </n-card>
 
-      <n-card
-        :bordered="false"
-        size="small"
-        class="projects-card"
-      >
+      <n-card :bordered="false" size="small" class="projects-card">
         <template #header>
           <div class="card-header">
             <span>项目列表</span>
@@ -154,16 +129,8 @@
 
         <n-spin :show="loading">
           <div v-if="!loading && projects.length > 0">
-            <n-grid
-              :cols="3"
-              :x-gap="16"
-              :y-gap="16"
-              responsive="screen"
-            >
-              <n-grid-item
-                v-for="project in projects"
-                :key="project.id"
-              >
+            <n-grid :cols="3" :x-gap="16" :y-gap="16" responsive="screen">
+              <n-grid-item v-for="project in projects" :key="project.id">
                 <ProjectCard
                   :project="project"
                   @click="goToProject(project.id)"
@@ -308,7 +275,10 @@ const goToReports = () => {
 // 查看报告详情
 const viewReportDetail = () => {
   if (latestReport.value?.id) {
-    router.push({ name: 'ReportDetail', params: { id: latestReport.value.id } })
+    router.push({
+      name: 'ReportDetail',
+      params: { id: latestReport.value.id }
+    })
   }
 }
 
@@ -325,7 +295,6 @@ const formatReportTime = (timestamp) => {
 
 onMounted(async () => {
   await Promise.all([loadStats(), loadProjects(), loadLatestReport()])
-  message.success('加载成功')
 })
 </script>
 
@@ -336,6 +305,7 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  overflow-y: auto;
 }
 
 .dashboard :deep(.n-space) {
