@@ -262,7 +262,7 @@ def main():
     args = parser.parse_args()
 
     print("\n" + "="*60)
-    print(" Easy-AI-CodeReview 安全测试工具")
+    print(" AI Code Reviewer 安全测试工具")
     print("="*60)
 
     tests = {

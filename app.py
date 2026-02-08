@@ -108,7 +108,7 @@ def create_app():
 
     # 创建 FastAPI 应用
     app = FastAPI(
-        title="Easy-AI-CodeReview API",
+        title="AI Code Reviewer API",
         description="基于大模型的自动化代码审查工具",
         version="2.0.0",
         lifespan=lifespan,

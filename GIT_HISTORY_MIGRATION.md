@@ -15,7 +15,7 @@
 
 ```bash
 # 1️⃣ 备份当前工作（如果有未提交的更改）
-cd Easy-AI-CodeReview
+cd AI Code Reviewer
 git stash push -m "备份本地更改"
 
 # 2️⃣ 备份本地配置文件（重要！）
@@ -24,11 +24,11 @@ cp .vscode/settings.json .vscode/settings.json.backup 2>/dev/null || true
 
 # 3️⃣ 删除旧仓库
 cd ..
-rm -rf Easy-AI-CodeReview
+rm -rf AI Code Reviewer
 
 # 4️⃣ 重新克隆
-git clone http://192.168.10.10:3380/common/Easy-AI-CodeReview.git
-cd Easy-AI-CodeReview
+git clone http://192.168.10.10:3380/common/AI Code Reviewer.git
+cd AI Code Reviewer
 
 # 5️⃣ 恢复配置文件
 cp config/.env.backup config/.env 2>/dev/null || echo "需要重新配置 config/.env"

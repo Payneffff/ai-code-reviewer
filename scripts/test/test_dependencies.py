@@ -209,7 +209,7 @@ def check_imports() -> bool:
 def main():
     """主函数"""
     print(f"\n{Colors.BLUE}{'=' * 60}{Colors.NC}")
-    print(f"{Colors.BLUE}Easy-AI-CodeReview 依赖测试脚本{Colors.NC}")
+    print(f"{Colors.BLUE}AI Code Reviewer 依赖测试脚本{Colors.NC}")
     print(f"{Colors.BLUE}{'=' * 60}{Colors.NC}")
 
     all_passed = True

@@ -375,7 +375,7 @@ def test_import_all():
 def main():
     """主测试函数"""
     print(f"\n{Colors.BLUE}{'=' * 70}{Colors.NC}")
-    print(f"{Colors.BLUE}  Easy-AI-CodeReview 全面功能测试{Colors.NC}")
+    print(f"{Colors.BLUE}  AI Code Reviewer 全面功能测试{Colors.NC}")
     print(f"{Colors.BLUE}{'=' * 70}{Colors.NC}\n")
 
     tests = [

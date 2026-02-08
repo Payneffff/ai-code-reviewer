@@ -5,7 +5,7 @@ services:
       context: .
       dockerfile: Dockerfile
       target: app
-    container_name: easy-ai-codereview
+    container_name: ai-code-reviewer
     ports:
       - "5001:5001"
     volumes:
@@ -32,7 +32,7 @@ services:
   # MySQL 数据库服务（可选）
   mysql:
     image: mysql:8.0
-    container_name: easy-ai-mysql
+    container_name: ai-code-reviewer-mysql
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpassword}
       MYSQL_DATABASE: ${MYSQL_DATABASE:-ai_code_review}
@@ -56,7 +56,7 @@ services:
   # Nginx 反向代理（可选）
   nginx:
     image: nginx:alpine
-    container_name: easy-ai-nginx
+    container_name: ai-code-reviewer-nginx
     ports:
       - "80:80"
       - "443:443"

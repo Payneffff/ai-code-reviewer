@@ -1,7 +1,7 @@
 # 后端单元测试完善报告
 
 **完成时间**：2026-02-08
-**项目**：Easy-AI-CodeReview
+**项目**：AI Code Reviewer
 **测试框架**：pytest 9.0.2 + pytest-cov
 
 ---

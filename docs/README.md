@@ -1,6 +1,6 @@
-# Easy-AI-CodeReview 文档
+# AI Code Reviewer 文档
 
-欢迎查阅 Easy-AI-CodeReview 项目的文档。
+欢迎查阅 AI Code Reviewer 项目的文档。
 
 ## 📚 文档目录
 
@@ -74,4 +74,4 @@
 ---
 
 **最后更新**: 2026-02-08
-**维护者**: Easy-AI-CodeReview Team
+**维护者**: AI Code Reviewer Team

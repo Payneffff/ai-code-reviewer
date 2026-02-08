@@ -2,7 +2,7 @@
 
 ## 项目简介
 
-Easy-AI-CodeReview 是一个基于大模型的自动化代码审查工具，通过 Webhook 接收 GitLab/GitHub/Gitea 事件，调用 LLM 进行智能代码审查，并将结果发布回平台和 IM 工具。
+AI Code Reviewer 是一个基于大模型的自动化代码审查工具，通过 Webhook 接收 GitLab/GitHub/Gitea 事件，调用 LLM 进行智能代码审查，并将结果发布回平台和 IM 工具。
 
 ## 核心功能
 
@@ -135,8 +135,8 @@ flowchart TD
 
 ```bash
 # 克隆项目
-git clone https://github.com/spherical-up/Easy-AI-CodeReview
-cd Easy-AI-CodeReview
+git clone https://github.com/spherical-up/AI Code Reviewer
+cd AI Code Reviewer
 
 # 配置环境变量
 cp config/.env.dist config/.env
@@ -164,8 +164,8 @@ open http://localhost:5001
 
 ```bash
 # 克隆项目
-git clone https://github.com/spherical-up/Easy-AI-CodeReview
-cd Easy-AI-CodeReview
+git clone https://github.com/spherical-up/AI Code Reviewer
+cd AI Code Reviewer
 
 # 安装依赖
 pip install -r requirements.txt
@@ -482,4 +482,4 @@ MIT License
 
 ---
 
-**项目地址**: [Easy-AI-CodeReview](https://github.com/spherical-up/Easy-AI-CodeReview)
+**项目地址**: [AI Code Reviewer](https://github.com/spherical-up/AI Code Reviewer)

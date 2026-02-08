@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Easy-AI-CodeReview 主启动脚本 (FastAPI)
+AI Code Reviewer 主启动脚本 (FastAPI)
 
 启动统一服务（端口 5001）
 
@@ -40,7 +40,7 @@ def print_banner(port="5001"):
     local_ip = get_local_ip()
     banner = f"""
 ╔══════════════════════════════════════════════════════════╗
-║     Easy-AI-CodeReview (FastAPI) 代码审查服务              ║
+║     AI Code Reviewer (FastAPI) 代码审查服务               ║
 ╠══════════════════════════════════════════════════════════╣
 ║  服务地址:    http://{local_ip}:{port}                       ║
 ║  API 文档:   http://{local_ip}:{port}/docs                   ║
