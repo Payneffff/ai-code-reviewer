@@ -3,7 +3,7 @@
 """
 全面功能测试脚本
 用途：验证依赖升级后所有功能正常
-使用方法：python scripts/full_functionality_test.py
+使用方法：python scripts/test/full_functionality_test.py
 """
 
 import sys
@@ -11,7 +11,8 @@ import os
 from pathlib import Path
 
 # 添加项目根目录到 Python 路径
-project_root = Path(__file__).parent.parent
+# 脚本现在在 scripts/test/ 下，需要向上两级到达项目根目录
+project_root = Path(__file__).parent.parent.parent
 sys.path.insert(0, str(project_root))
 
 # ANSI 颜色

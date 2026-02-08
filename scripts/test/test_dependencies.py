@@ -3,12 +3,18 @@
 """
 依赖测试脚本
 用途：验证所有依赖是否正常工作
-使用方法：python scripts/test_dependencies.py
+使用方法：python scripts/test/test_dependencies.py
 """
 
 import sys
 import importlib
+from pathlib import Path
 from typing import Dict, List, Tuple
+
+# 添加项目根目录到 Python 路径
+# 脚本现在在 scripts/test/ 下，需要向上两级到达项目根目录
+project_root = Path(__file__).parent.parent.parent
+sys.path.insert(0, str(project_root))
 
 # ANSI 颜色代码
 class Colors:
