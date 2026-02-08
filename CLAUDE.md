@@ -334,7 +334,115 @@ curl -X POST http://localhost:5001/webhook/test
 
 ## 安全注意事项
 
-1. **敏感信息**：所有密钥和 Token 配置在 `config/.env`，已加入 `.gitignore`
-2. **JWT 密钥**：生产环境必须配置强随机密钥
-3. **Webhook 验证**：建议配置 Webhook Secret 防止伪造请求
-4. **IP 白名单**：可通过 `WEBHOOK_IP_WHITELIST` 限制访问
+### 密钥管理
+
+1. **敏感信息保护**：
+   - 所有密钥和 Token 配置在 `config/.env`，已加入 `.gitignore`
+   - **绝不可**将 `config/.env` 提交到版本控制
+   - 文件权限应设置为 `600`（仅所有者可读写）
+
+   ```bash
+   chmod 600 config/.env
+   ```
+
+2. **密钥生成**：
+
+   ```bash
+   # 使用项目提供的脚本生成强密钥
+   python scripts/setup/generate_secrets.py
+   ```
+
+3. **定期轮换**：建议每 3-6 个月更换所有密钥（JWT、数据库密码、API Token）
+
+### XSS 防护
+
+1. **前端输入清理**：
+   - Markdown 渲染使用 DOMPurify 清理 HTML（`web/src/components/common/MarkdownRenderer.vue`）
+   - 所有用户输入内容都应经过清理
+   - 使用 `v-html` 时必须配合 DOMPurify
+
+2. **最佳实践**：
+
+   ```javascript
+   // ✅ 安全：使用 DOMPurify
+   import DOMPurify from 'dompurify'
+   const cleanHtml = DOMPurify.sanitize(rawHtml)
+
+   // ❌ 危险：直接渲染未清理的 HTML
+   div.innerHTML = userContent
+   ```
+
+### SQL 注入防护
+
+1. **参数化查询**：所有数据库查询都使用参数化绑定
+
+   ```python
+   # ✅ 安全：参数化查询
+   cursor.execute('SELECT * FROM users WHERE id = %s', (user_id,))
+
+   # ❌ 危险：字符串拼接
+   cursor.execute(f"SELECT * FROM users WHERE id = {user_id}")
+   ```
+
+2. **输入验证**：使用 Pydantic 模型进行类型和长度验证
+
+### 认证与授权
+
+1. **JWT 配置**：
+
+   ```bash
+   # 生产环境必须配置强密钥
+   JWT_SECRET_KEY=your-strong-random-key-here
+   JWT_ALGORITHM=HS256
+   JWT_EXPIRATION_HOURS=24
+   ```
+
+2. **权限控制**：
+   - `admin`：管理员，拥有所有权限
+   - `user`：普通用户，只能查看项目
+
+3. **HTTPS**：生产环境必须使用 HTTPS 传输 Token
+
+### Webhook 验证
+
+1. **签名验证**：配置 Webhook Secret 防止伪造请求
+
+   ```bash
+   GITHUB_WEBHOOK_SECRET=your-github-secret
+   GITLAB_WEBHOOK_SECRET=your-gitlab-secret
+   GITEA_WEBHOOK_SECRET=your-gitea-secret
+   ```
+
+2. **IP 白名单**：可通过 `WEBHOOK_IP_WHITELIST` 限制访问
+
+### 日志安全
+
+1. **敏感信息过滤**：
+   - 禁止在日志中记录：密码、Token、API 密钥
+   - 用户数据应脱敏处理
+
+   ```python
+   # ✅ 安全：脱敏处理
+   logger.info(f"User login: user_id={user_id}, username={username[:3]}***")
+
+   # ❌ 危险：记录敏感信息
+   logger.info(f"User login: token={token}")
+   ```
+
+2. **日志级别**：
+   - 开发环境：`DEBUG`
+   - 生产环境：`INFO`
+
+### 安全检查清单
+
+部署前必须确认：
+
+- [ ] 所有密钥已更换为强密钥
+- [ ] `config/.env` 文件权限为 600
+- [ ] XSS 防护已启用（DOMPurify）
+- [ ] 所有 Webhook 签名验证已配置
+- [ ] 日志级别设置为 INFO
+- [ ] HTTPS 已启用（生产环境）
+- [ ] 默认密码已更改
+
+**详细安全指南**：参考 [docs/security-guide.md](docs/security-guide.md)

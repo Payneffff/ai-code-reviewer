@@ -9,6 +9,7 @@
 import { computed } from 'vue'
 import MarkdownIt from 'markdown-it'
 import hljs from 'highlight.js'
+import DOMPurify from 'dompurify'
 import 'highlight.js/styles/github-dark.css'
 
 const props = defineProps({
@@ -41,10 +42,12 @@ const md = new MarkdownIt({
   }
 })
 
-// 渲染后的内容
+// 渲染后的内容（使用 DOMPurify 防止 XSS 攻击）
 const renderedContent = computed(() => {
   if (!props.content) return ''
-  return md.render(props.content)
+  const rawHtml = md.render(props.content)
+  // 使用 DOMPurify 清理 HTML，防止 XSS 攻击
+  return DOMPurify.sanitize(rawHtml)
 })
 </script>
 

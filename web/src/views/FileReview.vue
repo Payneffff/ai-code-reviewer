@@ -259,6 +259,7 @@ import { useMessage, NIcon } from 'naive-ui'
 import { ArrowBack, Search } from '@vicons/ionicons5'
 import MarkdownRenderer from '@/components/common/MarkdownRenderer.vue'
 import logger from '@/utils/logger'
+import { getScoreType } from '@/utils/common'
 
 const route = useRoute()
 const router = useRouter()
@@ -323,12 +324,6 @@ const renderTreeLabel = ({ option }) => {
 }
 
 const getFileName = (path) => (path ? path.split('/').pop() : '')
-const getScoreType = (score) => {
-  if (typeof score !== 'number' || isNaN(score)) return 'default'
-  if (score >= 80) return 'success'
-  if (score >= 60) return 'warning'
-  return 'error'
-}
 
 const loadBranches = async () => {
   branchesLoading.value = true

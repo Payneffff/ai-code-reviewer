@@ -303,6 +303,7 @@ import { useProjectStore } from '@/stores/projects'
 import { projectApi } from '@/api/projects'
 import { formatTimestamp } from '@/utils/format'
 import { NTag } from 'naive-ui'
+import { getScoreType } from '@/utils/common'
 import {
   ArrowBack,
   DocumentText,
@@ -370,13 +371,6 @@ const reviewColumns = computed(() => [
 const formatScore = (score) => {
   if (typeof score !== 'number' || isNaN(score)) return 0
   return score
-}
-
-const getScoreType = (score) => {
-  if (typeof score !== 'number' || isNaN(score)) return 'default'
-  if (score >= 80) return 'success'
-  if (score >= 60) return 'warning'
-  return 'error'
 }
 
 // 加载项目详情

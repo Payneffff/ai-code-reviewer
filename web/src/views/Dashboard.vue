@@ -169,6 +169,7 @@ import { useProjectStore } from '@/stores/projects'
 import { reviewApi } from '@/api/review'
 import { reportsApi } from '@/api/reports'
 import { formatTimestamp } from '@/utils/format'
+import { formatScore } from '@/utils/common'
 
 const router = useRouter()
 const projectStore = useProjectStore()
@@ -192,11 +193,6 @@ const pagination = ref({
 })
 
 const latestReport = ref(null)
-
-const formatScore = (score) => {
-  if (typeof score !== 'number' || isNaN(score)) return '-'
-  return score.toFixed(1)
-}
 
 const loadStats = async () => {
   try {

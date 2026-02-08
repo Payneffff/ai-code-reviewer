@@ -131,6 +131,7 @@ import {
   Time
 } from '@vicons/ionicons5'
 import { formatRelativeTime } from '@/utils/format'
+import { formatScore, getScoreType } from '@/utils/common'
 
 const props = defineProps({
   project: {
@@ -140,18 +141,6 @@ const props = defineProps({
 })
 
 defineEmits(['click'])
-
-const formatScore = (score) => {
-  if (typeof score !== 'number' || isNaN(score)) return '-'
-  return score.toFixed(1)
-}
-
-const getScoreType = (score) => {
-  if (typeof score !== 'number' || isNaN(score)) return 'default'
-  if (score >= 80) return 'success'
-  if (score >= 60) return 'warning'
-  return 'error'
-}
 </script>
 
 <style scoped>

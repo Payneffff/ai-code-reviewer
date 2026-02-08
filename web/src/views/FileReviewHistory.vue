@@ -97,6 +97,7 @@ import { useProjectStore } from '@/stores/projects'
 import { fileReviewApi } from '@/api/fileReview'
 import { useMessage } from 'naive-ui'
 import { formatTimestamp } from '@/utils/format'
+import { getScoreType } from '@/utils/common'
 
 const route = useRoute()
 const router = useRouter()
@@ -106,13 +107,6 @@ const message = useMessage()
 const project = ref(null)
 const loading = ref(false)
 const reviewHistory = ref([])
-
-const getScoreType = (score) => {
-  if (typeof score !== 'number' || isNaN(score)) return 'default'
-  if (score >= 80) return 'success'
-  if (score >= 60) return 'warning'
-  return 'error'
-}
 
 const loadHistory = async () => {
   loading.value = true

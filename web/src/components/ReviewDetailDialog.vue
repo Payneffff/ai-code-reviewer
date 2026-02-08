@@ -196,6 +196,7 @@ import { ArrowForward, Download } from '@vicons/ionicons5'
 import { reviewApi } from '@/api/review'
 import MarkdownRenderer from '@/components/common/MarkdownRenderer.vue'
 import { formatTimestamp } from '@/utils/format'
+import { getScoreType } from '@/utils/common'
 
 const message = useMessage()
 
@@ -243,13 +244,6 @@ const openUrl = (url) => {
   if (url) {
     window.open(url, '_blank')
   }
-}
-
-const getScoreType = (score) => {
-  if (typeof score !== 'number' || isNaN(score)) return 'default'
-  if (score >= 80) return 'success'
-  if (score >= 60) return 'warning'
-  return 'error'
 }
 
 const getStatusType = (status) => {
