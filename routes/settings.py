@@ -2,24 +2,32 @@
 设置相关路由
 """
 import os
-from typing import Dict, List
+from typing import Dict, List, Optional, Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
 from dependencies import get_current_user_async
 from src.utils.log import logger
+from src.utils.exceptions import DatabaseError, ValidationError, ConfigurationError
+from src.utils.error_handler import handle_exception
 
 router = APIRouter()
 
 
 # ==================== 请求/响应模型 ====================
 
+class NotificationPlatformConfig(BaseModel):
+    """通知平台配置"""
+    enabled: bool = Field(..., description="是否启用")
+    webhook_url: str = Field(..., description="Webhook URL")
+    webhook_urls: Dict[str, str] = Field(default_factory=dict, description="多个 Webhook URL")
+
+
 class NotificationSettingsResponse(BaseModel):
     """通知配置响应模型"""
-    dingtalk: dict = Field(..., description="钉钉配置")
-    wecom: dict = Field(..., description="企业微信配置")
-    feishu: dict = Field(..., description="飞书配置")
+    success: bool = Field(..., description="请求是否成功")
+    data: Dict[str, NotificationPlatformConfig] = Field(..., description="通知配置")
 
 
 class TestNotificationRequest(BaseModel):
@@ -30,22 +38,32 @@ class TestNotificationRequest(BaseModel):
     title: str = Field(default="测试消息", description="消息标题")
 
 
+class TestNotificationResponse(BaseModel):
+    """测试通知响应模型"""
+    success: bool = Field(..., description="请求是否成功")
+    message: str = Field(..., description="操作结果消息")
+
+
 # ==================== API 路由 ====================
 
 @router.get("/api/settings/notification", response_model=NotificationSettingsResponse, summary="获取通知配置")
 async def get_notification_settings(
     current_user: str = Depends(get_current_user_async)
 ) -> NotificationSettingsResponse:
-    """获取通知配置
+    """
+    获取通知配置
 
     Args:
         current_user: 当前登录用户
 
     Returns:
-        通知配置
+        包含钉钉、企业微信、飞书通知配置的响应对象
+
+    Raises:
+        HTTPException: 当获取通知配置失败时抛出 500 错误
     """
     try:
-        settings = {
+        settings_dict = {
             'dingtalk': {
                 'enabled': os.environ.get('DINGTALK_ENABLED', '0') == '1',
                 'webhook_url': os.environ.get('DINGTALK_WEBHOOK_URL', ''),
@@ -71,29 +89,39 @@ async def get_notification_settings(
                 }
             }
         }
-        return settings
 
+        return {
+            "success": True,
+            "data": settings_dict
+        }
+
+    except (DatabaseError, ValidationError, ConfigurationError) as e:
+        raise handle_exception(e, "获取通知配置")
     except Exception as e:
-        logger.error(f"Failed to get notification settings: {e}")
+        logger.error(f"获取通知配置失败: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(e)
+            detail="获取通知配置失败"
         )
 
 
-@router.post("/api/settings/notification/test", summary="测试通知发送")
+@router.post("/api/settings/notification/test", response_model=TestNotificationResponse, summary="测试通知发送")
 async def test_notification(
     request_data: TestNotificationRequest,
     current_user: str = Depends(get_current_user_async)
-) -> dict:
-    """测试通知发送
+) -> TestNotificationResponse:
+    """
+    测试通知发送
 
     Args:
-        request_data: 测试请求数据
+        request_data: 测试请求数据，包含平台、Webhook URL、消息类型等
         current_user: 当前登录用户
 
     Returns:
-        发送结果
+        包含发送结果的响应对象
+
+    Raises:
+        HTTPException: 当平台不支持或发送失败时抛出 400/500 错误
     """
     try:
         platform = request_data.platform
@@ -124,13 +152,18 @@ async def test_notification(
                 detail=f'不支持的平台: {platform}'
             )
 
-        return {'message': '测试消息已发送'}
+        return {
+            'success': True,
+            'message': '测试消息已发送'
+        }
 
     except HTTPException:
         raise
+    except (DatabaseError, ValidationError, ConfigurationError) as e:
+        raise handle_exception(e, "发送测试通知")
     except Exception as e:
-        logger.error(f"Failed to send test notification: {e}")
+        logger.error(f"发送测试通知失败: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(e)
+            detail="发送测试通知失败"
         )
