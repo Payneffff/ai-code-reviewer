@@ -29,11 +29,10 @@ cp config/.env.dist config/.env
 python main.py          # 启动统一服务（端口 5001）
 
 # 验证配置
-python -m src.utils.config_checker
+python scripts/setup/check_env.py
 
 # 生成密钥
-python scripts/generate_secrets.py
-python scripts/generate_webhook_secret.py
+python scripts/setup/generate_secrets.py
 ```
 
 ### 前端开发
@@ -209,7 +208,7 @@ db = DatabaseFactory.create_database()  # 返回 BaseDatabase 实例
 **重要**：切换数据库后需要运行相应的迁移脚本：
 
 - SQLite：自动创建表（首次启动时）
-- MySQL：运行 `scripts/create_mysql_database.py` 创建数据库
+- MySQL：运行 `scripts/setup/create_mysql_database.py` 创建数据库
 
 ## LLM 切换
 

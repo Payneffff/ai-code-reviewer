@@ -3,7 +3,7 @@
 """
 依赖升级脚本 (Python 版本)
 用途：升级 Python 依赖到最新版本
-使用方法：python scripts/upgrade_dependencies.py
+使用方法：python scripts/maintenance/upgrade_dependencies.py
 """
 
 import sys
@@ -222,7 +222,7 @@ def main():
     print(f"{Colors.GREEN}{'=' * 60}{Colors.NC}\n")
 
     print("下一步：")
-    print("  1. 运行测试: python scripts/test_dependencies.py")
+    print("  1. 运行测试: python scripts/test/test_dependencies.py")
     print("  2. 启动服务: python main.py")
     print()
     print("如果有问题，可以恢复备份：")

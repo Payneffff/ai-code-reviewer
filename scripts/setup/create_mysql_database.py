@@ -74,7 +74,7 @@ if __name__ == '__main__':
         logger.info("1. 运行数据库初始化（导入表结构）：")
         logger.info("   python -c 'from src.service.review_service import ReviewService; ReviewService.init_db()'")
         logger.info("\n2. 如果需要迁移旧数据，运行:")
-        logger.info("   python scripts/migrate_sqlite_to_mysql.py")
+        logger.info("   python scripts/migration/migrate_sqlite_to_mysql.py")
     else:
         logger.error("数据库创建失败")
         sys.exit(1)

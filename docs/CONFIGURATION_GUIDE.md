@@ -128,7 +128,7 @@ OPENAI_API_MODEL=gpt-4
 **生成密钥**：
 
 ```bash
-python scripts/generate_webhook_secret.py
+python scripts/setup/generate_secrets.py
 ```
 
 **配置示例**：
@@ -342,7 +342,7 @@ chmod 600 config/.env
 生成强密码：
 
 ```bash
-python scripts/generate_webhook_secret.py
+python scripts/setup/generate_secrets.py
 ```
 
 ### 4. 配置 Webhook 签名验证

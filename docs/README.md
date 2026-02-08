@@ -19,10 +19,6 @@
 - **[数据库架构](DATABASE_SCHEMA.md)** - 表结构、字段说明、关系图
 - **[MySQL 迁移指南](MYSQL_MIGRATION_GUIDE.md)** - 从 SQLite 迁移到 MySQL
 
-### 开发
-
-- **[测试套件总结](TEST_SUITE_SUMMARY.md)** - 单元测试说明和运行方法
-
 ## 🎯 快速导航
 
 ### 我想...
@@ -35,18 +31,38 @@
 
 **迁移到 MySQL** → 查看 [MySQL 迁移指南](MYSQL_MIGRATION_GUIDE.md)
 
-**运行测试** → 查看 [测试套件总结](TEST_SUITE_SUMMARY.md)
-
 ## 📖 项目架构
 
 项目使用**统一服务架构**（FastAPI），所有功能通过单一端口（默认 5001）提供：
 
-- 🎯 **Dashboard**: 前端管理界面（Vue 3 + Element Plus）
+- 🎯 **Dashboard**: 前端管理界面（Vue 3 + Naive UI）
 - 🔌 **API**: RESTful API 接口
 - 🪝 **Webhook**: GitLab/GitHub/Gitea 事件接收
 - ⏰ **定时任务**: 代码日报自动发送
 
 **启动方式**: `python main.py`
+
+## 🛠️ 脚本工具
+
+项目包含多个实用脚本，按功能分类：
+
+### 初始化脚本 ([scripts/setup/](../scripts/setup/))
+- `check_env.py` - 环境变量检查
+- `create_mysql_database.py` - 创建 MySQL 数据库
+- `generate_secrets.py` - 生成安全密钥
+
+### 测试脚本 ([scripts/test/](../scripts/test/))
+- `test_dependencies.py` - 依赖兼容性测试
+- `test_security.py` - 安全配置测试
+- `full_functionality_test.py` - 全面功能测试
+
+### 迁移脚本 ([scripts/migration/](../scripts/migration/))
+- `migrate_sqlite_to_mysql.py` - SQLite 到 MySQL 数据迁移
+
+### 维护脚本 ([scripts/maintenance/](../scripts/maintenance/))
+- `upgrade_dependencies.py` - Python 依赖升级
+- `upgrade_dependencies.sh` - Linux/macOS 依赖升级
+- `upgrade_dependencies.bat` - Windows 依赖升级
 
 ## 📝 文档贡献
 
@@ -57,5 +73,5 @@
 
 ---
 
-**最后更新**: 2026-02-07
+**最后更新**: 2026-02-08
 **维护者**: Easy-AI-CodeReview Team

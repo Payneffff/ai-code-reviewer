@@ -6,7 +6,7 @@
 检查必需的环境变量，验证配置完整性，并提供修复建议。
 
 使用方法:
-    python scripts/check_env.py
+    python scripts/setup/check_env.py
 """
 
 import os
@@ -277,7 +277,7 @@ class EnvChecker:
             warnings.append(
                 "⚠️  未配置任何 Webhook 签名验证密钥\n"
                 "   建议配置 Webhook 密钥以防止伪造请求\n"
-                "   生成方法: python scripts/generate_webhook_secret.py"
+                "   生成方法: python scripts/setup/generate_secrets.py"
             )
 
         self.warnings.extend(warnings)
@@ -300,7 +300,7 @@ class EnvChecker:
             "   python -c \"import secrets; print(secrets.token_urlsafe(32))\"",
             "",
             "4. 配置 Webhook 密钥（强烈推荐）:",
-            "   python scripts/generate_webhook_secret.py",
+            "   python scripts/setup/generate_secrets.py",
             "",
             "5. 验证配置:",
             "   python scripts/check_env.py",
