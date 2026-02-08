@@ -2,45 +2,15 @@
 
 欢迎查阅 AI Code Reviewer 项目的文档。
 
-## 📚 文档目录
+## 📖 快速开始
 
-### 快速开始
+所有项目文档都集中在 **[主 README](../README.md)** 中，包括：
 
-- **[配置指南](CONFIGURATION_GUIDE.md)** - 环境配置、数据库设置、LLM 配置
-- **[FAQ](faq.md)** - 常见问题和故障排查
-
-### 核心功能
-
-- **[文件审查指南](FILE_REVIEW_GUIDE.md)** - 如何使用文件审查功能
-- **[用户系统指南](USER_SYSTEM_GUIDE.md)** - 用户管理和权限配置
-
-### 数据库
-
-- **[数据库架构](DATABASE_SCHEMA.md)** - 表结构、字段说明、关系图
-- **[MySQL 迁移指南](MYSQL_MIGRATION_GUIDE.md)** - 从 SQLite 迁移到 MySQL
-
-## 🎯 快速导航
-
-### 我想...
-
-**配置项目** → 查看 [配置指南](CONFIGURATION_GUIDE.md)
-
-**使用文件审查** → 查看 [文件审查指南](FILE_REVIEW_GUIDE.md)
-
-**解决数据库问题** → 查看 [FAQ](faq.md) 或 [数据库架构](DATABASE_SCHEMA.md)
-
-**迁移到 MySQL** → 查看 [MySQL 迁移指南](MYSQL_MIGRATION_GUIDE.md)
-
-## 📖 项目架构
-
-项目使用**统一服务架构**（FastAPI），所有功能通过单一端口（默认 5001）提供：
-
-- 🎯 **Dashboard**: 前端管理界面（Vue 3 + Naive UI）
-- 🔌 **API**: RESTful API 接口
-- 🪝 **Webhook**: GitLab/GitHub/Gitea 事件接收
-- ⏰ **定时任务**: 代码日报自动发送
-
-**启动方式**: `python main.py`
+- 🚀 快速开始指南
+- ⚙️ 环境配置说明
+- 📚 核心功能介绍
+- 🏗️ 项目架构说明
+- 🎨 开发规范指南
 
 ## 🛠️ 脚本工具
 
@@ -63,6 +33,15 @@
 - `upgrade_dependencies.py` - Python 依赖升级
 - `upgrade_dependencies.sh` - Linux/macOS 依赖升级
 - `upgrade_dependencies.bat` - Windows 依赖升级
+
+## 💡 常见问题
+
+遇到问题？按以下步骤排查：
+
+1. **查看配置** - 确认 `config/.env` 配置正确
+2. **检查日志** - 查看 `logs/code_review.log`
+3. **运行验证** - 执行 `python scripts/setup/check_env.py`
+4. **查看 Issues** - [GitHub Issues](https://github.com/spherical-up/AI-Code-Reviewer/issues)
 
 ## 📝 文档贡献
 
