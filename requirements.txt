@@ -1,5 +1,5 @@
 
-# Easy-AI-CodeReview 项目依赖
+# AI Code Reviewer 项目依赖
 # Python 版本要求: >=3.10 (推荐 3.11 或 3.13)
 # 最后更新: 2026-02-08
 

@@ -6,7 +6,7 @@ REM 使用方法：scripts\upgrade_dependencies.bat
 setlocal enabledelayedexpansion
 
 echo ================================================
-echo   Easy-AI-CodeReview 依赖升级脚本
+echo   AI Code Reviewer 依赖升级脚本
 echo ================================================
 echo.
 
