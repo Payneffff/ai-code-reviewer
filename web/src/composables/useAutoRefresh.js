@@ -1,4 +1,5 @@
 import { onUnmounted } from 'vue'
+import logger from '@/utils/logger'
 
 /**
  * 自动刷新 Hook
@@ -15,7 +16,7 @@ export function useAutoRefresh(callback, interval = 30000) {
     }
     timer = setInterval(callback, interval)
     if (import.meta.env.MODE === 'development') {
-      console.log(`[AutoRefresh] Started with interval: ${interval}ms`)
+      logger.debug(`[AutoRefresh] Started with interval: ${interval}ms`)
     }
   }
 
@@ -24,7 +25,7 @@ export function useAutoRefresh(callback, interval = 30000) {
       clearInterval(timer)
       timer = null
       if (import.meta.env.MODE === 'development') {
-        console.log('[AutoRefresh] Stopped')
+        logger.debug('[AutoRefresh] Stopped')
       }
     }
   }

@@ -2,6 +2,7 @@
  * 对话审查 API
  */
 import api from './index'
+import logger from '../utils/logger'
 
 /**
  * 创建新的对话会话
@@ -18,7 +19,7 @@ export function createSession(projectId, data = {}) {
 /**
  * 获取项目的对话会话列表
  * @param {number} projectId - 项目 ID
- * @returns {Promise<{sessions: Array}>}
+ * @returns {Promise<{sessions: Array<any>>}
  */
 export function getSessions(projectId) {
   return api.get(`/projects/${projectId}/chat/sessions`)
@@ -28,7 +29,7 @@ export function getSessions(projectId) {
  * 获取会话的历史消息
  * @param {number} projectId - 项目 ID
  * @param {string} sessionId - 会话 ID
- * @returns {Promise<{messages: Array}>}
+ * @returns {Promise<{messages: Array<any>>}
  */
 export function getHistory(projectId, sessionId) {
   return api.get(`/projects/${projectId}/chat/history/${sessionId}`)
@@ -101,7 +102,7 @@ export function chatStream(projectId, data, { onChunk, onDone, onError }) {
                 return
               }
             } catch (e) {
-              console.error('Failed to parse SSE data:', jsonStr, e)
+              logger.error('Failed to parse SSE data:', jsonStr, e)
             }
           }
         }

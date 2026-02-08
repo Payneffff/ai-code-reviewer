@@ -3,6 +3,8 @@
  * 使用 fetch 封装统一的 HTTP 请求
  */
 
+import logger from '../utils/logger'
+
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || "/api";
 const TIMEOUT = 180000; // 3分钟超时，适配 AI 审查耗时操作
 
@@ -100,7 +102,7 @@ class ApiClient {
 
     // 生产环境不输出调试日志
     if (import.meta.env.MODE === 'development') {
-      console.log(`[API] ${method} ${fullUrl}`);
+      logger.debug(`[API] ${method} ${fullUrl}`);
     }
 
     // 设置超时（支持请求级别的超时配置）

@@ -2,6 +2,7 @@ import { ref, computed } from 'vue'
 import { reviewApi } from '@/api/review'
 import { useFilterStore } from '@/stores/filter'
 import { useReviewStore } from '@/stores/review'
+import logger from '@/utils/logger'
 
 /**
  * 审查数据管理 Hook
@@ -27,11 +28,11 @@ export function useReviewData() {
       ])
 
       if (import.meta.env.MODE === 'development') {
-        console.log('[ReviewData] Data loaded successfully')
+        logger.debug('[ReviewData] Data loaded successfully')
       }
     } catch (err) {
       error.value = err.message
-      console.error('[ReviewData] Failed to load data:', err)
+      logger.error('[ReviewData] Failed to load data:', err)
     } finally {
       loading.value = false
     }
