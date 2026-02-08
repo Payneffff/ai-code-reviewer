@@ -1,31 +1,96 @@
+# 操作系统文件
 .DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+
+# Python 环境
 venv/
-test/
-tests/
+env/
+ENV/
+.venv/
+*.pyc
+__pycache__/
+*.pyo
+*.pyd
+.Python
+*.so
+*.egg
+*.egg-info/
+dist-python/
+build/
+*.egg-info
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pyre/
+.pytype/
+cython_debug/
+.pytest_cache/
+
+# IDE 配置
 .idea/
-.trae/
 .vscode/
 .claude/
+.trae/
+.cursorignore
+*.swp
+*.swo
+*~
+.project
+.pydevproject
+.settings/
+*.sublime-project
+*.sublime-workspace
 
+# 项目特定
+config/.env
 logs/*
 !logs/.gitkeep
 data/*
 !data/.gitkeep
+*.db
+*.sqlite
+*.sqlite3
 
-config/.env
-.pyc
-__pycache__/
-.pytest_cache/
-.cursorignore
+# 测试文件
+test/
+tests/
 test_*.py
+*_test.py
 
-# Python 依赖锁定文件（可选提交）
-# requirements.lock 包含精确的依赖版本，用于确保环境一致性
-# 如需锁定依赖版本，请取消下方注释并提交文件
+# 前端
+node_modules/
+web/node_modules/
+dist/
+web/dist/
+.webpack/
+.webcache/
+.sass-cache/
+.cache/
+.parcel-cache/
+
+# 构建产物
+reports/
+*.log
+*.out
+
+# 依赖锁定文件（可选）
 # requirements.lock
 
-# 旧的前端目录（已迁移到 web）
+# 旧目录
 web-vue/
-node_modules/
-dist/
-reports/
+
+# 临时文件
+*.bak
+*.tmp
+*.temp
