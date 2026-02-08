@@ -118,8 +118,8 @@ router.beforeEach((to, _from, next) => {
 
   // 设置页面标题
   document.title = to.meta.title
-    ? `${to.meta.title} - Easy-AI-CodeReview`
-    : 'Easy-AI-CodeReview'
+    ? `${to.meta.title} - AI Code Reviewer`
+    : 'AI Code Reviewer'
 
   // 不需要认证的页面（登录页）
   if (to.meta.requiresAuth === false) {

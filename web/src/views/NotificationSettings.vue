@@ -283,7 +283,7 @@ FEISHU_WEBHOOK_URL=https://open.feishu.cn/open-apis/bot/v2/hook/xxx`"
           title="重启服务"
           style="margin-top: 15px"
         >
-          修改配置后,请重启服务:<code>docker-compose restart</code> 或 <code>systemctl restart easy-ai-codereview</code>
+          修改配置后,请重启服务:<code>docker-compose restart</code> 或 <code>systemctl restart ai-code-reviewer</code>
         </n-alert>
       </div>
 
