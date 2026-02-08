@@ -1,8 +1,15 @@
 <template>
   <div class="issue-list">
     <!-- 筛选器 -->
-    <n-card class="filter-card mb-4" :bordered="false">
-      <n-form inline :model="filters" @submit.prevent="handleSearch">
+    <n-card
+      class="filter-card mb-4"
+      :bordered="false"
+    >
+      <n-form
+        inline
+        :model="filters"
+        @submit.prevent="handleSearch"
+      >
         <n-form-item label="问题类型">
           <n-select
             v-model:value="filters.issue_type"
@@ -35,7 +42,10 @@
 
         <n-form-item>
           <n-space>
-            <n-button type="primary" @click="handleSearch">
+            <n-button
+              type="primary"
+              @click="handleSearch"
+            >
               <template #icon>
                 <n-icon :component="SearchOutline" />
               </template>
@@ -53,15 +63,31 @@
     </n-card>
 
     <!-- 统计卡片 -->
-    <n-grid :cols="24" :x-gap="16" class="mb-4">
+    <n-grid
+      :cols="24"
+      :x-gap="16"
+      class="mb-4"
+    >
       <n-gi :span="6">
-        <n-card :bordered="false" hoverable>
-          <n-statistic label="总问题数" :value="stats.total" />
+        <n-card
+          :bordered="false"
+          hoverable
+        >
+          <n-statistic
+            label="总问题数"
+            :value="stats.total"
+          />
         </n-card>
       </n-gi>
       <n-gi :span="6">
-        <n-card :bordered="false" hoverable>
-          <n-statistic label="误报率" :value="stats.false_positive_rate">
+        <n-card
+          :bordered="false"
+          hoverable
+        >
+          <n-statistic
+            label="误报率"
+            :value="stats.false_positive_rate"
+          >
             <template #suffix>
               %
             </template>
@@ -69,17 +95,32 @@
         </n-card>
       </n-gi>
       <n-gi :span="12">
-        <n-card :bordered="false" hoverable>
+        <n-card
+          :bordered="false"
+          hoverable
+        >
           <div class="severity-distribution">
             <span class="label">严重程度分布：</span>
             <n-space :size="8">
-              <n-tag v-if="stats.by_severity.critical" type="error" size="small">
+              <n-tag
+                v-if="stats.by_severity.critical"
+                type="error"
+                size="small"
+              >
                 严重: {{ stats.by_severity.critical }}
               </n-tag>
-              <n-tag v-if="stats.by_severity.high" type="warning" size="small">
+              <n-tag
+                v-if="stats.by_severity.high"
+                type="warning"
+                size="small"
+              >
                 高: {{ stats.by_severity.high }}
               </n-tag>
-              <n-tag v-if="stats.by_severity.medium" type="info" size="small">
+              <n-tag
+                v-if="stats.by_severity.medium"
+                type="info"
+                size="small"
+              >
                 中: {{ stats.by_severity.medium }}
               </n-tag>
             </n-space>
@@ -89,7 +130,10 @@
     </n-grid>
 
     <!-- 问题列表 -->
-    <n-spin :show="loading" description="加载中...">
+    <n-spin
+      :show="loading"
+      description="加载中..."
+    >
       <!-- 空状态 -->
       <n-empty
         v-if="!loading && issues.length === 0"

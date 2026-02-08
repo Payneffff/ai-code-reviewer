@@ -1,6 +1,9 @@
 <template>
   <div class="review-detail">
-    <n-page-header @back="goBack" title="返回">
+    <n-page-header
+      title="返回"
+      @back="goBack"
+    >
       <template #title>
         <div class="flex items-center">
           <span class="text-large font-600">审查详情</span>
@@ -10,9 +13,15 @@
 
     <n-divider />
 
-    <n-spin :show="loading" v-if="detail">
+    <n-spin
+      v-if="detail"
+      :show="loading"
+    >
       <!-- 基本信息 -->
-      <n-card :bordered="false" size="small">
+      <n-card
+        :bordered="false"
+        size="small"
+      >
         <template #header>
           <div class="card-header">
             <n-icon><DocumentText /></n-icon>
@@ -20,17 +29,26 @@
           </div>
         </template>
 
-        <n-descriptions :column="2" bordered>
+        <n-descriptions
+          :column="2"
+          bordered
+        >
           <n-descriptions-item label="项目名称">
             {{ detail.project_name }}
           </n-descriptions-item>
           <n-descriptions-item label="作者/用户">
             {{ detail.author || detail.user_id || "-" }}
           </n-descriptions-item>
-          <n-descriptions-item v-if="detailType !== 'file'" label="分支">
+          <n-descriptions-item
+            v-if="detailType !== 'file'"
+            label="分支"
+          >
             {{ detail.source_branch || detail.branch || "-" }}
           </n-descriptions-item>
-          <n-descriptions-item v-if="detail.target_branch" label="目标分支">
+          <n-descriptions-item
+            v-if="detail.target_branch"
+            label="目标分支"
+          >
             {{ detail.target_branch }}
           </n-descriptions-item>
           <n-descriptions-item label="时间">
@@ -41,8 +59,15 @@
               {{ detail.score?.toFixed(1) || "-" }}
             </n-tag>
           </n-descriptions-item>
-          <n-descriptions-item v-if="detail.url" label="链接" :span="2">
-            <n-a :href="detail.url" target="_blank">
+          <n-descriptions-item
+            v-if="detail.url"
+            label="链接"
+            :span="2"
+          >
+            <n-a
+              :href="detail.url"
+              target="_blank"
+            >
               {{ detail.url }}
             </n-a>
           </n-descriptions-item>
@@ -65,7 +90,10 @@
               {{ getStatusText(detail.status) }}
             </n-tag>
           </n-descriptions-item>
-          <n-descriptions-item v-if="detail.processed_by" label="处理人">
+          <n-descriptions-item
+            v-if="detail.processed_by"
+            label="处理人"
+          >
             {{ detail.processed_by }}
           </n-descriptions-item>
           <n-descriptions-item
@@ -82,8 +110,8 @@
       <n-card
         v-if="
           detailType === 'file' &&
-          detail.file_paths &&
-          detail.file_paths.length > 0
+            detail.file_paths &&
+            detail.file_paths.length > 0
         "
         :bordered="false"
         size="small"
@@ -127,7 +155,11 @@
       </n-card>
 
       <!-- 审查结果 -->
-      <n-card :bordered="false" size="small" style="margin-top: 12px">
+      <n-card
+        :bordered="false"
+        size="small"
+        style="margin-top: 12px"
+      >
         <template #header>
           <div class="card-header">
             <n-icon><CheckmarkCircle /></n-icon>
@@ -154,7 +186,10 @@
           </div>
         </template>
 
-        <n-form :model="processForm" label-width="80px">
+        <n-form
+          :model="processForm"
+          label-width="80px"
+        >
           <n-form-item label="备注">
             <n-input
               v-model:value="processForm.note"
@@ -167,8 +202,8 @@
             <n-space>
               <n-button
                 type="primary"
-                @click="handleProcessReview"
                 :loading="processLoading"
+                @click="handleProcessReview"
               >
                 标记为已处理
               </n-button>
@@ -179,7 +214,10 @@
               >
                 查看源链接
               </n-button>
-              <n-button type="default" @click="exportDetail">
+              <n-button
+                type="default"
+                @click="exportDetail"
+              >
                 导出
               </n-button>
             </n-space>
@@ -209,139 +247,145 @@
           >
             查看源链接
           </n-button>
-          <n-button type="default" @click="exportDetail">
+          <n-button
+            type="default"
+            @click="exportDetail"
+          >
             导出
           </n-button>
         </n-space>
       </n-card>
     </n-spin>
 
-    <n-empty v-else-if="!loading" description="数据加载失败" />
+    <n-empty
+      v-else-if="!loading"
+      description="数据加载失败"
+    />
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, h } from "vue";
-import { useRoute, useRouter } from "vue-router";
-import { useMessage, NIcon } from "naive-ui";
+import { ref, onMounted, h } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useMessage, NIcon } from 'naive-ui'
 import {
   DocumentText,
   Folder,
   GitCommit,
   CheckmarkCircle,
   Checkmark,
-  Options,
-} from "@vicons/ionicons5";
-import { reviewApi } from "@/api/review";
-import MarkdownRenderer from "@/components/common/MarkdownRenderer.vue";
+  Options
+} from '@vicons/ionicons5'
+import { reviewApi } from '@/api/review'
+import MarkdownRenderer from '@/components/common/MarkdownRenderer.vue'
 
-const route = useRoute();
-const router = useRouter();
-const message = useMessage();
+const route = useRoute()
+const router = useRouter()
+const message = useMessage()
 
-const loading = ref(false);
-const processLoading = ref(false);
-const detail = ref(null);
+const loading = ref(false)
+const processLoading = ref(false)
+const detail = ref(null)
 const processForm = ref({
-  note: "",
-});
+  note: ''
+})
 
 // 从路由参数获取详情类型和ID
-const detailType = ref(route.query.type || "mr");
-const logId = ref(parseInt(route.params.id));
+const detailType = ref(route.query.type || 'mr')
+const logId = ref(parseInt(route.params.id))
 
 const goBack = () => {
-  router.push({ name: "ReviewLogs" });
-};
+  router.push({ name: 'ReviewLogs' })
+}
 
 const openUrl = (url) => {
   if (url) {
-    window.open(url, "_blank");
+    window.open(url, '_blank')
   }
-};
+}
 
 const getScoreType = (score) => {
-  if (typeof score !== "number" || isNaN(score)) return "default";
-  if (score >= 80) return "success";
-  if (score >= 60) return "warning";
-  return "error";
-};
+  if (typeof score !== 'number' || isNaN(score)) return 'default'
+  if (score >= 80) return 'success'
+  if (score >= 60) return 'warning'
+  return 'error'
+}
 
 const getStatusType = (status) => {
-  if (status === "processed") return "success";
-  return "warning"; // pending
-};
+  if (status === 'processed') return 'success'
+  return 'warning' // pending
+}
 
 const getStatusText = (status) => {
-  if (status === "processed") return "已处理";
-  return "未处理";
-};
+  if (status === 'processed') return '已处理'
+  return '未处理'
+}
 
 const handleProcessReview = async () => {
-  if (!detail.value) return;
+  if (!detail.value) return
 
-  processLoading.value = true;
+  processLoading.value = true
   try {
     await reviewApi.updateLogStatus(detail.value.id, {
       type: detailType.value,
-      status: "processed",
-      process_note: processForm.value.note,
-    });
+      status: 'processed',
+      process_note: processForm.value.note
+    })
 
-    message.success("已标记为已处理");
+    message.success('已标记为已处理')
 
     // 重新加载详情
-    await loadDetail();
+    await loadDetail()
   } catch (error) {
-    console.error("更新状态失败:", error);
-    message.error("更新状态失败");
+    console.error('更新状态失败:', error)
+    message.error('更新状态失败')
   } finally {
-    processLoading.value = false;
+    processLoading.value = false
   }
-};
+}
 
 const formatCommitMessages = (messages) => {
-  if (!messages) return "-";
+  if (!messages) return '-'
   try {
-    if (typeof messages === "string") {
+    if (typeof messages === 'string') {
       // 尝试解析 JSON
-      const parsed = JSON.parse(messages);
+      const parsed = JSON.parse(messages)
       if (Array.isArray(parsed)) {
-        return parsed.map((m) => `- ${m.message || m}`).join("\n");
+        return parsed.map((m) => `- ${m.message || m}`).join('\n')
       }
-      return messages;
+      return messages
     }
     if (Array.isArray(messages)) {
-      return messages.map((m) => `- ${m.message || m}`).join("\n");
+      return messages.map((m) => `- ${m.message || m}`).join('\n')
     }
-    return messages;
+    return messages
   } catch {
-    return messages;
+    return messages
   }
-};
+}
 
 const exportDetail = () => {
-  if (!detail.value) return;
+  if (!detail.value) return
 
-  const detailData = detail.value;
+  const detailData = detail.value
   const content = `# 审查详情
 
 ## 基本信息
-- 项目: ${detailData.project_name || "-"}
-- 作者/用户: ${detailData.author || detailData.user_id || "-"}
-- 分支: ${detailData.source_branch || detailData.branch || "-"}
-${detailData.target_branch ? `- 目标分支: ${detailData.target_branch}` : ""}
-- 时间: ${detailData.updated_at || detailData.created_at || "-"}
-- 分数: ${detailData.score?.toFixed(1) || "-"}
-${detailData.url ? `- 链接: ${detailData.url}` : ""}
+- 项目: ${detailData.project_name || '-'}
+- 作者/用户: ${detailData.author || detailData.user_id || '-'}
+- 分支: ${detailData.source_branch || detailData.branch || '-'}
+${detailData.target_branch ? `- 目标分支: ${detailData.target_branch}` : ''}
+- 时间: ${detailData.updated_at || detailData.created_at || '-'}
+- 分数: ${detailData.score?.toFixed(1) || '-'}
+${detailData.url ? `- 链接: ${detailData.url}` : ''}
 
 ${
   detailData.file_paths && detailData.file_paths.length > 0
     ? `
 ## 审查文件
-${detailData.file_paths.map((f) => `- ${f}`).join("\n")}
+${detailData.file_paths.map((f) => `- ${f}`).join('\n')}
 `
-    : ""
+    : ''
 }
 
 ${
@@ -350,43 +394,43 @@ ${
 ## 提交信息
 ${formatCommitMessages(detailData.commit_messages)}
 `
-    : ""
+    : ''
 }
 
 ## 审查结果
 
-${detailData.review_result || "无"}
-`;
+${detailData.review_result || '无'}
+`
 
-  const blob = new Blob([content], { type: "text/markdown" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `review-detail-${detailType.value}-${Date.now()}.md`;
-  link.click();
-  URL.revokeObjectURL(url);
+  const blob = new Blob([content], { type: 'text/markdown' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `review-detail-${detailType.value}-${Date.now()}.md`
+  link.click()
+  URL.revokeObjectURL(url)
 
-  message.success("导出成功");
-};
+  message.success('导出成功')
+}
 
 const loadDetail = async () => {
-  loading.value = true;
+  loading.value = true
   try {
     const data = await reviewApi.getLogDetail(logId.value, {
-      type: detailType.value,
-    });
-    detail.value = data.log;
+      type: detailType.value
+    })
+    detail.value = data.log
   } catch (error) {
-    console.error("获取详情失败:", error);
-    message.error("获取详情失败");
+    console.error('获取详情失败:', error)
+    message.error('获取详情失败')
   } finally {
-    loading.value = false;
+    loading.value = false
   }
-};
+}
 
 onMounted(() => {
-  loadDetail();
-});
+  loadDetail()
+})
 </script>
 
 <style scoped>

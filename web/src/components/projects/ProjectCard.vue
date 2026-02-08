@@ -1,14 +1,23 @@
 <template>
-  <n-card class="project-card" hoverable @click="$emit('click')">
+  <n-card
+    class="project-card"
+    hoverable
+    @click="$emit('click')"
+  >
     <template #header>
-      <n-space align="center" :size="12">
+      <n-space
+        align="center"
+        :size="12"
+      >
         <n-avatar
           :src="project.avatar_url"
           :size="48"
           class="project-avatar"
           round
         >
-          <n-icon :size="24"><FolderOpen /></n-icon>
+          <n-icon :size="24">
+            <FolderOpen />
+          </n-icon>
         </n-avatar>
         <div class="project-header">
           <div class="project-name">
@@ -26,13 +35,24 @@
       </n-space>
     </template>
 
-    <n-space vertical :size="12" style="width: 100%">
+    <n-space
+      vertical
+      :size="12"
+      style="width: 100%"
+    >
       <div class="project-description">
         {{ project.description || "暂无描述" }}
       </div>
 
-      <n-space wrap :size="8">
-        <n-tag size="small" type="info" :bordered="false">
+      <n-space
+        wrap
+        :size="8"
+      >
+        <n-tag
+          size="small"
+          type="info"
+          :bordered="false"
+        >
           <template #icon>
             <n-icon><DocumentText /></n-icon>
           </template>
@@ -48,7 +68,11 @@
           </template>
           {{ formatScore(project.average_score) }}
         </n-tag>
-        <n-tag size="small" type="success" :bordered="false">
+        <n-tag
+          size="small"
+          type="success"
+          :bordered="false"
+        >
           <template #icon>
             <n-icon><Person /></n-icon>
           </template>
@@ -80,8 +104,16 @@
         </n-tag>
       </n-space>
 
-      <div class="project-footer" v-if="project.updated_at">
-        <n-icon :size="13" color="#909399"><Time /></n-icon>
+      <div
+        v-if="project.updated_at"
+        class="project-footer"
+      >
+        <n-icon
+          :size="13"
+          color="#909399"
+        >
+          <Time />
+        </n-icon>
         <span style="font-size: 12px; color: #909399; margin-left: 4px">
           更新于 {{ formatTime(project.updated_at) }}
         </span>
@@ -96,43 +128,43 @@ import {
   DocumentText,
   Star,
   Person,
-  Time,
-} from "@vicons/ionicons5";
+  Time
+} from '@vicons/ionicons5'
 
 const props = defineProps({
   project: {
     type: Object,
-    required: true,
-  },
-});
+    required: true
+  }
+})
 
-defineEmits(["click"]);
+defineEmits(['click'])
 
 const formatScore = (score) => {
-  if (typeof score !== "number" || isNaN(score)) return "-";
-  return score.toFixed(1);
-};
+  if (typeof score !== 'number' || isNaN(score)) return '-'
+  return score.toFixed(1)
+}
 
 const getScoreType = (score) => {
-  if (typeof score !== "number" || isNaN(score)) return "default";
-  if (score >= 80) return "success";
-  if (score >= 60) return "warning";
-  return "error";
-};
+  if (typeof score !== 'number' || isNaN(score)) return 'default'
+  if (score >= 80) return 'success'
+  if (score >= 60) return 'warning'
+  return 'error'
+}
 
 const formatTime = (timestamp) => {
-  if (!timestamp) return "-";
-  const date = new Date(timestamp * 1000);
-  const now = new Date();
-  const diff = Math.floor((now - date) / 1000);
+  if (!timestamp) return '-'
+  const date = new Date(timestamp * 1000)
+  const now = new Date()
+  const diff = Math.floor((now - date) / 1000)
 
-  if (diff < 60) return "刚刚";
-  if (diff < 3600) return `${Math.floor(diff / 60)}分钟前`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)}小时前`;
-  if (diff < 2592000) return `${Math.floor(diff / 86400)}天前`;
+  if (diff < 60) return '刚刚'
+  if (diff < 3600) return `${Math.floor(diff / 60)}分钟前`
+  if (diff < 86400) return `${Math.floor(diff / 3600)}小时前`
+  if (diff < 2592000) return `${Math.floor(diff / 86400)}天前`
 
-  return date.toLocaleDateString("zh-CN");
-};
+  return date.toLocaleDateString('zh-CN')
+}
 </script>
 
 <style scoped>

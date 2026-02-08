@@ -1,32 +1,41 @@
 <template>
   <div class="project-detail">
-    <n-space vertical :size="24" fill style="width: 100%">
+    <n-space
+      vertical
+      :size="24"
+      fill
+      style="width: 100%"
+    >
       <!-- 操作按钮 -->
       <n-space>
-        <n-button @click="$router.go(-1)" size="large" :render-icon="() => h(ArrowBack)">
+        <n-button
+          size="large"
+          :render-icon="() => h(ArrowBack)"
+          @click="$router.go(-1)"
+        >
           返回
         </n-button>
         <n-button
           type="primary"
-          @click="$router.push({ name: 'FileReview', params: { id: project.id } })"
           size="large"
           :render-icon="() => h(DocumentText)"
+          @click="$router.push({ name: 'FileReview', params: { id: project.id } })"
         >
           文件审查
         </n-button>
         <n-button
           type="success"
-          @click="$router.push({ name: 'ChatReview', params: { id: project.id } })"
           size="large"
           :render-icon="() => h(Chatbubbles)"
+          @click="$router.push({ name: 'ChatReview', params: { id: project.id } })"
         >
           对话审查
         </n-button>
         <n-button
           type="warning"
-          @click="$router.push({ name: 'ProjectConfig', params: { id: project.id } })"
           size="large"
           :render-icon="() => h(Settings)"
+          @click="$router.push({ name: 'ProjectConfig', params: { id: project.id } })"
         >
           项目配置
         </n-button>
@@ -37,71 +46,130 @@
       </div>
 
       <div v-else-if="project">
-        <n-space vertical :size="24" fill style="width: 100%">
+        <n-space
+          vertical
+          :size="24"
+          fill
+          style="width: 100%"
+        >
           <!-- 项目基本信息 -->
-          <n-card :bordered="false" :title="null">
+          <n-card
+            :bordered="false"
+            :title="null"
+          >
             <template #header>
               <h3>项目信息</h3>
             </template>
-            <n-descriptions :column="2" bordered label-style="width: 120px; font-weight: 600;">
+            <n-descriptions
+              :column="2"
+              bordered
+              label-style="width: 120px; font-weight: 600;"
+            >
               <n-descriptions-item label="项目名称">
                 <strong>{{ project.name || '-' }}</strong>
               </n-descriptions-item>
               <n-descriptions-item label="命名空间">
-                <n-tag type="info">{{ project.namespace || '-' }}</n-tag>
+                <n-tag type="info">
+                  {{ project.namespace || '-' }}
+                </n-tag>
               </n-descriptions-item>
               <n-descriptions-item label="项目地址">
-                <n-a v-if="project.url" :href="project.url" target="_blank" :render-icon="() => h(Link)">
+                <n-a
+                  v-if="project.url"
+                  :href="project.url"
+                  target="_blank"
+                  :render-icon="() => h(Link)"
+                >
                   {{ project.url }}
                 </n-a>
-                <span v-else style="color: #909399;">-</span>
+                <span
+                  v-else
+                  style="color: #909399;"
+                >-</span>
               </n-descriptions-item>
               <n-descriptions-item label="默认分支">
-                <n-tag type="warning">{{ project.default_branch || '-' }}</n-tag>
+                <n-tag type="warning">
+                  {{ project.default_branch || '-' }}
+                </n-tag>
               </n-descriptions-item>
-              <n-descriptions-item label="开发者" :span="2">
-                <n-space v-if="project.developers && project.developers.length > 0" wrap>
-                  <n-tag v-for="dev in project.developers" :key="dev" type="success">
+              <n-descriptions-item
+                label="开发者"
+                :span="2"
+              >
+                <n-space
+                  v-if="project.developers && project.developers.length > 0"
+                  wrap
+                >
+                  <n-tag
+                    v-for="dev in project.developers"
+                    :key="dev"
+                    type="success"
+                  >
                     {{ dev }}
                   </n-tag>
                 </n-space>
-                <span v-else style="color: #909399;">暂无开发者数据</span>
+                <span
+                  v-else
+                  style="color: #909399;"
+                >暂无开发者数据</span>
               </n-descriptions-item>
-              <n-descriptions-item label="项目描述" :span="2">
+              <n-descriptions-item
+                label="项目描述"
+                :span="2"
+              >
                 <span>{{ project.description || '暂无描述' }}</span>
               </n-descriptions-item>
             </n-descriptions>
           </n-card>
 
           <!-- 项目统计 -->
-          <n-card :bordered="false" :title="null">
+          <n-card
+            :bordered="false"
+            :title="null"
+          >
             <template #header>
               <h3>统计数据</h3>
             </template>
-            <n-grid :cols="4" :x-gap="16">
+            <n-grid
+              :cols="4"
+              :x-gap="16"
+            >
               <n-gi>
-                <n-statistic label="审查次数" :value="stats.review_count || 0">
+                <n-statistic
+                  label="审查次数"
+                  :value="stats.review_count || 0"
+                >
                   <template #suffix>
                     <span style="font-size: 14px; color: #909399;">次</span>
                   </template>
                 </n-statistic>
               </n-gi>
               <n-gi>
-                <n-statistic label="平均分数" :value="formatScore(stats.average_score)" :precision="1">
+                <n-statistic
+                  label="平均分数"
+                  :value="formatScore(stats.average_score)"
+                  :precision="1"
+                >
                   <template #suffix>
                     <span style="font-size: 14px; color: #909399;">分</span>
                   </template>
                 </n-statistic>
               </n-gi>
               <n-gi>
-                <n-statistic label="总代码行数" :value="stats.total_lines || 0">
+                <n-statistic
+                  label="总代码行数"
+                  :value="stats.total_lines || 0"
+                >
                   <template #suffix>
                     <span style="font-size: 14px; color: #909399;">行</span>
                   </template>
                 </n-statistic>
               </n-gi>
               <n-gi>
-                <n-statistic label="参与者数" :value="stats.author_count || 0">
+                <n-statistic
+                  label="参与者数"
+                  :value="stats.author_count || 0"
+                >
                   <template #suffix>
                     <span style="font-size: 14px; color: #909399;">人</span>
                   </template>
@@ -111,29 +179,55 @@
           </n-card>
 
           <!-- 详细统计 -->
-          <n-card :bordered="false" :title="null">
+          <n-card
+            :bordered="false"
+            :title="null"
+          >
             <template #header>
               <h3>详细统计</h3>
             </template>
-            <n-space vertical :size="16" fill style="width: 100%">
-              <n-grid :cols="3" :x-gap="16">
+            <n-space
+              vertical
+              :size="16"
+              fill
+              style="width: 100%"
+            >
+              <n-grid
+                :cols="3"
+                :x-gap="16"
+              >
                 <n-gi>
-                  <n-statistic label="MR 审查" :value="stats.mr_review_count || 0" />
+                  <n-statistic
+                    label="MR 审查"
+                    :value="stats.mr_review_count || 0"
+                  />
                 </n-gi>
                 <n-gi>
-                  <n-statistic label="Push 审查" :value="stats.push_review_count || 0" />
+                  <n-statistic
+                    label="Push 审查"
+                    :value="stats.push_review_count || 0"
+                  />
                 </n-gi>
                 <n-gi>
-                  <n-statistic label="代码增加" :value="stats.total_additions || 0">
+                  <n-statistic
+                    label="代码增加"
+                    :value="stats.total_additions || 0"
+                  >
                     <template #prefix>
                       <span style="color: #67c23a;">+</span>
                     </template>
                   </n-statistic>
                 </n-gi>
               </n-grid>
-              <n-grid :cols="1" :x-gap="16">
+              <n-grid
+                :cols="1"
+                :x-gap="16"
+              >
                 <n-gi>
-                  <n-statistic label="代码删除" :value="stats.total_deletions || 0">
+                  <n-statistic
+                    label="代码删除"
+                    :value="stats.total_deletions || 0"
+                  >
                     <template #prefix>
                       <span style="color: #f56c6c;">-</span>
                     </template>
@@ -144,18 +238,21 @@
           </n-card>
 
           <!-- 最近审查记录 -->
-          <n-card :bordered="false" :title="null">
+          <n-card
+            :bordered="false"
+            :title="null"
+          >
             <template #header>
               <div class="card-header">
                 <span>最近审查记录</span>
                 <n-select
                   v-model:value="reviewType"
                   style="width: 150px"
-                  @update:value="loadReviews"
                   :options="[
                     { label: 'Push 事件', value: 'push' },
                     { label: 'Merge Request', value: 'mr' }
                   ]"
+                  @update:value="loadReviews"
                 />
               </div>
             </template>
@@ -175,16 +272,19 @@
               :page-size="reviewPagination.pageSize"
               show-size-picker
               :page-sizes="[10, 20, 50]"
+              style="margin-top: 16px; display: flex; justify-content: center"
               @update:page="handlePageChange"
               @update:page-size="handleSizeChange"
-              style="margin-top: 16px; display: flex; justify-content: center"
             />
           </n-card>
         </n-space>
       </div>
 
       <!-- 加载状态 - 空状态 -->
-      <n-empty v-else-if="!loading" description="项目不存在">
+      <n-empty
+        v-else-if="!loading"
+        description="项目不存在"
+      >
         <template #icon>
           <div>
             <n-icon :component="Warning" />

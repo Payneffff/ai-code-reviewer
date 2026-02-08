@@ -4,7 +4,10 @@
       <template #header>
         <div class="card-header">
           <h2>用户管理</h2>
-          <n-button type="primary" @click="fetchUsers">
+          <n-button
+            type="primary"
+            @click="fetchUsers"
+          >
             刷新
           </n-button>
         </div>
@@ -34,7 +37,10 @@
           :rules="passwordRules"
           label-width="100px"
         >
-          <n-form-item label="旧密码" path="oldPassword">
+          <n-form-item
+            label="旧密码"
+            path="oldPassword"
+          >
             <n-input
               v-model:value="passwordForm.oldPassword"
               type="password"
@@ -42,7 +48,10 @@
               show-password-on="click"
             />
           </n-form-item>
-          <n-form-item label="新密码" path="newPassword">
+          <n-form-item
+            label="新密码"
+            path="newPassword"
+          >
             <n-input
               v-model:value="passwordForm.newPassword"
               type="password"
@@ -50,7 +59,10 @@
               show-password-on="click"
             />
           </n-form-item>
-          <n-form-item label="确认密码" path="confirmPassword">
+          <n-form-item
+            label="确认密码"
+            path="confirmPassword"
+          >
             <n-input
               v-model:value="passwordForm.confirmPassword"
               type="password"
@@ -61,8 +73,15 @@
         </n-form>
         <template #action>
           <n-space>
-            <n-button @click="passwordDialogVisible = false">取消</n-button>
-            <n-button type="primary" @click="handleSubmitPassword">确定</n-button>
+            <n-button @click="passwordDialogVisible = false">
+              取消
+            </n-button>
+            <n-button
+              type="primary"
+              @click="handleSubmitPassword"
+            >
+              确定
+            </n-button>
           </n-space>
         </template>
       </n-modal>

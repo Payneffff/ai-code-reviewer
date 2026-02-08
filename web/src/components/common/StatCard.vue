@@ -1,14 +1,25 @@
 <template>
-  <div class="stat-card" :class="`stat-card-${type}`">
+  <div
+    class="stat-card"
+    :class="`stat-card-${type}`"
+  >
     <div class="stat-icon">
       <n-icon :size="32">
         <component :is="icon" />
       </n-icon>
     </div>
     <div class="stat-content">
-      <div class="stat-label">{{ label }}</div>
-      <div class="stat-value">{{ displayValue }}</div>
-      <div v-if="trend" class="stat-trend" :class="trendClass">
+      <div class="stat-label">
+        {{ label }}
+      </div>
+      <div class="stat-value">
+        {{ displayValue }}
+      </div>
+      <div
+        v-if="trend"
+        class="stat-trend"
+        :class="trendClass"
+      >
         <n-icon :size="14">
           <CaretUp v-if="trend > 0" />
           <CaretDown v-else />
@@ -20,45 +31,45 @@
 </template>
 
 <script setup>
-import { computed } from "vue";
-import { CaretUp, CaretDown } from "@vicons/ionicons5";
+import { computed } from 'vue'
+import { CaretUp, CaretDown } from '@vicons/ionicons5'
 
 const props = defineProps({
   label: {
     type: String,
-    required: true,
+    required: true
   },
   value: {
     type: [String, Number],
-    default: "-",
+    default: '-'
   },
   type: {
     type: String,
-    default: "primary",
+    default: 'primary',
     validator: (value) =>
-      ["primary", "success", "warning", "danger", "info"].includes(value),
+      ['primary', 'success', 'warning', 'danger', 'info'].includes(value)
   },
   icon: {
     type: [String, Object],
-    default: null,
+    default: null
   },
   trend: {
     type: Number,
-    default: null,
-  },
-});
+    default: null
+  }
+})
 
 const displayValue = computed(() => {
-  if (typeof props.value === "number") {
-    return props.value.toLocaleString();
+  if (typeof props.value === 'number') {
+    return props.value.toLocaleString()
   }
-  return props.value;
-});
+  return props.value
+})
 
 const trendClass = computed(() => {
-  if (!props.trend) return "";
-  return props.trend > 0 ? "trend-up" : "trend-down";
-});
+  if (!props.trend) return ''
+  return props.trend > 0 ? 'trend-up' : 'trend-down'
+})
 </script>
 
 <style scoped>

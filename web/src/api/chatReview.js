@@ -48,7 +48,7 @@ export function getHistory(projectId, sessionId) {
  */
 export function chatStream(projectId, data, { onChunk, onDone, onError }) {
   const token = localStorage.getItem('token')
-  const baseURL = import.meta.env.VITE_API_BASE_URL || "/api"
+  const baseURL = import.meta.env.VITE_API_BASE_URL || '/api'
   const url = `${baseURL}/projects/${projectId}/chat/review`
 
   const controller = new AbortController()

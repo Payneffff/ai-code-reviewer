@@ -1,6 +1,9 @@
 <template>
   <div class="file-review-history">
-    <n-page-header @back="goBack" title="返回">
+    <n-page-header
+      title="返回"
+      @back="goBack"
+    >
       <template #title>
         <div class="flex items-center">
           <span class="text-large font-600">文件审查历史 - {{ project?.name }}</span>
@@ -10,7 +13,10 @@
 
     <n-divider />
 
-    <n-card :bordered="false" size="small">
+    <n-card
+      :bordered="false"
+      size="small"
+    >
       <n-spin :show="loading">
         <n-timeline v-if="reviewHistory.length > 0">
           <n-timeline-item
@@ -22,12 +28,25 @@
               <div class="history-item">
                 <div class="history-header">
                   <n-space>
-                    <n-tag size="small" type="info">用户：{{ item.user_id }}</n-tag>
-                    <n-tag size="small">分支：{{ item.branch }}</n-tag>
-                    <n-tag :type="getScoreType(item.score)" size="small">
+                    <n-tag
+                      size="small"
+                      type="info"
+                    >
+                      用户：{{ item.user_id }}
+                    </n-tag>
+                    <n-tag size="small">
+                      分支：{{ item.branch }}
+                    </n-tag>
+                    <n-tag
+                      :type="getScoreType(item.score)"
+                      size="small"
+                    >
                       {{ item.score?.toFixed(1) || "-" }}分
                     </n-tag>
-                    <n-tag :type="item.status === 'processed' ? 'success' : 'warning'" size="small">
+                    <n-tag
+                      :type="item.status === 'processed' ? 'success' : 'warning'"
+                      size="small"
+                    >
                       {{ item.status === 'processed' ? '已处理' : '未处理' }}
                     </n-tag>
                   </n-space>
@@ -62,75 +81,78 @@
             </n-card>
           </n-timeline-item>
         </n-timeline>
-        <n-empty v-else description="暂无历史记录" />
+        <n-empty
+          v-else
+          description="暂无历史记录"
+        />
       </n-spin>
     </n-card>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
-import { useRoute, useRouter } from "vue-router";
-import { useProjectStore } from "@/stores/projects";
-import { fileReviewApi } from "@/api/fileReview";
-import { useMessage } from "naive-ui";
+import { ref, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useProjectStore } from '@/stores/projects'
+import { fileReviewApi } from '@/api/fileReview'
+import { useMessage } from 'naive-ui'
 
-const route = useRoute();
-const router = useRouter();
-const projectStore = useProjectStore();
-const message = useMessage();
+const route = useRoute()
+const router = useRouter()
+const projectStore = useProjectStore()
+const message = useMessage()
 
-const project = ref(null);
-const loading = ref(false);
-const reviewHistory = ref([]);
+const project = ref(null)
+const loading = ref(false)
+const reviewHistory = ref([])
 
 const formatDate = (ts) => {
-  if (!ts) return "-";
-  return new Date(ts * 1000).toLocaleString("zh-CN");
-};
+  if (!ts) return '-'
+  return new Date(ts * 1000).toLocaleString('zh-CN')
+}
 
 const getScoreType = (score) => {
-  if (typeof score !== "number" || isNaN(score)) return "default";
-  if (score >= 80) return "success";
-  if (score >= 60) return "warning";
-  return "error";
-};
+  if (typeof score !== 'number' || isNaN(score)) return 'default'
+  if (score >= 80) return 'success'
+  if (score >= 60) return 'warning'
+  return 'error'
+}
 
 const loadHistory = async () => {
-  loading.value = true;
-  reviewHistory.value = [];
+  loading.value = true
+  reviewHistory.value = []
   try {
-    const pid = parseInt(route.params.id);
-    const resp = await fileReviewApi.getFileReviewLogs(pid, { limit: 100 });
-    reviewHistory.value = resp.data || [];
+    const pid = parseInt(route.params.id)
+    const resp = await fileReviewApi.getFileReviewLogs(pid, { limit: 100 })
+    reviewHistory.value = resp.data || []
   } catch (error) {
-    message.error("加载历史失败");
+    message.error('加载历史失败')
   } finally {
-    loading.value = false;
+    loading.value = false
   }
-};
+}
 
 const goToDetail = (logId) => {
   router.push({
-    name: "ReviewDetail",
+    name: 'ReviewDetail',
     params: { id: logId },
-    query: { type: "file" },
-  });
-};
+    query: { type: 'file' }
+  })
+}
 
 const goBack = () => {
   router.push({
-    name: "FileReview",
-    params: { id: route.params.id },
-  });
-};
+    name: 'FileReview',
+    params: { id: route.params.id }
+  })
+}
 
 onMounted(async () => {
-  const pid = parseInt(route.params.id);
-  await projectStore.fetchProjectComplete(pid);
-  project.value = projectStore.currentProject;
-  await loadHistory();
-});
+  const pid = parseInt(route.params.id)
+  await projectStore.fetchProjectComplete(pid)
+  project.value = projectStore.currentProject
+  await loadHistory()
+})
 </script>
 
 <style scoped>

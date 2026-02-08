@@ -35,11 +35,19 @@
 
     <div class="issue-body">
       <!-- 标题 -->
-      <h4 class="issue-title">{{ issue.title }}</h4>
+      <h4 class="issue-title">
+        {{ issue.title }}
+      </h4>
 
       <!-- 描述 -->
-      <n-collapse v-if="issue.description" class="mt-2">
-        <n-collapse-item title="详细描述" name="description">
+      <n-collapse
+        v-if="issue.description"
+        class="mt-2"
+      >
+        <n-collapse-item
+          title="详细描述"
+          name="description"
+        >
           <div class="issue-description">
             {{ issue.description }}
           </div>
@@ -47,10 +55,19 @@
       </n-collapse>
 
       <!-- 位置信息 -->
-      <div v-if="issue.file_path" class="issue-location mt-2">
-        <n-icon :component="LocationOutline" :size="14" />
+      <div
+        v-if="issue.file_path"
+        class="issue-location mt-2"
+      >
+        <n-icon
+          :component="LocationOutline"
+          :size="14"
+        />
         <span class="file-path">{{ issue.file_path }}</span>
-        <span v-if="issue.line_number" class="line-number">:{{ issue.line_number }}</span>
+        <span
+          v-if="issue.line_number"
+          class="line-number"
+        >:{{ issue.line_number }}</span>
       </div>
 
       <!-- 修复建议 -->
@@ -68,7 +85,10 @@
       </n-alert>
 
       <!-- 置信度 -->
-      <div v-if="issue.confidence !== undefined && issue.confidence !== null" class="issue-confidence mt-2">
+      <div
+        v-if="issue.confidence !== undefined && issue.confidence !== null"
+        class="issue-confidence mt-2"
+      >
         <span class="label">置信度：</span>
         <n-progress
           type="line"

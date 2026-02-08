@@ -5,39 +5,39 @@
 
 import logger from '../utils/logger'
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || "/api";
-const TIMEOUT = 180000; // 3分钟超时，适配 AI 审查耗时操作
+const BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api'
+const TIMEOUT = 180000 // 3分钟超时，适配 AI 审查耗时操作
 
 class ApiClient {
   constructor(baseURL, timeout) {
-    this.baseURL = baseURL;
-    this.timeout = timeout;
+    this.baseURL = baseURL
+    this.timeout = timeout
   }
 
   /**
    * 构建完整 URL
    */
   buildUrl(url) {
-    return url.startsWith("http") ? url : `${this.baseURL}${url}`;
+    return url.startsWith('http') ? url : `${this.baseURL}${url}`
   }
 
   /**
    * 将 params 对象转换为查询字符串
    */
   buildQueryString(params) {
-    if (!params) return "";
-    const searchParams = new URLSearchParams();
+    if (!params) return ''
+    const searchParams = new URLSearchParams()
     Object.keys(params).forEach((key) => {
-      const value = params[key];
-      if (value !== undefined && value !== null && value !== "") {
+      const value = params[key]
+      if (value !== undefined && value !== null && value !== '') {
         if (Array.isArray(value)) {
-          value.forEach((v) => searchParams.append(key, v));
+          value.forEach((v) => searchParams.append(key, v))
         } else {
-          searchParams.append(key, value);
+          searchParams.append(key, value)
         }
       }
-    });
-    return searchParams.toString();
+    })
+    return searchParams.toString()
   }
 
   /**
@@ -45,29 +45,29 @@ class ApiClient {
    */
   getHeaders(url, customHeaders = {}) {
     const headers = {
-      "Content-Type": "application/json",
-      ...customHeaders,
-    };
-
-    // 自动添加 Token（除了登录接口）
-    const token = localStorage.getItem("token");
-    if (token && !url.includes("/auth/login")) {
-      headers["Authorization"] = `Bearer ${token}`;
+      'Content-Type': 'application/json',
+      ...customHeaders
     }
 
-    return headers;
+    // 自动添加 Token（除了登录接口）
+    const token = localStorage.getItem('token')
+    if (token && !url.includes('/auth/login')) {
+      headers['Authorization'] = `Bearer ${token}`
+    }
+
+    return headers
   }
 
   /**
    * 处理 401 错误
    */
   handle401Error() {
-    localStorage.removeItem("token");
-    localStorage.removeItem("username");
+    localStorage.removeItem('token')
+    localStorage.removeItem('username')
 
     // 使用 hash 路由跳转到登录页
-    if (!window.location.hash.includes("#/login")) {
-      window.location.href = "#/login";
+    if (!window.location.hash.includes('#/login')) {
+      window.location.href = '#/login'
     }
   }
 
@@ -75,16 +75,16 @@ class ApiClient {
    * 核心 request 方法
    */
   async request(url, options = {}) {
-    const { method = "GET", params, data, headers, ...restOptions } = options;
+    const { method = 'GET', params, data, headers, ...restOptions } = options
 
     // 构建完整 URL
-    let fullUrl = this.buildUrl(url);
+    let fullUrl = this.buildUrl(url)
 
     // 添加查询参数
-    if (params && method === "GET") {
-      const queryString = this.buildQueryString(params);
+    if (params && method === 'GET') {
+      const queryString = this.buildQueryString(params)
       if (queryString) {
-        fullUrl += `?${queryString}`;
+        fullUrl += `?${queryString}`
       }
     }
 
@@ -92,62 +92,62 @@ class ApiClient {
     const fetchOptions = {
       method,
       headers: this.getHeaders(url, headers),
-      ...restOptions,
-    };
+      ...restOptions
+    }
 
     // 添加请求体
-    if (data && method !== "GET") {
-      fetchOptions.body = JSON.stringify(data);
+    if (data && method !== 'GET') {
+      fetchOptions.body = JSON.stringify(data)
     }
 
     // 生产环境不输出调试日志
     if (import.meta.env.MODE === 'development') {
-      logger.debug(`[API] ${method} ${fullUrl}`);
+      logger.debug(`[API] ${method} ${fullUrl}`)
     }
 
     // 设置超时（支持请求级别的超时配置）
-    const controller = new AbortController();
-    const requestTimeout = restOptions.timeout || this.timeout;
-    const timeoutId = setTimeout(() => controller.abort(), requestTimeout);
-    fetchOptions.signal = controller.signal;
+    const controller = new AbortController()
+    const requestTimeout = restOptions.timeout || this.timeout
+    const timeoutId = setTimeout(() => controller.abort(), requestTimeout)
+    fetchOptions.signal = controller.signal
 
     try {
-      const response = await fetch(fullUrl, fetchOptions);
-      clearTimeout(timeoutId);
+      const response = await fetch(fullUrl, fetchOptions)
+      clearTimeout(timeoutId)
 
       // 处理 401 错误
       if (response.status === 401) {
-        this.handle401Error();
-        throw new Error("Unauthorized");
+        this.handle401Error()
+        throw new Error('Unauthorized')
       }
 
       // 处理其他 HTTP 错误
       if (!response.ok) {
         const errorData = await response
           .json()
-          .catch(() => ({ error: response.statusText }));
-        console.error("[API Response Error]", errorData);
+          .catch(() => ({ error: response.statusText }))
+        console.error('[API Response Error]', errorData)
         throw new Error(
-          errorData.error || errorData.message || "Request failed",
-        );
+          errorData.error || errorData.message || 'Request failed'
+        )
       }
 
       // 解析响应数据
-      const contentType = response.headers.get("content-type");
-      if (contentType && contentType.includes("application/json")) {
-        return await response.json();
+      const contentType = response.headers.get('content-type')
+      if (contentType && contentType.includes('application/json')) {
+        return await response.json()
       }
 
-      return await response.text();
+      return await response.text()
     } catch (error) {
-      if (error.name === "AbortError") {
-        console.error("[API Request Timeout]", url);
+      if (error.name === 'AbortError') {
+        console.error('[API Request Timeout]', url)
         throw new Error(
-          "请求超时（3分钟）。文件审查已提交，请稍后在历史记录中查看结果。",
-        );
+          '请求超时（3分钟）。文件审查已提交，请稍后在历史记录中查看结果。'
+        )
       }
-      console.error("[API Request Error]", error);
-      throw error;
+      console.error('[API Request Error]', error)
+      throw error
     }
   }
 
@@ -156,9 +156,9 @@ class ApiClient {
    */
   get(url, config = {}) {
     return this.request(url, {
-      method: "GET",
-      ...config,
-    });
+      method: 'GET',
+      ...config
+    })
   }
 
   /**
@@ -166,10 +166,10 @@ class ApiClient {
    */
   post(url, data, config = {}) {
     return this.request(url, {
-      method: "POST",
+      method: 'POST',
       data,
-      ...config,
-    });
+      ...config
+    })
   }
 
   /**
@@ -177,10 +177,10 @@ class ApiClient {
    */
   put(url, data, config = {}) {
     return this.request(url, {
-      method: "PUT",
+      method: 'PUT',
       data,
-      ...config,
-    });
+      ...config
+    })
   }
 
   /**
@@ -188,9 +188,9 @@ class ApiClient {
    */
   delete(url, config = {}) {
     return this.request(url, {
-      method: "DELETE",
-      ...config,
-    });
+      method: 'DELETE',
+      ...config
+    })
   }
 
   /**
@@ -198,14 +198,14 @@ class ApiClient {
    */
   patch(url, data, config = {}) {
     return this.request(url, {
-      method: "PATCH",
+      method: 'PATCH',
       data,
-      ...config,
-    });
+      ...config
+    })
   }
 }
 
 // 创建并导出 API 实例
-const api = new ApiClient(BASE_URL, TIMEOUT);
+const api = new ApiClient(BASE_URL, TIMEOUT)
 
-export default api;
+export default api

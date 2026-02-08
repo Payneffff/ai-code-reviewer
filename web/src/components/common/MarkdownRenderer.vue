@@ -1,46 +1,51 @@
 <template>
-  <div class="markdown-renderer" v-html="renderedContent"></div>
+  <div
+    class="markdown-renderer"
+    v-html="renderedContent"
+  />
 </template>
 
 <script setup>
-import { computed } from "vue";
-import MarkdownIt from "markdown-it";
-import hljs from "highlight.js";
-import "highlight.js/styles/github-dark.css";
+import { computed } from 'vue'
+import MarkdownIt from 'markdown-it'
+import hljs from 'highlight.js'
+import 'highlight.js/styles/github-dark.css'
 
 const props = defineProps({
   // Markdown 内容
   content: {
     type: String,
-    default: "",
+    default: ''
   },
   // 代码高亮主题（可选）
   highlightTheme: {
     type: String,
-    default: "github-dark",
-  },
-});
+    default: 'github-dark'
+  }
+})
 
 // Markdown 渲染器实例
 const md = new MarkdownIt({
   html: true, // 启用 HTML 标签
   linkify: true, // 自动转换 URL 为链接
   typographer: true, // 启用排版优化
-  highlight: function (str, lang) {
+  highlight (str, lang) {
     if (lang && hljs.getLanguage(lang)) {
       try {
-        return `<pre class="hljs"><code>${hljs.highlight(str, { language: lang, ignoreIllegals: true }).value}</code></pre>`;
-      } catch (__) {}
+        return `<pre class="hljs"><code>${hljs.highlight(str, { language: lang, ignoreIllegals: true }).value}</code></pre>`
+      } catch (_) {
+        // 忽略高亮错误
+      }
     }
-    return `<pre class="hljs"><code>${md.utils.escapeHtml(str)}</code></pre>`;
-  },
-});
+    return `<pre class="hljs"><code>${md.utils.escapeHtml(str)}</code></pre>`
+  }
+})
 
 // 渲染后的内容
 const renderedContent = computed(() => {
-  if (!props.content) return "";
-  return md.render(props.content);
-});
+  if (!props.content) return ''
+  return md.render(props.content)
+})
 </script>
 
 <style scoped>

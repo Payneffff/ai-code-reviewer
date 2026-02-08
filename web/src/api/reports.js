@@ -62,23 +62,23 @@ export const reportsApi = {
         'Authorization': `Bearer ${token}`
       }
     })
-    .then(response => {
-      if (!response.ok) {
+      .then(response => {
+        if (!response.ok) {
         // 将 fetch 错误转换为标准格式
-        const error = new Error(response.statusText)
-        error.response = { status: response.status }
-        throw handleApiError(error, '下载报告')
-      }
-      return response.blob()
-    })
-    .catch(error => {
+          const error = new Error(response.statusText)
+          error.response = { status: response.status }
+          throw handleApiError(error, '下载报告')
+        }
+        return response.blob()
+      })
+      .catch(error => {
       // 如果已经是标准化错误，直接抛出
-      if (error.type) {
-        throw error
-      }
-      // 否则处理并抛出
-      throw handleApiError(error, '下载报告')
-    })
+        if (error.type) {
+          throw error
+        }
+        // 否则处理并抛出
+        throw handleApiError(error, '下载报告')
+      })
   },
 
   /**

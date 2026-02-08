@@ -1,9 +1,16 @@
 <template>
   <div class="filter-bar">
-    <n-space vertical :size="16" style="width: 100%">
+    <n-space
+      vertical
+      :size="16"
+      style="width: 100%"
+    >
       <!-- 审查类型选择 -->
       <n-space>
-        <n-radio-group v-model:value="reviewType" @update:value="handleTypeChange">
+        <n-radio-group
+          v-model:value="reviewType"
+          @update:value="handleTypeChange"
+        >
           <n-radio-button value="mr">
             Merge Request
           </n-radio-button>
@@ -19,8 +26,8 @@
           v-model:value="dateRange"
           type="daterange"
           clearable
-          @update:value="handleDateChange"
           style="width: 280px"
+          @update:value="handleDateChange"
         />
 
         <n-select
@@ -43,7 +50,11 @@
           style="width: 200px"
         />
 
-        <n-button type="primary" @click="handleApply" :loading="loading">
+        <n-button
+          type="primary"
+          :loading="loading"
+          @click="handleApply"
+        >
           应用筛选
         </n-button>
 
@@ -56,67 +67,67 @@
 </template>
 
 <script setup>
-import { computed } from "vue";
-import { useFilterStore } from "@/stores/filter";
+import { computed } from 'vue'
+import { useFilterStore } from '@/stores/filter'
 
 const props = defineProps({
   loading: {
     type: Boolean,
-    default: false,
-  },
-});
+    default: false
+  }
+})
 
-const emit = defineEmits(["apply"]);
+const emit = defineEmits(['apply'])
 
-const filterStore = useFilterStore();
+const filterStore = useFilterStore()
 
 // 审查类型
 const reviewType = computed({
   get: () => filterStore.reviewType,
   set: (val) => {
-    filterStore.setReviewType(val);
-  },
-});
+    filterStore.setReviewType(val)
+  }
+})
 
 // 日期范围
 const dateRange = computed({
   get: () => filterStore.dateRange,
   set: (val) => {
-    filterStore.dateRange = val;
-  },
-});
+    filterStore.dateRange = val
+  }
+})
 
 // 作者选项
 const authorOptions = computed(() =>
   filterStore.availableAuthors.map((name) => ({ label: name, value: name }))
-);
+)
 
 // 项目选项
 const projectOptions = computed(() =>
   filterStore.availableProjects.map((name) => ({ label: name, value: name }))
-);
+)
 
 // 审查类型变化
 const handleTypeChange = () => {
   // 重新获取筛选选项
-  filterStore.fetchFilterOptions();
-};
+  filterStore.fetchFilterOptions()
+}
 
 // 日期变化
 const handleDateChange = () => {
   // 可以在这里添加日期变化的处理逻辑
-};
+}
 
 // 应用筛选
 const handleApply = () => {
-  emit("apply");
-};
+  emit('apply')
+}
 
 // 重置筛选
 const handleReset = () => {
-  filterStore.reset();
-  emit("apply");
-};
+  filterStore.reset()
+  emit('apply')
+}
 </script>
 
 <style scoped>

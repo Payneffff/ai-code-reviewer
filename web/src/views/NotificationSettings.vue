@@ -4,16 +4,28 @@
       <template #header>
         <div class="card-header">
           <span>通知配置</span>
-          <n-button type="primary" @click="showConfigHelp">
+          <n-button
+            type="primary"
+            @click="showConfigHelp"
+          >
             配置说明
           </n-button>
         </div>
       </template>
 
-      <n-tabs v-model:value="activeTab" type="card">
+      <n-tabs
+        v-model:value="activeTab"
+        type="card"
+      >
         <!-- 钉钉配置 -->
-        <n-tab-pane name="dingtalk" tab="钉钉">
-          <n-form :model="settings.dingtalk" label-width="150px">
+        <n-tab-pane
+          name="dingtalk"
+          tab="钉钉"
+        >
+          <n-form
+            :model="settings.dingtalk"
+            label-width="150px"
+          >
             <n-form-item label="启用钉钉推送">
               <n-switch v-model:value="settings.dingtalk.enabled" />
               <span class="form-tip">
@@ -36,9 +48,9 @@
             <n-form-item label="测试推送">
               <n-button
                 type="success"
-                @click="testNotification('dingtalk')"
                 :loading="testing.dingtalk"
                 :disabled="!settings.dingtalk.webhook_url"
+                @click="testNotification('dingtalk')"
               >
                 发送测试消息
               </n-button>
@@ -48,7 +60,9 @@
             </n-form-item>
 
             <!-- 项目级别配置 -->
-            <n-divider title-placement="left">项目级别配置</n-divider>
+            <n-divider title-placement="left">
+              项目级别配置
+            </n-divider>
             <n-form-item label="添加项目配置">
               <n-space>
                 <n-input
@@ -65,8 +79,8 @@
                 />
                 <n-button
                   type="primary"
-                  @click="addProjectWebhook('dingtalk')"
                   :disabled="!newDingtalkProject.key || !newDingtalkProject.url"
+                  @click="addProjectWebhook('dingtalk')"
                 >
                   添加
                 </n-button>
@@ -87,8 +101,14 @@
         </n-tab-pane>
 
         <!-- 企业微信配置 -->
-        <n-tab-pane name="wecom" tab="企业微信">
-          <n-form :model="settings.wecom" label-width="150px">
+        <n-tab-pane
+          name="wecom"
+          tab="企业微信"
+        >
+          <n-form
+            :model="settings.wecom"
+            label-width="150px"
+          >
             <n-form-item label="启用企业微信推送">
               <n-switch v-model:value="settings.wecom.enabled" />
               <span class="form-tip">
@@ -108,9 +128,9 @@
             <n-form-item label="测试推送">
               <n-button
                 type="success"
-                @click="testNotification('wecom')"
                 :loading="testing.wecom"
                 :disabled="!settings.wecom.webhook_url"
+                @click="testNotification('wecom')"
               >
                 发送测试消息
               </n-button>
@@ -119,8 +139,14 @@
         </n-tab-pane>
 
         <!-- 飞书配置 -->
-        <n-tab-pane name="feishu" tab="飞书">
-          <n-form :model="settings.feishu" label-width="150px">
+        <n-tab-pane
+          name="feishu"
+          tab="飞书"
+        >
+          <n-form
+            :model="settings.feishu"
+            label-width="150px"
+          >
             <n-form-item label="启用飞书推送">
               <n-switch v-model:value="settings.feishu.enabled" />
               <span class="form-tip">
@@ -140,9 +166,9 @@
             <n-form-item label="测试推送">
               <n-button
                 type="success"
-                @click="testNotification('feishu')"
                 :loading="testing.feishu"
                 :disabled="!settings.feishu.webhook_url"
+                @click="testNotification('feishu')"
               >
                 发送测试消息
               </n-button>
@@ -151,7 +177,10 @@
         </n-tab-pane>
 
         <!-- 配置说明 -->
-        <n-tab-pane name="help" tab="配置说明">
+        <n-tab-pane
+          name="help"
+          tab="配置说明"
+        >
           <div class="help-content">
             <h3>如何获取 Webhook URL</h3>
 
@@ -193,7 +222,11 @@
                 对应环境变量 <code>DINGTALK_WEBHOOK_URL_WWW_GITLAB_COM</code>
               </li>
             </ul>
-            <n-alert type="warning" title="注意" style="margin-top: 15px">
+            <n-alert
+              type="warning"
+              title="注意"
+              style="margin-top: 15px"
+            >
               项目级别配置需要修改环境变量并重启服务才能生效。
               当前界面仅用于查看和测试,实际修改请联系系统管理员。
             </n-alert>
@@ -210,35 +243,55 @@
       style="width: 600px"
     >
       <div class="config-help-content">
-        <n-alert type="info" title="环境变量配置" style="margin-bottom: 15px">
+        <n-alert
+          type="info"
+          title="环境变量配置"
+          style="margin-bottom: 15px"
+        >
           通知配置通过环境变量管理,需要修改 <code>config/.env</code> 文件并重启服务才能生效。
         </n-alert>
 
         <h4>钉钉配置</h4>
-        <n-code language="bash" :code="`# 启用钉钉推送
+        <n-code
+          language="bash"
+          :code="`# 启用钉钉推送
 DINGTALK_ENABLED=1
 DINGTALK_WEBHOOK_URL=https://oapi.dingtalk.com/robot/send?access_token=xxx
 
 # 项目级别配置(可选)
-DINGTALK_WEBHOOK_URL_MYPROJECT=https://oapi.dingtalk.com/robot/send?access_token=yyy`" />
+DINGTALK_WEBHOOK_URL_MYPROJECT=https://oapi.dingtalk.com/robot/send?access_token=yyy`"
+        />
 
         <h4>企业微信配置</h4>
-        <n-code language="bash" :code="`# 启用企业微信推送
+        <n-code
+          language="bash"
+          :code="`# 启用企业微信推送
 WECOM_ENABLED=1
-WECOM_WEBHOOK_URL=https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=xxx`" />
+WECOM_WEBHOOK_URL=https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=xxx`"
+        />
 
         <h4>飞书配置</h4>
-        <n-code language="bash" :code="`# 启用飞书推送
+        <n-code
+          language="bash"
+          :code="`# 启用飞书推送
 FEISHU_ENABLED=1
-FEISHU_WEBHOOK_URL=https://open.feishu.cn/open-apis/bot/v2/hook/xxx`" />
+FEISHU_WEBHOOK_URL=https://open.feishu.cn/open-apis/bot/v2/hook/xxx`"
+        />
 
-        <n-alert type="warning" title="重启服务" style="margin-top: 15px">
+        <n-alert
+          type="warning"
+          title="重启服务"
+          style="margin-top: 15px"
+        >
           修改配置后,请重启服务:<code>docker-compose restart</code> 或 <code>systemctl restart easy-ai-codereview</code>
         </n-alert>
       </div>
 
       <template #footer>
-        <n-button type="primary" @click="configHelpVisible = false">
+        <n-button
+          type="primary"
+          @click="configHelpVisible = false"
+        >
           我知道了
         </n-button>
       </template>

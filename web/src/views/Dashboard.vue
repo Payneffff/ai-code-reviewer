@@ -1,58 +1,101 @@
 <template>
   <div class="dashboard">
-    <n-space vertical :size="16" fill class="dashboard-space">
+    <n-space
+      vertical
+      :size="16"
+      fill
+      class="dashboard-space"
+    >
       <div class="stats-row">
         <div class="stat-card orange">
           <div class="stat-icon">
-            <n-icon :size="28"><Folder /></n-icon>
+            <n-icon :size="28">
+              <Folder />
+            </n-icon>
           </div>
           <div class="stat-info">
-            <div class="stat-value">{{ stats.totalProjects }}</div>
-            <div class="stat-label">项目</div>
+            <div class="stat-value">
+              {{ stats.totalProjects }}
+            </div>
+            <div class="stat-label">
+              项目
+            </div>
           </div>
         </div>
         <div class="stat-card blue">
           <div class="stat-icon">
-            <n-icon :size="28"><GitCommit /></n-icon>
+            <n-icon :size="28">
+              <GitCommit />
+            </n-icon>
           </div>
           <div class="stat-info">
-            <div class="stat-value">{{ stats.totalReviews }}</div>
-            <div class="stat-label">审查</div>
+            <div class="stat-value">
+              {{ stats.totalReviews }}
+            </div>
+            <div class="stat-label">
+              审查
+            </div>
           </div>
         </div>
         <div class="stat-card green">
           <div class="stat-icon">
-            <n-icon :size="28"><Star /></n-icon>
+            <n-icon :size="28">
+              <Star />
+            </n-icon>
           </div>
           <div class="stat-info">
-            <div class="stat-value">{{ formatScore(stats.averageScore) }}</div>
-            <div class="stat-label">平均分</div>
+            <div class="stat-value">
+              {{ formatScore(stats.averageScore) }}
+            </div>
+            <div class="stat-label">
+              平均分
+            </div>
           </div>
         </div>
         <div class="stat-card purple">
           <div class="stat-icon">
-            <n-icon :size="28"><People /></n-icon>
+            <n-icon :size="28">
+              <People />
+            </n-icon>
           </div>
           <div class="stat-info">
-            <div class="stat-value">{{ stats.totalDevelopers }}</div>
-            <div class="stat-label">开发者</div>
+            <div class="stat-value">
+              {{ stats.totalDevelopers }}
+            </div>
+            <div class="stat-label">
+              开发者
+            </div>
           </div>
         </div>
       </div>
 
       <!-- 最新日报卡片 -->
-      <n-card v-if="latestReport" :bordered="false" size="small" class="report-card">
+      <n-card
+        v-if="latestReport"
+        :bordered="false"
+        size="small"
+        class="report-card"
+      >
         <template #header>
           <div class="card-header">
             <span>📊 最新日报</span>
-            <n-button text type="primary" @click="goToReports">
+            <n-button
+              text
+              type="primary"
+              @click="goToReports"
+            >
               查看全部
             </n-button>
           </div>
         </template>
 
-        <div v-if="latestReport.exists" class="latest-report">
-          <div class="report-title">{{ latestReport.report_title }}</div>
+        <div
+          v-if="latestReport.exists"
+          class="latest-report"
+        >
+          <div class="report-title">
+            {{ latestReport.report_title }}
+          </div>
           <div class="report-meta">
             <span>生成时间: {{ formatReportTime(latestReport.generated_at) }}</span>
           </div>
@@ -70,15 +113,28 @@
               <span class="label">个问题</span>
             </div>
           </div>
-          <n-button type="primary" size="small" @click="viewReportDetail" block>
+          <n-button
+            type="primary"
+            size="small"
+            block
+            @click="viewReportDetail"
+          >
             查看详情
           </n-button>
         </div>
 
-        <n-empty v-else description="暂无日报数据" size="small" />
+        <n-empty
+          v-else
+          description="暂无日报数据"
+          size="small"
+        />
       </n-card>
 
-      <n-card :bordered="false" size="small" class="projects-card">
+      <n-card
+        :bordered="false"
+        size="small"
+        class="projects-card"
+      >
         <template #header>
           <div class="card-header">
             <span>项目列表</span>
@@ -98,8 +154,16 @@
 
         <n-spin :show="loading">
           <div v-if="!loading && projects.length > 0">
-            <n-grid :cols="3" :x-gap="16" :y-gap="16" responsive="screen">
-              <n-grid-item v-for="project in projects" :key="project.id">
+            <n-grid
+              :cols="3"
+              :x-gap="16"
+              :y-gap="16"
+              responsive="screen"
+            >
+              <n-grid-item
+                v-for="project in projects"
+                :key="project.id"
+              >
                 <ProjectCard
                   :project="project"
                   @click="goToProject(project.id)"
@@ -129,140 +193,140 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
-import { useRouter } from "vue-router";
-import { useMessage } from "naive-ui";
-import { Search, Folder, GitCommit, Star, People } from "@vicons/ionicons5";
-import ProjectCard from "@/components/projects/ProjectCard.vue";
-import { useProjectStore } from "@/stores/projects";
-import { reviewApi } from "@/api/review";
-import { reportsApi } from "@/api/reports";
+import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { useMessage } from 'naive-ui'
+import { Search, Folder, GitCommit, Star, People } from '@vicons/ionicons5'
+import ProjectCard from '@/components/projects/ProjectCard.vue'
+import { useProjectStore } from '@/stores/projects'
+import { reviewApi } from '@/api/review'
+import { reportsApi } from '@/api/reports'
 
-const router = useRouter();
-const projectStore = useProjectStore();
-const message = useMessage();
+const router = useRouter()
+const projectStore = useProjectStore()
+const message = useMessage()
 
-const loading = ref(false);
-const searchText = ref("");
+const loading = ref(false)
+const searchText = ref('')
 
 const stats = ref({
   totalProjects: 0,
   totalReviews: 0,
   averageScore: 0,
-  totalDevelopers: 0,
-});
+  totalDevelopers: 0
+})
 
-const projects = ref([]);
+const projects = ref([])
 const pagination = ref({
   page: 1,
   pageSize: 12,
-  total: 0,
-});
+  total: 0
+})
 
-const latestReport = ref(null);
+const latestReport = ref(null)
 
 const formatScore = (score) => {
-  if (typeof score !== "number" || isNaN(score)) return "-";
-  return score.toFixed(1);
-};
+  if (typeof score !== 'number' || isNaN(score)) return '-'
+  return score.toFixed(1)
+}
 
 const loadStats = async () => {
   try {
     // 使用统计 API 获取概览数据（包含 MR 和 Push 的总数）
     const response = await reviewApi.getStatistics({
-      dimension: "overview",
-      days: 30,
-    });
+      dimension: 'overview',
+      days: 30
+    })
 
     if (response?.data) {
-      stats.value.totalReviews = response.data.total_reviews || 0;
-      stats.value.averageScore = response.data.avg_score || 0;
-      stats.value.totalDevelopers = response.data.active_authors || 0;
+      stats.value.totalReviews = response.data.total_reviews || 0
+      stats.value.averageScore = response.data.avg_score || 0
+      stats.value.totalDevelopers = response.data.active_authors || 0
     }
   } catch (error) {
-    console.error("Failed to load stats:", error);
+    console.error('Failed to load stats:', error)
   }
-};
+}
 
 const loadProjects = async () => {
-  loading.value = true;
+  loading.value = true
   try {
     await projectStore.fetchProjects({
       page: pagination.value.page,
       page_size: pagination.value.pageSize,
-      search: searchText.value || undefined,
-    });
-    projects.value = projectStore.projects;
-    pagination.value = projectStore.pagination;
-    stats.value.totalProjects = projectStore.pagination.total;
+      search: searchText.value || undefined
+    })
+    projects.value = projectStore.projects
+    pagination.value = projectStore.pagination
+    stats.value.totalProjects = projectStore.pagination.total
   } catch (error) {
-    message.error("加载失败");
+    message.error('加载失败')
   } finally {
-    loading.value = false;
+    loading.value = false
   }
-};
+}
 
-let searchTimer = null;
+let searchTimer = null
 const handleSearch = () => {
-  clearTimeout(searchTimer);
+  clearTimeout(searchTimer)
   searchTimer = setTimeout(() => {
-    pagination.value.page = 1;
-    loadProjects();
-  }, 300);
-};
+    pagination.value.page = 1
+    loadProjects()
+  }, 300)
+}
 
 const handlePageChange = (page) => {
-  pagination.value.page = page;
-  loadProjects();
-};
+  pagination.value.page = page
+  loadProjects()
+}
 
 const handlePageSizeChange = (pageSize) => {
-  pagination.value.pageSize = pageSize;
-  pagination.value.page = 1;
-  loadProjects();
-};
+  pagination.value.pageSize = pageSize
+  pagination.value.page = 1
+  loadProjects()
+}
 
 const goToProject = (projectId) => {
-  router.push(`/project/${projectId}`);
-};
+  router.push(`/project/${projectId}`)
+}
 
 // 加载最新日报
 const loadLatestReport = async () => {
   try {
-    const data = await reportsApi.getLatestReport('daily');
-    latestReport.value = data;
+    const data = await reportsApi.getLatestReport('daily')
+    latestReport.value = data
   } catch (error) {
-    console.error('加载最新日报失败:', error);
+    console.error('加载最新日报失败:', error)
   }
-};
+}
 
 // 跳转到报告列表
 const goToReports = () => {
-  router.push({ name: 'Reports' });
-};
+  router.push({ name: 'Reports' })
+}
 
 // 查看报告详情
 const viewReportDetail = () => {
   if (latestReport.value?.id) {
-    router.push({ name: 'ReportDetail', params: { id: latestReport.value.id } });
+    router.push({ name: 'ReportDetail', params: { id: latestReport.value.id } })
   }
-};
+}
 
 // 格式化报告时间
 const formatReportTime = (timestamp) => {
-  const date = new Date(timestamp * 1000);
+  const date = new Date(timestamp * 1000)
   return date.toLocaleString('zh-CN', {
     month: '2-digit',
     day: '2-digit',
     hour: '2-digit',
     minute: '2-digit'
-  });
-};
+  })
+}
 
 onMounted(async () => {
-  await Promise.all([loadStats(), loadProjects(), loadLatestReport()]);
-  message.success("加载成功");
-});
+  await Promise.all([loadStats(), loadProjects(), loadLatestReport()])
+  message.success('加载成功')
+})
 </script>
 
 <style scoped>

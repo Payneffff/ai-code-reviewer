@@ -1,6 +1,9 @@
 <template>
   <div class="login-container">
-    <n-card class="login-card" :bordered="false">
+    <n-card
+      class="login-card"
+      :bordered="false"
+    >
       <div class="login-header">
         <h1>AI Code Review</h1>
         <p>智能代码质量分析平台</p>
@@ -10,12 +13,15 @@
         ref="formRef"
         :model="formData"
         :rules="formRules"
-        @submit.prevent="handleLogin"
         class="login-form"
         label-placement="top"
         size="large"
+        @submit.prevent="handleLogin"
       >
-        <n-form-item label="用户名" path="username">
+        <n-form-item
+          label="用户名"
+          path="username"
+        >
           <n-input
             v-model:value="formData.username"
             placeholder="请输入用户名"
@@ -29,7 +35,10 @@
           </n-input>
         </n-form-item>
 
-        <n-form-item label="密码" path="password">
+        <n-form-item
+          label="密码"
+          path="password"
+        >
           <n-input
             v-model:value="formData.password"
             type="password"
@@ -44,7 +53,13 @@
           </n-input>
         </n-form-item>
 
-        <n-alert v-if="error" :title="error" type="error" :closable="false" style="margin-bottom: 20px" />
+        <n-alert
+          v-if="error"
+          :title="error"
+          type="error"
+          :closable="false"
+          style="margin-bottom: 20px"
+        />
 
         <n-form-item>
           <n-button
@@ -60,63 +75,63 @@
         </n-form-item>
       </n-form>
 
-      <div class="login-footer"></div>
+      <div class="login-footer" />
     </n-card>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive } from "vue";
-import { useRouter } from "vue-router";
-import { useAuthStore } from "@/stores/auth";
-import { useMessage } from "naive-ui";
-import { Person, LockClosed } from "@vicons/ionicons5";
+import { ref, reactive } from 'vue'
+import { useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+import { useMessage } from 'naive-ui'
+import { Person, LockClosed } from '@vicons/ionicons5'
 
-const router = useRouter();
-const authStore = useAuthStore();
-const message = useMessage();
+const router = useRouter()
+const authStore = useAuthStore()
+const message = useMessage()
 
-const formRef = ref();
-const loading = ref(false);
-const error = ref("");
+const formRef = ref()
+const loading = ref(false)
+const error = ref('')
 
 const formData = reactive({
-  username: "",
-  password: "",
-});
+  username: '',
+  password: ''
+})
 
 const formRules = {
-  username: [{ required: true, message: "请输入用户名", trigger: "blur" }],
-  password: [{ required: true, message: "请输入密码", trigger: "blur" }],
-};
+  username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
+  password: [{ required: true, message: '请输入密码', trigger: 'blur' }]
+}
 
 const handleLogin = async () => {
-  if (!formRef.value) return;
+  if (!formRef.value) return
 
   try {
-    await formRef.value.validate();
+    await formRef.value.validate()
   } catch {
-    return;
+    return
   }
 
-  error.value = "";
-  loading.value = true;
+  error.value = ''
+  loading.value = true
 
   try {
-    const success = await authStore.login(formData.username, formData.password);
+    const success = await authStore.login(formData.username, formData.password)
 
     if (success) {
-      message.success("登录成功");
-      router.push("/");
+      message.success('登录成功')
+      router.push('/')
     } else {
-      error.value = authStore.error || "用户名或密码错误";
+      error.value = authStore.error || '用户名或密码错误'
     }
   } catch (err) {
-    error.value = "登录失败，请稍后重试";
+    error.value = '登录失败，请稍后重试'
   } finally {
-    loading.value = false;
+    loading.value = false
   }
-};
+}
 </script>
 
 <style scoped>

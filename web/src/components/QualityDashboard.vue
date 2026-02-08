@@ -5,14 +5,26 @@ Phase 3 - 数据洞察与质量分析
 
 <template>
   <div class="quality-dashboard">
-    <n-spin :show="loading" description="加载中...">
+    <n-spin
+      :show="loading"
+      description="加载中..."
+    >
       <!-- 时间范围选择器 -->
-      <n-card class="mb-4" :bordered="false">
-        <n-space justify="space-between" align="center">
+      <n-card
+        class="mb-4"
+        :bordered="false"
+      >
+        <n-space
+          justify="space-between"
+          align="center"
+        >
           <div class="title-section">
             <h3>📊 质量仪表盘</h3>
           </div>
-          <n-radio-group v-model:value="timeRange" @update:value="handleTimeRangeChange">
+          <n-radio-group
+            v-model:value="timeRange"
+            @update:value="handleTimeRangeChange"
+          >
             <n-radio-button value="7">
               近7天
             </n-radio-button>
@@ -26,130 +38,203 @@ Phase 3 - 数据洞察与质量分析
         </n-space>
       </n-card>
 
-    <!-- 关键指标卡片 -->
-    <n-grid :cols="24" :x-gap="16" class="mb-4">
-      <n-gi :span="6">
-        <n-card hoverable class="metric-card">
-          <n-statistic label="质量评分" :value="qualityScore" :precision="1">
-            <template #suffix>
-              <span class="score-suffix">/ 100</span>
-            </template>
-          </n-statistic>
-          <div class="metric-footer">
-            <n-icon :component="TrendingUpOutline" :size="16" />
-            <span v-if="qualityTrend > 0" class="trend-up">+{{ qualityTrend }}% ⬆️</span>
-            <span v-else-if="qualityTrend < 0" class="trend-down">{{ qualityTrend }}% ⬇️</span>
-            <span v-else class="trend-stable">- 0%</span>
-          </div>
-        </n-card>
-      </n-gi>
-
-      <n-gi :span="6">
-        <n-card hoverable class="metric-card">
-          <n-statistic label="问题总数" :value="stats.total_issues" />
-          <div class="metric-footer">
-            <n-icon :component="DocumentOutline" :size="16" />
-            <span>近{{ timeRange }}天</span>
-          </div>
-        </n-card>
-      </n-gi>
-
-      <n-gi :span="6">
-        <n-card hoverable class="metric-card">
-          <n-statistic label="误报率" :value="stats.false_positive_rate">
-            <template #suffix>
-              %
-            </template>
-          </n-statistic>
-          <n-progress
-            type="line"
-            :percentage="stats.false_positive_rate"
-            :color="getFalsePositiveRateColor(stats.false_positive_rate)"
-            :height="8"
-            :show-indicator="false"
-          />
-        </n-card>
-      </n-gi>
-
-      <n-gi :span="6">
-        <n-card hoverable class="metric-card">
-          <n-statistic label="审查覆盖率" :value="coverageRate">
-            <template #suffix>
-              %
-            </template>
-          </n-statistic>
-          <div class="metric-footer">
-            <n-icon :component="CheckmarkCircleOutline" :size="16" />
-            <span>{{ coverageStatus }}</span>
-          </div>
-        </n-card>
-      </n-gi>
-    </n-grid>
-
-    <!-- 图表区域 -->
-    <n-grid :cols="24" :x-gap="16" class="mb-4">
-      <!-- 问题分布雷达图 -->
-      <n-gi :span="12">
-        <n-card hoverable>
-          <template #header>
-            <span class="card-header">🎯 问题类型分布</span>
-          </template>
-          <div ref="radarChartRef" class="chart-container" style="height: 300px"></div>
-        </n-card>
-      </n-gi>
-
-      <!-- 严重程度趋势图 -->
-      <n-gi :span="12">
-        <n-card hoverable>
-          <template #header>
-            <span class="card-header">📈 严重程度趋势</span>
-          </template>
-          <div ref="trendChartRef" class="chart-container" style="height: 300px"></div>
-        </n-card>
-      </n-gi>
-    </n-grid>
-
-    <!-- 团队效能排行 -->
-    <n-grid :cols="24" class="mb-4">
-      <n-gi :span="24">
-        <n-card hoverable>
-          <template #header>
-            <span class="card-header">👥 团队效能 Top 10</span>
-          </template>
-
-          <n-data-table
-            :columns="teamColumns"
-            :data="teamMetrics"
-            :striped="true"
-            :bordered="false"
-          />
-        </n-card>
-      </n-gi>
-    </n-grid>
-
-    <!-- 质量预警 -->
-    <n-grid :cols="24" class="mt-4">
-      <n-gi :span="24">
-        <n-card hoverable>
-          <template #header>
-            <span class="card-header">🚨 质量预警</span>
-          </template>
-
-          <n-empty v-if="alerts.length === 0" description="暂无预警" :size="100" />
-
-          <n-space v-else vertical :size="12">
-            <n-alert
-              v-for="(alert, index) in alerts"
-              :key="index"
-              :type="alert.level === 'critical' ? 'error' : alert.level === 'warning' ? 'warning' : 'info'"
-              :title="alert.title"
+      <!-- 关键指标卡片 -->
+      <n-grid
+        :cols="24"
+        :x-gap="16"
+        class="mb-4"
+      >
+        <n-gi :span="6">
+          <n-card
+            hoverable
+            class="metric-card"
+          >
+            <n-statistic
+              label="质量评分"
+              :value="qualityScore"
+              :precision="1"
             >
-              {{ alert.description }}
-            </n-alert>
-          </n-space>
-        </n-card>
-      </n-gi>
-    </n-grid>
+              <template #suffix>
+                <span class="score-suffix">/ 100</span>
+              </template>
+            </n-statistic>
+            <div class="metric-footer">
+              <n-icon
+                :component="TrendingUpOutline"
+                :size="16"
+              />
+              <span
+                v-if="qualityTrend > 0"
+                class="trend-up"
+              >+{{ qualityTrend }}% ⬆️</span>
+              <span
+                v-else-if="qualityTrend < 0"
+                class="trend-down"
+              >{{ qualityTrend }}% ⬇️</span>
+              <span
+                v-else
+                class="trend-stable"
+              >- 0%</span>
+            </div>
+          </n-card>
+        </n-gi>
+
+        <n-gi :span="6">
+          <n-card
+            hoverable
+            class="metric-card"
+          >
+            <n-statistic
+              label="问题总数"
+              :value="stats.total_issues"
+            />
+            <div class="metric-footer">
+              <n-icon
+                :component="DocumentOutline"
+                :size="16"
+              />
+              <span>近{{ timeRange }}天</span>
+            </div>
+          </n-card>
+        </n-gi>
+
+        <n-gi :span="6">
+          <n-card
+            hoverable
+            class="metric-card"
+          >
+            <n-statistic
+              label="误报率"
+              :value="stats.false_positive_rate"
+            >
+              <template #suffix>
+                %
+              </template>
+            </n-statistic>
+            <n-progress
+              type="line"
+              :percentage="stats.false_positive_rate"
+              :color="getFalsePositiveRateColor(stats.false_positive_rate)"
+              :height="8"
+              :show-indicator="false"
+            />
+          </n-card>
+        </n-gi>
+
+        <n-gi :span="6">
+          <n-card
+            hoverable
+            class="metric-card"
+          >
+            <n-statistic
+              label="审查覆盖率"
+              :value="coverageRate"
+            >
+              <template #suffix>
+                %
+              </template>
+            </n-statistic>
+            <div class="metric-footer">
+              <n-icon
+                :component="CheckmarkCircleOutline"
+                :size="16"
+              />
+              <span>{{ coverageStatus }}</span>
+            </div>
+          </n-card>
+        </n-gi>
+      </n-grid>
+
+      <!-- 图表区域 -->
+      <n-grid
+        :cols="24"
+        :x-gap="16"
+        class="mb-4"
+      >
+        <!-- 问题分布雷达图 -->
+        <n-gi :span="12">
+          <n-card hoverable>
+            <template #header>
+              <span class="card-header">🎯 问题类型分布</span>
+            </template>
+            <div
+              ref="radarChartRef"
+              class="chart-container"
+              style="height: 300px"
+            />
+          </n-card>
+        </n-gi>
+
+        <!-- 严重程度趋势图 -->
+        <n-gi :span="12">
+          <n-card hoverable>
+            <template #header>
+              <span class="card-header">📈 严重程度趋势</span>
+            </template>
+            <div
+              ref="trendChartRef"
+              class="chart-container"
+              style="height: 300px"
+            />
+          </n-card>
+        </n-gi>
+      </n-grid>
+
+      <!-- 团队效能排行 -->
+      <n-grid
+        :cols="24"
+        class="mb-4"
+      >
+        <n-gi :span="24">
+          <n-card hoverable>
+            <template #header>
+              <span class="card-header">👥 团队效能 Top 10</span>
+            </template>
+
+            <n-data-table
+              :columns="teamColumns"
+              :data="teamMetrics"
+              :striped="true"
+              :bordered="false"
+            />
+          </n-card>
+        </n-gi>
+      </n-grid>
+
+      <!-- 质量预警 -->
+      <n-grid
+        :cols="24"
+        class="mt-4"
+      >
+        <n-gi :span="24">
+          <n-card hoverable>
+            <template #header>
+              <span class="card-header">🚨 质量预警</span>
+            </template>
+
+            <n-empty
+              v-if="alerts.length === 0"
+              description="暂无预警"
+              :size="100"
+            />
+
+            <n-space
+              v-else
+              vertical
+              :size="12"
+            >
+              <n-alert
+                v-for="(alert, index) in alerts"
+                :key="index"
+                :type="alert.level === 'critical' ? 'error' : alert.level === 'warning' ? 'warning' : 'info'"
+                :title="alert.title"
+              >
+                {{ alert.description }}
+              </n-alert>
+            </n-space>
+          </n-card>
+        </n-gi>
+      </n-grid>
     </n-spin>
   </div>
 </template>

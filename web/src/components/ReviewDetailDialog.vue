@@ -7,19 +7,31 @@
     style="width: 80%"
     @close="handleClose"
   >
-    <n-spin :show="loading" v-if="detail">
+    <n-spin
+      v-if="detail"
+      :show="loading"
+    >
       <!-- 基本信息 -->
-      <n-descriptions :column="2" bordered>
+      <n-descriptions
+        :column="2"
+        bordered
+      >
         <n-descriptions-item label="项目名称">
           {{ detail.project_name }}
         </n-descriptions-item>
         <n-descriptions-item label="作者/用户">
           {{ detail.author || detail.user_id || "-" }}
         </n-descriptions-item>
-        <n-descriptions-item v-if="detailType !== 'file'" label="分支">
+        <n-descriptions-item
+          v-if="detailType !== 'file'"
+          label="分支"
+        >
           {{ detail.source_branch || detail.branch || "-" }}
         </n-descriptions-item>
-        <n-descriptions-item v-if="detail.target_branch" label="目标分支">
+        <n-descriptions-item
+          v-if="detail.target_branch"
+          label="目标分支"
+        >
           {{ detail.target_branch }}
         </n-descriptions-item>
         <n-descriptions-item label="时间">
@@ -30,7 +42,11 @@
             {{ detail.score?.toFixed(1) || "-" }}
           </n-tag>
         </n-descriptions-item>
-        <n-descriptions-item v-if="detail.url" label="链接" :span="2">
+        <n-descriptions-item
+          v-if="detail.url"
+          label="链接"
+          :span="2"
+        >
           <n-a
             :href="detail.url"
             target="_blank"
@@ -58,7 +74,10 @@
             {{ getStatusText(detail.status) }}
           </n-tag>
         </n-descriptions-item>
-        <n-descriptions-item v-if="detail.processed_by" label="处理人">
+        <n-descriptions-item
+          v-if="detail.processed_by"
+          label="处理人"
+        >
           {{ detail.processed_by }}
         </n-descriptions-item>
         <n-descriptions-item
@@ -74,8 +93,8 @@
       <div
         v-if="
           detailType === 'file' &&
-          detail.file_paths &&
-          detail.file_paths.length > 0
+            detail.file_paths &&
+            detail.file_paths.length > 0
         "
         style="margin-top: 20px"
       >
@@ -92,7 +111,10 @@
       </div>
 
       <!-- 提交信息 -->
-      <div v-if="detail.commit_messages" style="margin-top: 20px">
+      <div
+        v-if="detail.commit_messages"
+        style="margin-top: 20px"
+      >
         <h4>提交信息</h4>
         <div class="commit-messages">
           {{ formatCommitMessages(detail.commit_messages) }}
@@ -117,7 +139,10 @@
         "
       >
         <h4>标记为已处理</h4>
-        <n-form :model="processForm" label-width="80px">
+        <n-form
+          :model="processForm"
+          label-width="80px"
+        >
           <n-form-item label="备注">
             <n-input
               v-model:value="processForm.note"
@@ -132,7 +157,9 @@
 
     <template #footer>
       <n-space>
-        <n-button @click="handleClose">关闭</n-button>
+        <n-button @click="handleClose">
+          关闭
+        </n-button>
         <n-button
           v-if="detail && detail.url"
           type="info"
@@ -142,16 +169,16 @@
         </n-button>
         <n-button
           type="primary"
-          @click="exportDetail"
           :render-icon="() => h(Download)"
+          @click="exportDetail"
         >
           导出
         </n-button>
         <n-button
           v-if="detail && detail.status !== 'processed'"
           type="success"
-          @click="handleProcessReview"
           :loading="processLoading"
+          @click="handleProcessReview"
         >
           标记为已处理
         </n-button>
@@ -161,145 +188,145 @@
 </template>
 
 <script setup>
-import { ref, watch, computed, h } from "vue";
-import { useMessage } from "naive-ui";
-import { ArrowForward, Download } from "@vicons/ionicons5";
-import { reviewApi } from "@/api/review";
-import MarkdownRenderer from "@/components/common/MarkdownRenderer.vue";
+import { ref, watch, computed, h } from 'vue'
+import { useMessage } from 'naive-ui'
+import { ArrowForward, Download } from '@vicons/ionicons5'
+import { reviewApi } from '@/api/review'
+import MarkdownRenderer from '@/components/common/MarkdownRenderer.vue'
 
-const message = useMessage();
+const message = useMessage()
 
 const props = defineProps({
   modelValue: {
     type: Boolean,
-    default: false,
+    default: false
   },
   detail: {
     type: Object,
-    default: null,
+    default: null
   },
   detailType: {
     type: String,
-    default: "mr", // 'mr', 'push', 'file', 'history'
-  },
-});
+    default: 'mr' // 'mr', 'push', 'file', 'history'
+  }
+})
 
-const emit = defineEmits(["update:modelValue", "processed"]);
+const emit = defineEmits(['update:modelValue', 'processed'])
 
 const visible = computed({
   get: () => props.modelValue,
-  set: (value) => emit("update:modelValue", value),
-});
+  set: (value) => emit('update:modelValue', value)
+})
 
-const loading = ref(false);
-const processLoading = ref(false);
+const loading = ref(false)
+const processLoading = ref(false)
 const processForm = ref({
-  note: "",
-});
+  note: ''
+})
 
 // 当详情改变时，重置备注表单
 watch(
   () => props.detail,
   () => {
-    processForm.value.note = "";
-  },
-);
+    processForm.value.note = ''
+  }
+)
 
 const handleClose = () => {
-  visible.value = false;
-};
+  visible.value = false
+}
 
 const openUrl = (url) => {
   if (url) {
-    window.open(url, "_blank");
+    window.open(url, '_blank')
   }
-};
+}
 
 const getScoreType = (score) => {
-  if (typeof score !== "number" || isNaN(score)) return "default";
-  if (score >= 80) return "success";
-  if (score >= 60) return "warning";
-  return "error";
-};
+  if (typeof score !== 'number' || isNaN(score)) return 'default'
+  if (score >= 80) return 'success'
+  if (score >= 60) return 'warning'
+  return 'error'
+}
 
 const getStatusType = (status) => {
-  if (status === "processed") return "success";
-  return "warning"; // pending
-};
+  if (status === 'processed') return 'success'
+  return 'warning' // pending
+}
 
 const getStatusText = (status) => {
-  if (status === "processed") return "已处理";
-  return "未处理";
-};
+  if (status === 'processed') return '已处理'
+  return '未处理'
+}
 
 const handleProcessReview = async () => {
-  if (!props.detail) return;
+  if (!props.detail) return
 
-  processLoading.value = true;
+  processLoading.value = true
   try {
     await reviewApi.updateLogStatus(props.detail.id, {
       type: props.detailType,
-      status: "processed",
-      process_note: processForm.value.note,
-    });
+      status: 'processed',
+      process_note: processForm.value.note
+    })
 
-    message.success("已标记为已处理");
+    message.success('已标记为已处理')
 
     // 关闭弹窗
-    visible.value = false;
+    visible.value = false
 
     // 通知父组件刷新列表
-    emit("processed");
+    emit('processed')
   } catch (error) {
-    console.error("更新状态失败:", error);
-    message.error("更新状态失败");
+    console.error('更新状态失败:', error)
+    message.error('更新状态失败')
   } finally {
-    processLoading.value = false;
+    processLoading.value = false
   }
-};
+}
 
 const formatCommitMessages = (messages) => {
-  if (!messages) return "-";
+  if (!messages) return '-'
   try {
-    if (typeof messages === "string") {
+    if (typeof messages === 'string') {
       // 尝试解析 JSON
-      const parsed = JSON.parse(messages);
+      const parsed = JSON.parse(messages)
       if (Array.isArray(parsed)) {
-        return parsed.map((m) => `- ${m.message || m}`).join("\n");
+        return parsed.map((m) => `- ${m.message || m}`).join('\n')
       }
-      return messages;
+      return messages
     }
     if (Array.isArray(messages)) {
-      return messages.map((m) => `- ${m.message || m}`).join("\n");
+      return messages.map((m) => `- ${m.message || m}`).join('\n')
     }
-    return messages;
+    return messages
   } catch {
-    return messages;
+    return messages
   }
-};
+}
 
 const exportDetail = () => {
-  if (!props.detail) return;
+  if (!props.detail) return
 
-  const detail = props.detail;
+  const detail = props.detail
   const content = `# 审查详情
 
 ## 基本信息
-- 项目: ${detail.project_name || "-"}
-- 作者/用户: ${detail.author || detail.user_id || "-"}
-- 分支: ${detail.source_branch || detail.branch || "-"}
-${detail.target_branch ? `- 目标分支: ${detail.target_branch}` : ""}
-- 时间: ${detail.updated_at || detail.created_at || "-"}
-- 分数: ${detail.score?.toFixed(1) || "-"}
-${detail.url ? `- 链接: ${detail.url}` : ""}
+- 项目: ${detail.project_name || '-'}
+- 作者/用户: ${detail.author || detail.user_id || '-'}
+- 分支: ${detail.source_branch || detail.branch || '-'}
+${detail.target_branch ? `- 目标分支: ${detail.target_branch}` : ''}
+- 时间: ${detail.updated_at || detail.created_at || '-'}
+- 分数: ${detail.score?.toFixed(1) || '-'}
+${detail.url ? `- 链接: ${detail.url}` : ''}
 
 ${
   detail.file_paths && detail.file_paths.length > 0
     ? `
 ## 审查文件
-${detail.file_paths.map((f) => `- ${f}`).join("\n")}
+${detail.file_paths.map((f) => `- ${f}`).join('\n')}
 `
-    : ""
+    : ''
 }
 
 ${
@@ -308,24 +335,24 @@ ${
 ## 提交信息
 ${formatCommitMessages(detail.commit_messages)}
 `
-    : ""
+    : ''
 }
 
 ## 审查结果
 
-${detail.review_result || "无"}
-`;
+${detail.review_result || '无'}
+`
 
-  const blob = new Blob([content], { type: "text/markdown" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `review-detail-${props.detailType}-${Date.now()}.md`;
-  link.click();
-  URL.revokeObjectURL(url);
+  const blob = new Blob([content], { type: 'text/markdown' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `review-detail-${props.detailType}-${Date.now()}.md`
+  link.click()
+  URL.revokeObjectURL(url)
 
-  message.success("导出成功");
-};
+  message.success('导出成功')
+}
 </script>
 
 <style scoped>

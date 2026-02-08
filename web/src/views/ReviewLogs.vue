@@ -3,42 +3,53 @@
     <div class="page-header">
       <n-tabs
         v-model:value="filters.type"
-        @update:value="handleTypeChange"
         size="small"
+        @update:value="handleTypeChange"
       >
-        <n-tab name="push">推送</n-tab>
-        <n-tab name="mr">合并请求</n-tab>
-        <n-tab name="file">文件</n-tab>
+        <n-tab name="push">
+          推送
+        </n-tab>
+        <n-tab name="mr">
+          合并请求
+        </n-tab>
+        <n-tab name="file">
+          文件
+        </n-tab>
       </n-tabs>
     </div>
 
-    <n-card :bordered="false" size="small">
+    <n-card
+      :bordered="false"
+      size="small"
+    >
       <n-space :size="12">
         <n-select
           v-model:value="filters.status"
-          @update:value="fetchLogs"
           clearable
           placeholder="状态"
           style="width: 120px"
           :options="statusOptions"
+          @update:value="fetchLogs"
         />
         <n-select
           v-model:value="filters.author"
           placeholder="作者"
           clearable
-          @update:value="fetchLogs"
           style="width: 150px"
           :options="authorOptions"
+          @update:value="fetchLogs"
         />
         <n-select
           v-model:value="filters.project"
           placeholder="项目"
           clearable
-          @update:value="fetchLogs"
           style="width: 180px"
           :options="projectOptions"
+          @update:value="fetchLogs"
         />
-        <n-button @click="resetFilters">重置</n-button>
+        <n-button @click="resetFilters">
+          重置
+        </n-button>
       </n-space>
     </n-card>
 
@@ -53,16 +64,24 @@
         <n-button
           type="success"
           size="small"
-          @click="handleBatchProcess"
           :loading="batchLoading"
+          @click="handleBatchProcess"
         >
           标记已处理
         </n-button>
-        <n-button size="small" @click="clearSelection">取消</n-button>
+        <n-button
+          size="small"
+          @click="clearSelection"
+        >
+          取消
+        </n-button>
       </n-space>
     </n-card>
 
-    <n-card :bordered="false" size="small">
+    <n-card
+      :bordered="false"
+      size="small"
+    >
       <n-spin :show="loading">
         <n-data-table
           v-if="logs.length > 0"
@@ -71,59 +90,62 @@
           :row-key="(row) => row.id"
           :pagination="paginationConfig"
           :checked-row-keys="checkedRowKeys"
-          @update:checked-row-keys="handleSelectionChange"
           size="small"
+          @update:checked-row-keys="handleSelectionChange"
         />
-        <n-empty v-if="!loading && logs.length === 0" description="暂无数据" />
+        <n-empty
+          v-if="!loading && logs.length === 0"
+          description="暂无数据"
+        />
       </n-spin>
     </n-card>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, computed, h } from "vue";
-import { useRouter } from "vue-router";
-import { reviewApi } from "@/api/review";
-import { useMessage, useDialog, NTag, NButton } from "naive-ui";
-import { Checkmark, OpenOutline } from "@vicons/ionicons5";
+import { ref, onMounted, computed, h } from 'vue'
+import { useRouter } from 'vue-router'
+import { reviewApi } from '@/api/review'
+import { useMessage, useDialog, NTag, NButton } from 'naive-ui'
+import { Checkmark, OpenOutline } from '@vicons/ionicons5'
 
-const router = useRouter();
-const message = useMessage();
-const dialog = useDialog();
+const router = useRouter()
+const message = useMessage()
+const dialog = useDialog()
 
-const logs = ref([]);
-const authors = ref([]);
-const projects = ref([]);
-const loading = ref(false);
-const batchLoading = ref(false);
-const selectedLogs = ref([]);
-const checkedRowKeys = ref([]);
+const logs = ref([])
+const authors = ref([])
+const projects = ref([])
+const loading = ref(false)
+const batchLoading = ref(false)
+const selectedLogs = ref([])
+const checkedRowKeys = ref([])
 
 const pagination = ref({
   page: 1,
   pageSize: 20,
-  total: 0,
-});
+  total: 0
+})
 
 const filters = ref({
-  type: "push",
+  type: 'push',
   status: null,
   author: null,
-  project: null,
-});
+  project: null
+})
 
 const statusOptions = [
-  { label: "未处理", value: "pending" },
-  { label: "已处理", value: "processed" },
-];
+  { label: '未处理', value: 'pending' },
+  { label: '已处理', value: 'processed' }
+]
 
 const authorOptions = computed(() =>
-  authors.value.map((author) => ({ label: author, value: author })),
-);
+  authors.value.map((author) => ({ label: author, value: author }))
+)
 
 const projectOptions = computed(() =>
-  projects.value.map((project) => ({ label: project, value: project })),
-);
+  projects.value.map((project) => ({ label: project, value: project }))
+)
 
 const paginationConfig = computed(() => ({
   page: pagination.value.page,
@@ -132,89 +154,89 @@ const paginationConfig = computed(() => ({
   showSizePicker: true,
   itemCount: pagination.value.total,
   onChange: (page) => {
-    pagination.value.page = page;
-    fetchLogs();
+    pagination.value.page = page
+    fetchLogs()
   },
   onUpdatePageSize: (pageSize) => {
-    pagination.value.pageSize = pageSize;
-    pagination.value.page = 1;
-    fetchLogs();
-  },
-}));
+    pagination.value.pageSize = pageSize
+    pagination.value.page = 1
+    fetchLogs()
+  }
+}))
 
 const columns = computed(() => {
   const base = [
-    { type: "selection" },
-    { title: "项目", key: "project_name", width: 150, ellipsis: true },
-    { title: "作者", key: "author", width: 100 },
-  ];
+    { type: 'selection' },
+    { title: '项目', key: 'project_name', width: 150, ellipsis: true },
+    { title: '作者', key: 'author', width: 100 }
+  ]
 
-  if (filters.value.type !== "file") {
+  if (filters.value.type !== 'file') {
     const branchKey =
-      filters.value.type === "push" ? "branch" : "source_branch";
-    base.push({ title: "分支", key: branchKey, width: 120, ellipsis: true });
+      filters.value.type === 'push' ? 'branch' : 'source_branch'
+    base.push({ title: '分支', key: branchKey, width: 120, ellipsis: true })
   }
 
   base.push({
-    title: "分数",
-    key: "score",
+    title: '分数',
+    key: 'score',
     width: 80,
     render: (row) => {
-      const score = row.score?.toFixed(1) || "-";
-      const num = parseFloat(score);
-      let type = "default";
+      const score = row.score?.toFixed(1) || '-'
+      const num = parseFloat(score)
+      let type = 'default'
       if (!isNaN(num)) {
-        if (num >= 80) type = "success";
-        else if (num >= 60) type = "warning";
-        else type = "error";
+        if (num >= 80) type = 'success'
+        else if (num >= 60) type = 'warning'
+        else type = 'error'
       }
-      return h(NTag, { type, size: "small" }, { default: () => score });
-    },
-  });
+      return h(NTag, { type, size: 'small' }, { default: () => score })
+    }
+  })
 
   base.push({
-    title: "状态",
-    key: "status",
+    title: '状态',
+    key: 'status',
     width: 80,
     render: (row) => {
-      const processed = row.status === "processed";
+      const processed = row.status === 'processed'
       return h(
         NTag,
-        { type: processed ? "success" : "warning", size: "small" },
-        { default: () => (processed ? "已处理" : "未处理") },
-      );
-    },
-  });
+        { type: processed ? 'success' : 'warning', size: 'small' },
+        { default: () => (processed ? '已处理' : '未处理') }
+      )
+    }
+  })
 
   base.push({
-    title: "时间",
-    key: "time",
+    title: '时间',
+    key: 'time',
     width: 150,
-    render: (row) => row.updated_at || row.created_at,
-  });
+    render: (row) => row.updated_at || row.created_at
+  })
 
   base.push({
-    title: "操作",
-    key: "actions",
+    title: '操作',
+    key: 'actions',
     width: 80,
     render: (row) =>
       h(
         NButton,
         {
-          size: "small",
+          size: 'small',
           text: true,
-          type: "primary",
-          onClick: () => showDetail(row),
+          type: 'primary',
+          onClick: () => showDetail(row)
         },
-        { default: () => "详情" },
-      ),
-  });
+        { default: () => '详情' }
+      )
+  })
 
-  return base;
-});
+  return base
+})
 
 const fetchLogs = async () => {
-  loading.value = true;
+  loading.value = true
   try {
     const params = {
       type: filters.value.type,
@@ -222,113 +244,113 @@ const fetchLogs = async () => {
       page_size: pagination.value.pageSize,
       ...(filters.value.status && { status: filters.value.status }),
       ...(filters.value.author && {
-        [filters.value.type === "file" ? "user_ids" : "authors"]:
-          filters.value.author,
+        [filters.value.type === 'file' ? 'user_ids' : 'authors']:
+          filters.value.author
       }),
-      ...(filters.value.project && { project_names: filters.value.project }),
-    };
+      ...(filters.value.project && { project_names: filters.value.project })
+    }
 
-    const data = await reviewApi.getLogs(params);
+    const data = await reviewApi.getLogs(params)
     if (data.data) {
-      logs.value = data.data;
-      pagination.value.total = data.total || 0;
+      logs.value = data.data
+      pagination.value.total = data.total || 0
     }
   } catch (error) {
-    message.error("加载失败");
+    message.error('加载失败')
   } finally {
-    loading.value = false;
+    loading.value = false
   }
-};
+}
 
 const fetchFilterOptions = async () => {
   try {
-    const data = await reviewApi.getFilterOptions({ type: filters.value.type });
-    authors.value = data.authors || [];
-    projects.value = data.project_names || [];
+    const data = await reviewApi.getFilterOptions({ type: filters.value.type })
+    authors.value = data.authors || []
+    projects.value = data.project_names || []
   } catch (error) {
-    console.error("获取筛选选项失败:", error);
+    console.error('获取筛选选项失败:', error)
   }
-};
+}
 
 const handleTypeChange = () => {
-  filters.value.author = null;
-  filters.value.project = null;
-  pagination.value.page = 1;
-  fetchFilterOptions();
-  fetchLogs();
-};
+  filters.value.author = null
+  filters.value.project = null
+  pagination.value.page = 1
+  fetchFilterOptions()
+  fetchLogs()
+}
 
 const resetFilters = () => {
-  filters.value = { type: "push", status: null, author: null, project: null };
-  pagination.value.page = 1;
-  fetchLogs();
-};
+  filters.value = { type: 'push', status: null, author: null, project: null }
+  pagination.value.page = 1
+  fetchLogs()
+}
 
 const handleSelectionChange = (keys) => {
-  checkedRowKeys.value = keys;
-  selectedLogs.value = logs.value.filter((log) => keys.includes(log.id));
-};
+  checkedRowKeys.value = keys
+  selectedLogs.value = logs.value.filter((log) => keys.includes(log.id))
+}
 
 const clearSelection = () => {
-  selectedLogs.value = [];
-  checkedRowKeys.value = [];
-};
+  selectedLogs.value = []
+  checkedRowKeys.value = []
+}
 
 const handleBatchProcess = async () => {
   const pending = selectedLogs.value.filter(
-    (log) => log.status !== "processed",
-  );
+    (log) => log.status !== 'processed'
+  )
   if (pending.length === 0) {
-    message.warning("没有待处理的记录");
-    return;
+    message.warning('没有待处理的记录')
+    return
   }
 
   dialog.warning({
-    title: "确认",
+    title: '确认',
     content: `确定标记 ${pending.length} 条为已处理？`,
-    positiveText: "确定",
-    negativeText: "取消",
+    positiveText: '确定',
+    negativeText: '取消',
     onPositiveClick: async () => {
-      batchLoading.value = true;
-      let success = 0;
+      batchLoading.value = true
+      let success = 0
       for (const log of pending) {
         try {
           await reviewApi.updateLogStatus(log.id, {
             type: filters.value.type,
-            status: "processed",
-          });
-          success++;
+            status: 'processed'
+          })
+          success++
         } catch (error) {
-          console.error(`处理失败: ${log.id}`);
+          console.error(`处理失败: ${log.id}`)
         }
       }
-      message.success(`成功处理 ${success} 条`);
-      clearSelection();
-      fetchLogs();
-      batchLoading.value = false;
-    },
-  });
-};
+      message.success(`成功处理 ${success} 条`)
+      clearSelection()
+      fetchLogs()
+      batchLoading.value = false
+    }
+  })
+}
 
 const formatDate = (timestamp) => {
-  if (!timestamp) return "-";
-  const ts = typeof timestamp === "string" ? parseInt(timestamp) : timestamp;
-  if (isNaN(ts)) return "-";
-  return new Date(ts * 1000).toLocaleString("zh-CN");
-};
+  if (!timestamp) return '-'
+  const ts = typeof timestamp === 'string' ? parseInt(timestamp) : timestamp
+  if (isNaN(ts)) return '-'
+  return new Date(ts * 1000).toLocaleString('zh-CN')
+}
 
 const showDetail = async (log) => {
   router.push({
-    name: "ReviewDetail",
+    name: 'ReviewDetail',
     params: { id: log.id },
-    query: { type: filters.value.type },
-  });
-};
+    query: { type: filters.value.type }
+  })
+}
 
 onMounted(() => {
-  fetchLogs();
-  fetchFilterOptions();
-});
+  fetchLogs()
+  fetchFilterOptions()
+})
 </script>
 
 <style scoped>

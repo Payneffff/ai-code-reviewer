@@ -2,26 +2,50 @@
   <div class="chat-review">
     <div class="page-header">
       <div class="header-left">
-        <n-button text @click="goBack">
-          <template #icon><n-icon><ArrowBack /></n-icon></template>
+        <n-button
+          text
+          @click="goBack"
+        >
+          <template #icon>
+            <n-icon><ArrowBack /></n-icon>
+          </template>
           返回
         </n-button>
         <span class="title">对话审查 - {{ project?.name }}</span>
       </div>
       <n-space>
-        <n-button @click="showSessionDialog">历史</n-button>
-        <n-button @click="exportChat" :disabled="messages.length === 0">导出</n-button>
-        <n-button type="primary" @click="startNewChat">新建</n-button>
+        <n-button @click="showSessionDialog">
+          历史
+        </n-button>
+        <n-button
+          :disabled="messages.length === 0"
+          @click="exportChat"
+        >
+          导出
+        </n-button>
+        <n-button
+          type="primary"
+          @click="startNewChat"
+        >
+          新建
+        </n-button>
       </n-space>
     </div>
 
     <div class="chat-container">
       <div class="messages-area">
-        <div v-if="messages.length === 0 && !streaming" class="welcome">
+        <div
+          v-if="messages.length === 0 && !streaming"
+          class="welcome"
+        >
           <n-empty description="开始对话，AI 将帮助你审查代码" />
         </div>
 
-        <div v-for="(msg, index) in messages" :key="index" :class="['msg', msg.role]">
+        <div
+          v-for="(msg, index) in messages"
+          :key="index"
+          :class="['msg', msg.role]"
+        >
           <div class="msg-content">
             <div class="msg-header">
               <span class="role">{{ msg.role === 'assistant' ? 'AI' : '我' }}</span>
@@ -32,9 +56,14 @@
           </div>
         </div>
 
-        <div v-if="streaming" class="msg assistant">
+        <div
+          v-if="streaming"
+          class="msg assistant"
+        >
           <div class="msg-content">
-            <div class="msg-header"><span class="role">AI</span></div>
+            <div class="msg-header">
+              <span class="role">AI</span>
+            </div>
             <div class="msg-body">
               <MarkdownRenderer :content="streamingMessage || '...'" />
             </div>
@@ -48,20 +77,33 @@
           type="textarea"
           :autosize="{ minRows: 2, maxRows: 4 }"
           placeholder="输入消息... (Enter 发送，Shift+Enter 换行)"
-          @keydown.enter.exact.prevent="sendMessage"
           :disabled="streaming"
+          @keydown.enter.exact.prevent="sendMessage"
         />
         <div class="input-actions">
           <span class="hint">{{ userInput.length }} 字符</span>
-          <n-button type="primary" @click="sendMessage" :loading="streaming" :disabled="!userInput.trim()">
+          <n-button
+            type="primary"
+            :loading="streaming"
+            :disabled="!userInput.trim()"
+            @click="sendMessage"
+          >
             发送
           </n-button>
         </div>
       </div>
     </div>
 
-    <n-modal v-model:show="sessionDialogVisible" preset="card" title="历史会话" style="width: 50%">
-      <n-empty v-if="sessions.length === 0" description="暂无会话" />
+    <n-modal
+      v-model:show="sessionDialogVisible"
+      preset="card"
+      title="历史会话"
+      style="width: 50%"
+    >
+      <n-empty
+        v-if="sessions.length === 0"
+        description="暂无会话"
+      />
       <n-timeline v-else>
         <n-timeline-item
           v-for="session in sessions"
@@ -72,10 +114,22 @@
           <n-card size="small">
             <div class="session-item">
               <n-space>
-                <n-tag size="small">{{ session.branch || '默认' }}</n-tag>
-                <n-tag size="small" type="info">{{ session.message_count }} 条</n-tag>
+                <n-tag size="small">
+                  {{ session.branch || '默认' }}
+                </n-tag>
+                <n-tag
+                  size="small"
+                  type="info"
+                >
+                  {{ session.message_count }} 条
+                </n-tag>
               </n-space>
-              <n-button size="small" text type="primary" @click="loadSession(session)">
+              <n-button
+                size="small"
+                text
+                type="primary"
+                @click="loadSession(session)"
+              >
                 加载
               </n-button>
             </div>
@@ -87,103 +141,103 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
-import { useRoute, useRouter } from "vue-router";
-import { useMessage, NIcon } from "naive-ui";
-import { ArrowBack } from "@vicons/ionicons5";
-import { projectApi } from "@/api/projects";
-import { fileReviewApi } from "@/api/fileReview";
-import { chatReviewApi } from "@/api/chatReview";
-import MarkdownRenderer from "@/components/common/MarkdownRenderer.vue";
+import { ref, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useMessage, NIcon } from 'naive-ui'
+import { ArrowBack } from '@vicons/ionicons5'
+import { projectApi } from '@/api/projects'
+import { fileReviewApi } from '@/api/fileReview'
+import { chatReviewApi } from '@/api/chatReview'
+import MarkdownRenderer from '@/components/common/MarkdownRenderer.vue'
 
-const route = useRoute();
-const router = useRouter();
-const message = useMessage();
+const route = useRoute()
+const router = useRouter()
+const message = useMessage()
 
-const projectId = parseInt(route.params.id);
-const project = ref(null);
-const branches = ref([]);
-const sessions = ref([]);
-const currentSessionId = ref(null);
-const messages = ref([]);
-const userInput = ref("");
-const streaming = ref(false);
-const streamingMessage = ref("");
-const sessionDialogVisible = ref(false);
+const projectId = parseInt(route.params.id)
+const project = ref(null)
+const branches = ref([])
+const sessions = ref([])
+const currentSessionId = ref(null)
+const messages = ref([])
+const userInput = ref('')
+const streaming = ref(false)
+const streamingMessage = ref('')
+const sessionDialogVisible = ref(false)
 
 const formatDate = (ts) => {
-  if (!ts) return "";
-  return new Date(ts * 1000).toLocaleString("zh-CN");
-};
+  if (!ts) return ''
+  return new Date(ts * 1000).toLocaleString('zh-CN')
+}
 
 const loadProject = async () => {
   try {
-    project.value = await projectApi.getDetail(projectId);
+    project.value = await projectApi.getDetail(projectId)
   } catch (error) {
-    message.error("加载项目失败");
+    message.error('加载项目失败')
   }
-};
+}
 
 const loadBranches = async () => {
   try {
-    const data = await fileReviewApi.getBranches(projectId);
-    branches.value = data.branches || [];
+    const data = await fileReviewApi.getBranches(projectId)
+    branches.value = data.branches || []
   } catch (error) {
-    console.error("加载分支失败");
+    console.error('加载分支失败')
   }
-};
+}
 
 const loadSessions = async () => {
   try {
-    const data = await chatReviewApi.getSessions(projectId);
-    sessions.value = data.sessions || [];
+    const data = await chatReviewApi.getSessions(projectId)
+    sessions.value = data.sessions || []
   } catch (error) {
-    console.error("加载会话失败");
+    console.error('加载会话失败')
   }
-};
+}
 
 const createSession = async () => {
   try {
-    const data = await chatReviewApi.createSession(projectId, {});
-    return data.session_id;
+    const data = await chatReviewApi.createSession(projectId, {})
+    return data.session_id
   } catch (error) {
-    message.error("创建会话失败");
-    throw error;
+    message.error('创建会话失败')
+    throw error
   }
-};
+}
 
 const loadSession = async (session) => {
   try {
-    const data = await chatReviewApi.getHistory(projectId, session.session_id);
-    currentSessionId.value = session.session_id;
-    messages.value = data.messages || [];
-    sessionDialogVisible.value = false;
+    const data = await chatReviewApi.getHistory(projectId, session.session_id)
+    currentSessionId.value = session.session_id
+    messages.value = data.messages || []
+    sessionDialogVisible.value = false
   } catch (error) {
-    message.error("加载会话失败");
+    message.error('加载会话失败')
   }
-};
+}
 
 const sendMessage = async () => {
-  const msg = userInput.value.trim();
-  if (!msg || streaming.value) return;
+  const msg = userInput.value.trim()
+  if (!msg || streaming.value) return
 
   if (!currentSessionId.value) {
-    currentSessionId.value = await createSession();
+    currentSessionId.value = await createSession()
   }
 
-  messages.value.push({ role: "user", content: msg });
-  userInput.value = "";
+  messages.value.push({ role: 'user', content: msg })
+  userInput.value = ''
 
-  streaming.value = true;
-  streamingMessage.value = "";
+  streaming.value = true
+  streamingMessage.value = ''
 
   // 添加思考状态提示
   const thinkingMessage = {
-    role: "assistant",
-    content: "🤔 思考中...",
+    role: 'assistant',
+    content: '🤔 思考中...',
     isThinking: true
-  };
-  messages.value.push(thinkingMessage);
+  }
+  messages.value.push(thinkingMessage)
 
   try {
     chatReviewApi.chatStream(
@@ -193,100 +247,100 @@ const sendMessage = async () => {
         onChunk: (chunk) => {
           // 第一次收到数据时，移除思考状态
           if (thinkingMessage.isThinking) {
-            const index = messages.value.indexOf(thinkingMessage);
+            const index = messages.value.indexOf(thinkingMessage)
             if (index !== -1) {
-              messages.value.splice(index, 1);
-              thinkingMessage.isThinking = false;
+              messages.value.splice(index, 1)
+              thinkingMessage.isThinking = false
             }
           }
-          streamingMessage.value += chunk;
+          streamingMessage.value += chunk
         },
         onDone: () => {
           // 移除思考状态（如果还在）
           if (thinkingMessage.isThinking) {
-            const index = messages.value.indexOf(thinkingMessage);
+            const index = messages.value.indexOf(thinkingMessage)
             if (index !== -1) {
-              messages.value.splice(index, 1);
+              messages.value.splice(index, 1)
             }
-            thinkingMessage.isThinking = false;
+            thinkingMessage.isThinking = false
           }
 
           if (streamingMessage.value) {
-            messages.value.push({ role: "assistant", content: streamingMessage.value });
+            messages.value.push({ role: 'assistant', content: streamingMessage.value })
           }
-          streaming.value = false;
-          streamingMessage.value = "";
-          loadSessions();
+          streaming.value = false
+          streamingMessage.value = ''
+          loadSessions()
         },
         onError: (error) => {
           // 移除思考状态
           if (thinkingMessage.isThinking) {
-            const index = messages.value.indexOf(thinkingMessage);
+            const index = messages.value.indexOf(thinkingMessage)
             if (index !== -1) {
-              messages.value.splice(index, 1);
+              messages.value.splice(index, 1)
             }
           }
-          message.error("发送失败: " + error.message);
-          streaming.value = false;
-          streamingMessage.value = "";
-        },
+          message.error('发送失败: ' + error.message)
+          streaming.value = false
+          streamingMessage.value = ''
+        }
       }
-    );
+    )
   } catch (error) {
     // 移除思考状态
     if (thinkingMessage.isThinking) {
-      const index = messages.value.indexOf(thinkingMessage);
+      const index = messages.value.indexOf(thinkingMessage)
       if (index !== -1) {
-        messages.value.splice(index, 1);
+        messages.value.splice(index, 1)
       }
     }
-    message.error("发送失败: " + error.message);
-    streaming.value = false;
+    message.error('发送失败: ' + error.message)
+    streaming.value = false
   }
-};
+}
 
 const startNewChat = async () => {
-  currentSessionId.value = await createSession();
-  messages.value = [];
+  currentSessionId.value = await createSession()
+  messages.value = []
   // 添加欢迎消息
   messages.value.push({
-    role: "assistant",
-    content: "👋 你好！我是你的代码审查助手。\n\n我可以帮助你：\n- 🔍 审查代码质量和潜在问题\n- 💡 提供优化建议和最佳实践\n- 📖 解释代码逻辑和设计模式\n- 🐛 帮助定位和修复 Bug\n\n请告诉我你的需求，或者直接粘贴代码开始审查！"
-  });
-  message.success("新对话已创建");
-};
+    role: 'assistant',
+    content: '👋 你好！我是你的代码审查助手。\n\n我可以帮助你：\n- 🔍 审查代码质量和潜在问题\n- 💡 提供优化建议和最佳实践\n- 📖 解释代码逻辑和设计模式\n- 🐛 帮助定位和修复 Bug\n\n请告诉我你的需求，或者直接粘贴代码开始审查！'
+  })
+  message.success('新对话已创建')
+}
 
 const showSessionDialog = () => {
-  loadSessions();
-  sessionDialogVisible.value = true;
-};
+  loadSessions()
+  sessionDialogVisible.value = true
+}
 
 const exportChat = () => {
-  const content = `# 对话记录\n\n项目：${project.value?.name}\n时间：${new Date().toLocaleString()}\n\n${messages.value.map((m) => `## ${m.role === 'user' ? '用户' : 'AI'}\n\n${m.content}`).join("\n\n---\n\n")}`;
-  const blob = new Blob([content], { type: "text/markdown" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `chat-${Date.now()}.md`;
-  a.click();
-  URL.revokeObjectURL(url);
-  message.success("导出成功");
-};
+  const content = `# 对话记录\n\n项目：${project.value?.name}\n时间：${new Date().toLocaleString()}\n\n${messages.value.map((m) => `## ${m.role === 'user' ? '用户' : 'AI'}\n\n${m.content}`).join('\n\n---\n\n')}`
+  const blob = new Blob([content], { type: 'text/markdown' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `chat-${Date.now()}.md`
+  a.click()
+  URL.revokeObjectURL(url)
+  message.success('导出成功')
+}
 
 const goBack = () => {
-  router.push({ name: "ProjectDetail", params: { id: projectId } });
-};
+  router.push({ name: 'ProjectDetail', params: { id: projectId } })
+}
 
 onMounted(async () => {
-  await loadProject();
-  await loadBranches();
-  currentSessionId.value = await createSession();
+  await loadProject()
+  await loadBranches()
+  currentSessionId.value = await createSession()
   // 添加欢迎消息
   messages.value.push({
-    role: "assistant",
-    content: "👋 你好！我是你的代码审查助手。\n\n我可以帮助你：\n- 🔍 审查代码质量和潜在问题\n- 💡 提供优化建议和最佳实践\n- 📖 解释代码逻辑和设计模式\n- 🐛 帮助定位和修复 Bug\n\n请告诉我你的需求，或者直接粘贴代码开始审查！"
-  });
-});
+    role: 'assistant',
+    content: '👋 你好！我是你的代码审查助手。\n\n我可以帮助你：\n- 🔍 审查代码质量和潜在问题\n- 💡 提供优化建议和最佳实践\n- 📖 解释代码逻辑和设计模式\n- 🐛 帮助定位和修复 Bug\n\n请告诉我你的需求，或者直接粘贴代码开始审查！'
+  })
+})
 </script>
 
 <style scoped>

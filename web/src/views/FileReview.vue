@@ -2,19 +2,27 @@
   <div class="file-review">
     <div class="page-header">
       <div class="header-left">
-        <n-button text @click="goBack">
-          <template #icon
-            ><n-icon><ArrowBack /></n-icon
-          ></template>
+        <n-button
+          text
+          @click="goBack"
+        >
+          <template #icon>
+            <n-icon><ArrowBack /></n-icon>
+          </template>
           返回
         </n-button>
         <span class="title">文件审查 - {{ project?.name }}</span>
       </div>
       <n-space>
-        <n-button @click="goToHistory">历史</n-button>
-        <n-button @click="exportResults" :disabled="chatMessages.length === 0"
-          >导出</n-button
+        <n-button @click="goToHistory">
+          历史
+        </n-button>
+        <n-button
+          :disabled="chatMessages.length === 0"
+          @click="exportResults"
         >
+          导出
+        </n-button>
       </n-space>
     </div>
 
@@ -24,7 +32,11 @@
           <template #header>
             <div class="card-header">
               <span>选择文件</span>
-              <n-tag v-if="selectedFiles.length > 0" type="info" size="small">
+              <n-tag
+                v-if="selectedFiles.length > 0"
+                type="info"
+                size="small"
+              >
                 {{ selectedFiles.length }}/5
               </n-tag>
             </div>
@@ -33,9 +45,9 @@
           <n-select
             v-model:value="selectedBranch"
             placeholder="分支"
-            @update:value="onBranchChange"
             :options="branchOptions"
             style="margin-bottom: 12px"
+            @update:value="onBranchChange"
           />
 
           <n-input
@@ -44,9 +56,9 @@
             clearable
             style="margin-bottom: 12px"
           >
-            <template #prefix
-              ><n-icon><Search /></n-icon
-            ></template>
+            <template #prefix>
+              <n-icon><Search /></n-icon>
+            </template>
           </n-input>
 
           <div class="file-tree-wrapper">
@@ -57,21 +69,21 @@
               :checkable="true"
               :on-load="handleLoad"
               :checked-keys="checkedKeys"
-              @update:checked-keys="handleCheck"
               key-field="path"
               children-field="children"
               label-field="name"
               :render-label="renderTreeLabel"
               :cascade="true"
+              @update:checked-keys="handleCheck"
             />
           </div>
 
           <div class="action-bar">
             <n-button
               type="primary"
-              @click="startReview"
               :disabled="selectedFiles.length === 0 || reviewing"
               :loading="reviewing"
+              @click="startReview"
             >
               开始审查 ({{ selectedFiles.length }})
             </n-button>
@@ -83,8 +95,8 @@
               取消审查
             </n-button>
             <n-button
-              @click="clearSelection"
               :disabled="selectedFiles.length === 0 || reviewing"
+              @click="clearSelection"
             >
               清空
             </n-button>
@@ -114,9 +126,12 @@
               <n-space
                 v-if="chatMessages.length > 0 || errorMessages.length > 0"
               >
-                <n-tag type="success" size="small"
-                  >{{ chatMessages.length }} 成功</n-tag
+                <n-tag
+                  type="success"
+                  size="small"
                 >
+                  {{ chatMessages.length }} 成功
+                </n-tag>
                 <n-tag
                   v-if="errorMessages.length > 0"
                   type="error"
@@ -132,8 +147,8 @@
             <div
               v-if="
                 chatMessages.length === 0 &&
-                errorMessages.length === 0 &&
-                !reviewing
+                  errorMessages.length === 0 &&
+                  !reviewing
               "
               class="empty"
             >
@@ -148,10 +163,17 @@
               <div class="result-header">
                 <span class="file-name">{{ getFileName(msg.file_path) }}</span>
                 <n-space>
-                  <n-tag v-if="getFileTiming(msg.file_path)" size="small" type="info">
+                  <n-tag
+                    v-if="getFileTiming(msg.file_path)"
+                    size="small"
+                    type="info"
+                  >
                     {{ formatDuration(getFileTiming(msg.file_path)) }}
                   </n-tag>
-                  <n-tag :type="getScoreType(msg.score)" size="small">
+                  <n-tag
+                    :type="getScoreType(msg.score)"
+                    size="small"
+                  >
                     {{ msg.score?.toFixed(1) || "-" }}分
                   </n-tag>
                 </n-space>
@@ -168,12 +190,22 @@
             >
               <div class="result-header">
                 <span class="file-name">{{ getFileName(msg.file_path) }}</span>
-                <n-tag type="error" size="small">失败</n-tag>
+                <n-tag
+                  type="error"
+                  size="small"
+                >
+                  失败
+                </n-tag>
               </div>
-              <div class="result-content error-text">{{ msg.error }}</div>
+              <div class="result-content error-text">
+                {{ msg.error }}
+              </div>
             </div>
 
-            <div v-if="reviewing" class="result-item loading">
+            <div
+              v-if="reviewing"
+              class="result-item loading"
+            >
               <div class="loading-content">
                 <div class="loading-header">
                   <n-spin size="small" />
@@ -191,11 +223,21 @@
                   :status="retryStatus.isRetrying ? 'warning' : 'default'"
                   style="margin-top: 8px"
                 />
-                <div v-if="reviewProgress.currentFile" class="current-file">
+                <div
+                  v-if="reviewProgress.currentFile"
+                  class="current-file"
+                >
                   正在审查: {{ getFileName(reviewProgress.currentFile) }}
                 </div>
-                <div v-if="retryStatus.isRetrying" class="retry-info">
-                  <n-alert type="warning" :show-icon="false" size="small">
+                <div
+                  v-if="retryStatus.isRetrying"
+                  class="retry-info"
+                >
+                  <n-alert
+                    type="warning"
+                    :show-icon="false"
+                    size="small"
+                  >
                     网络中断，正在重试连接 ({{ retryStatus.retryCount }}/{{ retryStatus.maxRetries }})
                   </n-alert>
                 </div>
@@ -209,51 +251,51 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onBeforeUnmount, computed, h } from "vue";
-import { useRoute, useRouter } from "vue-router";
-import { useProjectStore } from "@/stores/projects";
-import { fileReviewApi } from "@/api/fileReview";
-import { useMessage, NIcon } from "naive-ui";
-import { ArrowBack, Search } from "@vicons/ionicons5";
-import MarkdownRenderer from "@/components/common/MarkdownRenderer.vue";
-import logger from "@/utils/logger";
+import { ref, onMounted, onBeforeUnmount, computed, h } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useProjectStore } from '@/stores/projects'
+import { fileReviewApi } from '@/api/fileReview'
+import { useMessage, NIcon } from 'naive-ui'
+import { ArrowBack, Search } from '@vicons/ionicons5'
+import MarkdownRenderer from '@/components/common/MarkdownRenderer.vue'
+import logger from '@/utils/logger'
 
-const route = useRoute();
-const router = useRouter();
-const projectStore = useProjectStore();
-const message = useMessage();
+const route = useRoute()
+const router = useRouter()
+const projectStore = useProjectStore()
+const message = useMessage()
 
-const project = ref(null);
-const branches = ref([]);
-const selectedBranch = ref("");
-const branchesLoading = ref(false);
-const fileTreeData = ref([]);
-const filteredFileTreeData = ref([]);
-const selectedFiles = ref([]);
-const reviewing = ref(false);
-const chatMessages = ref([]);
-const errorMessages = ref([]);
-const searchKeyword = ref("");
-const checkedKeys = ref([]);
-const branchCache = ref({});
-const fileTreeCache = ref({});
+const project = ref(null)
+const branches = ref([])
+const selectedBranch = ref('')
+const branchesLoading = ref(false)
+const fileTreeData = ref([])
+const filteredFileTreeData = ref([])
+const selectedFiles = ref([])
+const reviewing = ref(false)
+const chatMessages = ref([])
+const errorMessages = ref([])
+const searchKeyword = ref('')
+const checkedKeys = ref([])
+const branchCache = ref({})
+const fileTreeCache = ref({})
 // 审查进度状态
 const reviewProgress = ref({
   current: 0,
   total: 0,
   currentFile: ''
-});
+})
 // 重连状态
 const retryStatus = ref({
   isRetrying: false,
   retryCount: 0,
   maxRetries: 3
-});
+})
 // 取消函数
-const cancelReview = ref(null);
+const cancelReview = ref(null)
 // 审查时间统计
-const fileTimings = ref([]); // [{file, startTime, endTime, duration}]
-const reviewStartTime = ref(null);
+const fileTimings = ref([]) // [{file, startTime, endTime, duration}]
+const reviewStartTime = ref(null)
 // 队列状态
 const queueStatus = ref({
   queue_size: 0,
@@ -262,402 +304,402 @@ const queueStatus = ref({
   estimated_wait_seconds: 0,
   completed_count: 0,
   total_count: 0
-});
-let queuePollingTimer = null;
+})
+let queuePollingTimer = null
 
 const branchOptions = computed(() =>
-  branches.value.map((b) => ({ label: b.name, value: b.name })),
-);
+  branches.value.map((b) => ({ label: b.name, value: b.name }))
+)
 
 const treeNodeProps = ({ option }) => ({
-  class: option.type === "blob" ? "tree-node-file" : "tree-node-dir",
-});
+  class: option.type === 'blob' ? 'tree-node-file' : 'tree-node-dir'
+})
 
 const renderTreeLabel = ({ option }) => {
-  return h("span", { class: "tree-node" }, [
-    h("span", { class: option.type === "tree" ? "icon-folder" : "icon-doc" }),
-    h("span", { style: "margin-left: 4px" }, option.name),
-  ]);
-};
+  return h('span', { class: 'tree-node' }, [
+    h('span', { class: option.type === 'tree' ? 'icon-folder' : 'icon-doc' }),
+    h('span', { style: 'margin-left: 4px' }, option.name)
+  ])
+}
 
-const getFileName = (path) => (path ? path.split("/").pop() : "");
+const getFileName = (path) => (path ? path.split('/').pop() : '')
 const getScoreType = (score) => {
-  if (typeof score !== "number" || isNaN(score)) return "default";
-  if (score >= 80) return "success";
-  if (score >= 60) return "warning";
-  return "error";
-};
+  if (typeof score !== 'number' || isNaN(score)) return 'default'
+  if (score >= 80) return 'success'
+  if (score >= 60) return 'warning'
+  return 'error'
+}
 
 const loadBranches = async () => {
-  branchesLoading.value = true;
+  branchesLoading.value = true
   try {
-    const pid = parseInt(route.params.id);
-    const cacheKey = `project_${pid}_branches`;
+    const pid = parseInt(route.params.id)
+    const cacheKey = `project_${pid}_branches`
     if (branchCache.value[cacheKey]) {
-      branches.value = branchCache.value[cacheKey];
+      branches.value = branchCache.value[cacheKey]
     } else {
-      const resp = await fileReviewApi.getBranches(pid);
-      branches.value = resp.branches || [];
-      branchCache.value[cacheKey] = branches.value;
+      const resp = await fileReviewApi.getBranches(pid)
+      branches.value = resp.branches || []
+      branchCache.value[cacheKey] = branches.value
     }
-    if (!project.value) project.value = projectStore.currentProject;
+    if (!project.value) project.value = projectStore.currentProject
     selectedBranch.value =
-      project.value?.default_branch || branches.value[0]?.name;
-    if (selectedBranch.value) await loadRootFileTree();
+      project.value?.default_branch || branches.value[0]?.name
+    if (selectedBranch.value) await loadRootFileTree()
   } catch (error) {
-    message.error("加载分支失败");
+    message.error('加载分支失败')
   } finally {
-    branchesLoading.value = false;
+    branchesLoading.value = false
   }
-};
+}
 
 const handleLoad = async (node) => {
   if (!node.isLeaf) {
     try {
-      const pid = parseInt(route.params.id);
-      const cacheKey = `project_${pid}_branch_${selectedBranch.value}_path_${node.key}`;
-      let items = fileTreeCache.value[cacheKey];
+      const pid = parseInt(route.params.id)
+      const cacheKey = `project_${pid}_branch_${selectedBranch.value}_path_${node.key}`
+      let items = fileTreeCache.value[cacheKey]
       if (!items) {
         const resp = await fileReviewApi.getFileTree(pid, {
           branch: selectedBranch.value,
-          path: node.key,
-        });
-        items = resp.file_tree || [];
-        fileTreeCache.value[cacheKey] = items;
+          path: node.key
+        })
+        items = resp.file_tree || []
+        fileTreeCache.value[cacheKey] = items
       }
       node.children = items.map((i) => ({
         ...i,
         key: i.path,
         label: i.name,
-        isLeaf: i.type === "blob",
-        children: undefined,
-      }));
+        isLeaf: i.type === 'blob',
+        children: undefined
+      }))
     } catch (error) {
-      node.children = [];
+      node.children = []
     }
   }
-};
+}
 
 const loadRootFileTree = async () => {
   try {
-    const pid = parseInt(route.params.id);
-    const cacheKey = `project_${pid}_branch_${selectedBranch.value}_path_`;
-    let items = fileTreeCache.value[cacheKey];
+    const pid = parseInt(route.params.id)
+    const cacheKey = `project_${pid}_branch_${selectedBranch.value}_path_`
+    let items = fileTreeCache.value[cacheKey]
     if (!items) {
       const resp = await fileReviewApi.getFileTree(pid, {
         branch: selectedBranch.value,
-        path: "",
-      });
-      items = resp.file_tree || [];
-      fileTreeCache.value[cacheKey] = items;
+        path: ''
+      })
+      items = resp.file_tree || []
+      fileTreeCache.value[cacheKey] = items
     }
     fileTreeData.value = items.map((i) => ({
       ...i,
       key: i.path,
       label: i.name,
-      isLeaf: i.type === "blob",
-      children: undefined,
-    }));
-    filteredFileTreeData.value = fileTreeData.value;
+      isLeaf: i.type === 'blob',
+      children: undefined
+    }))
+    filteredFileTreeData.value = fileTreeData.value
   } catch (error) {
-    message.error("加载文件树失败");
+    message.error('加载文件树失败')
   }
-};
+}
 
 const onBranchChange = async () => {
-  selectedFiles.value = [];
-  checkedKeys.value = [];
-  searchKeyword.value = "";
-  fileTreeCache.value = {};
-  await loadRootFileTree();
-};
+  selectedFiles.value = []
+  checkedKeys.value = []
+  searchKeyword.value = ''
+  fileTreeCache.value = {}
+  await loadRootFileTree()
+}
 
 const handleCheck = (keys) => {
-  checkedKeys.value = keys;
+  checkedKeys.value = keys
   selectedFiles.value = keys.filter((key) => {
-    const node = findNode(fileTreeData.value, key);
-    return node && node.type === "blob";
-  });
-  if (selectedFiles.value.length > 5) message.warning("最多5个文件");
-};
+    const node = findNode(fileTreeData.value, key)
+    return node && node.type === 'blob'
+  })
+  if (selectedFiles.value.length > 5) message.warning('最多5个文件')
+}
 
 const findNode = (data, key) => {
   for (const item of data) {
-    if (item.key === key) return item;
+    if (item.key === key) return item
     if (item.children) {
-      const found = findNode(item.children, key);
-      if (found) return found;
+      const found = findNode(item.children, key)
+      if (found) return found
     }
   }
-  return null;
-};
+  return null
+}
 
 const clearSelection = () => {
-  checkedKeys.value = [];
-  selectedFiles.value = [];
-};
+  checkedKeys.value = []
+  selectedFiles.value = []
+}
 
 // 取消审查
 const handleCancelReview = () => {
   if (cancelReview.value) {
-    cancelReview.value();
-    cancelReview.value = null;
+    cancelReview.value()
+    cancelReview.value = null
   }
-  reviewing.value = false;
-  reviewProgress.value = { current: 0, total: 0, currentFile: '' };
-  retryStatus.value = { isRetrying: false, retryCount: 0, maxRetries: 3 };
+  reviewing.value = false
+  reviewProgress.value = { current: 0, total: 0, currentFile: '' }
+  retryStatus.value = { isRetrying: false, retryCount: 0, maxRetries: 3 }
 
   // 清除会话状态
-  const sessionKey = `file_review_${route.params.id}`;
-  localStorage.removeItem(sessionKey);
+  const sessionKey = `file_review_${route.params.id}`
+  localStorage.removeItem(sessionKey)
 
-  message.info("已取消审查");
-};
+  message.info('已取消审查')
+}
 
 // 检查并恢复会话
 const checkAndRestoreSession = () => {
-  const sessionKey = `file_review_${route.params.id}`;
-  const sessionData = localStorage.getItem(sessionKey);
+  const sessionKey = `file_review_${route.params.id}`
+  const sessionData = localStorage.getItem(sessionKey)
 
   if (sessionData) {
     try {
-      const session = JSON.parse(sessionData);
-      const sessionAge = Date.now() - session.timestamp;
+      const session = JSON.parse(sessionData)
+      const sessionAge = Date.now() - session.timestamp
 
       // 会话超过 1 小时则不恢复
       if (sessionAge > 3600000) {
-        localStorage.removeItem(sessionKey);
-        return;
+        localStorage.removeItem(sessionKey)
+        return
       }
 
       // 提示用户恢复
       const shouldRestore = confirm(
         `检测到未完成的审查会话（${session.selectedFiles.length} 个文件，${Math.round((Date.now() - session.startTime) / 1000)}秒前开始），是否恢复？`
-      );
+      )
 
       if (shouldRestore) {
-        selectedFiles.value = session.selectedFiles;
-        selectedBranch.value = session.selectedBranch;
-        checkedKeys.value = session.selectedFiles;
-        message.info("已恢复审查会话，请点击开始审查");
+        selectedFiles.value = session.selectedFiles
+        selectedBranch.value = session.selectedBranch
+        checkedKeys.value = session.selectedFiles
+        message.info('已恢复审查会话，请点击开始审查')
       } else {
-        localStorage.removeItem(sessionKey);
+        localStorage.removeItem(sessionKey)
       }
     } catch (e) {
-      console.error('恢复会话失败:', e);
-      localStorage.removeItem(sessionKey);
+      console.error('恢复会话失败:', e)
+      localStorage.removeItem(sessionKey)
     }
   }
-};
+}
 
 // 格式化耗时
 const formatDuration = (ms) => {
-  if (!ms) return '-';
-  if (ms < 1000) return `${ms}ms`;
-  return `${(ms / 1000).toFixed(1)}s`;
-};
+  if (!ms) return '-'
+  if (ms < 1000) return `${ms}ms`
+  return `${(ms / 1000).toFixed(1)}s`
+}
 
 // 获取文件耗时
 const getFileTiming = (filePath) => {
-  const timing = fileTimings.value.find(t => t.file === filePath);
-  return timing?.duration;
-};
+  const timing = fileTimings.value.find(t => t.file === filePath)
+  return timing?.duration
+}
 
 // 轮询队列状态
 const startQueuePolling = () => {
   // 立即查询一次
-  fetchQueueStatus();
+  fetchQueueStatus()
 
   // 每 3 秒查询一次
-  queuePollingTimer = setInterval(fetchQueueStatus, 3000);
-};
+  queuePollingTimer = setInterval(fetchQueueStatus, 3000)
+}
 
 const fetchQueueStatus = async () => {
   try {
-    const status = await fileReviewApi.getQueueStatus();
-    queueStatus.value = status;
+    const status = await fileReviewApi.getQueueStatus()
+    queueStatus.value = status
   } catch (error) {
-    console.error('获取队列状态失败:', error);
+    console.error('获取队列状态失败:', error)
   }
-};
+}
 
 // 停止轮询
 const stopQueuePolling = () => {
   if (queuePollingTimer) {
-    clearInterval(queuePollingTimer);
-    queuePollingTimer = null;
+    clearInterval(queuePollingTimer)
+    queuePollingTimer = null
   }
-};
+}
 
 const startReview = async () => {
-  if (selectedFiles.value.length === 0) return message.warning("请选择文件");
+  if (selectedFiles.value.length === 0) return message.warning('请选择文件')
 
   // 清空之前的取消函数
   if (cancelReview.value) {
-    cancelReview.value();
-    cancelReview.value = null;
+    cancelReview.value()
+    cancelReview.value = null
   }
 
-  reviewing.value = true;
-  chatMessages.value = [];
-  errorMessages.value = [];
-  reviewProgress.value = { current: 0, total: 0, currentFile: '' };
-  retryStatus.value = { isRetrying: false, retryCount: 0, maxRetries: 3 };
-  fileTimings.value = [];
-  reviewStartTime.value = Date.now();
+  reviewing.value = true
+  chatMessages.value = []
+  errorMessages.value = []
+  reviewProgress.value = { current: 0, total: 0, currentFile: '' }
+  retryStatus.value = { isRetrying: false, retryCount: 0, maxRetries: 3 }
+  fileTimings.value = []
+  reviewStartTime.value = Date.now()
 
   // 保存会话状态到 localStorage（用于会话恢复）
-  const sessionKey = `file_review_${route.params.id}`;
+  const sessionKey = `file_review_${route.params.id}`
   localStorage.setItem(sessionKey, JSON.stringify({
     selectedFiles: selectedFiles.value,
     selectedBranch: selectedBranch.value,
     startTime: reviewStartTime.value,
     timestamp: Date.now()
-  }));
+  }))
 
   try {
-    const pid = parseInt(route.params.id);
+    const pid = parseInt(route.params.id)
 
     // 使用流式 API
     cancelReview.value = fileReviewApi.reviewFilesStream(
       pid,
       {
         branch: selectedBranch.value,
-        file_paths: selectedFiles.value,
+        file_paths: selectedFiles.value
       },
       {
         onStart: (total) => {
-          reviewProgress.value.total = total;
-          logger.debug(`开始审查 ${total} 个文件`);
+          reviewProgress.value.total = total
+          logger.debug(`开始审查 ${total} 个文件`)
         },
         onProgress: (current, total, filePath) => {
           // 记录文件开始时间
           if (reviewProgress.value.current !== current) {
-            const existingTiming = fileTimings.value.find(t => t.file === filePath);
+            const existingTiming = fileTimings.value.find(t => t.file === filePath)
             if (!existingTiming) {
               fileTimings.value.push({
                 file: filePath,
                 startTime: Date.now(),
                 endTime: null,
                 duration: null
-              });
+              })
             }
           }
 
-          reviewProgress.value.current = current;
-          reviewProgress.value.currentFile = filePath;
-          logger.debug(`进度: ${current}/${total} - ${filePath}`);
+          reviewProgress.value.current = current
+          reviewProgress.value.currentFile = filePath
+          logger.debug(`进度: ${current}/${total} - ${filePath}`)
         },
         onResult: (fileIndex, data) => {
           // 记录文件结束时间
-          const timing = fileTimings.value.find(t => t.file === data.file_path);
+          const timing = fileTimings.value.find(t => t.file === data.file_path)
           if (timing) {
-            timing.endTime = Date.now();
-            timing.duration = timing.endTime - timing.startTime;
+            timing.endTime = Date.now()
+            timing.duration = timing.endTime - timing.startTime
           }
 
           if (data.error) {
-            errorMessages.value.push(data);
+            errorMessages.value.push(data)
           } else {
-            chatMessages.value.push(data);
+            chatMessages.value.push(data)
           }
         },
         onDone: (totalResults, totalErrors) => {
-          reviewing.value = false;
-          reviewProgress.value = { current: 0, total: 0, currentFile: '' };
-          retryStatus.value = { isRetrying: false, retryCount: 0, maxRetries: 3 };
-          cancelReview.value = null;
+          reviewing.value = false
+          reviewProgress.value = { current: 0, total: 0, currentFile: '' }
+          retryStatus.value = { isRetrying: false, retryCount: 0, maxRetries: 3 }
+          cancelReview.value = null
 
           // 清除会话状态
-          const sessionKey = `file_review_${route.params.id}`;
-          localStorage.removeItem(sessionKey);
+          const sessionKey = `file_review_${route.params.id}`
+          localStorage.removeItem(sessionKey)
 
           // 计算总耗时
-          const totalDuration = Date.now() - reviewStartTime.value;
+          const totalDuration = Date.now() - reviewStartTime.value
           const avgDuration = fileTimings.value.length > 0
             ? Math.round(fileTimings.value.reduce((sum, t) => sum + (t.duration || 0), 0) / fileTimings.value.length)
-            : 0;
+            : 0
 
           message.success(
-            `完成：${totalResults} 成功，${totalErrors} 失败（总耗时: ${Math.round(totalDuration / 1000)}s，平均: ${avgDuration}ms/文件）`,
-          );
+            `完成：${totalResults} 成功，${totalErrors} 失败（总耗时: ${Math.round(totalDuration / 1000)}s，平均: ${avgDuration}ms/文件）`
+          )
         },
         onRetrying: (retryCount, maxRetries) => {
           retryStatus.value = {
             isRetrying: true,
-            retryCount: retryCount,
-            maxRetries: maxRetries
-          };
-          message.warning(`网络中断，正在重连... (${retryCount}/${maxRetries})`);
+            retryCount,
+            maxRetries
+          }
+          message.warning(`网络中断，正在重连... (${retryCount}/${maxRetries})`)
         },
         onError: (error) => {
-          console.error('审查错误:', error);
-          message.error(`审查失败: ${error.message}`);
-          reviewing.value = false;
-          reviewProgress.value = { current: 0, total: 0, currentFile: '' };
-          retryStatus.value = { isRetrying: false, retryCount: 0, maxRetries: 3 };
-          cancelReview.value = null;
+          console.error('审查错误:', error)
+          message.error(`审查失败: ${error.message}`)
+          reviewing.value = false
+          reviewProgress.value = { current: 0, total: 0, currentFile: '' }
+          retryStatus.value = { isRetrying: false, retryCount: 0, maxRetries: 3 }
+          cancelReview.value = null
 
           // 清除会话状态
-          const sessionKey = `file_review_${route.params.id}`;
-          localStorage.removeItem(sessionKey);
+          const sessionKey = `file_review_${route.params.id}`
+          localStorage.removeItem(sessionKey)
         }
       }
-    );
+    )
   } catch (error) {
-    console.error('启动审查失败:', error);
-    message.error("审查失败");
-    reviewing.value = false;
-    reviewProgress.value = { current: 0, total: 0, currentFile: '' };
-    retryStatus.value = { isRetrying: false, retryCount: 0, maxRetries: 3 };
-    cancelReview.value = null;
+    console.error('启动审查失败:', error)
+    message.error('审查失败')
+    reviewing.value = false
+    reviewProgress.value = { current: 0, total: 0, currentFile: '' }
+    retryStatus.value = { isRetrying: false, retryCount: 0, maxRetries: 3 }
+    cancelReview.value = null
 
     // 清除会话状态
-    const sessionKey = `file_review_${route.params.id}`;
-    localStorage.removeItem(sessionKey);
+    const sessionKey = `file_review_${route.params.id}`
+    localStorage.removeItem(sessionKey)
   }
-};
+}
 
 const goToHistory = () => {
   router.push({
-    name: "FileReviewHistory",
-    params: { id: route.params.id },
-  });
-};
+    name: 'FileReviewHistory',
+    params: { id: route.params.id }
+  })
+}
 
 const exportResults = () => {
-  if (chatMessages.value.length === 0) return message.warning("无结果可导出");
-  let mdTxt = `# 审查报告\n\n项目：${project.value?.name}\n分支：${selectedBranch.value}\n\n---\n\n`;
+  if (chatMessages.value.length === 0) return message.warning('无结果可导出')
+  let mdTxt = `# 审查报告\n\n项目：${project.value?.name}\n分支：${selectedBranch.value}\n\n---\n\n`
   chatMessages.value.forEach((m, i) => {
-    mdTxt += `## ${i + 1}. ${getFileName(m.file_path)}\n\n分数：${m.score?.toFixed(1)}\n\n${m.content}\n\n---\n\n`;
-  });
-  const blob = new Blob([mdTxt], { type: "text/markdown" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `review-${Date.now()}.md`;
-  a.click();
-  URL.revokeObjectURL(url);
-  message.success("导出成功");
-};
+    mdTxt += `## ${i + 1}. ${getFileName(m.file_path)}\n\n分数：${m.score?.toFixed(1)}\n\n${m.content}\n\n---\n\n`
+  })
+  const blob = new Blob([mdTxt], { type: 'text/markdown' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `review-${Date.now()}.md`
+  a.click()
+  URL.revokeObjectURL(url)
+  message.success('导出成功')
+}
 
-const goBack = () => router.go(-1);
+const goBack = () => router.go(-1)
 
 onMounted(async () => {
-  const pid = parseInt(route.params.id);
-  await projectStore.fetchProjectComplete(pid);
-  project.value = projectStore.currentProject;
-  await loadBranches();
+  const pid = parseInt(route.params.id)
+  await projectStore.fetchProjectComplete(pid)
+  project.value = projectStore.currentProject
+  await loadBranches()
   // 检查并恢复会话
-  checkAndRestoreSession();
+  checkAndRestoreSession()
   // 开始轮询队列状态
-  startQueuePolling();
-});
+  startQueuePolling()
+})
 
 // 组件卸载时清理队列轮询
 onBeforeUnmount(() => {
-  stopQueuePolling();
-});
+  stopQueuePolling()
+})
 </script>
 
 <style scoped>

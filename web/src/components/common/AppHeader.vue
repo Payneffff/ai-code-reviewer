@@ -1,7 +1,11 @@
 <template>
   <div class="app-header">
-    <h1 class="app-title">AI 代码审查系统</h1>
-    <div class="app-subtitle">智能代码质量分析平台</div>
+    <h1 class="app-title">
+      AI 代码审查系统
+    </h1>
+    <div class="app-subtitle">
+      智能代码质量分析平台
+    </div>
   </div>
 </template>
 
