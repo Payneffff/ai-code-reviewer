@@ -1,0 +1,53 @@
+# EditorConfig is awesome: https://EditorConfig.org
+# 使用 @editorconfig/check 在本地验证: https://github.com/editorconfig-checker/editorconfig-checker
+
+root = true
+
+[*]
+charset = utf-8
+indent_style = space
+indent_size = 2
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.md]
+trim_trailing_whitespace = false
+
+# Vue 文件
+[*.vue]
+indent_style = space
+indent_size = 2
+
+# JavaScript 文件
+[*.{js,jsx,ts,tsx}]
+indent_style = space
+indent_size = 2
+
+# JSON 文件
+[*.json]
+indent_style = space
+indent_size = 2
+
+# HTML 文件
+[*.{html,htm}]
+indent_style = space
+indent_size = 2
+
+# CSS 文件
+[*.{css,scss,sass,less}]
+indent_style = space
+indent_size = 2
+
+# YAML 文件
+[*.{yml,yaml}]
+indent_style = space
+indent_size = 2
+
+# Markdown 文件
+[*.md]
+trim_trailing_whitespace = false
+
+# 制表符缩进的文件（Makefile 等）
+[Makefile]
+indent_style = tab

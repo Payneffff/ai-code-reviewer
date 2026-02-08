@@ -1,0 +1,12 @@
+#!/usr/bin/env sh
+. "$(dirname "$0")/_/husky.sh"
+
+echo "🔍 运行 ESLint 检查..."
+npm run lint -- --max-warnings=0
+
+if [ $? -ne 0 ]; then
+  echo "❌ ESLint 检查失败"
+  exit 1
+fi
+
+echo "✅ ESLint 检查通过"

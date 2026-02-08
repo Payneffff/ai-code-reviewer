@@ -1,14 +1,16 @@
 {
   "name": "web-vue",
-  "private": true,
   "version": "0.0.0",
+  "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint --ext .js,.vue src",
-    "lint:fix": "eslint --ext .js,.vue src --fix"
+    "lint:fix": "eslint --ext .js,.vue src --fix",
+    "format": "eslint --ext .js,.vue src --fix",
+    "prepare": "husky install"
   },
   "dependencies": {
     "@vicons/ionicons5": "0.13.0",
@@ -27,9 +29,16 @@
     "@vitejs/plugin-vue": "^6.0.4",
     "eslint": "^8.57.0",
     "eslint-plugin-vue": "^9.20.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^15.2.11",
     "sass": "^1.97.3",
     "unplugin-auto-import": "^21.0.0",
     "unplugin-vue-components": "^31.0.0",
     "vite": "^7.2.4"
+  },
+  "lint-staged": {
+    "*.{js,jsx,ts,tsx,vue}": [
+      "eslint --fix"
+    ]
   }
 }
