@@ -33,7 +33,6 @@ WORKDIR /app
 # 安装系统依赖
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
-    supervisor \
     && rm -rf /var/lib/apt/lists/*
 
 # 复制依赖文件
@@ -62,27 +61,8 @@ COPY --from=frontend-builder /web/dist ./web/dist
 HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
     CMD curl -f http://localhost:5001/health || exit 1
 
-# ============================================
-# 阶段 3: 应用服务
-# ============================================
-FROM base AS app
-
-# 复制 supervisord 配置
-COPY config/supervisord.app.conf /etc/supervisor/conf.d/supervisord.conf
-
 # 暴露端口
 EXPOSE 5001
 
-# 使用 supervisord 启动
-CMD ["/usr/bin/supervisord", "-c", "/etc/supervisor/conf.d/supervisord.conf"]
-
-# ============================================
-# 阶段 4: Worker 服务
-# ============================================
-FROM base AS worker
-
-# 复制 supervisord 配置
-COPY config/supervisord.worker.conf /etc/supervisor/conf.d/supervisord.conf
-
-# 使用 supervisord 启动
-CMD ["/usr/bin/supervisord", "-c", "/etc/supervisor/conf.d/supervisord.conf"]
+# 直接启动应用
+CMD ["python", "main.py"]

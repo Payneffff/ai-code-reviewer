@@ -4,7 +4,6 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-      target: app
     container_name: ai-code-reviewer
     ports:
       - "5001:5001"
