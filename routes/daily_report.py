@@ -18,7 +18,12 @@ from src.entity.report_entity import ReportEntity, ReportConfig
 from src.service.report_service import ReportService
 from src.utils.report_generator import ReportGenerator
 from src.utils.log import logger
-from src.utils.exceptions import DatabaseError, FileOperationError
+from src.utils.exceptions import (
+    DatabaseError, RecordNotFoundError, ValidationError,
+    AuthenticationError, GitPlatformError, ReviewError, ConfigurationError,
+    FileOperationError
+)
+from src.utils.error_handler import handle_exception
 
 router = APIRouter()
 
@@ -153,7 +158,9 @@ def generate_report(report_type: str) -> Dict:
             'message': f'{ReportConfig.get_type_label(report_type)}生成成功'
         }
 
-    except (DatabaseError, FileOperationError) as e:
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError,
+            FileOperationError) as e:
         logger.error(f"报告生成失败: {e.message}")
         return {
             'success': False,
@@ -205,8 +212,8 @@ def _export_report_to_file(report_entity: ReportEntity) -> Optional[str]:
 
 # ==================== API 路由 ====================
 
-@router.get("/review/daily_report", include_in_schema=False)
-async def daily_report():
+@router.get("/review/daily_report", include_in_schema=False, summary="生成日报（已废弃）")
+async def daily_report() -> dict:
     """
     生成并发送每日代码日报
 

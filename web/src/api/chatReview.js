@@ -113,7 +113,7 @@ export function chatStream(projectId, data, { onChunk, onDone, onError }) {
     })
     .catch(error => {
       if (error.name === 'AbortError') {
-        console.log('Stream cancelled by user')
+        // 用户主动取消，不输出日志
       } else {
         onError && onError(error)
       }

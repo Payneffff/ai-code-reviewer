@@ -18,8 +18,12 @@ from src.service.review_queue import review_queue
 from src.utils.code_reviewer import CodeReviewer
 from src.utils.log import logger
 from src.utils.pandas_helper import clean_dataframe_for_json, safe_json_loads
+from src.utils.exceptions import (
+    DatabaseError, RecordNotFoundError, ValidationError,
+    AuthenticationError, GitPlatformError, ReviewError, ConfigurationError
+)
+from src.utils.error_handler import handle_exception
 from routes.constants import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, MIN_PAGE_SIZE
-from src.utils.exceptions import DatabaseError, ReviewError, ValidationError
 from src.utils.security import validate_input
 
 router = APIRouter()
@@ -50,7 +54,7 @@ class FileReviewLogsResponse(BaseModel):
 async def get_project_branches(
     project_id: int,
     current_user: str = Depends(get_current_user_async)
-):
+) -> dict:
     """获取项目分支列表
 
     Args:
@@ -85,14 +89,14 @@ async def get_project_branches(
 
     except HTTPException:
         raise
-    except (DatabaseError, ReviewError, ValidationError) as e:
-        logger.error(f"操作失败: {e.message}")
-        raise HTTPException(status_code=400, detail=e.message)
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "获取项目分支列表")
     except Exception as e:
         logger.error(f"Failed to get project branches: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(e)
+            detail="获取项目分支列表失败"
         )
 
 
@@ -102,7 +106,7 @@ async def get_project_filetree(
     branch: str = Query(..., description="分支名称"),
     path: str = Query(default="", description="文件路径"),
     current_user: str = Depends(get_current_user_async)
-):
+) -> dict:
     """获取项目文件树
 
     Args:
@@ -139,14 +143,14 @@ async def get_project_filetree(
 
     except HTTPException:
         raise
-    except (DatabaseError, ReviewError, ValidationError) as e:
-        logger.error(f"操作失败: {e.message}")
-        raise HTTPException(status_code=400, detail=e.message)
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "获取项目文件树")
     except Exception as e:
         logger.error(f"Failed to get project filetree: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(e)
+            detail="获取项目文件树失败"
         )
 
 
@@ -283,14 +287,14 @@ async def review_project_file(
 
     except HTTPException:
         raise
-    except (DatabaseError, ReviewError, ValidationError) as e:
-        logger.error(f"操作失败: {e.message}")
-        raise HTTPException(status_code=400, detail=e.message)
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "审查文件")
     except Exception as e:
         logger.error(f"Failed to review project file: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(e)
+            detail="审查文件失败"
         )
 
 
@@ -524,19 +528,19 @@ async def get_file_review_logs(
             'total': total
         }
 
-    except (DatabaseError, ReviewError, ValidationError) as e:
-        logger.error(f"操作失败: {e.message}")
-        raise HTTPException(status_code=400, detail=e.message)
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "获取文件审查记录")
     except Exception as e:
         logger.error(f"Failed to get file review logs: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(e)
+            detail="获取文件审查记录失败"
         )
 
 
 @router.get("/api/review/queue/status", summary="获取审查队列状态")
-async def get_queue_status(current_user: str = Depends(get_current_user_async)):
+async def get_queue_status(current_user: str = Depends(get_current_user_async)) -> dict:
     """获取当前审查队列状态
 
     Returns:
@@ -545,13 +549,13 @@ async def get_queue_status(current_user: str = Depends(get_current_user_async)):
     try:
         status = review_queue.get_queue_status()
         return status
-    except (DatabaseError, ReviewError, ValidationError) as e:
-        logger.error(f"操作失败: {e.message}")
-        raise HTTPException(status_code=400, detail=e.message)
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "获取队列状态")
     except Exception as e:
         logger.error(f"Failed to get queue status: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(e)
+            detail="获取队列状态失败"
         )
 

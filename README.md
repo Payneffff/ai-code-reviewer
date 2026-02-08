@@ -337,6 +337,110 @@ ENABLE_DAILY_REPORT=1
 
 详细配置请参考 [配置指南](docs/CONFIGURATION_GUIDE.md)
 
+## 🎨 代码规范
+
+### 后端规范
+
+**代码风格**：
+- 遵循 PEP 8 规范
+- 使用 4 空格缩进
+- 行长度限制 120 字符
+- 使用 Google 风格的文档字符串
+
+**类型注解**：
+- 所有函数必须添加类型注解
+- 使用 Pydantic 模型验证 API 请求/响应
+- 路由函数必须声明返回类型
+
+**异常处理**：
+- 使用自定义异常类（`src/utils/exceptions.py`）
+- 统一通过 `handle_exception` 处理异常
+- 不得使用裸 `except`，必须明确捕获异常类型
+
+**日志规范**：
+- 使用 `logger.debug()` 输出调试信息
+- 使用 `logger.info()` 记录重要操作
+- 使用 `logger.error()` 记录错误
+
+### 前端规范
+
+**代码风格**：
+- 使用 Vue 3 Composition API
+- 使用 `<script setup>` 语法
+- 组件名使用 PascalCase
+- 文件名使用 kebab-case
+
+**日志规范**：
+- 开发环境使用 `logger.debug()` 输出调试信息
+- 生产环境不输出调试日志
+- 使用统一的 logger 工具（`utils/logger.js`）
+
+**错误处理**：
+- 组件内使用 `try-catch` 捕获错误
+- 全局错误通过 `App.vue` 的 `onErrorCaptured` 处理
+- 使用 Naive UI 的 message 组件显示错误
+
+### 测试规范
+
+**测试组织**：
+- 测试文件放在 `tests/` 目录
+- 测试文件名以 `test_` 开头
+- 测试类名以 `Test` 开头
+- 测试方法名以 `test_` 开头
+
+**测试编写**：
+- 使用 pytest 框架
+- 每个测试用例应该是独立的
+- 使用描述性的测试名称
+- 添加必要的文档字符串
+
+运行测试：
+
+```bash
+# 安装测试依赖
+pip install pytest pytest-cov
+
+# 运行所有测试
+pytest
+
+# 运行特定测试文件
+pytest tests/test_error_handler.py
+
+# 生成覆盖率报告
+pytest --cov=src --cov-report=html
+```
+
+### Git 规范
+
+**提交信息**：
+- 使用清晰的提交消息
+- 提交消息格式：`<type>: <description>`
+- type: `feat`, `fix`, `refactor`, `docs`, `test`, `style`, `chore`
+
+示例：
+```
+feat: 添加增量审查功能
+fix: 修复 Webhook 签名验证错误
+docs: 更新 README 添加部署说明
+test: 添加异常处理测试用例
+```
+
+**代码审查**：
+- 所有代码提交前必须通过 PEP 8 检查
+- 后端使用 `black` 格式化代码
+- 前端使用 `eslint` 检查代码
+
+```bash
+# 后端代码格式化
+pip install black
+black src/ routes/
+
+# 前端代码检查
+cd web
+npm run lint
+npm run lint:fix
+```
+
 ## 📚 文档
 
 - [配置指南](docs/CONFIGURATION_GUIDE.md) - 环境变量和功能配置

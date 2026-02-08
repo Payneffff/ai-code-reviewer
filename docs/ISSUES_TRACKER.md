@@ -6,10 +6,10 @@
 
 | ID | 问题描述 | 文件 | 行号 | 状态 | 负责人 | 预估工时 |
 |----|---------|------|------|------|--------|----------|
-| H-01 | webhook.py 语法错误和异常处理问题 | routes/webhook.py | 200-210, 287-298 | ⏳ 待修复 | - | 30分钟 |
-| H-02 | daily_report.py 返回类型不一致 | routes/daily_report.py | 174-210, 326-337 | ⏳ 待修复 | - | 20分钟 |
-| H-03 | reports.py JSON 导入位置不当 | routes/reports.py | 147, 302 | ⏳ 待修复 | - | 15分钟 |
-| H-04 | constants.py 缺少常用时间常量 | routes/constants.py | - | ⏳ 待修复 | - | 30分钟 |
+| H-01 | webhook.py 语法错误和异常处理问题 | routes/webhook.py | 200-210, 287-298 | ✅ 已完成 | Claude | 30分钟 |
+| H-02 | daily_report.py 返回类型不一致 | routes/daily_report.py | 174-210, 326-337 | ✅ 已完成 | Claude | 20分钟 |
+| H-03 | reports.py JSON 导入位置不当 | routes/reports.py | 147, 302 | ✅ 已完成 | Claude | 15分钟 |
+| H-04 | constants.py 缺少常用时间常量 | routes/constants.py | - | ✅ 已完成 | Claude | 30分钟 |
 
 **高优先级总计**: 1 小时 35 分钟
 

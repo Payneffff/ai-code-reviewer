@@ -35,7 +35,7 @@ class TestNotificationRequest(BaseModel):
 @router.get("/api/settings/notification", response_model=NotificationSettingsResponse, summary="获取通知配置")
 async def get_notification_settings(
     current_user: str = Depends(get_current_user_async)
-):
+) -> NotificationSettingsResponse:
     """获取通知配置
 
     Args:
@@ -85,7 +85,7 @@ async def get_notification_settings(
 async def test_notification(
     request_data: TestNotificationRequest,
     current_user: str = Depends(get_current_user_async)
-):
+) -> dict:
     """测试通知发送
 
     Args:

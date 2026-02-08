@@ -216,6 +216,7 @@ import { fileReviewApi } from "@/api/fileReview";
 import { useMessage, NIcon } from "naive-ui";
 import { ArrowBack, Search } from "@vicons/ionicons5";
 import MarkdownRenderer from "@/components/common/MarkdownRenderer.vue";
+import logger from "@/utils/logger";
 
 const route = useRoute();
 const router = useRouter();
@@ -527,7 +528,7 @@ const startReview = async () => {
       {
         onStart: (total) => {
           reviewProgress.value.total = total;
-          console.log(`开始审查 ${total} 个文件`);
+          logger.debug(`开始审查 ${total} 个文件`);
         },
         onProgress: (current, total, filePath) => {
           // 记录文件开始时间
@@ -545,7 +546,7 @@ const startReview = async () => {
 
           reviewProgress.value.current = current;
           reviewProgress.value.currentFile = filePath;
-          console.log(`进度: ${current}/${total} - ${filePath}`);
+          logger.debug(`进度: ${current}/${total} - ${filePath}`);
         },
         onResult: (fileIndex, data) => {
           // 记录文件结束时间

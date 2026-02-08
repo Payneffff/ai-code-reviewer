@@ -126,14 +126,14 @@ export const fileReviewApi = {
           if (isCancelled) return
 
           if (error.name === 'AbortError') {
-            console.log('Stream cancelled by user')
+            // 用户主动取消，不输出日志
             return
           }
 
           // 网络错误或超时，尝试重连
           if (retryCount < maxRetries) {
             retryCount++
-            console.log(`Connection lost, retrying... (${retryCount}/${maxRetries})`)
+            // 重试日志由调用方处理
 
             // 通知重试状态
             onRetrying && onRetrying(retryCount, maxRetries)
@@ -143,7 +143,7 @@ export const fileReviewApi = {
               if (!isCancelled) connectStream()
             }, 1000 * retryCount)
           } else {
-            console.error('Max retries reached, giving up')
+            // 错误通过 onError 回调传递
             onError && onError(new Error(`连接失败，已重试 ${maxRetries} 次`))
           }
         })

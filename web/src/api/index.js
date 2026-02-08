@@ -98,7 +98,10 @@ class ApiClient {
       fetchOptions.body = JSON.stringify(data);
     }
 
-    console.log(`[API] ${method} ${fullUrl}`);
+    // 生产环境不输出调试日志
+    if (import.meta.env.MODE === 'development') {
+      console.log(`[API] ${method} ${fullUrl}`);
+    }
 
     // 设置超时（支持请求级别的超时配置）
     const controller = new AbortController();

@@ -36,3 +36,6 @@ MAX_SCORE = 100  # 最大评分
 EXCELLENT_SCORE_THRESHOLD = 90  # 优秀评分阈值
 GOOD_SCORE_THRESHOLD = 80  # 良好评分阈值
 PASS_SCORE_THRESHOLD = 60  # 及格评分阈值
+
+# ==================== 质量分析常量 ====================
+DEFAULT_DAILY_COMMIT_RATE = 10  # 默认每天提交次数（用于估算覆盖率）

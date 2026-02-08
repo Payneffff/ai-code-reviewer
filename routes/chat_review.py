@@ -11,7 +11,11 @@ from pydantic import BaseModel, Field
 from dependencies import get_current_user_async
 from src.service.chat_review_service import ChatReviewService
 from src.utils.log import logger
-from src.utils.exceptions import DatabaseError, LLMError
+from src.utils.exceptions import (
+    DatabaseError, RecordNotFoundError, ValidationError,
+    AuthenticationError, GitPlatformError, ReviewError, ConfigurationError
+)
+from src.utils.error_handler import handle_exception
 
 router = APIRouter()
 
@@ -84,14 +88,14 @@ async def create_chat_session(
 
     except HTTPException:
         raise
-    except (DatabaseError, LLMError) as e:
-        logger.error(f"对话审查失败: {e.message}")
-        raise HTTPException(status_code=500, detail=e.message)
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "创建对话会话")
     except Exception as e:
         logger.error(f"Failed to create chat session: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(e)
+            detail="创建对话会话失败"
         )
 
 
@@ -127,14 +131,14 @@ async def get_chat_sessions(
 
     except HTTPException:
         raise
-    except (DatabaseError, LLMError) as e:
-        logger.error(f"对话审查失败: {e.message}")
-        raise HTTPException(status_code=500, detail=e.message)
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "获取对话会话列表")
     except Exception as e:
         logger.error(f"Failed to get chat sessions: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(e)
+            detail="获取对话会话列表失败"
         )
 
 
@@ -178,14 +182,14 @@ async def get_chat_history(
 
     except HTTPException:
         raise
-    except (DatabaseError, LLMError) as e:
-        logger.error(f"对话审查失败: {e.message}")
-        raise HTTPException(status_code=500, detail=e.message)
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "获取对话历史")
     except Exception as e:
         logger.error(f"Failed to get chat history: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(e)
+            detail="获取对话历史失败"
         )
 
 
@@ -252,12 +256,13 @@ async def chat_review_stream(
 
                 yield f"data: {json.dumps({'type': 'done'})}\n\n"
 
-            except (DatabaseError, LLMError) as e:
-        logger.error(f"对话审查失败: {e.message}")
-        raise HTTPException(status_code=500, detail=e.message)
-    except Exception as e:
+            except (DatabaseError, ValidationError, AuthenticationError,
+                    GitPlatformError, ReviewError, ConfigurationError) as e:
+                logger.error(f"对话审查失败: {e.message}")
+                yield f"data: {json.dumps({'type': 'error', 'message': e.message}, ensure_ascii=False)}\n\n"
+            except Exception as e:
                 logger.error(f"Chat error: {e}")
-                yield f"data: {json.dumps({'type': 'error', 'message': str(e)})}\n\n"
+                yield f"data: {json.dumps({'type': 'error', 'message': str(e)}, ensure_ascii=False)}\n\n"
 
         return StreamingResponse(
             generate(),
@@ -271,12 +276,12 @@ async def chat_review_stream(
 
     except HTTPException:
         raise
-    except (DatabaseError, LLMError) as e:
-        logger.error(f"对话审查失败: {e.message}")
-        raise HTTPException(status_code=500, detail=e.message)
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "对话审查")
     except Exception as e:
         logger.error(f"Failed to start chat stream: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(e)
+            detail="对话审查失败"
         )

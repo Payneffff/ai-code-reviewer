@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 import pandas as pd
 from src.database.factory import DatabaseFactory
 from src.utils.log import logger
-from routes.constants import UNLIMITED
+from routes.constants import UNLIMITED, DEFAULT_DAILY_COMMIT_RATE, ONE_MONTH_DAYS
 
 
 class QualityAnalyticsService:
@@ -117,8 +117,8 @@ class QualityAnalyticsService:
                 return 0.0
 
             # 临时算法：基于最近30天的审查次数估算
-            # 假设每天平均有 10 次提交需要审查
-            estimated_total_commits = 300  # 30天 * 10次/天
+            # 假设每天平均有 DEFAULT_DAILY_COMMIT_RATE 次提交需要审查
+            estimated_total_commits = ONE_MONTH_DAYS * DEFAULT_DAILY_COMMIT_RATE
             coverage_rate = min(100, (total_reviews / estimated_total_commits) * 100)
 
             return round(float(coverage_rate), 2)

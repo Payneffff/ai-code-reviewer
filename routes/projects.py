@@ -13,6 +13,11 @@ from src.middleware.permission import get_accessible_projects_filter
 from src.service.project_service import ProjectService
 from src.service.review_service import ReviewService
 from src.utils.log import logger
+from src.utils.exceptions import (
+    DatabaseError, RecordNotFoundError, ValidationError,
+    AuthenticationError, GitPlatformError, ReviewError, ConfigurationError
+)
+from src.utils.error_handler import handle_exception
 from routes.constants import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, MIN_PAGE_SIZE
 
 router = APIRouter()
@@ -90,11 +95,14 @@ async def get_projects(
 
         return result
 
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "获取项目列表")
     except Exception as e:
         logger.error(f"Failed to get projects: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(e)
+            detail="获取项目列表失败"
         )
 
 
@@ -102,7 +110,7 @@ async def get_projects(
 async def get_project_detail(
     project_id: int,
     current_user: dict = Depends(get_current_user_async)
-):
+) -> dict:
     """获取项目详情
 
     Args:
@@ -153,11 +161,14 @@ async def get_project_detail(
 
     except HTTPException:
         raise
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "获取项目详情")
     except Exception as e:
         logger.error(f"Failed to get project detail: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(e)
+            detail="获取项目详情失败"
         )
 
 
@@ -165,7 +176,7 @@ async def get_project_detail(
 async def get_project_statistics(
     project_id: int,
     current_user: str = Depends(get_current_user_async)
-):
+) -> dict:
     """获取项目统计信息
 
     Args:
@@ -195,11 +206,14 @@ async def get_project_statistics(
 
     except HTTPException:
         raise
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "获取项目统计信息")
     except Exception as e:
         logger.error(f"Failed to get project statistics: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(e)
+            detail="获取项目统计信息失败"
         )
 
 
@@ -210,7 +224,7 @@ async def get_project_reviews(
     page: int = Query(default=1, ge=1, description="页码"),
     page_size: int = Query(default=DEFAULT_PAGE_SIZE, ge=MIN_PAGE_SIZE, le=MAX_PAGE_SIZE, description="每页大小"),
     current_user: str = Depends(get_current_user_async)
-):
+) -> dict:
     """获取特定项目的审查日志
 
     Args:
@@ -272,11 +286,14 @@ async def get_project_reviews(
 
     except HTTPException:
         raise
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "获取项目审查日志")
     except Exception as e:
         logger.error(f"Failed to get project reviews: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(e)
+            detail="获取项目审查日志失败"
         )
 
 
@@ -285,7 +302,7 @@ async def update_project_config(
     project_id: int,
     request_data: UpdateProjectConfigRequest,
     current_user: str = Depends(get_current_user_async)
-):
+) -> dict:
     """更新项目配置（语言、架构等）
 
     Args:
@@ -349,9 +366,12 @@ async def update_project_config(
 
     except HTTPException:
         raise
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "更新项目配置")
     except Exception as e:
         logger.error(f"Failed to update project config: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(e)
+            detail="更新项目配置失败"
         )

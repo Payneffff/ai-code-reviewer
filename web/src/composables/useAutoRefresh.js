@@ -14,14 +14,18 @@ export function useAutoRefresh(callback, interval = 30000) {
       clearInterval(timer)
     }
     timer = setInterval(callback, interval)
-    console.log(`[AutoRefresh] Started with interval: ${interval}ms`)
+    if (import.meta.env.MODE === 'development') {
+      console.log(`[AutoRefresh] Started with interval: ${interval}ms`)
+    }
   }
 
   const stop = () => {
     if (timer) {
       clearInterval(timer)
       timer = null
-      console.log('[AutoRefresh] Stopped')
+      if (import.meta.env.MODE === 'development') {
+        console.log('[AutoRefresh] Stopped')
+      }
     }
   }
 

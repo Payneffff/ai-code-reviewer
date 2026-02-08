@@ -9,7 +9,11 @@ from pydantic import BaseModel, Field
 from dependencies import create_access_token, get_current_user_async
 from src.service.user_service import get_user_service
 from src.utils.log import logger
-from src.utils.exceptions import DatabaseError, RecordNotFoundError, AuthenticationError, ValidationError
+from src.utils.exceptions import (
+    DatabaseError, RecordNotFoundError, ValidationError,
+    AuthenticationError, GitPlatformError, ReviewError, ConfigurationError
+)
+from src.utils.error_handler import handle_exception
 
 router = APIRouter()
 
@@ -126,14 +130,14 @@ async def login(credentials: LoginRequest):
 
     except HTTPException:
         raise
-    except (DatabaseError, RecordNotFoundError, AuthenticationError, ValidationError) as e:
-        logger.error(f"操作失败: {e.message}")
-        raise HTTPException(status_code=400, detail=e.message)
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "用户登录")
     except Exception as e:
         logger.error(f"Login error: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="登录失败"
+            detail="用户登录失败"
         )
 
 
@@ -172,9 +176,9 @@ async def get_current_user(
 
     except HTTPException:
         raise
-    except (DatabaseError, RecordNotFoundError, AuthenticationError, ValidationError) as e:
-        logger.error(f"操作失败: {e.message}")
-        raise HTTPException(status_code=400, detail=e.message)
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "获取当前用户信息")
     except Exception as e:
         logger.error(f"Error getting current user: {e}")
         raise HTTPException(
@@ -227,9 +231,9 @@ async def get_users(
 
     except HTTPException:
         raise
-    except (DatabaseError, RecordNotFoundError, AuthenticationError, ValidationError) as e:
-        logger.error(f"操作失败: {e.message}")
-        raise HTTPException(status_code=400, detail=e.message)
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "获取用户列表")
     except Exception as e:
         logger.error(f"Error getting users: {e}")
         raise HTTPException(
@@ -275,9 +279,9 @@ async def disable_user(
 
     except HTTPException:
         raise
-    except (DatabaseError, RecordNotFoundError, AuthenticationError, ValidationError) as e:
-        logger.error(f"操作失败: {e.message}")
-        raise HTTPException(status_code=400, detail=e.message)
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "禁用用户")
     except Exception as e:
         logger.error(f"Error disabling user: {e}")
         raise HTTPException(
@@ -314,9 +318,9 @@ async def enable_user(
 
     except HTTPException:
         raise
-    except (DatabaseError, RecordNotFoundError, AuthenticationError, ValidationError) as e:
-        logger.error(f"操作失败: {e.message}")
-        raise HTTPException(status_code=400, detail=e.message)
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "启用用户")
     except Exception as e:
         logger.error(f"Error enabling user: {e}")
         raise HTTPException(
@@ -353,9 +357,9 @@ async def reset_user_password(
 
     except HTTPException:
         raise
-    except (DatabaseError, RecordNotFoundError, AuthenticationError, ValidationError) as e:
-        logger.error(f"操作失败: {e.message}")
-        raise HTTPException(status_code=400, detail=e.message)
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "重置用户密码")
     except Exception as e:
         logger.error(f"Error resetting password: {e}")
         raise HTTPException(
@@ -404,9 +408,9 @@ async def change_my_password(
 
     except HTTPException:
         raise
-    except (DatabaseError, RecordNotFoundError, AuthenticationError, ValidationError) as e:
-        logger.error(f"操作失败: {e.message}")
-        raise HTTPException(status_code=400, detail=e.message)
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "修改密码")
     except Exception as e:
         logger.error(f"Error changing password: {e}")
         raise HTTPException(
@@ -418,7 +422,7 @@ async def change_my_password(
 @router.get("/api/users/me/projects", summary="获取我的项目列表")
 async def get_my_projects(
     current_user: dict = Depends(get_current_user_async)
-):
+) -> dict:
     """
     获取当前用户可访问的项目列表
 
@@ -436,9 +440,9 @@ async def get_my_projects(
             "total": len(projects)
         }
 
-    except (DatabaseError, RecordNotFoundError, AuthenticationError, ValidationError) as e:
-        logger.error(f"操作失败: {e.message}")
-        raise HTTPException(status_code=400, detail=e.message)
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "获取我的项目列表")
     except Exception as e:
         logger.error(f"Error getting user projects: {e}")
         raise HTTPException(

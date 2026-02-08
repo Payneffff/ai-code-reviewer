@@ -14,6 +14,11 @@ from src.service.review_service import ReviewService
 from src.service.trend_service import TrendService
 from src.utils.log import logger
 from src.utils.pandas_helper import clean_dataframe_for_json
+from src.utils.exceptions import (
+    DatabaseError, RecordNotFoundError, ValidationError,
+    AuthenticationError, GitPlatformError, ReviewError, ConfigurationError
+)
+from src.utils.error_handler import handle_exception
 from routes.constants import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, MIN_PAGE_SIZE, DEFAULT_DAYS, MAX_DAYS, MIN_DAYS, DEFAULT_LIMIT, MAX_LIMIT
 
 router = APIRouter()
@@ -103,7 +108,8 @@ async def get_review_logs(
     updated_at_lte: Optional[int] = Query(default=None, description="更新时间结束（时间戳）"),
     current_user: dict = Depends(get_current_user_async)
 ):
-    """获取审查日志数据（支持分页）
+    """
+    获取审查日志数据（支持分页）
 
     Args:
         type: 审查类型 (push/mr/file)
@@ -118,7 +124,11 @@ async def get_review_logs(
         current_user: 当前登录用户（dict，包含 username、role、user_id）
 
     Returns:
-        审查日志列表和分页信息
+        包含审查日志列表和分页信息的响应对象
+
+    Raises:
+        HTTPException: 当审查类型无效时抛出 400 错误
+        HTTPException: 当获取审查日志失败时抛出 500 错误
     """
     try:
         # 验证审查类型
@@ -235,11 +245,14 @@ async def get_review_logs(
 
     except HTTPException:
         raise
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "获取审查日志")
     except Exception as e:
         logger.error(f"Failed to get review logs: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(e)
+            detail="获取审查日志失败"
         )
 
 
@@ -248,8 +261,9 @@ async def get_review_log_detail(
     log_id: int,
     type: str = Query(default="mr", description="审查类型 (mr/push/file)"),
     current_user: str = Depends(get_current_user_async)
-):
-    """获取审查记录详情
+) -> ReviewLogDetailResponse:
+    """
+    获取审查记录详情
 
     Args:
         log_id: 日志 ID
@@ -257,7 +271,12 @@ async def get_review_log_detail(
         current_user: 当前登录用户
 
     Returns:
-        审查日志详情
+        包含审查日志详情的响应对象
+
+    Raises:
+        HTTPException: 当审查类型无效时抛出 400 错误
+        HTTPException: 当审查日志不存在时抛出 404 错误
+        HTTPException: 当获取详情失败时抛出 500 错误
     """
     try:
         if type not in ['mr', 'push', 'file']:
@@ -298,11 +317,14 @@ async def get_review_log_detail(
 
     except HTTPException:
         raise
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "获取审查日志详情")
     except Exception as e:
         logger.error(f"Failed to get review log detail: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(e)
+            detail="获取审查日志详情失败"
         )
 
 
@@ -311,8 +333,9 @@ async def update_review_log_status(
     log_id: int,
     request_data: UpdateReviewLogStatusRequest,
     current_user: str = Depends(get_current_user_async)
-):
-    """更新审查日志的处理状态
+) -> UpdateReviewLogStatusResponse:
+    """
+    更新审查日志的处理状态
 
     Args:
         log_id: 日志 ID
@@ -320,7 +343,13 @@ async def update_review_log_status(
         current_user: 当前登录用户（作为处理人）
 
     Returns:
-        更新结果
+        包含更新结果的响应对象
+
+    Raises:
+        HTTPException: 当审查类型无效时抛出 400 错误
+        HTTPException: 当状态无效时抛出 400 错误
+        HTTPException: 当更新失败或日志不存在时抛出 404 错误
+        HTTPException: 当更新状态失败时抛出 500 错误
     """
     try:
         review_type = request_data.type
@@ -365,11 +394,14 @@ async def update_review_log_status(
 
     except HTTPException:
         raise
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "更新审查日志状态")
     except Exception as e:
         logger.error(f"Failed to update review log status: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(e)
+            detail="更新审查日志状态失败"
         )
 
 
@@ -381,8 +413,9 @@ async def get_review_stats(
     updated_at_gte: Optional[int] = Query(default=None, description="更新时间起始"),
     updated_at_lte: Optional[int] = Query(default=None, description="更新时间结束"),
     current_user: str = Depends(get_current_user_async)
-):
-    """获取统计数据用于图表
+) -> ReviewStatsResponse:
+    """
+    获取统计数据用于图表
 
     Args:
         type: 审查类型
@@ -393,7 +426,10 @@ async def get_review_stats(
         current_user: 当前登录用户
 
     Returns:
-        统计数据
+        包含统计数据的响应对象
+
+    Raises:
+        HTTPException: 当获取统计数据失败时抛出 500 错误
     """
     try:
         if updated_at_gte:
@@ -462,11 +498,14 @@ async def get_review_stats(
             'author_code_lines': author_code_lines
         }
 
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "获取统计数据")
     except Exception as e:
         logger.error(f"Failed to get review stats: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(e)
+            detail="获取统计数据失败"
         )
 
 
@@ -476,8 +515,9 @@ async def get_review_trends(
     days: int = Query(default=DEFAULT_DAYS, ge=MIN_DAYS, le=MAX_DAYS, description="天数"),
     interval: str = Query(default="daily", description="时间间隔 (daily/weekly)"),
     current_user: str = Depends(get_current_user_async)
-):
-    """获取审查趋势分析数据
+) -> TrendAnalysisResponse:
+    """
+    获取审查趋势分析数据
 
     Args:
         project_names: 项目名称列表
@@ -486,7 +526,11 @@ async def get_review_trends(
         current_user: 当前登录用户
 
     Returns:
-        趋势分析数据
+        包含趋势分析数据的响应对象
+
+    Raises:
+        HTTPException: 当时间间隔无效时抛出 400 错误
+        HTTPException: 当获取趋势分析失败时抛出 500 错误
     """
     try:
         # 参数验证
@@ -507,11 +551,14 @@ async def get_review_trends(
 
     except HTTPException:
         raise
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "获取审查趋势")
     except Exception as e:
         logger.error(f"Failed to get review trends: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(e)
+            detail="获取审查趋势失败"
         )
 
 
@@ -520,8 +567,9 @@ async def get_project_quality_summary(
     project_name: str,
     days: int = Query(default=30, ge=1, description="天数"),
     current_user: str = Depends(get_current_user_async)
-):
-    """获取项目质量摘要
+) -> QualitySummaryResponse:
+    """
+    获取项目质量摘要
 
     Args:
         project_name: 项目名称
@@ -529,7 +577,10 @@ async def get_project_quality_summary(
         current_user: 当前登录用户
 
     Returns:
-        质量摘要数据
+        包含质量摘要数据的响应对象
+
+    Raises:
+        HTTPException: 当获取项目质量摘要失败时抛出 500 错误
     """
     try:
         trend_service = TrendService()
@@ -540,11 +591,14 @@ async def get_project_quality_summary(
 
         return {"data": data}
 
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "获取项目质量摘要")
     except Exception as e:
         logger.error(f"Failed to get project quality summary: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(e)
+            detail="获取项目质量摘要失败"
         )
 
 
@@ -553,8 +607,9 @@ async def get_author_performance(
     author: str,
     days: int = Query(default=30, ge=1, description="天数"),
     current_user: str = Depends(get_current_user_async)
-):
-    """获取作者绩效统计
+) -> AuthorPerformanceResponse:
+    """
+    获取作者绩效统计
 
     Args:
         author: 作者名称
@@ -562,7 +617,10 @@ async def get_author_performance(
         current_user: 当前登录用户
 
     Returns:
-        作者绩效数据
+        包含作者绩效数据的响应对象
+
+    Raises:
+        HTTPException: 当获取作者绩效失败时抛出 500 错误
     """
     try:
         trend_service = TrendService()
@@ -573,11 +631,14 @@ async def get_author_performance(
 
         return {"data": data}
 
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "获取作者绩效")
     except Exception as e:
         logger.error(f"Failed to get author performance: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(e)
+            detail="获取作者绩效失败"
         )
 
 
@@ -585,15 +646,19 @@ async def get_author_performance(
 async def get_filter_options(
     type: str = Query(default="push", description="审查类型 (push/mr/file)"),
     current_user: str = Depends(get_current_user_async)
-):
-    """获取所有可用的筛选选项（用户名和项目名）
+) -> FilterOptionsResponse:
+    """
+    获取所有可用的筛选选项（用户名和项目名）
 
     Args:
         type: 审查类型
         current_user: 当前登录用户
 
     Returns:
-        筛选选项列表
+        包含筛选选项列表的响应对象
+
+    Raises:
+        HTTPException: 当获取筛选选项失败时抛出 500 错误
     """
     try:
         # 获取所有数据（不应用任何筛选条件）
@@ -621,11 +686,14 @@ async def get_filter_options(
             'project_names': project_names
         }
 
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "获取筛选选项")
     except Exception as e:
         logger.error(f"Failed to get filter options: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(e)
+            detail="获取筛选选项失败"
         )
 
 
@@ -636,8 +704,9 @@ async def get_statistics(
     limit: int = Query(default=DEFAULT_LIMIT, ge=MIN_PAGE_SIZE, le=MAX_LIMIT, description="限制数量"),
     interval: str = Query(default="daily", description="时间间隔 (daily/weekly)"),
     current_user: str = Depends(get_current_user_async)
-):
-    """获取多维度统计分析数据
+) -> StatisticsResponse:
+    """
+    获取多维度统计分析数据
 
     Args:
         dimension: 分析维度
@@ -647,7 +716,12 @@ async def get_statistics(
         current_user: 当前登录用户
 
     Returns:
-        统计数据
+        包含统计数据的响应对象
+
+    Raises:
+        HTTPException: 当时间间隔无效时抛出 400 错误
+        HTTPException: 当分析维度无效时抛出 400 错误
+        HTTPException: 当获取统计数据失败时抛出 500 错误
     """
     try:
         if interval not in ['daily', 'weekly']:
@@ -688,9 +762,12 @@ async def get_statistics(
 
     except HTTPException:
         raise
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "获取统计分析")
     except Exception as e:
         logger.error(f"Failed to get statistics: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(e)
+            detail="获取统计分析失败"
         )

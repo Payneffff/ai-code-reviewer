@@ -26,7 +26,9 @@ export function useReviewData() {
         reviewStore.fetchStats(params)
       ])
 
-      console.log('[ReviewData] Data loaded successfully')
+      if (import.meta.env.MODE === 'development') {
+        console.log('[ReviewData] Data loaded successfully')
+      }
     } catch (err) {
       error.value = err.message
       console.error('[ReviewData] Failed to load data:', err)

@@ -18,7 +18,11 @@ from src.queue.worker import (
     handle_gitea_push_event, handle_gitea_pull_request_event
 )
 from src.utils.log import logger
-from src.utils.exceptions import WebhookError, GitPlatformError
+from src.utils.exceptions import (
+    DatabaseError, RecordNotFoundError, ValidationError,
+    AuthenticationError, GitPlatformError, ReviewError, ConfigurationError
+)
+from src.utils.error_handler import handle_exception
 from src.utils.queue import handle_queue
 from src.utils.security import verify_webhook_signature, verify_webhook_token
 
@@ -38,7 +42,7 @@ class TestWebhookResponse(BaseModel):
 # ==================== API 路由 ====================
 
 @router.get("/webhook/test", include_in_schema=False)
-@router.post("/webhook/test", include_in_schema=False)
+@router.post("/webhook/test", include_in_schema=False, summary="测试 Webhook 端点")
 async def test_webhook(request: Request) -> Dict[str, str]:
     """测试 webhook 端点是否可达"""
     logger.info('Webhook 测试端点被访问')
@@ -53,8 +57,8 @@ async def test_webhook(request: Request) -> Dict[str, str]:
     }
 
 
-@router.post("/review/webhook", include_in_schema=False)
-async def handle_webhook(request: Request):
+@router.post("/review/webhook", include_in_schema=False, summary="处理 Webhook 事件")
+async def handle_webhook(request: Request) -> Dict[str, str]:
     """处理来自 GitLab/GitHub/Gitea 的 Webhook 事件"""
     # 记录请求头信息，用于调试
     logger.info('='*80)
@@ -89,9 +93,8 @@ async def handle_webhook(request: Request):
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Invalid JSON format: {str(e)}"
         )
-    except (WebhookError, GitPlatformError) as e:
-        logger.error(f"Webhook处理失败: {e.message}")
-        raise HTTPException(status_code=400, detail=e.message)
+    except (AuthenticationError, GitPlatformError) as e:
+        raise handle_exception(e, "处理 Webhook")
     except Exception as e:
         logger.error(f'解析请求数据失败: {str(e)}')
         raise HTTPException(
@@ -124,6 +127,19 @@ async def handle_webhook(request: Request):
 
 
 async def handle_github_webhook(event_type: str, data: dict, request: Request) -> Dict[str, str]:
+    """处理 GitHub Webhook 事件
+
+    Args:
+        event_type: 事件类型
+        data: 事件数据
+        request: 请求对象
+
+    Returns:
+        处理结果消息
+
+    Raises:
+        HTTPException: 处理失败时抛出
+    """
     """处理 GitHub Webhook"""
     github_token = os.getenv('GITHUB_ACCESS_TOKEN')
     if not github_token:
@@ -178,6 +194,18 @@ async def handle_github_webhook(event_type: str, data: dict, request: Request) -
 
 
 async def handle_gitlab_webhook(data: dict, request: Request) -> Dict[str, str]:
+    """处理 GitLab Webhook 事件
+
+    Args:
+        data: 事件数据
+        request: 请求对象
+
+    Returns:
+        处理结果消息
+
+    Raises:
+        HTTPException: 处理失败时抛出
+    """
     """处理 GitLab Webhook"""
     object_kind = data.get("object_kind")
 
@@ -258,7 +286,19 @@ async def handle_gitlab_webhook(data: dict, request: Request) -> Dict[str, str]:
 
 
 async def handle_gitea_webhook(event_type: str, data: dict, request: Request) -> Dict[str, str]:
-    """处理 Gitea Webhook"""
+    """处理 Gitea Webhook 事件
+
+    Args:
+        event_type: 事件类型
+        data: 事件数据
+        request: 请求对象
+
+    Returns:
+        处理结果消息
+
+    Raises:
+        HTTPException: 处理失败时抛出
+    """
     logger.info(f'Processing Gitea webhook, event_type: {event_type}')
 
     gitea_token = os.getenv('GITEA_ACCESS_TOKEN')
@@ -280,17 +320,17 @@ async def handle_gitea_webhook(event_type: str, data: dict, request: Request) ->
             logger.debug(f'HTML URL from repository: {html_url}')
             if html_url:
                 try:
-                from urllib.parse import urlparse
-                parsed_url = urlparse(html_url)
-                gitea_url = f"{parsed_url.scheme}://{parsed_url.netloc}"
-                logger.info(f'Extracted Gitea URL from payload: {gitea_url}')
-            except (ValueError, Exception) as e:
-                error_msg = f"Failed to parse repository URL: {str(e)}"
-                logger.error(error_msg)
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=error_msg
-                )
+                    from urllib.parse import urlparse
+                    parsed_url = urlparse(html_url)
+                    gitea_url = f"{parsed_url.scheme}://{parsed_url.netloc}"
+                    logger.info(f'Extracted Gitea URL from payload: {gitea_url}')
+                except (ValueError, Exception) as e:
+                    error_msg = f"Failed to parse repository URL: {str(e)}"
+                    logger.error(error_msg)
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail=error_msg
+                    )
         if not gitea_url:
             error_msg = 'Missing Gitea URL. Please set GITEA_URL environment variable.'
             logger.error(error_msg)

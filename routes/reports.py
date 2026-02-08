@@ -16,6 +16,11 @@ from src.database.factory import DatabaseFactory
 from src.entity.report_entity import ReportConfig
 from routes.daily_report import generate_report
 from src.utils.log import logger
+from src.utils.exceptions import (
+    DatabaseError, RecordNotFoundError, ValidationError,
+    AuthenticationError, GitPlatformError, ReviewError, ConfigurationError
+)
+from src.utils.error_handler import handle_exception
 from routes.constants import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, MIN_PAGE_SIZE
 
 router = APIRouter()
@@ -115,11 +120,14 @@ async def get_reports(
 
     except HTTPException:
         raise
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "获取报告列表")
     except Exception as e:
         logger.error(f"获取报告列表失败: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"获取报告列表失败: {str(e)}"
+            detail="获取报告列表失败"
         )
 
 
@@ -164,11 +172,14 @@ async def get_report_detail(report_id: int):
 
     except HTTPException:
         raise
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "获取报告详情")
     except Exception as e:
         logger.error(f"获取报告详情失败: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"获取报告详情失败: {str(e)}"
+            detail="获取报告详情失败"
         )
 
 
@@ -206,11 +217,14 @@ async def generate_report_api(request: GenerateReportRequest):
 
     except HTTPException:
         raise
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "生成报告")
     except Exception as e:
         logger.error(f"生成报告失败: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"生成报告失败: {str(e)}"
+            detail="生成报告失败"
         )
 
 
@@ -261,11 +275,14 @@ async def download_report(report_id: int):
 
     except HTTPException:
         raise
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "下载报告")
     except Exception as e:
         logger.error(f"下载报告失败: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"下载报告失败: {str(e)}"
+            detail="下载报告失败"
         )
 
 
@@ -315,9 +332,12 @@ async def get_latest_report(report_type: str):
 
     except HTTPException:
         raise
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "获取最新报告")
     except Exception as e:
         logger.error(f"获取最新报告失败: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"获取最新报告失败: {str(e)}"
+            detail="获取最新报告失败"
         )

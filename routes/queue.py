@@ -29,8 +29,8 @@ class EnqueueRequest(BaseModel):
     task_type: str = "file_review"  # file_review, chat_review
 
 
-@router.get("/status")
-async def get_queue_status():
+@router.get("/status", summary="获取队列状态")
+async def get_queue_status() -> dict:
     """
     获取队列状态
 
@@ -49,8 +49,8 @@ async def get_queue_status():
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@router.post("/enqueue")
-async def enqueue_task(request: EnqueueRequest):
+@router.post("/enqueue", summary="任务入队")
+async def enqueue_task(request: EnqueueRequest) -> dict:
     """
     将任务加入队列
 
@@ -85,8 +85,8 @@ async def enqueue_task(request: EnqueueRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@router.delete("/cancel/{task_id}")
-async def cancel_task(task_id: str):
+@router.delete("/cancel/{task_id}", summary="取消任务")
+async def cancel_task(task_id: str) -> dict:
     """
     取消排队中的任务
 
@@ -108,8 +108,8 @@ async def cancel_task(task_id: str):
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@router.get("/top-tasks")
-async def get_top_tasks(n: int = 10):
+@router.get("/top-tasks", summary="获取最高优先级任务")
+async def get_top_tasks(n: int = 10) -> dict:
     """
     获取前N个最高优先级任务
 
@@ -151,8 +151,8 @@ class DiffReviewRequest(BaseModel):
     context_lines: int = 10
 
 
-@router.post("/incremental-review")
-async def incremental_review(request: DiffReviewRequest):
+@router.post("/incremental-review", summary="增量审查")
+async def incremental_review(request: DiffReviewRequest) -> dict:
     """
     增量审查（仅审查变更部分）
 
@@ -197,8 +197,8 @@ async def incremental_review(request: DiffReviewRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@router.get("/concurrency")
-async def get_concurrency_info():
+@router.get("/concurrency", summary="获取并发信息")
+async def get_concurrency_info() -> dict:
     """
     获取并发控制信息
 
@@ -222,8 +222,8 @@ async def get_concurrency_info():
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@router.post("/adjust-workers")
-async def adjust_workers():
+@router.post("/adjust-workers", summary="调整并发数")
+async def adjust_workers() -> dict:
     """
     手动触发并发数调整
 
@@ -245,8 +245,8 @@ async def adjust_workers():
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@router.get("/cache-stats")
-async def get_cache_stats():
+@router.get("/cache-stats", summary="获取缓存统计")
+async def get_cache_stats() -> dict:
     """
     获取缓存统计
 
@@ -268,8 +268,8 @@ async def get_cache_stats():
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@router.delete("/cache")
-async def clear_cache():
+@router.delete("/cache", summary="清空缓存")
+async def clear_cache() -> dict:
     """
     清空缓存
 

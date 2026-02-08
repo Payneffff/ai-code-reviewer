@@ -1,5 +1,10 @@
 import api from './index'
+import { handleApiError, createApiWrapper } from '../utils/errorHandler'
 
+/**
+ * 报告 API
+ * M-07: 统一错误处理
+ */
 export const reportsApi = {
   /**
    * 获取报告列表
@@ -13,6 +18,9 @@ export const reportsApi = {
    */
   getReports(params) {
     return api.get('/reports', { params })
+      .catch(error => {
+        throw handleApiError(error, '获取报告列表')
+      })
   },
 
   /**
@@ -22,6 +30,9 @@ export const reportsApi = {
    */
   getReportDetail(reportId) {
     return api.get(`/reports/${reportId}`)
+      .catch(error => {
+        throw handleApiError(error, '获取报告详情')
+      })
   },
 
   /**
@@ -32,6 +43,9 @@ export const reportsApi = {
    */
   generateReport(data) {
     return api.post('/reports/generate', data)
+      .catch(error => {
+        throw handleApiError(error, '生成报告')
+      })
   },
 
   /**
@@ -42,15 +56,28 @@ export const reportsApi = {
   downloadReport(reportId) {
     // 下载文件需要特殊处理，直接使用原生 fetch
     const token = localStorage.getItem('token')
+
     return fetch(`${api.baseURL}/reports/${reportId}/download`, {
       headers: {
         'Authorization': `Bearer ${token}`
       }
-    }).then(response => {
+    })
+    .then(response => {
       if (!response.ok) {
-        throw new Error('下载失败')
+        // 将 fetch 错误转换为标准格式
+        const error = new Error(response.statusText)
+        error.response = { status: response.status }
+        throw handleApiError(error, '下载报告')
       }
       return response.blob()
+    })
+    .catch(error => {
+      // 如果已经是标准化错误，直接抛出
+      if (error.type) {
+        throw error
+      }
+      // 否则处理并抛出
+      throw handleApiError(error, '下载报告')
     })
   },
 
@@ -61,5 +88,8 @@ export const reportsApi = {
    */
   getLatestReport(reportType) {
     return api.get(`/reports/latest/${reportType}`)
+      .catch(error => {
+        throw handleApiError(error, '获取最新报告')
+      })
   }
 }

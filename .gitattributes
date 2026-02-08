@@ -1,0 +1,163 @@
+# Git 属性配置
+# 用于统一处理不同操作系统的行尾符和文件差异
+
+# ============================================
+# 行尾符配置
+# ============================================
+
+# 文本文件统一使用 LF
+* text eol=lf
+
+# Windows 批处理文件使用 CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Shell 脚本使用 LF
+*.sh text eol=lf
+
+# ============================================
+# 文件类型检测
+# ============================================
+
+# Python 源代码
+*.py text diff=python
+*.pyw text diff=python
+
+# JavaScript/TypeScript/Vue
+*.js text diff=javascript
+*.ts text diff=typescript
+*.tsx text diff=typescript
+*.vue text diff=javascript
+*.json text diff=json
+*.jsx text diff=javascript
+
+# 配置文件
+*.yml text diff=yaml
+*.yaml text diff=yaml
+*.toml text diff=toml
+*.ini text diff=ini
+*.cfg text diff=ini
+*.conf text diff=ini
+*.xml text diff=xml
+
+# Markdown 文档
+*.md text diff=markdown
+*.markdown text diff=markdown
+
+# CSS/SCSS/SASS
+*.css text diff=css
+*.scss text diff=scss
+*.sass text diff=scss
+*.less text diff=less
+
+# HTML
+*.html text diff=html
+*.htm text diff=html
+
+# SQL
+*.sql text diff=sql
+
+# Shell 脚本
+*.sh text diff=shell
+
+# ============================================
+# 二进制文件
+# ============================================
+
+# 图片
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.gif binary
+*.ico binary
+*.svg binary
+*.webp binary
+
+# 字体
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.eot binary
+
+# 压缩文件
+*.zip binary
+*.tar binary
+*.tar.gz binary
+*.rar binary
+*.7z binary
+*.gz binary
+
+# PDF
+*.pdf binary
+
+# Office 文档
+*.doc binary
+*.docx binary
+*.xls binary
+*.xlsx binary
+*.ppt binary
+*.pptx binary
+
+# 可执行文件
+*.exe binary
+*.dll binary
+*.so binary
+*.dylib binary
+
+# 数据库
+*.db binary
+*.sqlite binary
+*.sqlite3 binary
+
+# ============================================
+# 特殊处理
+# ============================================
+
+# 导出生成的文件（不过滤差异）
+*.patch diff
+*.diff diff
+
+# 锁定文件
+package-lock.json binary
+yarn.lock binary
+pnpm-lock.yaml binary
+poetry.lock binary
+
+# ============================================
+# 语言差异配置
+# ============================================
+
+# Python 函数定义
+*.py diff=python
+
+# JavaScript/TypeScript
+*.js diff=javascript
+*.ts diff=typescript
+*.tsx diff=typescript
+
+# ============================================
+# LFS 配置（如需使用大文件存储）
+# ============================================
+
+# 常见需要 LFS 的文件类型
+# *.psd filter=lfs diff=lfs merge=lfs -text
+# *.ai filter=lfs diff=lfs merge=lfs -text
+# *.mp4 filter=lfs diff=lfs merge=lfs -text
+# *.mov filter=lfs diff=lfs merge=lfs -text
+
+# ============================================
+# 其他配置
+# ============================================
+
+# 导出时忽略的文件
+.DS_Store export-ignore
+.gitattributes export-ignore
+.gitignore export-ignore
+.env export-ignore
+*.log export-ignore
+
+# 敏感文件
+*.key binary
+*.pem binary
+*.cert binary

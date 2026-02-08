@@ -11,7 +11,11 @@ from datetime import datetime
 from src.database.factory import DatabaseFactory
 from dependencies import get_current_user
 from src.utils.log import logger
-from src.utils.exceptions import DatabaseError, RecordNotFoundError, ValidationError
+from src.utils.exceptions import (
+    DatabaseError, RecordNotFoundError, ValidationError,
+    AuthenticationError, GitPlatformError, ReviewError, ConfigurationError
+)
+from src.utils.error_handler import handle_exception
 from routes.constants import UNLIMITED
 
 router = APIRouter(tags=["issues"])
@@ -115,20 +119,19 @@ async def get_issues(
         logger.info(f"用户 {current_user} 查询问题列表: 返回 {len(issues)}/{total} 条")
         return issues
 
-    except (DatabaseError, ValidationError) as e:
-        # 自定义数据库或验证异常
-        logger.error(f"操作失败: {e.message}")
-        raise HTTPException(status_code=400, detail=e.message)
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "获取问题列表")
     except Exception as e:
         logger.error(f"获取问题列表失败: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="获取问题列表失败")
 
 
-@router.get("/{issue_id}", response_model=IssueResponse)
+@router.get("/{issue_id}", response_model=IssueResponse, summary="获取问题详情")
 async def get_issue(
     issue_id: int,
     current_user: str = Depends(get_current_user)
-):
+) -> IssueResponse:
     """获取单个问题详情"""
     try:
         db = DatabaseFactory.create_database()
@@ -160,21 +163,20 @@ async def get_issue(
 
     except HTTPException:
         raise
-    except (DatabaseError, ValidationError) as e:
-        # 自定义数据库或验证异常
-        logger.error(f"操作失败: {e.message}")
-        raise HTTPException(status_code=400, detail=e.message)
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "获取问题详情")
     except Exception as e:
         logger.error(f"获取问题详情失败: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="获取问题详情失败")
 
 
-@router.put("/{issue_id}/false-positive")
+@router.put("/{issue_id}/false-positive", summary="标记误报")
 async def mark_false_positive(
     issue_id: int,
     request: MarkFalsePositiveRequest,
     current_user: str = Depends(get_current_user)
-):
+) -> dict:
     """
     标记问题为误报
 
@@ -192,13 +194,12 @@ async def mark_false_positive(
             "message": "已标记为误报" if request.is_false_positive else "已取消误报标记"
         }
 
-    except (DatabaseError, ValidationError) as e:
-        # 自定义数据库或验证异常
-        logger.error(f"操作失败: {e.message}")
-        raise HTTPException(status_code=400, detail=e.message)
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "标记误报")
     except Exception as e:
         logger.error(f"标记误报失败: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="标记误报失败")
 
 
 @router.get("/stats/summary", response_model=IssueStatsResponse)
@@ -243,20 +244,19 @@ async def get_issue_stats(
             false_positive_rate=round(false_positive_rate * 100, 2)
         )
 
-    except (DatabaseError, ValidationError) as e:
-        # 自定义数据库或验证异常
-        logger.error(f"操作失败: {e.message}")
-        raise HTTPException(status_code=400, detail=e.message)
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "获取统计信息")
     except Exception as e:
         logger.error(f"获取统计信息失败: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="获取统计信息失败")
 
 
-@router.post("/rules/false-positive")
+@router.post("/rules/false-positive", summary="创建误报规则")
 async def create_false_positive_rule(
     request: CreateFalsePositiveRuleRequest,
     current_user: str = Depends(get_current_user)
-):
+) -> dict:
     """
     创建误报规则
 
@@ -291,21 +291,20 @@ async def create_false_positive_rule(
             "message": "误报规则创建成功"
         }
 
-    except (DatabaseError, ValidationError) as e:
-        # 自定义数据库或验证异常
-        logger.error(f"操作失败: {e.message}")
-        raise HTTPException(status_code=400, detail=e.message)
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "创建误报规则")
     except Exception as e:
         logger.error(f"创建误报规则失败: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="创建误报规则失败")
 
 
-@router.get("/rules/false-positive")
+@router.get("/rules/false-positive", summary="获取误报规则列表")
 async def get_false_positive_rules(
     project_id: Optional[int] = None,
     rule_id: Optional[str] = None,
     current_user: str = Depends(get_current_user)
-):
+) -> dict:
     """获取误报规则列表"""
     try:
         db = DatabaseFactory.create_database()
@@ -334,10 +333,9 @@ async def get_false_positive_rules(
             "total": len(rules)
         }
 
-    except (DatabaseError, ValidationError) as e:
-        # 自定义数据库或验证异常
-        logger.error(f"操作失败: {e.message}")
-        raise HTTPException(status_code=400, detail=e.message)
+    except (DatabaseError, ValidationError, AuthenticationError,
+            GitPlatformError, ReviewError, ConfigurationError) as e:
+        raise handle_exception(e, "获取误报规则")
     except Exception as e:
         logger.error(f"获取误报规则失败: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="获取误报规则失败")
