@@ -57,6 +57,9 @@ cython_debug/
 .claude/
 .trae/
 .cursorignore
+
+# Git Worktrees（开发隔离工作区）
+.worktrees/
 *.swp
 *.swo
 *~
