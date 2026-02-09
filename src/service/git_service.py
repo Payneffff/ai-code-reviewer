@@ -153,3 +153,51 @@ class GitLabPlatform:
                        f"  branch={branch}\n"
                        f"  file_path='{file_path}'")
             return ''
+
+    def get_commits(self, ref_name: str = None, since: str = None,
+                    until: str = None, author: str = None,
+                    per_page: int = 20) -> list[dict]:
+        """获取提交历史列表
+
+        Args:
+            ref_name: 分支名称或标签
+            since: 起始时间戳（Unix timestamp）
+            until: 结束时间戳（Unix timestamp）
+            author: 按作者筛选
+            per_page: 返回数量
+
+        Returns:
+            List[Dict]: 提交列表
+        """
+        api_base = self.get_api_base_url()
+        project_id = self.get_project_id()
+        url = urljoin(api_base, f"/api/v4/projects/{project_id}/repository/commits")
+
+        headers = {'Private-Token': self.get_token()}
+        params = {'per_page': min(per_page, 100)}
+
+        if ref_name:
+            params['ref_name'] = ref_name
+        if since:
+            params['since'] = since
+        if until:
+            params['until'] = until
+        if author:
+            params['author'] = author
+
+        logger.info(f"正在获取提交历史: project_id={project_id}, ref_name={ref_name}, "
+                   f"author={author}, per_page={per_page}")
+
+        try:
+            response = requests.get(url, headers=headers, params=params,
+                                  verify=self.ssl_verify, timeout=self.timeout)
+            if response.status_code == 200:
+                commits = response.json()
+                logger.info(f"✅ 成功获取提交历史: {len(commits)} 条记录")
+                return commits
+            else:
+                logger.error(f"❌ 获取提交历史失败({response.status_code}): {response.text[:200]}")
+                return []
+        except Exception as e:
+            logger.error(f"❌ 获取提交历史异常: {e}")
+            return []

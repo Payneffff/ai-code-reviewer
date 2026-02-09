@@ -22,8 +22,9 @@ from src.utils.exceptions import (
     ValidationError,
 )
 from src.utils.log import logger
-from src.utils.tool_definitions import FILE_CONTENT_TOOL
+from src.utils.tool_definitions import FILE_CONTENT_TOOL, GET_COMMITS_TOOL
 from src.utils.file_tool_executor import FileToolExecutor
+from src.utils.commit_tool_executor import CommitToolExecutor
 
 router = APIRouter()
 
@@ -266,10 +267,11 @@ async def chat_review_stream(
                 context.append({"role": "user", "content": message})
 
                 # 工具定义
-                tools = [FILE_CONTENT_TOOL]
+                tools = [FILE_CONTENT_TOOL, GET_COMMITS_TOOL]
 
-                # 创建文件工具执行器
-                executor = FileToolExecutor(project_id, branch)
+                # 创建工具执行器
+                file_executor = FileToolExecutor(project_id, branch)
+                commit_executor = CommitToolExecutor(project_id, branch)
 
                 # 工具调用循环（最多 5 次迭代，防止无限循环）
                 max_iterations = 5
@@ -301,8 +303,26 @@ async def chat_review_stream(
 
                     logger.info(f"检测到 {len(llm_client.last_tool_calls)} 个工具调用")
 
-                    # 执行工具调用
-                    tool_results = executor.execute_tool_calls(llm_client.last_tool_calls)
+                    # 执行工具调用（根据工具类型路由到不同执行器）
+                    tool_results = []
+                    for tool_call in llm_client.last_tool_calls:
+                        function_name = tool_call.get('function', {}).get('name')
+
+                        if function_name == 'get_file_content':
+                            # 路由到文件工具执行器
+                            results = file_executor.execute_tool_calls([tool_call])
+                            tool_results.extend(results)
+                        elif function_name == 'get_commits':
+                            # 路由到提交历史工具执行器
+                            results = commit_executor.execute_tool_calls([tool_call])
+                            tool_results.extend(results)
+                        else:
+                            # 未知工具
+                            tool_results.append({
+                                'id': tool_call.get('id'),
+                                'success': False,
+                                'error': f"未知的工具: {function_name}"
+                            })
 
                     # 将工具结果注入上下文
                     for result in tool_results:
