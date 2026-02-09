@@ -193,7 +193,7 @@
               style="width: 100%"
             >
               <n-grid
-                :cols="3"
+                :cols="4"
                 :x-gap="16"
               >
                 <n-gi>
@@ -218,12 +218,7 @@
                     </template>
                   </n-statistic>
                 </n-gi>
-              </n-grid>
-              <n-grid
-                :cols="1"
-                :x-gap="16"
-              >
-                <n-gi>
+                 <n-gi>
                   <n-statistic
                     label="代码删除"
                     :value="stats.total_deletions || 0"
@@ -234,7 +229,7 @@
                   </n-statistic>
                 </n-gi>
               </n-grid>
-            </n-space>
+</n-space>
           </n-card>
 
           <!-- 最近审查记录 -->

@@ -112,16 +112,16 @@ async def get_review_logs(
 
         # 如果用户不是管理员且没有可访问的项目，返回空结果
         if accessible_project_ids is not None and len(accessible_project_ids) == 0:
-            return AppResponseModel.success(
-                {
-                    "data": [],
-                    "total": 0,
-                    "page": page,
-                    "page_size": page_size,
+            return AppResponseModel.paginated_with_stats(
+                data=[],
+                total=0,
+                page=page,
+                page_size=page_size,
+                stats={
                     "total_pages": 0,
                     "average_score": 0.0,
                 },
-                "查询成功",
+                message="查询成功",
             )
 
         offset = (page - 1) * page_size
@@ -157,16 +157,16 @@ async def get_review_logs(
 
         # 转换数据格式
         if df.empty:
-            return AppResponseModel.success(
-                {
-                    "data": [],
-                    "total": total,
-                    "page": page,
-                    "page_size": page_size,
+            return AppResponseModel.paginated_with_stats(
+                data=[],
+                total=total,
+                page=page,
+                page_size=page_size,
+                stats={
                     "total_pages": 0,
                     "average_score": 0,
                 },
-                "查询成功",
+                message="查询成功",
             )
 
         # 时间戳直接返回，不格式化（由前端使用 dayjs 处理）
@@ -200,18 +200,18 @@ async def get_review_logs(
         # 计算总页数
         total_pages = (total + page_size - 1) // page_size if total > 0 else 0
 
-        return AppResponseModel.success(
-            {
-                "data": records,
-                "total": total,
-                "page": page,
-                "page_size": page_size,
+        return AppResponseModel.paginated_with_stats(
+            data=records,
+            total=total,
+            page=page,
+            page_size=page_size,
+            stats={
                 "total_pages": total_pages,
                 "average_score": (
                     float(average_score) if not pd.isna(average_score) else 0
                 ),
             },
-            "查询成功",
+            message="查询成功",
         )
 
     except APIException:
@@ -281,7 +281,7 @@ async def get_review_log_detail(
             except (json.JSONDecodeError, TypeError, KeyError):
                 detail["file_paths"] = []
 
-        return AppResponseModel.success({"log": detail}, "查询成功")
+        return AppResponseModel.success(detail, "查询成功")
 
     except APIException:
         raise
@@ -761,9 +761,14 @@ async def get_statistics(
                 message=f"Invalid dimension: {dimension}",
             )
 
-        return AppResponseModel.success(
-            {"dimension": dimension, "days": days, "data": data}, "查询成功"
-        )
+        # 展开统计数据，避免 data.data 嵌套
+        result = {"dimension": dimension, "days": days}
+        if isinstance(data, dict):
+            result.update(data)
+        else:
+            result["data"] = data
+
+        return AppResponseModel.success(result, "查询成功")
 
     except APIException:
         raise

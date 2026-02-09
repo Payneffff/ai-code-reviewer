@@ -669,9 +669,9 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
                 cursor.execute('''
                     SELECT
                         COUNT(*) as review_count,
-                        AVG(score) as average_score,
-                        SUM(additions) as total_additions,
-                        SUM(deletions) as total_deletions,
+                        COALESCE(AVG(score), 0) as average_score,
+                        COALESCE(SUM(additions), 0) as total_additions,
+                        COALESCE(SUM(deletions), 0) as total_deletions,
                         COUNT(DISTINCT author) as author_count
                     FROM mr_review_log
                     WHERE project_name = ?
@@ -682,9 +682,9 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
                 cursor.execute('''
                     SELECT
                         COUNT(*) as review_count,
-                        AVG(score) as average_score,
-                        SUM(additions) as total_additions,
-                        SUM(deletions) as total_deletions,
+                        COALESCE(AVG(score), 0) as average_score,
+                        COALESCE(SUM(additions), 0) as total_additions,
+                        COALESCE(SUM(deletions), 0) as total_deletions,
                         COUNT(DISTINCT author) as author_count
                     FROM push_review_log
                     WHERE project_name = ?
@@ -750,9 +750,9 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
                     SELECT
                         project_name,
                         COUNT(*) as review_count,
-                        AVG(score) as average_score,
-                        SUM(additions) as total_additions,
-                        SUM(deletions) as total_deletions,
+                        COALESCE(AVG(score), 0) as average_score,
+                        COALESCE(SUM(additions), 0) as total_additions,
+                        COALESCE(SUM(deletions), 0) as total_deletions,
                         COUNT(DISTINCT author) as author_count
                     FROM mr_review_log
                     WHERE project_name IN ({','.join(['?' for _ in project_name_map.values()])})
@@ -766,9 +766,9 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
                     SELECT
                         project_name,
                         COUNT(*) as review_count,
-                        AVG(score) as average_score,
-                        SUM(additions) as total_additions,
-                        SUM(deletions) as total_deletions,
+                        COALESCE(AVG(score), 0) as average_score,
+                        COALESCE(SUM(additions), 0) as total_additions,
+                        COALESCE(SUM(deletions), 0) as total_deletions,
                         COUNT(DISTINCT author) as author_count
                     FROM push_review_log
                     WHERE project_name IN ({','.join(['?' for _ in project_name_map.values()])})

@@ -124,12 +124,8 @@ async def get_issues(
 
         logger.info(f"用户 {current_user} 查询问题列表: 返回 {len(issues)}/{total} 条")
 
-        return AppResponseModel.success({
-            "data": issues,
-            "total": total,
-            "page": page,
-            "page_size": page_size
-        }, "查询成功")
+        # 统一分页格式
+        return AppResponseModel.paginated(issues, total, page, page_size, "查询成功")
 
     except (DatabaseError, ValidationError, AuthenticationError,
             GitPlatformError, ReviewError, ConfigurationError) as e:

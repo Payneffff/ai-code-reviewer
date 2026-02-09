@@ -235,11 +235,12 @@ const loadData = async () => {
       page: filters.page,
       page_size: filters.page_size
     })
-    issues.value = data
-    total.value = data.length // 注意：这里假设API返回的是全部数据，实际应该有total字段
+    issues.value = data.data
+    total.value = data.total // 注意：这里假设API返回的是全部数据，实际应该有total字段
 
     // 加载统计数据
-    stats.value = await issuesApi.getStats()
+    const data2 =  await issuesApi.getStats()
+    stats.value =data2.data
   } catch (error) {
     message.error('加载失败')
     console.error(error)

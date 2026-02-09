@@ -76,3 +76,52 @@ class AppResponseModel:
             "page": page,
             "page_size": page_size
         }
+
+    @staticmethod
+    def paginated_with_stats(
+        data: list[Any],
+        total: int,
+        page: int,
+        page_size: int,
+        stats: dict[str, Any] | None = None,
+        message: str = "查询成功"
+    ) -> dict:
+        """创建带额外统计信息的分页响应
+
+        Args:
+            data: 数据列表
+            total: 总记录数
+            page: 当前页码
+            page_size: 每页大小
+            stats: 额外的统计信息（如 average_score, total_pages 等）
+            message: 响应消息
+
+        Returns:
+            符合统一格式的分页响应字典，包含额外的统计信息
+
+        Examples:
+            >>> AppResponseModel.paginated_with_stats(
+            ...     [{"id": 1}], 100, 1, 10, {"average_score": 8.5, "total_pages": 10}
+            ... )
+            {
+                "data": [{"id": 1}],
+                "status": "success",
+                "message": "查询成功",
+                "total": 100,
+                "page": 1,
+                "page_size": 10,
+                "average_score": 8.5,
+                "total_pages": 10
+            }
+        """
+        response = {
+            "data": data,
+            "status": ExceptionStatus.SUCCESS.value,
+            "message": message,
+            "total": total,
+            "page": page,
+            "page_size": page_size
+        }
+        if stats:
+            response.update(stats)
+        return response

@@ -157,7 +157,8 @@ const fetchReportDetail = async () => {
   const reportId = route.params.id
   loading.value = true
   try {
-    report.value = await reportsApi.getReportDetail(reportId)
+    const data= await reportsApi.getReportDetail(reportId)
+    report.value =data.data
   } catch (error) {
     logger.error('获取报告详情失败:', error)
     if (error.message === '报告不存在') {

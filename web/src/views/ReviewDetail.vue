@@ -265,7 +265,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, h } from 'vue'
+import { ref, onMounted   } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useMessage, NIcon } from 'naive-ui'
 import {
@@ -414,7 +414,7 @@ const loadDetail = async () => {
     const data = await reviewApi.getLogDetail(logId.value, {
       type: detailType.value
     })
-    detail.value = data.log
+    detail.value = data.data
   } catch (error) {
     console.error('获取详情失败:', error)
     message.error('获取详情失败')

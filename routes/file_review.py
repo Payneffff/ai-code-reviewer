@@ -13,6 +13,7 @@ from routes.constants import MAX_PAGE_SIZE, MIN_PAGE_SIZE
 from src.service.project_service import ProjectService
 from src.service.review_queue import review_queue
 from src.service.review_service import ReviewService
+from src.utils.api_response import AppResponseModel
 from src.utils.code_reviewer import CodeReviewer
 from src.utils.error_handler import handle_exception
 from src.utils.exceptions import (
@@ -86,7 +87,8 @@ async def get_project_branches(
         platform = GitLabPlatform(project)
         branches = platform.get_branches()
 
-        return {'branches': branches}
+        # 统一格式：使用 AppResponseModel
+        return AppResponseModel.success({'branches': branches}, '获取成功')
 
     except HTTPException:
         raise
@@ -140,7 +142,8 @@ async def get_project_filetree(
         platform = GitLabPlatform(project)
         file_tree = platform.get_file_tree(branch, path)
 
-        return {'file_tree': file_tree}
+        # 统一格式：使用 AppResponseModel
+        return AppResponseModel.success({'file_tree': file_tree}, '获取成功')
 
     except HTTPException:
         raise
@@ -287,7 +290,8 @@ async def review_project_file(
             logger.error(f"Failed to save file review log: {e}")
             # 不影响返回结果，只记录错误
 
-        return {'results': results}
+        # 统一格式：使用 AppResponseModel
+        return AppResponseModel.success({'results': results}, '审查完成')
 
     except HTTPException:
         raise
@@ -509,10 +513,11 @@ async def get_file_review_logs(
 
         # 转换数据格式
         if df.empty:
-            return {
-                'data': [],
-                'total': total
-            }
+            # 统一格式：使用 AppResponseModel
+            return AppResponseModel.success(
+                {'data': [], 'total': total},
+                '查询成功'
+            )
 
         # 时间戳直接返回，不格式化（由前端使用 dayjs 处理）
 
@@ -525,10 +530,11 @@ async def get_file_review_logs(
         # 清洗数据
         data = clean_dataframe_for_json(df)
 
-        return {
-            'data': data,
-            'total': total
-        }
+        # 统一格式：使用 AppResponseModel
+        return AppResponseModel.success(
+            {'data': data, 'total': total},
+            '查询成功'
+        )
 
     except (DatabaseError, ValidationError, AuthenticationError,
             GitPlatformError, ReviewError, ConfigurationError) as e:
@@ -550,7 +556,8 @@ async def get_queue_status(current_user: str = Depends(get_current_user_async)) 
     """
     try:
         status = review_queue.get_queue_status()
-        return status
+        # 统一格式：使用 AppResponseModel
+        return AppResponseModel.success(status, '获取成功')
     except (DatabaseError, ValidationError, AuthenticationError,
             GitPlatformError, ReviewError, ConfigurationError) as e:
         raise handle_exception(e, "获取队列状态")

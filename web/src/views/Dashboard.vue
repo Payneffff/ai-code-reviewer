@@ -74,7 +74,9 @@
 
         <div v-if="latestReport.exists" class="latest-report">
           <div class="report-title">
-            {{ latestReport.report_title }}
+<n-button text type="primary" size="small" @click="viewReportDetail">
+             <span>{{ latestReport.report_title }}</span>
+          </n-button>
           </div>
           <div class="report-meta">
             <span
@@ -101,10 +103,7 @@
               <span class="label">个问题</span>
             </div>
           </div>
-          <n-button type="primary" size="small" block @click="viewReportDetail">
-            查看详情
-          </n-button>
-        </div>
+</div>
 
         <n-empty v-else description="暂无日报数据" size="small" />
       </n-card>
@@ -258,7 +257,7 @@ const goToProject = (projectId) => {
 const loadLatestReport = async () => {
   try {
     const data = await reportsApi.getLatestReport('daily')
-    latestReport.value = data
+    latestReport.value = data.data
   } catch (error) {
     console.error('加载最新日报失败:', error)
   }
@@ -453,6 +452,7 @@ onMounted(async () => {
   font-size: 16px;
   font-weight: 500;
   color: #111827;
+  /* display: flex; */
 }
 
 .report-meta {

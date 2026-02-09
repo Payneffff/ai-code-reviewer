@@ -14,12 +14,6 @@
           style="width: 140px"
           @update:value="handleDateRangeChange"
         />
-        <n-button
-          :loading="loading"
-          @click="refreshAllData"
-        >
-          刷新
-        </n-button>
       </n-space>
     </div>
 

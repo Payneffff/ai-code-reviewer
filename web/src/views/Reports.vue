@@ -247,7 +247,7 @@ const fetchReports = async () => {
     }
 
     const data = await reportsApi.getReports(params)
-    reports.value = data.reports
+    reports.value = data.data
     total.value = data.total
   } catch (error) {
     logger.error('获取报告列表失败:', error)

@@ -14,6 +14,13 @@
         <span class="title">对话审查 - {{ project?.name }}</span>
       </div>
       <n-space>
+        <n-select
+          v-model:value="selectedBranch"
+          placeholder="选择分支"
+          @update:value="onBranchChange"
+          :options="branchOptions"
+          style="width: 150px"
+        />
         <n-button @click="showSessionDialog">
           历史
         </n-button>
@@ -143,9 +150,9 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useMessage, NIcon } from 'naive-ui'
+import { useMessage, useDialog, NIcon } from 'naive-ui'
 import { ArrowBack } from '@vicons/ionicons5'
 import { projectApi } from '@/api/projects'
 import { fileReviewApi } from '@/api/fileReview'
@@ -156,10 +163,12 @@ import { formatTimestamp } from '@/utils/format'
 const route = useRoute()
 const router = useRouter()
 const message = useMessage()
+const dialog = useDialog()
 
 const projectId = parseInt(route.params.id)
 const project = ref(null)
 const branches = ref([])
+const selectedBranch = ref('')
 const sessions = ref([])
 const currentSessionId = ref(null)
 const messages = ref([])
@@ -168,9 +177,24 @@ const streaming = ref(false)
 const streamingMessage = ref('')
 const sessionDialogVisible = ref(false)
 
+// 分支选项
+const branchOptions = computed(() => {
+  return branches.value.map(branch => ({
+    label: branch.name,
+    value: branch.name
+  }))
+})
+
 const loadProject = async () => {
   try {
-    project.value = await projectApi.getDetail(projectId)
+    const response = await projectApi.getDetail(projectId)
+    if (response.status === 'SUCCESS') {
+      project.value = response.data
+      // 设置默认分支
+      if (response.data?.default_branch) {
+        selectedBranch.value = response.data.default_branch
+      }
+    }
   } catch (error) {
     message.error('加载项目失败')
   }
@@ -178,8 +202,10 @@ const loadProject = async () => {
 
 const loadBranches = async () => {
   try {
-    const data = await fileReviewApi.getBranches(projectId)
-    branches.value = data.branches || []
+    const response = await fileReviewApi.getBranches(projectId)
+    if (response.status === 'SUCCESS') {
+      branches.value = response.data?.branches || []
+    }
   } catch (error) {
     console.error('加载分支失败')
   }
@@ -187,17 +213,24 @@ const loadBranches = async () => {
 
 const loadSessions = async () => {
   try {
-    const data = await chatReviewApi.getSessions(projectId)
-    sessions.value = data.sessions || []
+    const response = await chatReviewApi.getSessions(projectId)
+    if (response.status === 'SUCCESS') {
+      sessions.value = response.data?.sessions || []
+    }
   } catch (error) {
-    console.error('加载会话失败')
+    console.error('加载会话失败', error)
   }
 }
 
 const createSession = async () => {
   try {
-    const data = await chatReviewApi.createSession(projectId, {})
-    return data.session_id
+    const response = await chatReviewApi.createSession(projectId, {
+      branch: selectedBranch.value
+    })
+    if (response.status === 'SUCCESS') {
+      return response.data?.session_id
+    }
+    throw new Error('创建会话失败')
   } catch (error) {
     message.error('创建会话失败')
     throw error
@@ -206,10 +239,13 @@ const createSession = async () => {
 
 const loadSession = async (session) => {
   try {
-    const data = await chatReviewApi.getHistory(projectId, session.session_id)
-    currentSessionId.value = session.session_id
-    messages.value = data.messages || []
-    sessionDialogVisible.value = false
+    const response = await chatReviewApi.getHistory(projectId, session.session_id)
+    if (response.status === 'SUCCESS') {
+      currentSessionId.value = session.session_id
+      selectedBranch.value = session.branch || selectedBranch.value
+      messages.value = response.data?.messages || []
+      sessionDialogVisible.value = false
+    }
   } catch (error) {
     message.error('加载会话失败')
   }
@@ -311,6 +347,28 @@ const startNewChat = async () => {
 const showSessionDialog = () => {
   loadSessions()
   sessionDialogVisible.value = true
+}
+
+// 分支切换
+const onBranchChange = async () => {
+  dialog.warning({
+    title: '提示',
+    content: '切换分支将创建新对话，确认继续？',
+    positiveText: '确定',
+    negativeText: '取消',
+    onPositiveClick: async () => {
+      await startNewChat()
+    },
+    onNegativeClick: () => {
+      // 用户取消，恢复原来的分支
+      const oldSession = sessions.value.find(
+        (s) => s.session_id === currentSessionId.value,
+      )
+      if (oldSession) {
+        selectedBranch.value = oldSession.branch
+      }
+    },
+  })
 }
 
 const exportChat = () => {

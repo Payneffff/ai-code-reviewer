@@ -2,15 +2,59 @@
 Pandas DataFrame 辅助函数
 用于统一处理 DataFrame 转换和清洗
 """
+
+import math
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
 
+def safe_convert_for_json(value: Any) -> Any:
+    """
+    安全地转换值为 JSON 可序列化的格式
+
+    Args:
+        value: 要转换的值
+
+    Returns:
+        转换后的值，确保可以 JSON 序列化
+
+    Examples:
+        >>> safe_convert_for_json(float('nan'))
+        None
+        >>> safe_convert_for_json(123)
+        123
+        >>> safe_convert_for_json('test')
+        'test'
+    """
+    # 处理 None
+    if value is None:
+        return None
+
+    # 处理 NaN (包括 float('nan') 和 np.nan)
+    if isinstance(value, float):
+        try:
+            if math.isnan(value):
+                return None
+        except (TypeError, ValueError):
+            pass
+        return float(value) if not pd.isna(value) else None
+
+    # 处理 inf 和 -inf
+    if isinstance(value, (int, float)):
+        try:
+            if math.isinf(value):
+                return None
+        except (TypeError, ValueError):
+            pass
+
+    # 其他类型直接返回
+    return value
+
+
 def clean_dataframe_for_json(
-    df: pd.DataFrame,
-    nullable_columns: list[str] | None = None
+    df: pd.DataFrame, nullable_columns: list[str] | None = None
 ) -> list[dict[str, Any]]:
     """
     清洗 DataFrame 并转换为字典列表，处理所有 NaN 和日期类型
@@ -35,10 +79,18 @@ def clean_dataframe_for_json(
     if nullable_columns is None:
         # 默认处理常见可为空的列
         nullable_columns = [
-            'processed_by', 'processed_at', 'process_note',
-            'error_message', 'stack_trace', 'url',
-            'title', 'description', 'commit_id',
-            'branch', 'tag', 'milestone'
+            "processed_by",
+            "processed_at",
+            "process_note",
+            "error_message",
+            "stack_trace",
+            "url",
+            "title",
+            "description",
+            "commit_id",
+            "branch",
+            "tag",
+            "milestone",
         ]
 
     # 创建副本避免修改原 DataFrame
@@ -58,7 +110,7 @@ def clean_dataframe_for_json(
     df_clean = df_clean.replace({pd.NaT: None})
 
     # 转换为字典列表
-    return df_clean.to_dict(orient='records')
+    return df_clean.to_dict(orient="records")
 
 
 def safe_json_loads(value, default=None):

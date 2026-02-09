@@ -112,7 +112,14 @@ async def get_reports(
                 'status': row.get('status', 'completed')
             })
 
-        return AppResponseModel.paginated(reports, total, page, page_size, "查询成功")
+        # 统一分页格式：data 直接是数组
+        return AppResponseModel.paginated(
+            data=reports,
+            total=total,
+            page=page,
+            page_size=page_size,
+            message="查询成功"
+        )
 
     except APIException:
         raise

@@ -105,8 +105,8 @@ export const useProjectStore = defineStore('project', () => {
         projectApi.getStats(projectId)
       ])
 
-      currentProject.value = detail
-      stats.value = statsData
+      currentProject.value = detail.data
+      stats.value = statsData.data
     } catch (err) {
       error.value = err.message || '获取项目信息失败'
       console.error('Failed to fetch project complete info:', err)

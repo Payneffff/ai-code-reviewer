@@ -82,12 +82,26 @@ async def get_projects(
         project_ids = [p['id'] for p in result['data']]
         stats_map = service.batch_get_project_statistics(project_ids)
 
-        # 为每个项目添加统计信息
+        # 为每个项目添加统计信息（确保值可 JSON 序列化）
         for project in result['data']:
             stats = stats_map.get(project['id'], {})
-            project['review_count'] = stats.get('review_count', 0)
-            project['average_score'] = stats.get('average_score', 0)
-            project['developer_count'] = stats.get('author_count', 0)
+
+            # 安全转换：处理可能的 NaN 和 None 值
+            review_count = stats.get('review_count', 0) or 0
+            average_score = stats.get('average_score', 0) or 0
+            author_count = stats.get('author_count', 0) or 0
+
+            # 确保 average_score 不是 NaN
+            try:
+                import math
+                if average_score and math.isnan(average_score):
+                    average_score = 0
+            except (TypeError, ValueError):
+                average_score = 0
+
+            project['review_count'] = int(review_count) if review_count else 0
+            project['average_score'] = float(average_score) if average_score else 0.0
+            project['developer_count'] = int(author_count) if author_count else 0
 
         return AppResponseModel.paginated(
             result['data'],

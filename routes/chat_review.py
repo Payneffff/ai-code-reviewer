@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from dependencies import get_current_user_async
 from src.service.chat_review_service import ChatReviewService
+from src.utils.api_response import AppResponseModel
 from src.utils.error_handler import handle_exception
 from src.utils.exceptions import (
     AuthenticationError,
@@ -54,7 +55,7 @@ class ChatReviewRequest(BaseModel):
 
 # ==================== API 路由 ====================
 
-@router.post("/api/projects/{project_id}/chat/session", response_model=CreateSessionResponse, summary="创建对话会话")
+@router.post("/api/projects/{project_id}/chat/session", summary="创建对话会话")
 async def create_chat_session(
     project_id: int,
     request_data: CreateSessionRequest,
@@ -87,7 +88,8 @@ async def create_chat_session(
 
         logger.info(f"用户 {current_user.get('username')} 创建了对话会话 {session_id}")
 
-        return {"session_id": session_id}
+        # 统一格式：使用 AppResponseModel
+        return AppResponseModel.success({"session_id": session_id}, '创建成功')
 
     except HTTPException:
         raise
@@ -102,7 +104,7 @@ async def create_chat_session(
         )
 
 
-@router.get("/api/projects/{project_id}/chat/sessions", response_model=ChatSessionsResponse, summary="获取对话会话列表")
+@router.get("/api/projects/{project_id}/chat/sessions", summary="获取对话会话列表")
 async def get_chat_sessions(
     project_id: int,
     current_user: dict = Depends(get_current_user_async)
@@ -130,7 +132,8 @@ async def get_chat_sessions(
             limit=50
         )
 
-        return {"sessions": sessions}
+        # 统一格式：使用 AppResponseModel
+        return AppResponseModel.success({"sessions": sessions}, '查询成功')
 
     except HTTPException:
         raise
@@ -145,7 +148,7 @@ async def get_chat_sessions(
         )
 
 
-@router.get("/api/projects/{project_id}/chat/history/{session_id}", response_model=ChatHistoryResponse, summary="获取对话历史")
+@router.get("/api/projects/{project_id}/chat/history/{session_id}", summary="获取对话历史")
 async def get_chat_history(
     project_id: int,
     session_id: str,
@@ -181,7 +184,8 @@ async def get_chat_history(
         # 获取消息历史
         messages = service.get_session_messages(session_id, limit=50)
 
-        return {"messages": messages}
+        # 统一格式：使用 AppResponseModel
+        return AppResponseModel.success({"messages": messages}, '查询成功')
 
     except HTTPException:
         raise

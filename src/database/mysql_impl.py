@@ -723,9 +723,9 @@ class MySQLDatabase(MySQLUserMixin, BaseDatabase):
             cursor.execute('''
                 SELECT
                     COUNT(*) as review_count,
-                    AVG(score) as average_score,
-                    SUM(additions) as total_additions,
-                    SUM(deletions) as total_deletions,
+                    COALESCE(AVG(score), 0) as average_score,
+                    COALESCE(SUM(additions), 0) as total_additions,
+                    COALESCE(SUM(deletions), 0) as total_deletions,
                     COUNT(DISTINCT author) as author_count
                 FROM mr_review_log
                 WHERE project_name = %s
@@ -736,9 +736,9 @@ class MySQLDatabase(MySQLUserMixin, BaseDatabase):
             cursor.execute('''
                 SELECT
                     COUNT(*) as review_count,
-                    AVG(score) as average_score,
-                    SUM(additions) as total_additions,
-                    SUM(deletions) as total_deletions,
+                    COALESCE(AVG(score), 0) as average_score,
+                    COALESCE(SUM(additions), 0) as total_additions,
+                    COALESCE(SUM(deletions), 0) as total_deletions,
                     COUNT(DISTINCT author) as author_count
                 FROM push_review_log
                 WHERE project_name = %s
@@ -748,24 +748,24 @@ class MySQLDatabase(MySQLUserMixin, BaseDatabase):
             conn.close()
 
             # 合并统计
-            total_reviews = (mr_stats[0] or 0) + (push_stats[0] or 0)
+            total_reviews = int((mr_stats[0] or 0) + (push_stats[0] or 0))
             weighted_avg = 0
             if total_reviews > 0:
-                mr_avg = mr_stats[1] or 0
-                push_avg = push_stats[1] or 0
-                mr_count = mr_stats[0] or 0
-                push_count = push_stats[0] or 0
+                mr_avg = float(mr_stats[1] or 0)
+                push_avg = float(push_stats[1] or 0)
+                mr_count = int(mr_stats[0] or 0)
+                push_count = int(push_stats[0] or 0)
                 weighted_avg = (mr_avg * mr_count + push_avg * push_count) / total_reviews
 
             return {
                 'review_count': total_reviews,
                 'average_score': round(weighted_avg, 2) if weighted_avg else 0,
-                'total_additions': (mr_stats[2] or 0) + (push_stats[2] or 0),
-                'total_deletions': (mr_stats[3] or 0) + (push_stats[3] or 0),
-                'total_lines': (mr_stats[2] or 0) + (push_stats[2] or 0) + (mr_stats[3] or 0) + (push_stats[3] or 0),
-                'author_count': max(mr_stats[4] or 0, push_stats[4] or 0),
-                'mr_review_count': mr_stats[0] or 0,
-                'push_review_count': push_stats[0] or 0
+                'total_additions': int((mr_stats[2] or 0) + (push_stats[2] or 0)),
+                'total_deletions': int((mr_stats[3] or 0) + (push_stats[3] or 0)),
+                'total_lines': int((mr_stats[2] or 0) + (push_stats[2] or 0) + (mr_stats[3] or 0) + (push_stats[3] or 0)),
+                'author_count': int(max(mr_stats[4] or 0, push_stats[4] or 0)),
+                'mr_review_count': int(mr_stats[0] or 0),
+                'push_review_count': int(push_stats[0] or 0)
             }
         except Exception as e:
             logger.error(f"Error getting project stats: {e}")
@@ -809,9 +809,9 @@ class MySQLDatabase(MySQLUserMixin, BaseDatabase):
                 SELECT
                     project_name,
                     COUNT(*) as review_count,
-                    AVG(score) as average_score,
-                    SUM(additions) as total_additions,
-                    SUM(deletions) as total_deletions,
+                    COALESCE(AVG(score), 0) as average_score,
+                    COALESCE(SUM(additions), 0) as total_additions,
+                    COALESCE(SUM(deletions), 0) as total_deletions,
                     COUNT(DISTINCT author) as author_count
                 FROM mr_review_log
                 WHERE project_name IN ({mr_placeholders})
@@ -825,9 +825,9 @@ class MySQLDatabase(MySQLUserMixin, BaseDatabase):
                 SELECT
                     project_name,
                     COUNT(*) as review_count,
-                    AVG(score) as average_score,
-                    SUM(additions) as total_additions,
-                    SUM(deletions) as total_deletions,
+                    COALESCE(AVG(score), 0) as average_score,
+                    COALESCE(SUM(additions), 0) as total_additions,
+                    COALESCE(SUM(deletions), 0) as total_deletions,
                     COUNT(DISTINCT author) as author_count
                 FROM push_review_log
                 WHERE project_name IN ({mr_placeholders})
@@ -844,24 +844,24 @@ class MySQLDatabase(MySQLUserMixin, BaseDatabase):
                 mr_stats = mr_stats_map.get(project_name, [0, 0, 0, 0, 0, 0])
                 push_stats = push_stats_map.get(project_name, [0, 0, 0, 0, 0, 0])
 
-                total_reviews = (mr_stats[1] or 0) + (push_stats[1] or 0)
+                total_reviews = int((mr_stats[1] or 0) + (push_stats[1] or 0))
                 weighted_avg = 0
                 if total_reviews > 0:
-                    mr_avg = mr_stats[2] or 0
-                    push_avg = push_stats[2] or 0
-                    mr_count = mr_stats[1] or 0
-                    push_count = push_stats[1] or 0
+                    mr_avg = float(mr_stats[2] or 0)
+                    push_avg = float(push_stats[2] or 0)
+                    mr_count = int(mr_stats[1] or 0)
+                    push_count = int(push_stats[1] or 0)
                     weighted_avg = (mr_avg * mr_count + push_avg * push_count) / total_reviews
 
                 result[project_id] = {
                     'review_count': total_reviews,
                     'average_score': round(weighted_avg, 2) if weighted_avg else 0,
-                    'total_additions': (mr_stats[3] or 0) + (push_stats[3] or 0),
-                    'total_deletions': (mr_stats[4] or 0) + (push_stats[4] or 0),
-                    'total_lines': (mr_stats[3] or 0) + (push_stats[3] or 0) + (mr_stats[4] or 0) + (push_stats[4] or 0),
-                    'author_count': max(mr_stats[5] or 0, push_stats[5] or 0),
-                    'mr_review_count': mr_stats[1] or 0,
-                    'push_review_count': push_stats[1] or 0
+                    'total_additions': int((mr_stats[3] or 0) + (push_stats[3] or 0)),
+                    'total_deletions': int((mr_stats[4] or 0) + (push_stats[4] or 0)),
+                    'total_lines': int((mr_stats[3] or 0) + (push_stats[3] or 0) + (mr_stats[4] or 0) + (push_stats[4] or 0)),
+                    'author_count': int(max(mr_stats[5] or 0, push_stats[5] or 0)),
+                    'mr_review_count': int(mr_stats[1] or 0),
+                    'push_review_count': int(push_stats[1] or 0)
                 }
 
             return result

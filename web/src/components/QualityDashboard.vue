@@ -428,7 +428,8 @@ const loadQualitySummary = async () => {
     const days = parseInt(timeRange.value)
     const response = await qualityApi.getSummary({ days })
 
-    if (response.success) {
+    // 统一格式：检查 status 而不是 success
+    if (response.status === 'SUCCESS' ) {
       const data = response.data
 
       qualityScore.value = data.quality_score || 0
@@ -451,7 +452,8 @@ const loadTeamMetrics = async () => {
     const days = parseInt(timeRange.value)
     const response = await qualityApi.getTeamMetrics({ days, limit: 10 })
 
-    if (response.success) {
+    // 统一格式：检查 status 而不是 success
+    if (response.status === 'SUCCESS') {
       teamMetrics.value = response.data || []
     }
   } catch (error) {
@@ -464,7 +466,8 @@ const loadAlerts = async () => {
   try {
     const response = await qualityApi.getAlerts({})
 
-    if (response.success) {
+    // 统一格式：检查 status 而不是 success
+    if (response.status === 'SUCCESS') {
       alerts.value = response.data || []
     }
   } catch (error) {
@@ -478,7 +481,8 @@ const loadTrendData = async () => {
     const days = parseInt(timeRange.value)
     const response = await qualityApi.getTrends({ days })
 
-    if (response.success) {
+    // 统一格式：检查 status 而不是 success
+    if (response.status === 'SUCCESS' ) {
       const data = response.data
       trendData.value = {
         dates: data.historical?.dates || [],
