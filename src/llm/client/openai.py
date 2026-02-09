@@ -23,17 +23,22 @@ class OpenAIClient(BaseClient):
     def completions(self,
                     messages: list[dict[str, str]],
                     model: str | None | NotGiven = NOT_GIVEN,
+                    tools: list[dict] | None = None,
                     ) -> str:
         model = model or self.default_model
-        completion = self.client.chat.completions.create(
-            model=model,
-            messages=messages,
-        )
+        request_params = {
+            "model": model,
+            "messages": messages,
+        }
+        if tools:
+            request_params["tools"] = tools
+        completion = self.client.chat.completions.create(**request_params)
         return completion.choices[0].message.content
 
     def stream_completions(self,
                           messages: list[dict[str, str]],
                           model: str | None | NotGiven = NOT_GIVEN,
+                          tools: list[dict] | None = None,
                           ) -> Generator[str, None, None]:
         """Stream completion request to OpenAI.
 

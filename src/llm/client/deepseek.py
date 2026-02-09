@@ -21,15 +21,20 @@ class DeepSeekClient(BaseClient):
     def completions(self,
                     messages: list[dict[str, str]],
                     model: str | None | NotGiven = NOT_GIVEN,
+                    tools: list[dict] | None = None,
                     ) -> str:
         try:
             model = model or self.default_model
             logger.debug(f"Sending request to DeepSeek API. Model: {model}, Messages: {messages}")
 
-            completion = self.client.chat.completions.create(
-                model=model,
-                messages=messages
-            )
+            request_params = {
+                "model": model,
+                "messages": messages
+            }
+            if tools:
+                request_params["tools"] = tools
+
+            completion = self.client.chat.completions.create(**request_params)
 
             if not completion or not completion.choices:
                 logger.error("Empty response from DeepSeek API")
@@ -50,6 +55,7 @@ class DeepSeekClient(BaseClient):
     def stream_completions(self,
                           messages: list[dict[str, str]],
                           model: str | None | NotGiven = NOT_GIVEN,
+                          tools: list[dict] | None = None,
                           ) -> Generator[str, None, None]:
         """Stream completion request to DeepSeek.
 

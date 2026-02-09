@@ -19,25 +19,53 @@ class OllamaClient(BaseClient):
 
         self.client = OpenAI(api_key=self.api_key, base_url=self.base_url)
 
+        # 存储最后一次的工具调用信息
+        self.last_tool_calls = None
+
     def completions(self,
                     messages: list[dict[str, str]],
                     model: str | None | NotGiven = NOT_GIVEN,
+                    tools: list[dict] | None = None,
                     ) -> str:
-        """Send completion request to Ollama."""
+        """Send completion request to Ollama.
+
+        Args:
+            messages: 对话消息列表
+            model: 模型名称（可选）
+            tools: 工具定义列表（Function Calling）
+        """
         try:
             model = model or self.default_model
             logger.debug(f"Sending request to Ollama API. Model: {model}, Messages: {messages}")
 
-            completion = self.client.chat.completions.create(
-                model=model,
-                messages=messages
-            )
+            # 构建请求参数
+            request_params = {
+                "model": model,
+                "messages": messages
+            }
+
+            # 如果提供了工具定义，添加到请求中
+            if tools:
+                request_params["tools"] = tools
+                logger.debug(f"Providing {len(tools)} tools to LLM")
+
+            completion = self.client.chat.completions.create(**request_params)
 
             if not completion or not completion.choices:
                 logger.error("Empty response from Ollama API")
                 return "AI服务返回为空,请稍后重试"
 
-            return completion.choices[0].message.content
+            message = completion.choices[0].message
+
+            # 检查是否有工具调用
+            if hasattr(message, 'tool_calls') and message.tool_calls:
+                self.last_tool_calls = self._extract_tool_calls(message.tool_calls)
+                logger.info(f"LLM 请求调用 {len(self.last_tool_calls)} 个工具")
+                # 返回空字符串，由调用者处理工具调用
+                return ""
+
+            self.last_tool_calls = None
+            return message.content
 
         except Exception as e:
             logger.error(f"Ollama API error: {str(e)}")
@@ -50,8 +78,14 @@ class OllamaClient(BaseClient):
     def stream_completions(self,
                           messages: list[dict[str, str]],
                           model: str | None | NotGiven = NOT_GIVEN,
+                          tools: list[dict] | None = None,
                           ) -> Generator[str, None, None]:
         """Stream completion request to Ollama.
+
+        Args:
+            messages: 对话消息列表
+            model: 模型名称（可选）
+            tools: 工具定义列表（Function Calling）
 
         Yields:
             str: Chunks of the response content
@@ -60,17 +94,62 @@ class OllamaClient(BaseClient):
             model = model or self.default_model
             logger.debug(f"Sending streaming request to Ollama API. Model: {model}")
 
-            stream = self.client.chat.completions.create(
-                model=model,
-                messages=messages,
-                stream=True
-            )
+            # 构建请求参数
+            request_params = {
+                "model": model,
+                "messages": messages,
+                "stream": True
+            }
 
+            # 如果提供了工具定义，添加到请求中
+            if tools:
+                request_params["tools"] = tools
+                logger.debug(f"Providing {len(tools)} tools to LLM (streaming)")
+
+            stream = self.client.chat.completions.create(**request_params)
+
+            # 收集完整的消息（用于检测工具调用）
             for chunk in stream:
-                if chunk.choices and chunk.choices[0].delta.content:
-                    yield chunk.choices[0].delta.content
+                if chunk.choices and chunk.choices[0].delta:
+                    delta = chunk.choices[0].delta
+
+                    # 检查是否有工具调用
+                    if hasattr(delta, 'tool_calls') and delta.tool_calls:
+                        self.last_tool_calls = self._extract_tool_calls(delta.tool_calls)
+                        logger.info(f"LLM 请求调用 {len(self.last_tool_calls)} 个工具 (streaming)")
+                        return  # 工具调用时停止流式输出
+
+                    # 流式输出内容
+                    if hasattr(delta, 'content') and delta.content:
+                        yield delta.content
+
+            self.last_tool_calls = None
 
         except Exception as e:
             logger.error(f"Ollama streaming API error: {str(e)}")
             error_msg = "无法连接到 Ollama 服务" if "Connection" in str(e) or "connect" in str(e).lower() else f"调用 Ollama API 时出错: {str(e)}"
             yield error_msg
+
+    def _extract_tool_calls(self, tool_calls) -> list[dict]:
+        """从 OpenAI SDK 的 tool_calls 格式提取为标准格式"""
+        extracted = []
+
+        for call in tool_calls:
+            function = call.function
+            # 解析 JSON 参数
+            import json
+            try:
+                arguments = json.loads(function.arguments)
+            except json.JSONDecodeError:
+                arguments = {}
+
+            extracted.append({
+                'id': call.id,
+                'type': call.type,
+                'function': {
+                    'name': function.name,
+                    'arguments': arguments
+                }
+            })
+
+        return extracted

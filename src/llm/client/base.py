@@ -21,22 +21,34 @@ class BaseClient:
     def completions(self,
                     messages: list[dict[str, str]],
                     model: str | None | NotGiven = NOT_GIVEN,
+                    tools: list[dict] | None = None,
                     ) -> str:
         """Chat with the model.
+
+        Args:
+            messages: 对话消息列表
+            model: 模型名称（可选）
+            tools: 工具定义列表（Function Calling）
         """
 
     def stream_completions(self,
                           messages: list[dict[str, str]],
                           model: str | None | NotGiven = NOT_GIVEN,
+                          tools: list[dict] | None = None,
                           ) -> Generator[str, None, None]:
         """Stream completions from the model.
 
         Default implementation falls back to non-streaming mode.
         Subclasses can override this for true streaming support.
 
+        Args:
+            messages: 对话消息列表
+            model: 模型名称（可选）
+            tools: 工具定义列表（Function Calling）
+
         Yields:
             str: Chunks of the response content
         """
         # Default implementation: yield entire response at once
-        response = self.completions(messages, model)
+        response = self.completions(messages, model, tools)
         yield response

@@ -22,6 +22,8 @@ from src.utils.exceptions import (
     ValidationError,
 )
 from src.utils.log import logger
+from src.utils.tool_definitions import FILE_CONTENT_TOOL
+from src.utils.file_tool_executor import FileToolExecutor
 
 router = APIRouter()
 
@@ -238,18 +240,21 @@ async def chat_review_stream(
                 detail="会话不存在"
             )
 
+        # 获取分支信息
+        branch = session.get('branch') or 'main'
+
         # 保存用户消息
         service.save_message(session_id, "user", message)
 
         # 定义在线程池中执行的流式生成函数
-        def stream_completions_sync(context):
+        def stream_completions_sync(context, tools=None):
             """在线程池中执行的同步流式生成函数"""
             from src.llm.factory import Factory
             llm_client = Factory().getClient()
             chunks = []
-            for chunk in llm_client.stream_completions(context):
+            for chunk in llm_client.stream_completions(context, tools=tools):
                 chunks.append(chunk)
-            return chunks
+            return chunks, llm_client
 
         async def generate():
             """生成 SSE 流式响应"""
@@ -260,22 +265,70 @@ async def chat_review_stream(
                 # 添加当前用户消息
                 context.append({"role": "user", "content": message})
 
-                # 在线程池中执行同步的 LLM 流式调用，避免阻塞事件循环
-                loop = asyncio.get_event_loop()
-                chunks = await loop.run_in_executor(
-                    get_global_executor(),
-                    stream_completions_sync,
-                    context
-                )
+                # 工具定义
+                tools = [FILE_CONTENT_TOOL]
 
-                # 流式输出结果
+                # 创建文件工具执行器
+                executor = FileToolExecutor(project_id, branch)
+
+                # 工具调用循环（最多 5 次迭代，防止无限循环）
+                max_iterations = 5
                 ai_response = ""
-                for chunk in chunks:
-                    ai_response += chunk
-                    yield f"data: {json.dumps({'type': 'chunk', 'content': chunk})}\n\n"
+
+                for iteration in range(max_iterations):
+                    logger.info(f"LLM 调用迭代 {iteration + 1}/{max_iterations}")
+
+                    # 在线程池中执行同步的 LLM 流式调用，避免阻塞事件循环
+                    loop = asyncio.get_event_loop()
+                    chunks, llm_client = await loop.run_in_executor(
+                        get_global_executor(),
+                        stream_completions_sync,
+                        context,
+                        tools
+                    )
+
+                    # 流式输出结果
+                    iteration_response = ""
+                    for chunk in chunks:
+                        iteration_response += chunk
+                        ai_response += chunk
+                        yield f"data: {json.dumps({'type': 'chunk', 'content': chunk})}\n\n"
+
+                    # 检查是否有工具调用
+                    if not hasattr(llm_client, 'last_tool_calls') or not llm_client.last_tool_calls:
+                        # 没有工具调用，退出循环
+                        break
+
+                    logger.info(f"检测到 {len(llm_client.last_tool_calls)} 个工具调用")
+
+                    # 执行工具调用
+                    tool_results = executor.execute_tool_calls(llm_client.last_tool_calls)
+
+                    # 将工具结果注入上下文
+                    for result in tool_results:
+                        if result['success']:
+                            # 成功：添加工具响应消息
+                            context.append({
+                                "role": "tool",
+                                "content": result['content'],
+                                "tool_call_id": result['id']
+                            })
+                            logger.info(f"工具调用成功: {result['id']}")
+                        else:
+                            # 失败：添加系统错误消息
+                            error_msg = result.get('error', '工具调用失败')
+                            context.append({
+                                "role": "system",
+                                "content": f"[系统提示] {error_msg}"
+                            })
+                            logger.warning(f"工具调用失败: {error_msg}")
+
+                    # 清除工具调用标记，准备下一次迭代
+                    llm_client.last_tool_calls = None
 
                 # 保存 AI 响应
-                service.save_message(session_id, "assistant", ai_response)
+                if ai_response:
+                    service.save_message(session_id, "assistant", ai_response)
 
                 yield f"data: {json.dumps({'type': 'done'})}\n\n"
 
