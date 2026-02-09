@@ -287,14 +287,9 @@ def setup_scheduler():
 
             # 创建同步包装函数
             def sync_report_generator(rt=report_type):
-                """将异步函数包装成同步函数"""
-                import asyncio
-                try:
-                    loop = asyncio.get_event_loop()
-                except RuntimeError:
-                    loop = asyncio.new_event_loop()
-                    asyncio.set_event_loop(loop)
-                loop.run_until_complete(lambda: generate_report(rt))
+                """执行报告生成任务"""
+                # generate_report 是同步函数，直接调用
+                generate_report(rt)
 
             # 添加任务
             _scheduler.add_job(

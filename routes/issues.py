@@ -8,7 +8,7 @@ from api_exception import APIException
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
-from dependencies import get_current_user
+from dependencies import get_current_user_async
 from routes.constants import UNLIMITED
 from src.database.factory import DatabaseFactory
 from src.utils.api_response import AppResponseModel
@@ -74,7 +74,7 @@ async def get_issues(
     is_false_positive: bool | None = None,
     page: int = 1,
     page_size: int = 20,
-    current_user: str = Depends(get_current_user)
+    current_user: dict = Depends(get_current_user_async)
 ):
     """
     获取审查问题列表
@@ -138,7 +138,7 @@ async def get_issues(
 @router.get("/{issue_id}", summary="获取问题详情")
 async def get_issue(
     issue_id: int,
-    current_user: str = Depends(get_current_user)
+    current_user: dict = Depends(get_current_user_async)
 ):
     """获取单个问题详情"""
     try:
@@ -185,7 +185,7 @@ async def get_issue(
 async def mark_false_positive(
     issue_id: int,
     request: MarkFalsePositiveRequest,
-    current_user: str = Depends(get_current_user)
+    current_user: dict = Depends(get_current_user_async)
 ) -> dict:
     """
     标记问题为误报
@@ -213,7 +213,7 @@ async def mark_false_positive(
 
 @router.get("/stats/summary", summary="获取问题统计")
 async def get_issue_stats(
-    current_user: str = Depends(get_current_user)
+    current_user: dict = Depends(get_current_user_async)
 ):
     """
     获取问题统计摘要
@@ -264,7 +264,7 @@ async def get_issue_stats(
 @router.post("/rules/false-positive", summary="创建误报规则")
 async def create_false_positive_rule(
     request: CreateFalsePositiveRuleRequest,
-    current_user: str = Depends(get_current_user)
+    current_user: dict = Depends(get_current_user_async)
 ) -> dict:
     """
     创建误报规则
@@ -310,7 +310,7 @@ async def create_false_positive_rule(
 async def get_false_positive_rules(
     project_id: int | None = None,
     rule_id: str | None = None,
-    current_user: str = Depends(get_current_user)
+    current_user: dict = Depends(get_current_user_async)
 ) -> dict:
     """获取误报规则列表"""
     try:
