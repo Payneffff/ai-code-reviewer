@@ -1,7 +1,9 @@
 """
 对话审查相关路由
 """
+import asyncio
 import json
+from concurrent.futures import ThreadPoolExecutor
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
@@ -22,6 +24,9 @@ from src.utils.exceptions import (
 from src.utils.log import logger
 
 router = APIRouter()
+
+# 创建线程池执行器用于运行同步的 LLM 调用
+llm_executor = ThreadPoolExecutor(max_workers=3)
 
 
 # ==================== 请求/响应模型 ====================
@@ -239,6 +244,16 @@ async def chat_review_stream(
         # 保存用户消息
         service.save_message(session_id, "user", message)
 
+        # 定义在线程池中执行的流式生成函数
+        def stream_completions_sync(context):
+            """在线程池中执行的同步流式生成函数"""
+            from src.llm.factory import Factory
+            llm_client = Factory().getClient()
+            chunks = []
+            for chunk in llm_client.stream_completions(context):
+                chunks.append(chunk)
+            return chunks
+
         async def generate():
             """生成 SSE 流式响应"""
             try:
@@ -248,13 +263,17 @@ async def chat_review_stream(
                 # 添加当前用户消息
                 context.append({"role": "user", "content": message})
 
-                # 获取 LLM 客户端
-                from src.llm.factory import Factory
-                llm_client = Factory().getClient()
+                # 在线程池中执行同步的 LLM 流式调用，避免阻塞事件循环
+                loop = asyncio.get_event_loop()
+                chunks = await loop.run_in_executor(
+                    llm_executor,
+                    stream_completions_sync,
+                    context
+                )
 
-                # 流式生成
+                # 流式输出结果
                 ai_response = ""
-                for chunk in llm_client.stream_completions(context):
+                for chunk in chunks:
                     ai_response += chunk
                     yield f"data: {json.dumps({'type': 'chunk', 'content': chunk})}\n\n"
 
