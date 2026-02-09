@@ -32,6 +32,10 @@ class ChatReviewService:
 
 请用专业、友好的语气回复，并在必要时提供代码示例。"""
 
+    # 内存缓存：存储尚未有消息的会话信息
+    # 格式: {session_id: {project_id, user_id, branch, title, created_at}}
+    _pending_sessions: dict[str, dict] = {}
+
     def __init__(self):
         """初始化 ChatReviewService"""
         self.db: BaseDatabase = DatabaseFactory.create_database()
@@ -56,6 +60,9 @@ class ChatReviewService:
         创建新的对话会话
         Create a new chat session
 
+        注意：此方法只在内存中创建会话，不会立即写入数据库。
+        当第一条消息发送时，才会真正创建数据库记录。
+
         Args:
             project_id: 项目 ID
             user_id: 用户 ID
@@ -72,16 +79,16 @@ class ChatReviewService:
         if not title:
             title = f"对话审查 - {format_timestamp(created_at, 'compact')}"
 
-        self.db.insert_chat_session(
-            session_id=session_id,
-            project_id=project_id,
-            user_id=user_id,
-            branch=branch,
-            title=title,
-            created_at=created_at
-        )
+        # 存储到内存缓存，等待第一条消息时再创建数据库记录
+        self._pending_sessions[session_id] = {
+            'project_id': project_id,
+            'user_id': user_id,
+            'branch': branch,
+            'title': title,
+            'created_at': created_at
+        }
 
-        logger.info(f"Created chat session: {session_id} for project: {project_id}")
+        logger.info(f"Created pending chat session: {session_id} for project: {project_id}")
         return session_id
 
     def save_message(
@@ -94,6 +101,8 @@ class ChatReviewService:
         保存消息
         Save message to session
 
+        如果会话尚未在数据库中创建（在内存缓存中），则先创建会话记录。
+
         Args:
             session_id: 会话 ID
             role: 角色 ('user' or 'assistant')
@@ -104,6 +113,27 @@ class ChatReviewService:
         """
         try:
             created_at = int(datetime.now(timezone.utc).timestamp())
+
+            # 检查会话是否在内存缓存中（尚未创建数据库记录）
+            if session_id in self._pending_sessions:
+                pending = self._pending_sessions[session_id]
+
+                # 先创建会话记录
+                self.db.insert_chat_session(
+                    session_id=session_id,
+                    project_id=pending['project_id'],
+                    user_id=pending['user_id'],
+                    branch=pending['branch'],
+                    title=pending['title'],
+                    created_at=pending['created_at']
+                )
+
+                # 从内存缓存中移除
+                del self._pending_sessions[session_id]
+
+                logger.info(f"Created database record for pending session: {session_id}")
+
+            # 插入消息
             self.db.insert_chat_message(
                 session_id=session_id,
                 role=role,
@@ -171,6 +201,8 @@ class ChatReviewService:
         获取会话信息
         Get session info
 
+        先从数据库查询，如果不存在再从内存缓存中查询。
+
         Args:
             session_id: 会话 ID
 
@@ -178,7 +210,26 @@ class ChatReviewService:
             Optional[Dict]: 会话信息，不存在返回 None
         """
         try:
-            return self.db.get_chat_session(session_id)
+            # 先从数据库查询
+            session = self.db.get_chat_session(session_id)
+            if session:
+                return session
+
+            # 如果数据库中没有，从内存缓存中查询
+            if session_id in self._pending_sessions:
+                pending = self._pending_sessions[session_id]
+                return {
+                    'session_id': session_id,
+                    'project_id': pending['project_id'],
+                    'user_id': pending['user_id'],
+                    'branch': pending['branch'],
+                    'title': pending['title'],
+                    'created_at': pending['created_at'],
+                    'updated_at': pending['created_at'],
+                    'message_count': 0
+                }
+
+            return None
         except Exception as e:
             logger.error(f"Failed to get session: {e}")
             return None
