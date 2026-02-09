@@ -76,6 +76,14 @@ config/.env
 config/.env.local
 config/.env.*.local
 
+# 前端环境变量
+web/.env
+web/.env.local
+web/.env.*.local
+web/.env.development
+web/.env.production
+web/.env.rolldown
+
 # ====================================
 # 项目特定 - 数据文件
 # ====================================

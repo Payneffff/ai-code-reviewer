@@ -132,8 +132,8 @@ flowchart TD
 
 ```bash
 # 克隆项目
-git clone https://github.com/spherical-up/AI Code Reviewer
-cd AI Code Reviewer
+git clone https://github.com/Payneffff/ai-code-reviewer.git
+cd ai-code-reviewer
 
 # 配置环境变量
 cp config/.env.dist config/.env
@@ -163,8 +163,8 @@ open http://localhost:5001
 
 ```bash
 # 克隆项目
-git clone https://github.com/spherical-up/AI Code Reviewer
-cd AI Code Reviewer
+git clone https://github.com/Payneffff/ai-code-reviewer.git
+cd ai-code-reviewer
 
 # 安装依赖
 pip install -r requirements.txt
@@ -482,7 +482,7 @@ npm run lint:fix
 1. 查看配置文件 `config/.env` 是否正确
 2. 检查日志文件 `logs/code_review.log`
 3. 运行配置检查脚本 `python scripts/setup/check_env.py`
-4. 查看 [GitHub Issues](https://github.com/spherical-up/AI-Code-Reviewer/issues)
+4. 查看 [GitHub Issues](https://github.com/Payneffff/ai-code-reviewer/issues)
 
 ## 📝 目录结构
 
@@ -507,4 +507,4 @@ MIT License
 
 ---
 
-**项目地址**: [AI Code Reviewer](https://github.com/spherical-up/AI Code Reviewer)
+**项目地址**: [AI Code Reviewer](https://github.com/Payneffff/ai-code-reviewer)
