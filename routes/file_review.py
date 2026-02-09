@@ -255,16 +255,16 @@ async def review_project_file(
                 continue
 
             # 在线程池中执行同步的 LLM 调用，避免阻塞事件循环
-                try:
-                    loop = asyncio.get_event_loop()
-                    result = await loop.run_in_executor(
-                        get_global_executor(),
-                        review_file_sync,
-                        file_path,
-                        content,
-                        branch,
-                        project_config
-                    )
+            try:
+                loop = asyncio.get_event_loop()
+                result = await loop.run_in_executor(
+                    get_global_executor(),
+                    review_file_sync,
+                    file_path,
+                    content,
+                    branch,
+                    project_config
+                )
                 results.append(result)
             except Exception as e:
                 logger.error(f"审查文件失败 {file_path}: {e}")
