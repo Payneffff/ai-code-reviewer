@@ -55,15 +55,10 @@ def run_server():
     import uvicorn
 
     from app import app
-    port = int(os.environ.get('SERVER_PORT', 5001))
+
+    port = int(os.environ.get("SERVER_PORT", 5001))
     print(f"[Server] 启动 FastAPI 服务在端口 {port}...")
-    uvicorn.run(
-        app,
-        host="0.0.0.0",
-        port=port,
-        reload=False,
-        log_level="info"
-    )
+    uvicorn.run(app, host="0.0.0.0", port=port, reload=False, log_level="info")
 
 
 def check_configuration():
@@ -71,7 +66,7 @@ def check_configuration():
     print("\n[配置] 检查系统配置...")
 
     # 检查 .env 文件
-    env_file = 'config/.env'
+    env_file = "config/.env"
     if not os.path.exists(env_file):
         print("  ⚠ 警告: .env 文件不存在，将使用默认配置")
         print("  提示: 复制 config/.env.dist 到 config/.env 并配置")
@@ -79,11 +74,11 @@ def check_configuration():
         print("  ✓ .env 配置文件存在")
 
     # 检查 LLM 配置
-    llm_provider = os.environ.get('LLM_PROVIDER', 'deepseek')
+    llm_provider = os.environ.get("LLM_PROVIDER", "deepseek")
     print(f"  ✓ LLM 提供商: {llm_provider}")
 
     # 检查数据库
-    db_type = os.environ.get('DATABASE_TYPE', 'sqlite')
+    db_type = os.environ.get("DATABASE_TYPE", "sqlite")
     print(f"  ✓ 数据库类型: {db_type}")
 
     print("[配置] 配置检查完成\n")
@@ -92,7 +87,7 @@ def check_configuration():
 def main():
     """主函数"""
     # 获取端口配置
-    port = os.environ.get('SERVER_PORT', '5001')
+    port = os.environ.get("SERVER_PORT", "5001")
     local_ip = get_local_ip()
 
     print_banner(port)
@@ -115,8 +110,6 @@ def main():
     print(f"  API 文档:   http://{local_ip}:{port}/docs")
     print(f"  API 接口:   http://{local_ip}:{port}/api/")
     print(f"  Webhook:    http://{local_ip}:{port}/review/webhook")
-    print("\n✓ 已成功迁移到 FastAPI 框架")
-    print("✓ 性能提升：异步处理、自动 API 文档、类型检查")
     print("\n按 Ctrl+C 停止服务\n")
 
     # 启动服务
@@ -128,5 +121,5 @@ def main():
         sys.exit(0)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()
