@@ -872,6 +872,8 @@ onBeforeUnmount(() => {
 .result-content {
   font-size: 13px;
   line-height: 1.5;
+  background-color: #fff;
+  border-color: #e5e7eb;
 }
 .error-text {
   color: #dc2626;

@@ -484,7 +484,7 @@ async def review_project_file_stream(
     )
 
 
-@router.get("/api/projects/{project_id}/file-review/logs", response_model=FileReviewLogsResponse, summary="获取文件审查记录")
+@router.get("/api/projects/{project_id}/file-review/logs", summary="获取文件审查记录")
 async def get_file_review_logs(
     project_id: int,
     branch: str | None = Query(default=None, description="分支名称"),
