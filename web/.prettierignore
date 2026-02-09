@@ -1,0 +1,23 @@
+# 依赖
+node_modules
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+
+# 构建产物
+dist
+build
+*.min.js
+
+# 缓存
+.vite
+.cache
+.eslintcache
+
+# 配置文件（某些配置文件不适合自动格式化）
+.vite
+.env*
+
+# 其他
+coverage
+*.log

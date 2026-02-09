@@ -1,0 +1,43 @@
+# EditorConfig - 跨编辑器/IDE 统一编码风格
+# https://editorconfig.org
+
+# 全局默认配置
+root = true
+
+# ==================== 通用配置 ====================
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# ==================== Python 配置 ====================
+[*.py]
+indent_size = 4
+max_line_length = 120
+
+# ==================== Vue/JavaScript/TypeScript 配置 ====================
+[*.{vue,js,ts,jsx,tsx}]
+indent_size = 2
+
+# ==================== JSON 配置 ====================
+[*.json]
+indent_size = 2
+
+# ==================== YAML 配置 ====================
+[*.{yml,yaml}]
+indent_size = 2
+
+# ==================== Markdown 配置 ====================
+[*.md]
+trim_trailing_whitespace = false
+indent_size = 2
+
+# ==================== HTML/CSS/SCSS 配置 ====================
+[*.{html,css,scss}]
+indent_size = 2
+
+# ==================== 配置文件 ====================
+[*.{editorconfig,.env.*,gitignore}]
+indent_size = 2

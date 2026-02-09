@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "lint": "eslint --ext .js,.vue src",
     "lint:fix": "eslint --ext .js,.vue src --fix",
-    "format": "eslint --ext .js,.vue src --fix",
+    "format": "prettier --write \"src/**/*.{js,vue,css,scss,json,md}\"",
+    "format:check": "prettier --check \"src/**/*.{js,vue,css,scss,json,md}\"",
     "prepare": "husky install"
   },
   "dependencies": {
@@ -29,9 +30,12 @@
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.0.4",
     "eslint": "^8.57.0",
+    "eslint-config-prettier": "^9.1.0",
+    "eslint-plugin-prettier": "^5.2.1",
     "eslint-plugin-vue": "^9.20.0",
     "husky": "^9.1.7",
     "lint-staged": "^15.2.11",
+    "prettier": "^3.4.2",
     "sass": "^1.97.3",
     "unplugin-auto-import": "^21.0.0",
     "unplugin-vue-components": "^31.0.0",
@@ -39,6 +43,7 @@
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx,vue}": [
+      "prettier --write",
       "eslint --fix"
     ]
   }

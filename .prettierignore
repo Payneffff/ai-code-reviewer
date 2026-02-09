@@ -1,0 +1,29 @@
+# 依赖
+node_modules
+**/node_modules
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+
+# 构建产物
+dist
+build
+*.min.js
+
+# Python 相关
+*.py
+*.pyi
+__pycache__
+.venv
+venv
+.env
+
+# 配置文件
+.vite
+.cache
+.eslintcache
+
+# 其他
+coverage
+logs
+*.log
