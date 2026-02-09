@@ -3,8 +3,6 @@
 """
 import asyncio
 import json
-import os
-from concurrent.futures import ThreadPoolExecutor
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import StreamingResponse
@@ -16,6 +14,7 @@ from src.service.project_service import ProjectService
 from src.service.review_queue import review_queue
 from src.service.review_service import ReviewService
 from src.utils.api_response import AppResponseModel
+from src.utils.async_utils import get_global_executor
 from src.utils.code_reviewer import CodeReviewer
 from src.utils.error_handler import handle_exception
 from src.utils.exceptions import (
@@ -29,9 +28,6 @@ from src.utils.exceptions import (
 from src.utils.log import logger
 from src.utils.pandas_helper import clean_dataframe_for_json, safe_json_loads
 from src.utils.security import validate_input
-
-# 创建线程池执行器用于运行同步的 LLM 调用
-llm_executor = ThreadPoolExecutor(max_workers=5)
 
 router = APIRouter()
 
@@ -259,16 +255,16 @@ async def review_project_file(
                 continue
 
             # 在线程池中执行同步的 LLM 调用，避免阻塞事件循环
-            try:
-                loop = asyncio.get_event_loop()
-                result = await loop.run_in_executor(
-                    llm_executor,
-                    review_file_sync,
-                    file_path,
-                    content,
-                    branch,
-                    project_config
-                )
+                try:
+                    loop = asyncio.get_event_loop()
+                    result = await loop.run_in_executor(
+                        get_global_executor(),
+                        review_file_sync,
+                        file_path,
+                        content,
+                        branch,
+                        project_config
+                    )
                 results.append(result)
             except Exception as e:
                 logger.error(f"审查文件失败 {file_path}: {e}")
@@ -442,7 +438,7 @@ async def review_project_file_stream(
                     # 在线程池中执行同步的 LLM 调用，避免阻塞事件循环
                     loop = asyncio.get_event_loop()
                     result_item = await loop.run_in_executor(
-                        llm_executor,
+                        get_global_executor(),
                         review_file_sync_stream,
                         file_path,
                         content,

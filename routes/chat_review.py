@@ -3,7 +3,6 @@
 """
 import asyncio
 import json
-from concurrent.futures import ThreadPoolExecutor
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
@@ -12,6 +11,7 @@ from pydantic import BaseModel, Field
 from dependencies import get_current_user_async
 from src.service.chat_review_service import ChatReviewService
 from src.utils.api_response import AppResponseModel
+from src.utils.async_utils import get_global_executor
 from src.utils.error_handler import handle_exception
 from src.utils.exceptions import (
     AuthenticationError,
@@ -24,9 +24,6 @@ from src.utils.exceptions import (
 from src.utils.log import logger
 
 router = APIRouter()
-
-# 创建线程池执行器用于运行同步的 LLM 调用
-llm_executor = ThreadPoolExecutor(max_workers=3)
 
 
 # ==================== 请求/响应模型 ====================
@@ -266,7 +263,7 @@ async def chat_review_stream(
                 # 在线程池中执行同步的 LLM 流式调用，避免阻塞事件循环
                 loop = asyncio.get_event_loop()
                 chunks = await loop.run_in_executor(
-                    llm_executor,
+                    get_global_executor(),
                     stream_completions_sync,
                     context
                 )
