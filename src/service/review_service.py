@@ -156,6 +156,7 @@ class ReviewService:
         user_id: str | None = None,
         branch: str | None = None,
         status: str | None = None,
+        project_names: list[str] | None = None,
         limit: int = 50,
         offset: int = 0
     ) -> tuple[pd.DataFrame, int]:
@@ -168,6 +169,7 @@ class ReviewService:
             user_id: 用户 ID（可选）
             branch: 分支名称（可选）
             status: 状态 ('pending', 'processed')
+            project_names: 项目名称列表（可选）
             limit: 每页数量
             offset: 偏移量
 
@@ -179,6 +181,7 @@ class ReviewService:
             user_id=user_id,
             branch=branch,
             status=status,
+            project_names=project_names,
             limit=limit,
             offset=offset
         )

@@ -1,27 +1,14 @@
 <template>
   <div class="review-logs">
     <div class="page-header">
-      <n-tabs
-        v-model:value="filters.type"
-        size="small"
-        @update:value="handleTypeChange"
-      >
-        <n-tab name="push">
-          推送
-        </n-tab>
-        <n-tab name="mr">
-          合并请求
-        </n-tab>
-        <n-tab name="file">
-          文件
-        </n-tab>
+      <n-tabs v-model:value="filters.type" size="small" @update:value="handleTypeChange">
+        <n-tab name="push"> 推送 </n-tab>
+        <n-tab name="mr"> 合并请求 </n-tab>
+        <n-tab name="file"> 文件 </n-tab>
       </n-tabs>
     </div>
 
-    <n-card
-      :bordered="false"
-      size="small"
-    >
+    <n-card :bordered="false" size="small">
       <n-space :size="12">
         <n-select
           v-model:value="filters.status"
@@ -47,57 +34,34 @@
           :options="projectOptions"
           @update:value="fetchLogs"
         />
-        <n-button @click="resetFilters">
-          重置
-        </n-button>
+        <n-button @click="resetFilters"> 重置 </n-button>
       </n-space>
     </n-card>
 
-    <n-card
-      v-if="selectedLogs.length > 0"
-      :bordered="false"
-      size="small"
-      class="batch-card"
-    >
+    <n-card v-if="selectedLogs.length > 0" :bordered="false" size="small" class="batch-card">
       <n-space>
         <span>已选 {{ selectedLogs.length }}</span>
-        <n-button
-          type="success"
-          size="small"
-          :loading="batchLoading"
-          @click="handleBatchProcess"
-        >
+        <n-button type="success" size="small" :loading="batchLoading" @click="handleBatchProcess">
           标记已处理
         </n-button>
-        <n-button
-          size="small"
-          @click="clearSelection"
-        >
-          取消
-        </n-button>
+        <n-button size="small" @click="clearSelection"> 取消 </n-button>
       </n-space>
     </n-card>
 
-    <n-card
-      :bordered="false"
-      size="small"
-    >
+    <n-card :bordered="false" size="small">
       <n-spin :show="loading">
         <n-data-table
           v-if="logs.length > 0"
           :data="logs"
           :columns="columns"
-          :row-key="(row) => row.id"
+          :row-key="row => row.id"
           :pagination="paginationConfig"
           :checked-row-keys="checkedRowKeys"
           remote
           size="small"
           @update:checked-row-keys="handleSelectionChange"
         />
-        <n-empty
-          v-if="!loading && logs.length === 0"
-          description="暂无数据"
-        />
+        <n-empty v-if="!loading && logs.length === 0" description="暂无数据" />
       </n-spin>
     </n-card>
   </div>
@@ -142,11 +106,11 @@ const statusOptions = [
 ]
 
 const authorOptions = computed(() =>
-  authors.value.map((author) => ({ label: author, value: author }))
+  authors.value.map(author => ({ label: author, value: author }))
 )
 
 const projectOptions = computed(() =>
-  projects.value.map((project) => ({ label: project, value: project }))
+  projects.value.map(project => ({ label: project, value: project }))
 )
 
 const paginationConfig = computed(() => ({
@@ -155,11 +119,11 @@ const paginationConfig = computed(() => ({
   pageSizes: [10, 20, 50, 100],
   showSizePicker: true,
   itemCount: pagination.value.total,
-  onChange: (page) => {
+  onChange: page => {
     pagination.value.page = page
     fetchLogs()
   },
-  onUpdatePageSize: (pageSize) => {
+  onUpdatePageSize: pageSize => {
     pagination.value.pageSize = pageSize
     pagination.value.page = 1
     fetchLogs()
@@ -174,8 +138,7 @@ const columns = computed(() => {
   ]
 
   if (filters.value.type !== 'file') {
-    const branchKey =
-      filters.value.type === 'push' ? 'branch' : 'source_branch'
+    const branchKey = filters.value.type === 'push' ? 'branch' : 'source_branch'
     base.push({ title: '分支', key: branchKey, width: 120, ellipsis: true })
   }
 
@@ -183,7 +146,7 @@ const columns = computed(() => {
     title: '分数',
     key: 'score',
     width: 80,
-    render: (row) => {
+    render: row => {
       const score = row.score?.toFixed(1) || '-'
       const num = parseFloat(score)
       let type = 'default'
@@ -200,7 +163,7 @@ const columns = computed(() => {
     title: '状态',
     key: 'status',
     width: 80,
-    render: (row) => {
+    render: row => {
       const processed = row.status === 'processed'
       return h(
         NTag,
@@ -214,14 +177,14 @@ const columns = computed(() => {
     title: '时间',
     key: 'time',
     width: 150,
-    render: (row) => formatTimestamp(row.updated_at || row.created_at)
+    render: row => formatTimestamp(row.updated_at || row.created_at)
   })
 
   base.push({
     title: '操作',
     key: 'actions',
     width: 80,
-    render: (row) =>
+    render: row =>
       h(
         NButton,
         {
@@ -246,8 +209,7 @@ const fetchLogs = async () => {
       page_size: pagination.value.pageSize,
       ...(filters.value.status && { status: filters.value.status }),
       ...(filters.value.author && {
-        [filters.value.type === 'file' ? 'user_ids' : 'authors']:
-          filters.value.author
+        [filters.value.type === 'file' ? 'user_ids' : 'authors']: filters.value.author
       }),
       ...(filters.value.project && { project_names: filters.value.project })
     }
@@ -267,8 +229,8 @@ const fetchLogs = async () => {
 const fetchFilterOptions = async () => {
   try {
     const data = await reviewApi.getFilterOptions({ type: filters.value.type })
-    authors.value = data.authors || []
-    projects.value = data.project_names || []
+    authors.value = data.data.authors || []
+    projects.value = data.data.project_names || []
   } catch (error) {
     console.error('获取筛选选项失败:', error)
   }
@@ -288,9 +250,9 @@ const resetFilters = () => {
   fetchLogs()
 }
 
-const handleSelectionChange = (keys) => {
+const handleSelectionChange = keys => {
   checkedRowKeys.value = keys
-  selectedLogs.value = logs.value.filter((log) => keys.includes(log.id))
+  selectedLogs.value = logs.value.filter(log => keys.includes(log.id))
 }
 
 const clearSelection = () => {
@@ -299,9 +261,7 @@ const clearSelection = () => {
 }
 
 const handleBatchProcess = async () => {
-  const pending = selectedLogs.value.filter(
-    (log) => log.status !== 'processed'
-  )
+  const pending = selectedLogs.value.filter(log => log.status !== 'processed')
   if (pending.length === 0) {
     message.warning('没有待处理的记录')
     return
@@ -334,7 +294,7 @@ const handleBatchProcess = async () => {
   })
 }
 
-const showDetail = async (log) => {
+const showDetail = async log => {
   router.push({
     name: 'ReviewDetail',
     params: { id: log.id },

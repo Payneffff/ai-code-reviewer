@@ -151,6 +151,7 @@ async def get_review_logs(
             df, total = ReviewService().get_file_review_logs(
                 user_id=user_ids[0] if user_ids else None,
                 status=status,
+                project_names=project_names,
                 limit=page_size,
                 offset=offset,
             )
@@ -348,7 +349,7 @@ async def update_review_log_status(
             review_type=review_type,
             log_id=log_id,
             status=status_value,
-            processed_by=current_user,
+            processed_by=current_user["username"],
             process_note=process_note,
         )
 
@@ -358,7 +359,7 @@ async def update_review_log_status(
                     "message": "Status updated successfully",
                     "log_id": log_id,
                     "status": status_value,
-                    "processed_by": current_user,
+                    "processed_by": current_user["username"],
                 },
                 "更新成功",
             )
@@ -671,11 +672,8 @@ async def get_filter_options(
         project_names = []
 
         if not df.empty:
-            # 文件审查使用 user_id，其他使用 author
-            if type == "file":
-                authors = sorted(df["user_id"].dropna().unique().tolist())
-            else:
-                authors = sorted(df["author"].dropna().unique().tolist())
+            # 统一使用 author 字段（file_review_log 的 user_id 已别名为 author）
+            authors = sorted(df["author"].dropna().unique().tolist())
             project_names = sorted(df["project_name"].dropna().unique().tolist())
 
         return AppResponseModel.success(

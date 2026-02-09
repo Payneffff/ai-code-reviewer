@@ -1096,6 +1096,10 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
                     except (json.JSONDecodeError, TypeError, KeyError):
                         detail['file_paths'] = []
 
+                # 对于文件审查，将 user_id 映射为 author（保持与其他类型一致）
+                if review_type == 'file' and 'user_id' in detail:
+                    detail['author'] = detail['user_id']
+
                 return detail
 
         except Exception as e:
@@ -1159,6 +1163,7 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
         user_id: str | None = None,
         branch: str | None = None,
         status: str | None = None,
+        project_names: list[str] | None = None,
         limit: int = 50,
         offset: int = 0
     ) -> tuple[pd.DataFrame, int]:
@@ -1186,6 +1191,11 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
                     where_clause += " AND status = ?"
                     params.append(status)
 
+                if project_names:
+                    placeholders = ','.join(['?' for _ in project_names])
+                    where_clause += f" AND project_name IN ({placeholders})"
+                    params.extend(project_names)
+
                 # 查询总数
                 count_query = f"SELECT COUNT(*) FROM file_review_log {where_clause}"
                 cursor = conn.cursor()
@@ -1194,7 +1204,7 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
 
                 # 查询数据
                 query = f"""
-                    SELECT id, project_id, project_name, user_id, branch, file_paths,
+                    SELECT id, project_id, project_name, user_id AS author, branch, file_paths,
                            review_result, score, file_count, additions, deletions, created_at,
                            status, processed_by, processed_at, process_note
                     FROM file_review_log

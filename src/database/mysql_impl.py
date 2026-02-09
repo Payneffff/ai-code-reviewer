@@ -5,9 +5,11 @@ MySQL 数据库实现，处理 MySQL 特定语法
 
 import json
 import time
+from urllib.parse import quote_plus
 
 import pandas as pd
 import pymysql
+from sqlalchemy import create_engine
 
 from src.database.base import BaseDatabase
 from src.database.mysql_user_impl import MySQLUserMixin
@@ -57,6 +59,15 @@ class MySQLDatabase(MySQLUserMixin, BaseDatabase):
                 return pymysql.connect(**self.params)
 
         self.connection_pool = ConnectionPool(self.connection_params)
+
+        # 创建 SQLAlchemy engine（用于 pandas）
+        # 对密码进行 URL 编码，避免特殊字符导致解析错误
+        encoded_password = quote_plus(self.password)
+        database_url = (
+            f"mysql+pymysql://{self.username}:{encoded_password}@"
+            f"{self.host}:{self.port}/{self.database}?charset=utf8mb4"
+        )
+        self.engine = create_engine(database_url)
 
     def _get_connection(self):
         """获取 MySQL 连接"""
@@ -398,7 +409,7 @@ class MySQLDatabase(MySQLUserMixin, BaseDatabase):
                 LIMIT %s OFFSET %s
             """
             params.extend([limit, offset])
-            df = pd.read_sql_query(sql=query, con=conn, params=params)
+            df = pd.read_sql_query(sql=query, con=self.engine, params=tuple(params))
             conn.close()
 
             return df, total
@@ -484,7 +495,7 @@ class MySQLDatabase(MySQLUserMixin, BaseDatabase):
                 LIMIT %s OFFSET %s
             """
             params.extend([limit, offset])
-            df = pd.read_sql_query(sql=query, con=conn, params=params)
+            df = pd.read_sql_query(sql=query, con=self.engine, params=tuple(params))
             conn.close()
 
             return df, total
@@ -672,7 +683,7 @@ class MySQLDatabase(MySQLUserMixin, BaseDatabase):
             query += " ORDER BY updated_at DESC LIMIT %s OFFSET %s"
             params.extend([limit, offset])
 
-            df = pd.read_sql_query(sql=query, con=conn, params=params)
+            df = pd.read_sql_query(sql=query, con=self.engine, params=tuple(params))
             conn.close()
 
             return df, total
@@ -908,6 +919,10 @@ class MySQLDatabase(MySQLUserMixin, BaseDatabase):
                 except (json.JSONDecodeError, TypeError, KeyError):
                     detail['file_paths'] = []
 
+            # 对于文件审查，将 user_id 映射为 author（保持与其他类型一致）
+            if review_type == 'file' and 'user_id' in detail:
+                detail['author'] = detail['user_id']
+
             conn.close()
             return detail
 
@@ -973,6 +988,7 @@ class MySQLDatabase(MySQLUserMixin, BaseDatabase):
         user_id: str | None = None,
         branch: str | None = None,
         status: str | None = None,
+        project_names: list[str] | None = None,
         limit: int = 50,
         offset: int = 0
     ) -> tuple[pd.DataFrame, int]:
@@ -1002,6 +1018,11 @@ class MySQLDatabase(MySQLUserMixin, BaseDatabase):
                 where_clause += " AND status = %s"
                 params.append(status)
 
+            if project_names:
+                placeholders = ','.join(['%s'] * len(project_names))
+                where_clause += f" AND project_name IN ({placeholders})"
+                params.extend(project_names)
+
             # 查询总数
             count_query = f"SELECT COUNT(*) FROM file_review_log {where_clause}"
             cursor.execute(count_query, params)
@@ -1009,7 +1030,7 @@ class MySQLDatabase(MySQLUserMixin, BaseDatabase):
 
             # 查询数据
             query = f"""
-                SELECT id, project_id, project_name, user_id, branch, file_paths,
+                SELECT id, project_id, project_name, user_id AS author, branch, file_paths,
                        review_result, score, file_count, additions, deletions, created_at,
                        status, processed_by, processed_at, process_note
                 FROM file_review_log
@@ -1018,7 +1039,7 @@ class MySQLDatabase(MySQLUserMixin, BaseDatabase):
                 LIMIT %s OFFSET %s
             """
             params.extend([limit, offset])
-            df = pd.read_sql_query(query, conn, params=params)
+            df = pd.read_sql_query(query, self.engine, params=tuple(params))
 
             # 解析 JSON 字段
             if 'file_paths' in df.columns:
@@ -1450,7 +1471,7 @@ class MySQLDatabase(MySQLUserMixin, BaseDatabase):
             query += " ORDER BY created_at DESC LIMIT %s OFFSET %s"
             params.extend([limit, offset])
 
-            df = pd.read_sql_query(query, conn, params=params)
+            df = pd.read_sql_query(query, self.engine, params=tuple(params))
             conn.close()
             return df, total
 
@@ -1548,7 +1569,7 @@ class MySQLDatabase(MySQLUserMixin, BaseDatabase):
                 query += " AND rule_id = %s"
                 params.append(rule_id)
 
-            df = pd.read_sql_query(query, conn, params=params)
+            df = pd.read_sql_query(query, self.engine, params=tuple(params))
             conn.close()
             return df
 
@@ -1665,7 +1686,7 @@ class MySQLDatabase(MySQLUserMixin, BaseDatabase):
 
             # 查询总数
             count_query = f"SELECT COUNT(*) FROM report_records {where_clause}"
-            total = pd.read_sql_query(count_query, conn, params=params).iloc[0, 0]
+            total = pd.read_sql_query(count_query, self.engine, params=tuple(params)).iloc[0, 0]
 
             # 查询数据
             data_query = f"""
@@ -1675,7 +1696,7 @@ class MySQLDatabase(MySQLUserMixin, BaseDatabase):
                 LIMIT %s OFFSET %s
             """
             params.extend([limit, offset])
-            df = pd.read_sql_query(data_query, conn, params=params)
+            df = pd.read_sql_query(data_query, self.engine, params=tuple(params))
             conn.close()
 
             return df, int(total)
