@@ -1,8 +1,10 @@
 """
 文件审查相关路由
 """
+import asyncio
 import json
 import os
+from concurrent.futures import ThreadPoolExecutor
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import StreamingResponse
@@ -27,6 +29,9 @@ from src.utils.exceptions import (
 from src.utils.log import logger
 from src.utils.pandas_helper import clean_dataframe_for_json, safe_json_loads
 from src.utils.security import validate_input
+
+# 创建线程池执行器用于运行同步的 LLM 调用
+llm_executor = ThreadPoolExecutor(max_workers=5)
 
 router = APIRouter()
 
@@ -209,6 +214,31 @@ async def review_project_file(
         # 调用代码审查器
         reviewer = CodeReviewer()
 
+        # 定义在线程池中执行的审查函数
+        def review_file_sync(file_path, content, branch, project_config):
+            """在线程池中执行的同步审查函数"""
+            # 构造 diff 格式的数据（用于语言检测）
+            num_lines = len(content.splitlines())
+            header = f"diff --git a/{file_path} b/{file_path}\nnew file mode 100644\n--- /dev/null\n+++ b/{file_path}\n@@ -0,0 +1,{num_lines} +@@\n"
+            content_lines = ''.join(f'+{line}\n' for line in content.splitlines())
+            diff_text = header + content_lines
+
+            # 使用 review_and_strip_code 方法进行审查
+            review_result = reviewer.review_and_strip_code(
+                changes_text=diff_text,
+                commits_text=f"文件路径: {file_path}\n分支: {branch}",
+                project_config=project_config
+            )
+
+            # 解析分数
+            score = CodeReviewer.parse_review_score(review_result)
+
+            return {
+                'file_path': file_path,
+                'content': review_result,
+                'score': score
+            }
+
         results = []
         for file_path in file_paths:
             # 路径遍历防护
@@ -228,27 +258,24 @@ async def review_project_file(
                 })
                 continue
 
-            # 构造 diff 格式的数据（用于语言检测）
-            num_lines = len(content.splitlines())
-            header = f"diff --git a/{file_path} b/{file_path}\nnew file mode 100644\n--- /dev/null\n+++ b/{file_path}\n@@ -0,0 +1,{num_lines} +@@\n"
-            content_lines = ''.join(f'+{line}\n' for line in content.splitlines())
-            diff_text = header + content_lines
-
-            # 使用 review_and_strip_code 方法进行审查
-            review_result = reviewer.review_and_strip_code(
-                changes_text=diff_text,
-                commits_text=f"文件路径: {file_path}\n分支: {branch}",
-                project_config=project_config
-            )
-
-            # 解析分数
-            score = CodeReviewer.parse_review_score(review_result)
-
-            results.append({
-                'file_path': file_path,
-                'content': review_result,
-                'score': score
-            })
+            # 在线程池中执行同步的 LLM 调用，避免阻塞事件循环
+            try:
+                loop = asyncio.get_event_loop()
+                result = await loop.run_in_executor(
+                    llm_executor,
+                    review_file_sync,
+                    file_path,
+                    content,
+                    branch,
+                    project_config
+                )
+                results.append(result)
+            except Exception as e:
+                logger.error(f"审查文件失败 {file_path}: {e}")
+                results.append({
+                    'file_path': file_path,
+                    'error': f'审查失败: {str(e)}'
+                })
 
         # 保存文件审查记录到数据库
         try:
@@ -364,6 +391,31 @@ async def review_project_file_stream(
             # 调用代码审查器
             reviewer = CodeReviewer()
 
+            # 定义在线程池中执行的审查函数
+            def review_file_sync_stream(file_path, content, branch, project_config):
+                """在线程池中执行的同步审查函数（流式版本）"""
+                # 构造 diff 格式的数据（用于语言检测）
+                num_lines = len(content.splitlines())
+                header = f"diff --git a/{file_path} b/{file_path}\nnew file mode 100644\n--- /dev/null\n+++ b/{file_path}\n@@ -0,0 +1,{num_lines} +@@\n"
+                content_lines = ''.join(f'+{line}\n' for line in content.splitlines())
+                diff_text = header + content_lines
+
+                # 使用 review_and_strip_code 方法进行审查
+                review_result = reviewer.review_and_strip_code(
+                    changes_text=diff_text,
+                    commits_text=f"文件路径: {file_path}\n分支: {branch}",
+                    project_config=project_config
+                )
+
+                # 解析分数
+                score = CodeReviewer.parse_review_score(review_result)
+
+                return {
+                    'file_path': file_path,
+                    'content': review_result,
+                    'score': score
+                }
+
             results = []
             errors = []
 
@@ -387,27 +439,16 @@ async def review_project_file_stream(
                         yield f"data: {json.dumps({'type': 'error', 'file_index': idx - 1, 'file_path': file_path, 'message': error_msg}, ensure_ascii=False)}\n\n"
                         continue
 
-                    # 构造 diff 格式的数据（用于语言检测）
-                    num_lines = len(content.splitlines())
-                    header = f"diff --git a/{file_path} b/{file_path}\nnew file mode 100644\n--- /dev/null\n+++ b/{file_path}\n@@ -0,0 +1,{num_lines} +@@\n"
-                    content_lines = ''.join(f'+{line}\n' for line in content.splitlines())
-                    diff_text = header + content_lines
-
-                    # 使用 review_and_strip_code 方法进行审查
-                    review_result = reviewer.review_and_strip_code(
-                        changes_text=diff_text,
-                        commits_text=f"文件路径: {file_path}\n分支: {branch}",
-                        project_config=project_config
+                    # 在线程池中执行同步的 LLM 调用，避免阻塞事件循环
+                    loop = asyncio.get_event_loop()
+                    result_item = await loop.run_in_executor(
+                        llm_executor,
+                        review_file_sync_stream,
+                        file_path,
+                        content,
+                        branch,
+                        project_config
                     )
-
-                    # 解析分数
-                    score = CodeReviewer.parse_review_score(review_result)
-
-                    result_item = {
-                        'file_path': file_path,
-                        'content': review_result,
-                        'score': score
-                    }
                     results.append(result_item)
 
                     # 发送结果事件（单个文件完成）
