@@ -3,9 +3,11 @@ Create MySQL database
 创建 MySQL 数据库脚本
 """
 
-import pymysql
 import os
+
+import pymysql
 from dotenv import load_dotenv
+
 from src.utils.log import logger
 
 load_dotenv("config/.env")

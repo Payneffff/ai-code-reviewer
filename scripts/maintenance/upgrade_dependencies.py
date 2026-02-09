@@ -1,14 +1,12 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
 """
 依赖升级脚本 (Python 版本)
 用途：升级 Python 依赖到最新版本
 使用方法：python scripts/maintenance/upgrade_dependencies.py
 """
 
-import sys
 import subprocess
-import os
+import sys
 from pathlib import Path
 
 
@@ -43,11 +41,16 @@ def print_warning(text: str):
     print(f"{Colors.YELLOW}⚠️  {text}{Colors.NC}")
 
 
+def print_info(text: str):
+    """打印信息"""
+    print(f"ℹ️  {text}")
+
+
 def run_command(cmd: list, description: str) -> bool:
     """运行命令"""
     print(f"🔄 {description}...")
     try:
-        result = subprocess.run(
+        subprocess.run(
             cmd,
             check=True,
             capture_output=True,
@@ -146,7 +149,7 @@ def generate_lock_file():
     print_header("生成依赖锁文件")
 
     with open("requirements.lock", "w") as f:
-        result = subprocess.run(
+        subprocess.run(
             [sys.executable, "-m", "pip", "freeze"],
             stdout=f,
             text=True
@@ -169,7 +172,7 @@ def verify_dependencies():
     }
 
     all_ok = True
-    for pkg, min_version in packages.items():
+    for pkg, _min_version in packages.items():
         try:
             mod = __import__(pkg.replace('-', '_'))
             version = getattr(mod, '__version__', 'unknown')

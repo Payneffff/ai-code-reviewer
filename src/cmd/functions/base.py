@@ -1,7 +1,7 @@
 import abc
 import os
 from abc import abstractmethod
-from typing import List, Dict, Any
+from typing import Any
 
 from src.llm.factory import Factory
 from src.utils.token_util import count_tokens, truncate_text_by_tokens
@@ -61,7 +61,7 @@ class LLMReviewFunc(BaseReviewFunc):
         self.client = Factory().getClient()
         self.review_max_tokens = int(os.getenv('REVIEW_MAX_TOKENS', self.DEFAULT_REVIEW_MAX_TOKENS))
 
-    def call_llm(self, messages: List[Dict[str, Any]]) -> str:
+    def call_llm(self, messages: list[dict[str, Any]]) -> str:
         print(f"向 AI请求, messages: {messages}")
         review_result = self.client.completions(messages=messages)
         print(f"收到 AI 返回结果: {review_result}")
@@ -84,7 +84,7 @@ class LLMReviewFunc(BaseReviewFunc):
         return review_result
 
     @abstractmethod
-    def get_prompts(self, text: str) -> List[Dict[str, Any]]:
+    def get_prompts(self, text: str) -> list[dict[str, Any]]:
         """
         根据输入的文本生成用于调用LLM的提示信息。
 

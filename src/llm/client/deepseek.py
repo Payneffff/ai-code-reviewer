@@ -1,12 +1,11 @@
 import os
-from typing import Dict, List, Optional, Union, Generator
+from collections.abc import Generator
 
 from openai import OpenAI
 
 from src.llm.client.base import BaseClient
-from src.llm.types import NotGiven, NOT_GIVEN
+from src.llm.types import NOT_GIVEN, NotGiven
 from src.utils.log import logger
-import requests
 
 
 class DeepSeekClient(BaseClient):
@@ -20,8 +19,8 @@ class DeepSeekClient(BaseClient):
         self.default_model = os.getenv("DEEPSEEK_API_MODEL", "deepseek-chat")
 
     def completions(self,
-                    messages: List[Dict[str, str]],
-                    model: Union[Optional[str], NotGiven] = NOT_GIVEN,
+                    messages: list[dict[str, str]],
+                    model: str | None | NotGiven = NOT_GIVEN,
                     ) -> str:
         try:
             model = model or self.default_model
@@ -49,8 +48,8 @@ class DeepSeekClient(BaseClient):
                 return f"调用DeepSeek API时出错: {str(e)}"
 
     def stream_completions(self,
-                          messages: List[Dict[str, str]],
-                          model: Union[Optional[str], NotGiven] = NOT_GIVEN,
+                          messages: list[dict[str, str]],
+                          model: str | None | NotGiven = NOT_GIVEN,
                           ) -> Generator[str, None, None]:
         """Stream completion request to DeepSeek.
 

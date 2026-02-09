@@ -7,11 +7,12 @@ Phase 2 - 性能优化与审查加速
 
 import heapq
 import time
-from typing import List, Dict, Any, Optional, Tuple
+from dataclasses import dataclass
 from enum import Enum
-from dataclasses import dataclass, field
-from src.utils.log import logger
+from typing import Any
+
 from src.service.review_queue import ReviewTask
+from src.utils.log import logger
 
 
 class Priority(Enum):
@@ -67,10 +68,10 @@ class PriorityReviewQueue:
         self.avg_review_time = avg_review_time
 
         # 使用堆实现的优先级队列
-        self.queue: List[PriorityReviewTask] = []
+        self.queue: list[PriorityReviewTask] = []
 
         # 活跃任务
-        self.active_tasks: Dict[str, PriorityReviewTask] = {}
+        self.active_tasks: dict[str, PriorityReviewTask] = {}
 
         # 统计信息
         self.total_processed = 0
@@ -165,7 +166,7 @@ class PriorityReviewQueue:
 
         return position
 
-    def dequeue(self) -> Optional[PriorityReviewTask]:
+    def dequeue(self) -> PriorityReviewTask | None:
         """
         从队列中取出最高优先级任务
 
@@ -182,7 +183,7 @@ class PriorityReviewQueue:
 
         return task
 
-    def get_queue_status(self) -> Dict[str, Any]:
+    def get_queue_status(self) -> dict[str, Any]:
         """
         获取队列状态
 
@@ -286,7 +287,7 @@ class PriorityReviewQueue:
         logger.warning(f"⚠️ 任务 {task_id} 不存在")
         return False
 
-    def get_top_tasks(self, n: int = 10) -> List[PriorityReviewTask]:
+    def get_top_tasks(self, n: int = 10) -> list[PriorityReviewTask]:
         """
         获取前N个最高优先级任务
 

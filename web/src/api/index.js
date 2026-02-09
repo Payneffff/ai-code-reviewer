@@ -135,7 +135,15 @@ class ApiClient {
       // 解析响应数据
       const contentType = response.headers.get('content-type')
       if (contentType && contentType.includes('application/json')) {
-        return await response.json()
+        const data = await response.json()
+
+        // 统一格式：检查 status 字段判断错误
+        if (data.status !== 'SUCCESS') {
+          throw new Error(data.message || '请求失败')
+        }
+
+        // 返回完整响应（包含 data, status, message, 以及可能的 total, page, page_size）
+        return data
       }
 
       return await response.text()

@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
 """
 环境变量检查脚本
 
@@ -12,7 +11,6 @@
 import os
 import sys
 from pathlib import Path
-from typing import List, Dict, Tuple
 
 # 添加项目根目录到 Python 路径
 project_root = Path(__file__).parent.parent
@@ -24,9 +22,9 @@ class EnvChecker:
 
     def __init__(self):
         """初始化检查器"""
-        self.errors: List[str] = []
-        self.warnings: List[str] = []
-        self.suggestions: List[str] = []
+        self.errors: list[str] = []
+        self.warnings: list[str] = []
+        self.suggestions: list[str] = []
 
         # 必需的环境变量
         self.required_vars = {
@@ -309,7 +307,7 @@ class EnvChecker:
             "   python main.py",
         ]
 
-    def run_checks(self) -> Tuple[bool, bool]:
+    def run_checks(self) -> tuple[bool, bool]:
         """
         运行所有检查
 

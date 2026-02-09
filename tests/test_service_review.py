@@ -1,14 +1,14 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
 """
 测试审查服务
 """
 
+from unittest.mock import Mock, patch
+
 import pytest
-from unittest.mock import Mock, patch, MagicMock
-from datetime import datetime
-from src.service.review_service import ReviewService
+
 from src.entity.review_entity import MrReviewEntity
+from src.service.review_service import ReviewService
 
 
 class TestReviewService:

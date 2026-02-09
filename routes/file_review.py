@@ -3,27 +3,28 @@
 """
 import json
 import os
-import uuid
-from datetime import datetime, timezone
-from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from dependencies import get_current_user_async
+from routes.constants import MAX_PAGE_SIZE, MIN_PAGE_SIZE
 from src.service.project_service import ProjectService
-from src.service.review_service import ReviewService
 from src.service.review_queue import review_queue
+from src.service.review_service import ReviewService
 from src.utils.code_reviewer import CodeReviewer
+from src.utils.error_handler import handle_exception
+from src.utils.exceptions import (
+    AuthenticationError,
+    ConfigurationError,
+    DatabaseError,
+    GitPlatformError,
+    ReviewError,
+    ValidationError,
+)
 from src.utils.log import logger
 from src.utils.pandas_helper import clean_dataframe_for_json, safe_json_loads
-from src.utils.exceptions import (
-    DatabaseError, RecordNotFoundError, ValidationError,
-    AuthenticationError, GitPlatformError, ReviewError, ConfigurationError
-)
-from src.utils.error_handler import handle_exception
-from routes.constants import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, MIN_PAGE_SIZE
 from src.utils.security import validate_input
 
 router = APIRouter()
@@ -34,17 +35,17 @@ router = APIRouter()
 class ReviewFileRequest(BaseModel):
     """文件审查请求模型"""
     branch: str = Field(..., description="分支名称")
-    file_paths: List[str] = Field(..., min_items=1, max_items=5, description="文件路径列表（最多5个）")
+    file_paths: list[str] = Field(..., min_items=1, max_items=5, description="文件路径列表（最多5个）")
 
 
 class ReviewFileResponse(BaseModel):
     """文件审查响应模型"""
-    results: List[dict] = Field(..., description="审查结果列表")
+    results: list[dict] = Field(..., description="审查结果列表")
 
 
 class FileReviewLogsResponse(BaseModel):
     """文件审查记录响应模型"""
-    data: List[dict] = Field(default=[], description="审查记录列表")
+    data: list[dict] = Field(default=[], description="审查记录列表")
     total: int = Field(..., description="总数")
 
 
@@ -225,8 +226,11 @@ async def review_project_file(
                 continue
 
             # 构造 diff 格式的数据（用于语言检测）
-            ext = os.path.splitext(file_path)[1]
-            diff_text = f"diff --git a/{file_path} b/{file_path}\nnew file mode 100644\n--- /dev/null\n+++ b/{file_path}\n@@ -0,0 +1,{len(content.splitlines())}@\n{''.join(f'+{line}\n' for line in content.splitlines())}"
+            os.path.splitext(file_path)[1]
+            num_lines = len(content.splitlines())
+            header = f"diff --git a/{file_path} b/{file_path}\nnew file mode 100644\n--- /dev/null\n+++ b/{file_path}\n@@ -0,0 +1,{num_lines}@\n"
+            content_lines = ''.join(f'+{line}\n' for line in content.splitlines())
+            diff_text = header + content_lines
 
             # 使用 review_and_strip_code 方法进行审查
             review_result = reviewer.review_and_strip_code(
@@ -381,8 +385,11 @@ async def review_project_file_stream(
                         continue
 
                     # 构造 diff 格式的数据（用于语言检测）
-                    ext = os.path.splitext(file_path)[1]
-                    diff_text = f"diff --git a/{file_path} b/{file_path}\nnew file mode 100644\n--- /dev/null\n+++ b/{file_path}\n@@ -0,0 +1,{len(content.splitlines())}@\n{''.join(f'+{line}\n' for line in content.splitlines())}"
+                    os.path.splitext(file_path)[1]
+                    num_lines = len(content.splitlines())
+                    header = f"diff --git a/{file_path} b/{file_path}\nnew file mode 100644\n--- /dev/null\n+++ b/{file_path}\n@@ -0,0 +1,{num_lines}@\n"
+                    content_lines = ''.join(f'+{line}\n' for line in content.splitlines())
+                    diff_text = header + content_lines
 
                     # 使用 review_and_strip_code 方法进行审查
                     review_result = reviewer.review_and_strip_code(
@@ -476,7 +483,7 @@ async def review_project_file_stream(
 @router.get("/api/projects/{project_id}/file-review/logs", response_model=FileReviewLogsResponse, summary="获取文件审查记录")
 async def get_file_review_logs(
     project_id: int,
-    branch: Optional[str] = Query(default=None, description="分支名称"),
+    branch: str | None = Query(default=None, description="分支名称"),
     limit: int = Query(default=50, ge=MIN_PAGE_SIZE, le=MAX_PAGE_SIZE, description="限制数量"),
     current_user: str = Depends(get_current_user_async)
 ):

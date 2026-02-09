@@ -37,13 +37,14 @@ export const useProjectStore = defineStore('project', () => {
         search: params.search || undefined
       }
 
-      const data = await projectApi.list(queryParams)
+      const response = await projectApi.list(queryParams)
 
-      projects.value = data.data || []
+      // 统一格式：直接返回数据
+      projects.value = response.data || []
       pagination.value = {
-        page: data.page || 1,
-        pageSize: data.page_size || 20,
-        total: data.total || 0
+        page: response.page || 1,
+        pageSize: response.page_size || 20,
+        total: response.total || 0
       }
     } catch (err) {
       error.value = err.message || '获取项目列表失败'

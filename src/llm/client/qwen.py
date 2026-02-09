@@ -1,12 +1,12 @@
 import os
-from typing import Dict, List, Optional, Union, Generator
+from collections.abc import Generator
 
+import dashscope
 from openai import OpenAI
 
 from src.llm.client.base import BaseClient
-from src.llm.types import NotGiven, NOT_GIVEN
+from src.llm.types import NOT_GIVEN, NotGiven
 from src.utils.log import logger
-import dashscope
 
 
 class QwenClient(BaseClient):
@@ -24,8 +24,8 @@ class QwenClient(BaseClient):
         dashscope.api_key = self.api_key
 
     def completions(self,
-                    messages: List[Dict[str, str]],
-                    model: Union[Optional[str], NotGiven] = NOT_GIVEN,
+                    messages: list[dict[str, str]],
+                    model: str | None | NotGiven = NOT_GIVEN,
                     ) -> str:
         model = model or self.default_model
         completion = self.client.chat.completions.create(
@@ -36,8 +36,8 @@ class QwenClient(BaseClient):
         return completion.choices[0].message.content
 
     def stream_completions(self,
-                          messages: List[Dict[str, str]],
-                          model: Union[Optional[str], NotGiven] = NOT_GIVEN,
+                          messages: list[dict[str, str]],
+                          model: str | None | NotGiven = NOT_GIVEN,
                           ) -> Generator[str, None, None]:
         """Stream completion request to Qwen.
 

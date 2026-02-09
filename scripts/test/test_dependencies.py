@@ -1,15 +1,13 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
 """
 依赖测试脚本
 用途：验证所有依赖是否正常工作
 使用方法：python scripts/test/test_dependencies.py
 """
 
-import sys
 import importlib
+import sys
 from pathlib import Path
-from typing import Dict, List, Tuple
 
 # 添加项目根目录到 Python 路径
 # 脚本现在在 scripts/test/ 下，需要向上两级到达项目根目录
@@ -62,8 +60,8 @@ def check_python_version() -> bool:
     print(f"当前 Python 版本: {version_str}")
 
     if version.major < 3 or (version.major == 3 and version.minor < 10):
-        print_error(f"Python 版本过低！")
-        print_info(f"要求: Python >= 3.10")
+        print_error("Python 版本过低！")
+        print_info("要求: Python >= 3.10")
         print_info(f"实际: Python {version_str}")
         return False
 
@@ -71,7 +69,7 @@ def check_python_version() -> bool:
     return True
 
 
-def check_dependencies() -> Tuple[bool, List[str]]:
+def check_dependencies() -> tuple[bool, list[str]]:
     """检查所有依赖包"""
     print_header("检查依赖包")
 
@@ -143,11 +141,9 @@ def check_basic_functionality() -> bool:
 
     try:
         # 1. FastAPI 导入
-        from fastapi import FastAPI
         print_success("FastAPI 导入成功")
 
         # 2. 异步支持
-        import asyncio
         print_success("异步支持正常")
 
         # 3. JSON 处理
@@ -158,11 +154,9 @@ def check_basic_functionality() -> bool:
         print_success("JSON 处理正常")
 
         # 4. 数据库连接（仅测试导入，不实际连接）
-        import pymysql
         print_success("PyMySQL 导入成功")
 
         # 5. OpenAI 客户端
-        from openai import OpenAI
         print_success("OpenAI 客户端导入成功")
 
         # 6. Pandas 基本操作

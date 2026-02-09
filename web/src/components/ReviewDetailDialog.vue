@@ -4,8 +4,8 @@
     :mask-closable="false"
     placement="right"
     :width="800"
-    @close="handleClose"
     class="review-drawer"
+    @close="handleClose"
   >
     <n-drawer-content title="审查详情" :native-scrollbar="false" :closable="true">
     <n-spin

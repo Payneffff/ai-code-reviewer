@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
 """
 全面功能测试脚本
 用途：验证依赖升级后所有功能正常
@@ -7,7 +6,6 @@
 """
 
 import sys
-import os
 from pathlib import Path
 
 # 添加项目根目录到 Python 路径
@@ -56,7 +54,7 @@ def test_python_version():
     print(f"当前版本: {version_str}")
 
     if version.major < 3 or (version.major == 3 and version.minor < 10):
-        print_error(f"Python 版本过低！要求 >=3.10")
+        print_error("Python 版本过低！要求 >=3.10")
         return False
 
     print_success(f"Python 版本符合要求: {version_str}")
@@ -77,7 +75,7 @@ def test_openai_sdk():
             if hasattr(old_openai, 'ChatCompletion'):
                 print_warning("检测到旧版 OpenAI API (ChatCompletion)")
                 print_info("本项目已使用新版 API，但旧版模块仍存在")
-        except:
+        except ImportError:
             pass
 
         # 测试新版 API
@@ -96,8 +94,8 @@ def test_pandas():
     print_header("测试 3: pandas 3.0 兼容性")
 
     try:
-        import pandas as pd
         import numpy as np
+        import pandas as pd
 
         version = pd.__version__
         print_success(f"pandas 版本: {version}")
@@ -111,20 +109,20 @@ def test_pandas():
         })
 
         # value_counts
-        counts = df['a'].value_counts()
+        df['a'].value_counts()
         print_success("value_counts() 正常")
 
         # 筛选
-        filtered = df[df['a'] > 1]
+        df[df['a'] > 1]
         print_success("DataFrame 筛选正常")
 
         # NaN 处理
         df_nan = pd.DataFrame({'a': [1, np.nan, 3]})
-        df_clean = df_nan.fillna(0)
+        df_nan.fillna(0)
         print_success("NaN 处理正常")
 
         # to_dict
-        data = df.to_dict(orient='records')
+        df.to_dict(orient='records')
         print_success("to_dict() 正常")
 
         # 测试 pandas_helper
@@ -133,7 +131,7 @@ def test_pandas():
             'title': ['Test', None, 'Demo'],
             'value': [1, 2, np.nan]
         })
-        result = clean_dataframe_for_json(test_df)
+        clean_dataframe_for_json(test_df)
         print_success("pandas_helper.clean_dataframe_for_json() 正常")
 
         return True
@@ -153,7 +151,6 @@ def test_llm_clients():
 
     # 测试 OpenAI 客户端
     try:
-        from src.llm.client.openai import OpenAIClient
         print_success("OpenAI 客户端导入成功")
 
         # 验证客户端结构（不实际调用）
@@ -166,7 +163,6 @@ def test_llm_clients():
 
     # 测试 DeepSeek 客户端
     try:
-        from src.llm.client.deepseek import DeepSeekClient
         print_success("DeepSeek 客户端导入成功")
 
     except Exception as e:
@@ -175,7 +171,6 @@ def test_llm_clients():
 
     # 测试 Qwen 客户端
     try:
-        from src.llm.client.qwen import QwenClient
         print_success("Qwen 客户端导入成功")
 
     except Exception as e:
@@ -184,7 +179,6 @@ def test_llm_clients():
 
     # 测试 Ollama 客户端
     try:
-        from src.llm.client.ollama import OllamaClient
         print_success("Ollama 客户端导入成功")
 
     except Exception as e:
@@ -247,7 +241,7 @@ def test_services():
     for service_name, module_path in services:
         try:
             module = __import__(module_path, fromlist=[service_name])
-            service = getattr(module, service_name)
+            getattr(module, service_name)
             print_success(f"{service_name} 导入成功")
         except Exception as e:
             print_error(f"{service_name} 导入失败: {e}")

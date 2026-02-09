@@ -1,8 +1,9 @@
+import fnmatch
 import os
 import re
 import time
 from urllib.parse import urljoin
-import fnmatch
+
 import requests
 
 from src.utils.log import logger
@@ -29,28 +30,28 @@ def filter_changes(changes: list):
         new_path = item.get('new_path', '')
         if not new_path:
             continue
-        
+
         # 检查文件扩展名
         if not any(new_path.endswith(ext) for ext in supported_extensions):
             continue
-        
+
         # 优先使用已有的 additions 和 deletions 值（如果存在）
         additions = item.get('additions', 0)
         deletions = item.get('deletions', 0)
-        
+
         # 如果没有提供，尝试从 diff 中计算
         diff_content = item.get('diff', '')
         if additions == 0 and deletions == 0 and diff_content:
             additions = len(re.findall(r'^\+(?!\+\+)', diff_content, re.MULTILINE))
             deletions = len(re.findall(r'^-(?!--)', diff_content, re.MULTILINE))
-        
+
         filtered_changes.append({
             'diff': diff_content,
             'new_path': new_path,
             'additions': additions,
             'deletions': deletions
         })
-    
+
     logger.debug(f"filter_changes: filtered {len(filtered_changes)} files from {len(changes)} changes")
     return filtered_changes
 
@@ -84,7 +85,7 @@ class PushHandler:
             repo_name = repository.get('name', '')
             if owner_login and repo_name:
                 self.repo_full_name = f"{owner_login}/{repo_name}"
-        
+
         self.branch_name = self.webhook_data.get('ref', '').replace('refs/heads/', '')
         self.commit_list = self.webhook_data.get('commits', [])
 
@@ -99,11 +100,8 @@ class PushHandler:
         for commit in self.commit_list:
             # Gitea 的 commit 格式：author 可能是对象或字符串
             author = commit.get('author', {})
-            if isinstance(author, dict):
-                author_name = author.get('name', '')
-            else:
-                author_name = str(author) if author else ''
-            
+            author_name = author.get('name', '') if isinstance(author, dict) else str(author) if author else ''
+
             commit_info = {
                 'message': commit.get('message', ''),
                 'author': author_name,
@@ -135,7 +133,7 @@ class PushHandler:
             f"api/v1/repos/{self.repo_full_name}/git/commits/{last_commit_id}/comments",
             # 某些 Gitea 版本可能使用不同的路径
         ]
-        
+
         headers = {
             'Authorization': f'token {self.gitea_token}',
             'Content-Type': 'application/json'
@@ -143,7 +141,7 @@ class PushHandler:
         data = {
             'body': message
         }
-        
+
         for url_path in possible_urls:
             url = urljoin(f"{self.gitea_url}/", url_path)
             response = requests.post(url, headers=headers, json=data, verify=self.ssl_verify, timeout=DEFAULT_TIMEOUT)
@@ -165,7 +163,7 @@ class PushHandler:
                 logger.error(f"Failed to add comment: {response.status_code}")
                 logger.error(response.text[:500] if response.text else 'No response')
                 return
-        
+
         # 所有路径都失败
         logger.warning(f"All commit comment API paths failed for commit {last_commit_id}. "
                    f"Gitea may not support commit comments in this version. "
@@ -190,7 +188,7 @@ class PushHandler:
                 return ''
 
             logger.debug(f"_get_file_diff called for {filename}, commit_sha={commit_sha}, parent_sha={parent_sha}")
-            
+
             # 方法1: 优先尝试使用 commit diff API（最直接、最可靠的方法，不需要 parent_sha）
             # 注意：Gitea API 可能不支持 .diff 扩展名，需要尝试不同的格式
             # 尝试格式1: GET /api/v1/repos/{owner}/{repo}/git/commits/{sha}.diff
@@ -200,21 +198,21 @@ class PushHandler:
             }
             response = requests.get(url, headers=headers, verify=self.ssl_verify, timeout=DEFAULT_TIMEOUT)
             logger.debug(f"Getting diff from git/commits/{commit_sha}.diff API: {response.status_code}, URL: {url}")
-            
+
             # 如果 .diff 格式失败，尝试使用 Accept header 指定格式
             if response.status_code != 200:
                 # 尝试格式2: 使用 Accept: text/plain header
                 headers['Accept'] = 'text/plain'
                 response = requests.get(url, headers=headers, verify=self.ssl_verify, timeout=DEFAULT_TIMEOUT)
                 logger.debug(f"Retrying with Accept: text/plain header: {response.status_code}")
-            
+
             # 如果还是失败，尝试格式3: 使用 patch 参数
             if response.status_code != 200:
                 url = urljoin(f"{self.gitea_url}/", f"api/v1/repos/{self.repo_full_name}/git/commits/{commit_sha}")
                 params = {'diff': 'true'}
                 response = requests.get(url, headers=headers, params=params, verify=self.ssl_verify, timeout=DEFAULT_TIMEOUT)
                 logger.debug(f"Trying with diff=true parameter: {response.status_code}, URL: {url}")
-            
+
             if response.status_code == 200:
                 # diff API 返回的是纯文本 diff 格式
                 diff_text = response.text
@@ -238,14 +236,14 @@ class PushHandler:
                 logger.warning(f"Commit diff API returned 404 for {commit_sha}, API endpoint may not exist or commit not found")
             else:
                 logger.warning(f"Commit diff API returned {response.status_code} for {commit_sha}: {response.text[:200] if response.text else 'No response'}")
-            
+
             # 方法2: 如果 commit diff API 失败，尝试使用 compare API（需要 parent_sha）
             # 如果没有提供 parent_sha，尝试获取
             if not parent_sha:
                 logger.debug(f"No parent_sha provided, trying to get it for commit {commit_sha}")
                 parent_sha = self.get_parent_commit_id(commit_sha)
                 logger.debug(f"Got parent_sha: {parent_sha}")
-            
+
             if parent_sha:
                 logger.debug(f"Trying compare API with parent_sha={parent_sha} to get diff for {filename}")
                 url = urljoin(f"{self.gitea_url}/", f"api/v1/repos/{self.repo_full_name}/compare/{parent_sha}...{commit_sha}")
@@ -267,7 +265,7 @@ class PushHandler:
                                     if patch:
                                         logger.debug(f"Got patch for {filename} from compare API, length: {len(patch)}")
                                         return patch
-            
+
             # 方法2: 尝试从 commit 的详细信息中获取（使用 git/commits API）
             url = urljoin(f"{self.gitea_url}/", f"api/v1/repos/{self.repo_full_name}/git/commits/{commit_sha}")
             headers = {
@@ -288,7 +286,7 @@ class PushHandler:
                             return patch
                         else:
                             logger.debug(f"No patch field in file object, file keys: {list(file.keys())}")
-            
+
             # 方法3: 尝试使用 commits API（不是 git/commits）
             url = urljoin(f"{self.gitea_url}/", f"api/v1/repos/{self.repo_full_name}/commits/{commit_sha}")
             response = requests.get(url, headers=headers, verify=self.ssl_verify, timeout=DEFAULT_TIMEOUT)
@@ -303,7 +301,7 @@ class PushHandler:
                         if patch:
                             logger.debug(f"Got patch for {filename} from commits API, length: {len(patch)}")
                             return patch
-            
+
             # 方法4: 尝试获取文件的原始内容并生成 diff
             logger.debug(f"Trying to get file content directly for {filename}")
             if parent_sha:
@@ -317,14 +315,14 @@ class PushHandler:
                     if diff:
                         logger.debug(f"Generated diff for {filename} from file contents, length: {len(diff)}")
                         return diff
-            
+
             logger.debug(f"Could not get patch from commit API for {filename} in commit {commit_sha}")
         except Exception as e:
             logger.error(f"Failed to get file diff for {filename}: {str(e)}")
             import traceback
             logger.debug(traceback.format_exc())
         return ""
-    
+
     def _extract_file_diff_from_full_diff(self, full_diff: str, filename: str) -> str:
         """
         从完整的 diff 文本中提取特定文件的 diff
@@ -333,9 +331,9 @@ class PushHandler:
             lines = full_diff.split('\n')
             file_diff_lines = []
             in_target_file = False
-            
+
             logger.debug(f"Extracting diff for {filename} from full diff ({len(lines)} lines)")
-            
+
             for i, line in enumerate(lines):
                 # 检查是否是目标文件的 diff 开始
                 # diff --git a/path/to/file b/path/to/file
@@ -353,7 +351,7 @@ class PushHandler:
                 elif in_target_file:
                     # 收集目标文件的所有 diff 行
                     file_diff_lines.append(line)
-            
+
             if file_diff_lines:
                 result = '\n'.join(file_diff_lines)
                 logger.debug(f"Extracted {len(file_diff_lines)} lines for {filename}, total length: {len(result)}")
@@ -365,7 +363,7 @@ class PushHandler:
             import traceback
             logger.debug(traceback.format_exc())
         return ""
-    
+
     def _get_file_content(self, filename: str, commit_sha: str) -> str:
         """
         获取文件在特定提交中的内容
@@ -382,11 +380,11 @@ class PushHandler:
             params = {'ref': commit_sha}
             response = requests.get(url, headers=headers, params=params, verify=self.ssl_verify, timeout=DEFAULT_TIMEOUT)
             logger.debug(f"Getting file content for {filename} at {commit_sha}: {response.status_code}, URL: {url}")
-            
+
             if response.status_code == 200:
                 content_data = response.json()
                 logger.debug(f"Content data keys: {list(content_data.keys())}")
-                
+
                 # Gitea 可能返回 base64 编码的内容
                 import base64
                 content = content_data.get('content', '')
@@ -413,7 +411,7 @@ class PushHandler:
             import traceback
             logger.debug(traceback.format_exc())
         return None
-    
+
     def _generate_diff(self, filename: str, old_content: str, new_content: str) -> str:
         """
         生成简单的 unified diff 格式
@@ -422,7 +420,7 @@ class PushHandler:
             import difflib
             old_lines = old_content.splitlines(keepends=True)
             new_lines = new_content.splitlines(keepends=True)
-            
+
             diff = difflib.unified_diff(
                 old_lines,
                 new_lines,
@@ -479,18 +477,18 @@ class PushHandler:
             # Gitea 返回的格式可能不同，需要转换为统一格式
             compare_data = response.json()
             logger.debug(f"Compare data structure: {list(compare_data.keys())}")
-            
+
             # Gitea compare API 可能返回 files 在 commits 中，或者直接在根级别
             files = compare_data.get('files', [])
             commits = compare_data.get('commits', [])
-            
+
             # 如果没有 files，尝试从 commits 中获取
             if not files and commits:
                 # 从最后一个 commit 中获取 files（通常最后一个 commit 包含所有变更）
                 last_commit = commits[-1]
                 files = last_commit.get('files', [])
                 logger.debug(f"Found {len(files)} files in last commit: {[f.get('filename') for f in files]}")
-            
+
             # 如果还是没有 files，尝试从所有 commits 中收集
             if not files and commits:
                 # 收集所有 commits 中的 files（去重）
@@ -515,29 +513,29 @@ class PushHandler:
                                     existing['stats'] = cf_stats
                 files = list(all_files.values())
                 logger.debug(f"Collected {len(files)} unique files from all commits")
-            
+
             # 如果还是没有 files，返回空
             if not files:
                 logger.warning("No files found in compare response")
                 return []
-            
+
             diffs = []
             logger.debug(f"Processing {len(files)} files, base={base}, head={head}")
             for file in files:
                 filename = file.get('filename', '')
                 if not filename:
                     continue
-                
+
                 logger.debug(f"Processing file: {filename}")
-                
+
                 # Gitea 可能不直接返回 patch，需要单独获取
                 patch = file.get('patch', '')
                 # 如果没有 patch，尝试从其他字段获取
                 if not patch:
                     patch = file.get('diff', '')
-                
+
                 logger.debug(f"File {filename}: patch from file object: {len(patch) if patch else 0}")
-                
+
                 # 如果还是没有 patch，尝试从 commit 的 diff 中获取
                 if not patch and commits:
                     logger.debug(f"Trying to get patch from commits for {filename}")
@@ -552,7 +550,7 @@ class PushHandler:
                                     break
                         if patch:
                             break
-                
+
                 # 如果仍然没有 patch，尝试单独获取文件的 diff
                 # 优先使用已有的 base 和 head SHA（最可靠的方法）
                 if not patch:
@@ -566,7 +564,7 @@ class PushHandler:
                             logger.warning(f"Could not retrieve patch for {filename} using base/head")
                     else:
                         logger.warning(f"Cannot get diff for {filename}: base={base}, head={head} (one or both are missing)")
-                
+
                 # 如果还是没有 patch，尝试从最后一个 commit 中获取
                 if not patch and commits:
                     last_commit_sha = commits[-1].get('sha', '')
@@ -578,7 +576,7 @@ class PushHandler:
                             patch = self._get_file_diff(filename, last_commit_sha, parent_sha=commit_parent_sha)
                         else:
                             patch = self._get_file_diff(filename, last_commit_sha)
-                
+
                 # 如果还是没有 patch，尝试从 head commit 获取（使用默认的 parent 获取逻辑）
                 if not patch and head:
                     logger.debug(f"Attempting to get diff for {filename} from head commit {head} (auto-detect parent)")
@@ -587,11 +585,11 @@ class PushHandler:
                         logger.info(f"Successfully retrieved patch for {filename} via _get_file_diff, length: {len(patch)}")
                     else:
                         logger.warning(f"Could not retrieve patch for {filename} even after trying all methods")
-                
+
                 # 从 stats 中获取 additions 和 deletions（如果文件对象中没有）
                 additions = file.get('additions', 0)
                 deletions = file.get('deletions', 0)
-                
+
                 # 如果文件对象中没有，尝试从各种 stats 中获取
                 if additions == 0 and deletions == 0:
                     # 方法1: 尝试从文件对象的 stats 中获取
@@ -599,7 +597,7 @@ class PushHandler:
                     if stats:
                         additions = stats.get('additions', 0)
                         deletions = stats.get('deletions', 0)
-                    
+
                     # 方法2: 如果还是没有，尝试从 commit 的 stats 中获取
                     if additions == 0 and deletions == 0 and commits:
                         for commit in commits:
@@ -625,7 +623,7 @@ class PushHandler:
                                         break
                             if additions or deletions:
                                 break
-                    
+
                     # 方法3: 如果还是没有，尝试从 compare 响应的 stats 中获取（根级别）
                     if additions == 0 and deletions == 0:
                         compare_stats = compare_data.get('stats', {})
@@ -633,9 +631,9 @@ class PushHandler:
                             # 如果只有一个文件，直接使用 compare 的 stats
                             additions = compare_stats.get('additions', 0)
                             deletions = compare_stats.get('deletions', 0)
-                
+
                 logger.debug(f"File {filename}: additions={additions}, deletions={deletions}, has_patch={bool(patch)}")
-                
+
                 diff = {
                     'old_path': filename,
                     'new_path': filename,
@@ -646,7 +644,7 @@ class PushHandler:
                 # 只要有文件名就添加（即使没有 patch，也可以用于审查）
                 diffs.append(diff)
                 logger.debug(f"Added file {filename} with patch length: {len(patch) if patch else 0}, additions: {additions}, deletions: {deletions}")
-            
+
             logger.info(f"Extracted {len(diffs)} files from compare response")
             if not diffs:
                 logger.warning("No diffs extracted, this might indicate an issue with the API response format")
@@ -662,7 +660,7 @@ class PushHandler:
             if response.status_code == 200:
                 compare_data = response.json()
                 logger.debug(f"Compare data structure (query params): {list(compare_data.keys())}")
-                
+
                 # Gitea compare API 可能返回 files 在 commits 中，或者直接在根级别
                 files = compare_data.get('files', [])
                 # 如果没有 files，尝试从 commits 中获取
@@ -673,22 +671,22 @@ class PushHandler:
                         last_commit = commits[-1]
                         files = last_commit.get('files', [])
                         logger.debug(f"Found {len(files)} files in last commit (query params)")
-                
+
                 if not files:
                     logger.warning("No files found in compare response (query params)")
                     return []
-                
+
                 diffs = []
                 for file in files:
                     filename = file.get('filename', '')
                     if not filename:
                         continue
-                    
+
                     patch = file.get('patch', '') or file.get('diff', '')
                     # 如果还是没有 patch，尝试单独获取
                     if not patch and head:
                         patch = self._get_file_diff(filename, head)
-                    
+
                     additions = file.get('additions', 0)
                     deletions = file.get('deletions', 0)
                     if additions == 0 and deletions == 0:
@@ -696,7 +694,7 @@ class PushHandler:
                         if stats:
                             additions = stats.get('additions', 0)
                             deletions = stats.get('deletions', 0)
-                    
+
                     diff = {
                         'old_path': filename,
                         'new_path': filename,
@@ -706,7 +704,7 @@ class PushHandler:
                     }
                     diffs.append(diff)
                     logger.debug(f"Added file {filename} with patch length: {len(patch) if patch else 0}")
-                
+
                 logger.info(f"Extracted {len(diffs)} files from compare response (query params)")
                 return diffs
         else:
@@ -739,7 +737,7 @@ class PushHandler:
             if after.startswith('0000000'):
                 logger.info("Branch deletion detected, skipping.")
                 return []
-            
+
             # 创建分支处理
             if before.startswith('0000000'):
                 logger.info("Branch creation detected, getting parent commit.")
@@ -751,7 +749,7 @@ class PushHandler:
                     else:
                         logger.warning("Could not get parent commit for new branch.")
                         return []
-            
+
             changes = self.repository_compare(before, after)
             if not changes:
                 logger.info("No changes found in push event after repository_compare.")
@@ -773,11 +771,11 @@ class PushHandler:
         if not self.repo_full_name:
             logger.error("repo_full_name is empty, cannot create issue")
             raise ValueError("repo_full_name is required")
-        
+
         if not self.commit_list:
             logger.error("commit_list is empty, cannot create issue")
             raise ValueError("commit_list is required")
-        
+
         # 构建 Issue 标题：使用 commit SHA 的前 7 位
         commit_sha = review_metadata.get('commit_sha', '')
         if not commit_sha and self.commit_list:
@@ -785,17 +783,17 @@ class PushHandler:
         commit_short = commit_sha[:7] if commit_sha else 'unknown'
         branch_name = self.branch_name or 'unknown'
         issue_title = f"[AI Review] {self.repo_full_name}@{branch_name}:{commit_short}"
-        
+
         # 查询是否已存在 Issue
         existing_issue = self._find_existing_issue(issue_title)
         if existing_issue:
             logger.info(f"Found existing issue #{existing_issue['number']} for commit {commit_short}")
             return existing_issue['number']
-        
+
         # 创建新 Issue
         issue_body = self._build_push_issue_body(review_metadata)
         issue_number = self._create_issue(issue_title, issue_body)
-        
+
         logger.info(f"Created new issue #{issue_number} for commit {commit_short}")
         return issue_number
 
@@ -808,29 +806,29 @@ class PushHandler:
         if not self.repo_full_name:
             logger.error("repo_full_name is empty, cannot add comment")
             return
-        
+
         if not issue_number:
             logger.error("issue_number is empty, cannot add comment")
             return
-        
+
         if not review_result:
             logger.warning("review_result is empty, skipping comment")
             return
-        
-        url = urljoin(f"{self.gitea_url}/", 
+
+        url = urljoin(f"{self.gitea_url}/",
                       f"api/v1/repos/{self.repo_full_name}/issues/{issue_number}/comments")
-        
+
         headers = {
             'Authorization': f'token {self.gitea_token}',
             'Content-Type': 'application/json'
         }
-        
+
         data = {
             'body': f"## AI Code Review Result\n\n{review_result}"
         }
-        
+
         logger.info(f"Attempting to add comment to issue #{issue_number} in {self.repo_full_name}")
-        
+
         try:
             response = requests.post(url, headers=headers, json=data, verify=self.ssl_verify, timeout=30)
             if response.status_code == 201:
@@ -851,21 +849,21 @@ class PushHandler:
         """
         if not self.repo_full_name:
             return None
-        
-        url = urljoin(f"{self.gitea_url}/", 
+
+        url = urljoin(f"{self.gitea_url}/",
                       f"api/v1/repos/{self.repo_full_name}/issues")
-        
+
         headers = {
             'Authorization': f'token {self.gitea_token}',
             'Content-Type': 'application/json'
         }
-        
+
         params = {
             'state': 'all',
             'page': 1,
             'limit': 100
         }
-        
+
         try:
             response = requests.get(url, headers=headers, params=params, verify=self.ssl_verify, timeout=30)
             if response.status_code == 200:
@@ -892,26 +890,26 @@ class PushHandler:
         """
         if not self.repo_full_name:
             raise ValueError("repo_full_name is required")
-        
-        url = urljoin(f"{self.gitea_url}/", 
+
+        url = urljoin(f"{self.gitea_url}/",
                       f"api/v1/repos/{self.repo_full_name}/issues")
-        
+
         headers = {
             'Authorization': f'token {self.gitea_token}',
             'Content-Type': 'application/json'
         }
-        
+
         data = {
             'title': title,
             'body': body,
             'state': 'open'
         }
-        
+
         issue_labels = os.getenv('GITEA_REVIEW_ISSUE_LABELS', '')
         if issue_labels:
             labels = [label.strip() for label in issue_labels.split(',')]
             data['labels'] = labels
-        
+
         try:
             response = requests.post(url, headers=headers, json=data, verify=self.ssl_verify, timeout=30)
             if response.status_code == 201:
@@ -940,7 +938,7 @@ class PushHandler:
         commit_sha = metadata.get('commit_sha', '')
         if not commit_sha and self.commit_list:
             commit_sha = self.commit_list[-1].get('id', 'N/A')
-        
+
         body_lines = [
             "## AI Code Review",
             "",
@@ -954,17 +952,17 @@ class PushHandler:
             f"**Deletions**: -{metadata.get('deletions', 0)}",
             ""
         ]
-        
+
         if metadata.get('files'):
             body_lines.append("### Changed Files")
             body_lines.append("")
             for file in metadata['files']:
                 body_lines.append(f"- `{file}`")
             body_lines.append("")
-        
+
         body_lines.append("---")
         body_lines.append("*This issue is automatically created for AI code review tracking.*")
-        
+
         return "\n".join(body_lines)
 
 
@@ -990,7 +988,7 @@ class PullRequestHandler:
         # 提取 Pull Request 的相关参数
         pull_request = self.webhook_data.get('pull_request', {})
         self.pull_request_number = pull_request.get('number')
-        
+
         # 优先使用 pull_request.base.repo.full_name，如果没有则使用 repository.full_name
         base_repo = pull_request.get('base', {}).get('repo', {})
         self.repo_full_name = base_repo.get('full_name')
@@ -1004,9 +1002,9 @@ class PullRequestHandler:
                 repo_name = repository.get('name', '')
                 if owner_login and repo_name:
                     self.repo_full_name = f"{owner_login}/{repo_name}"
-        
+
         self.action = self.webhook_data.get('action')
-        
+
         # 添加调试日志
         logger.debug(f"Parsed PR event: number={self.pull_request_number}, repo={self.repo_full_name}, action={self.action}")
         if not self.pull_request_number:
@@ -1044,18 +1042,18 @@ class PullRequestHandler:
                     head = pull_request.get('head', {})
                     base_sha = base.get('sha', '')
                     head_sha = head.get('sha', '')
-                    
+
                     # 转换成统一格式的changes
                     changes = []
                     for file in files:
                         filename = file.get('filename', '')
                         patch = file.get('patch', '')
-                        
+
                         # 如果 patch 为空，尝试从 compare API 获取
                         if not patch and base_sha and head_sha:
                             logger.debug(f"No patch in file object for {filename}, trying to get from compare API")
                             patch = self._get_file_diff_from_pr(filename, base_sha, head_sha)
-                        
+
                         change = {
                             'old_path': filename,
                             'new_path': filename,
@@ -1086,17 +1084,17 @@ class PullRequestHandler:
         """
         try:
             # 使用 compare API 获取 diff
-            url = urljoin(f"{self.gitea_url}/", 
+            url = urljoin(f"{self.gitea_url}/",
                           f"api/v1/repos/{self.repo_full_name}/compare/{base_sha}...{head_sha}")
             headers = {
                 'Authorization': f'token {self.gitea_token}'
             }
             response = requests.get(url, headers=headers, verify=self.ssl_verify, timeout=30)
-            
+
             if response.status_code == 200:
                 compare_data = response.json()
                 commits = compare_data.get('commits', [])
-                
+
                 # 从 commits 中查找文件
                 for commit in commits:
                     commit_files = commit.get('files', [])
@@ -1106,7 +1104,7 @@ class PullRequestHandler:
                             if patch:
                                 logger.debug(f"Got patch for {filename} from compare API, length: {len(patch)}")
                                 return patch
-                
+
                 # 如果从 commits 中没找到，尝试从根级别的 files 中获取
                 files = compare_data.get('files', [])
                 for file in files:
@@ -1115,16 +1113,15 @@ class PullRequestHandler:
                         if patch:
                             logger.debug(f"Got patch for {filename} from compare API files, length: {len(patch)}")
                             return patch
-                
+
                 # 如果还是没有，尝试使用 commit diff API
                 logger.debug(f"Trying commit diff API for {filename}")
-                diff_url = urljoin(f"{self.gitea_url}/", 
+                diff_url = urljoin(f"{self.gitea_url}/",
                                    f"api/v1/repos/{self.repo_full_name}/git/commits/{head_sha}.diff")
                 diff_response = requests.get(diff_url, headers=headers, verify=self.ssl_verify, timeout=30)
                 if diff_response.status_code == 200:
                     full_diff = diff_response.text
                     # 提取特定文件的 diff
-                    from src.gitea.webhook_handler import PushHandler
                     # 创建一个临时的 PushHandler 实例来使用 _extract_file_diff_from_full_diff 方法
                     # 或者直接在这里实现提取逻辑
                     file_diff = self._extract_file_diff_from_full_diff(full_diff, filename)
@@ -1147,8 +1144,8 @@ class PullRequestHandler:
             lines = full_diff.split('\n')
             file_diff_lines = []
             in_target_file = False
-            
-            for i, line in enumerate(lines):
+
+            for _i, line in enumerate(lines):
                 # 检查是否是目标文件的 diff 开始
                 if line.startswith('diff --git'):
                     # 检查是否包含目标文件名
@@ -1161,7 +1158,7 @@ class PullRequestHandler:
                 elif in_target_file:
                     # 收集目标文件的所有 diff 行
                     file_diff_lines.append(line)
-            
+
             if file_diff_lines:
                 result = '\n'.join(file_diff_lines)
                 logger.debug(f"Extracted {len(file_diff_lines)} lines for {filename}")
@@ -1183,7 +1180,7 @@ class PullRequestHandler:
         }
         response = requests.get(url, headers=headers, verify=self.ssl_verify, timeout=DEFAULT_TIMEOUT)
         logger.debug(f"Get commits response from Gitea: {response.status_code}, {response.text}")
-        
+
         # 检查请求是否成功
         if response.status_code == 200:
             # 将Gitea的commits转换为统一格式的commits
@@ -1193,11 +1190,8 @@ class PullRequestHandler:
                 # Gitea commit 格式可能不同，需要转换
                 commit_data = commit.get('commit', commit)  # 有些API返回commit字段，有些直接返回
                 author = commit_data.get('author', {})
-                if isinstance(author, dict):
-                    author_name = author.get('name', '')
-                else:
-                    author_name = str(author) if author else ''
-                
+                author_name = author.get('name', '') if isinstance(author, dict) else str(author) if author else ''
+
                 unified_commit = {
                     'id': commit.get('sha', commit.get('id', '')),
                     'title': commit_data.get('message', '').split('\n')[0],
@@ -1221,15 +1215,15 @@ class PullRequestHandler:
         if not self.repo_full_name:
             logger.error("repo_full_name is empty, cannot add comment")
             return
-        
+
         if not self.pull_request_number:
             logger.error("pull_request_number is empty, cannot add comment")
             return
-        
+
         if not review_result:
             logger.warning("review_result is empty, skipping comment")
             return
-        
+
         headers = {
             'Authorization': f'token {self.gitea_token}',
             'Content-Type': 'application/json'
@@ -1237,24 +1231,24 @@ class PullRequestHandler:
         data = {
             'body': review_result
         }
-        
+
         logger.info(f"Attempting to add comment to Gitea PR #{self.pull_request_number} in {self.repo_full_name}")
         logger.debug(f"Comment length: {len(review_result)} characters")
-        
+
         # 尝试多个可能的 API 端点（Gitea 不同版本可能使用不同的端点）
         possible_urls = [
             f"api/v1/repos/{self.repo_full_name}/issues/{self.pull_request_number}/comments",
             f"api/v1/repos/{self.repo_full_name}/pulls/{self.pull_request_number}/comments",
         ]
-        
+
         for url_path in possible_urls:
             url = urljoin(f"{self.gitea_url}/", url_path)
             logger.debug(f"Trying API endpoint: {url}")
-            
+
             try:
                 response = requests.post(url, headers=headers, json=data, verify=self.ssl_verify, timeout=30)
                 logger.info(f"Add comment to Gitea PR {url}: status_code={response.status_code}")
-                
+
                 if response.status_code == 201:
                     logger.info("✅ Comment successfully added to pull request.")
                     return
@@ -1265,7 +1259,7 @@ class PullRequestHandler:
                 else:
                     logger.error(f"❌ Failed to add comment: status_code={response.status_code}")
                     logger.error(f"Response text: {response.text[:500] if response.text else 'No response text'}")
-                    
+
                     # 尝试提供更详细的错误信息
                     if response.status_code == 403:
                         logger.error("403 Forbidden - Check if token has write permissions to the repository")
@@ -1283,7 +1277,7 @@ class PullRequestHandler:
                 logger.error(f"Request exception when adding comment to {url_path}: {str(e)}")
                 # 网络错误，尝试下一个端点
                 continue
-        
+
         # 所有端点都失败了
         logger.error(f"❌ All API endpoints failed. Could not add comment to PR #{self.pull_request_number}")
         import traceback
@@ -1298,24 +1292,24 @@ class PullRequestHandler:
         if not self.repo_full_name:
             logger.error("repo_full_name is empty, cannot create issue")
             raise ValueError("repo_full_name is required")
-        
+
         if not self.pull_request_number:
             logger.error("pull_request_number is empty, cannot create issue")
             raise ValueError("pull_request_number is required")
-        
+
         # 1. 构建 Issue 标题
         issue_title = f"[AI Review] PR #{self.pull_request_number}"
-        
+
         # 2. 查询是否已存在 Issue
         existing_issue = self._find_existing_issue(issue_title)
         if existing_issue:
             logger.info(f"Found existing issue #{existing_issue['number']} for PR #{self.pull_request_number}")
             return existing_issue['number']
-        
+
         # 3. 创建新 Issue
         issue_body = self._build_issue_body(review_metadata)
         issue_number = self._create_issue(issue_title, issue_body)
-        
+
         logger.info(f"Created new issue #{issue_number} for PR #{self.pull_request_number}")
         return issue_number
 
@@ -1328,29 +1322,29 @@ class PullRequestHandler:
         if not self.repo_full_name:
             logger.error("repo_full_name is empty, cannot add comment")
             return
-        
+
         if not issue_number:
             logger.error("issue_number is empty, cannot add comment")
             return
-        
+
         if not review_result:
             logger.warning("review_result is empty, skipping comment")
             return
-        
-        url = urljoin(f"{self.gitea_url}/", 
+
+        url = urljoin(f"{self.gitea_url}/",
                       f"api/v1/repos/{self.repo_full_name}/issues/{issue_number}/comments")
-        
+
         headers = {
             'Authorization': f'token {self.gitea_token}',
             'Content-Type': 'application/json'
         }
-        
+
         data = {
             'body': f"## AI Code Review Result\n\n{review_result}"
         }
-        
+
         logger.info(f"Attempting to add comment to issue #{issue_number} in {self.repo_full_name}")
-        
+
         try:
             response = requests.post(url, headers=headers, json=data, verify=self.ssl_verify, timeout=30)
             if response.status_code == 201:
@@ -1371,22 +1365,22 @@ class PullRequestHandler:
         """
         if not self.repo_full_name:
             return None
-        
+
         # 使用 Gitea 的 Issue 列表 API
-        url = urljoin(f"{self.gitea_url}/", 
+        url = urljoin(f"{self.gitea_url}/",
                       f"api/v1/repos/{self.repo_full_name}/issues")
-        
+
         headers = {
             'Authorization': f'token {self.gitea_token}',
             'Content-Type': 'application/json'
         }
-        
+
         params = {
             'state': 'all',  # 包括已关闭的 Issue
             'page': 1,
             'limit': 100
         }
-        
+
         try:
             response = requests.get(url, headers=headers, params=params, verify=self.ssl_verify, timeout=30)
             if response.status_code == 200:
@@ -1414,28 +1408,28 @@ class PullRequestHandler:
         """
         if not self.repo_full_name:
             raise ValueError("repo_full_name is required")
-        
-        url = urljoin(f"{self.gitea_url}/", 
+
+        url = urljoin(f"{self.gitea_url}/",
                       f"api/v1/repos/{self.repo_full_name}/issues")
-        
+
         headers = {
             'Authorization': f'token {self.gitea_token}',
             'Content-Type': 'application/json'
         }
-        
+
         data = {
             'title': title,
             'body': body,
             'state': 'open'
         }
-        
+
         # 检查是否有配置的标签
         issue_labels = os.getenv('GITEA_REVIEW_ISSUE_LABELS', '')
         if issue_labels:
             # 注意：Gitea API 需要标签 ID 或名称，这里使用名称
             labels = [label.strip() for label in issue_labels.split(',')]
             data['labels'] = labels
-        
+
         try:
             response = requests.post(url, headers=headers, json=data, verify=self.ssl_verify, timeout=30)
             if response.status_code == 201:
@@ -1466,7 +1460,7 @@ class PullRequestHandler:
         pull_request = self.webhook_data.get('pull_request', {})
         base = pull_request.get('base', {})
         head = pull_request.get('head', {})
-        
+
         body_lines = [
             "## AI Code Review",
             "",
@@ -1481,17 +1475,17 @@ class PullRequestHandler:
             f"**Deletions**: -{metadata.get('deletions', 0)}",
             ""
         ]
-        
+
         if metadata.get('files'):
             body_lines.append("### Changed Files")
             body_lines.append("")
             for file in metadata['files']:
                 body_lines.append(f"- `{file}`")
             body_lines.append("")
-        
+
         body_lines.append("---")
         body_lines.append("*This issue is automatically created for AI code review tracking.*")
-        
+
         return "\n".join(body_lines)
 
     def target_branch_protected(self) -> bool:

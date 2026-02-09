@@ -1,20 +1,20 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
 """
 测试异常类（基于实际代码）
 """
 
 import pytest
+
 from src.utils.exceptions import (
+    AuthenticationError,
     BaseAppException,
+    ConfigurationError,
     DatabaseError,
-    RecordNotFoundError,
-    ValidationError,
     GitPlatformError,
     LLMError,
+    RecordNotFoundError,
     ReviewError,
-    ConfigurationError,
-    AuthenticationError
+    ValidationError,
 )
 
 

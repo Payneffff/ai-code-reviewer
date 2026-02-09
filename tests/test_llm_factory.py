@@ -1,18 +1,19 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
 """
 测试 LLM 工厂和客户端
 """
 
-import pytest
 import os
-from unittest.mock import patch, MagicMock
-from src.llm.factory import LLMFactory
+from unittest.mock import MagicMock, patch
+
+import pytest
+
 from src.llm.client.base import BaseClient
-from src.llm.client.openai import OpenAIClient
 from src.llm.client.deepseek import DeepSeekClient
-from src.llm.client.qwen import QwenClient
 from src.llm.client.ollama import OllamaClient
+from src.llm.client.openai import OpenAIClient
+from src.llm.client.qwen import QwenClient
+from src.llm.factory import LLMFactory
 
 
 class TestLLMFactory:

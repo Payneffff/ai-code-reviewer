@@ -4,12 +4,11 @@
 使用模板框架 + LLM 填充分析的方式生成报告
 """
 import json
-from typing import Dict, List
 
+from src.entity.report_entity import ReportConfig
 from src.llm.factory import Factory
-from src.entity.report_entity import ReportConfig, ReportEntity
 from src.utils.log import logger
-from src.utils.time_formatter import format_timestamp, format_date_range
+from src.utils.time_formatter import format_date_range, format_timestamp
 
 
 class ReportGenerator:
@@ -19,7 +18,7 @@ class ReportGenerator:
         """初始化报告生成器"""
         self.client = Factory().getClient()
 
-    def generate(self, data: Dict) -> str:
+    def generate(self, data: dict) -> str:
         """
         生成报告内容（Markdown 格式）
 
@@ -72,15 +71,13 @@ class ReportGenerator:
         if report_type == ReportConfig.TYPE_DAILY:
             date_str = format_timestamp(start_time, 'date')
             return f"{type_label} - {date_str}"
-        elif report_type == ReportConfig.TYPE_WEEKLY:
-            return f"{type_label} - {format_date_range(start_time, end_time)}"
-        elif report_type == ReportConfig.TYPE_MONTHLY:
+        elif report_type == ReportConfig.TYPE_WEEKLY or report_type == ReportConfig.TYPE_MONTHLY:
             return f"{type_label} - {format_date_range(start_time, end_time)}"
         else:
             date_str = format_timestamp(start_time, 'date')
             return f"{type_label} - {date_str}"
 
-    def _generate_overview(self, data: Dict) -> str:
+    def _generate_overview(self, data: dict) -> str:
         """生成概览部分"""
         overview = "## 📊 概览\n\n"
 
@@ -102,7 +99,7 @@ class ReportGenerator:
         overview += "\n"
         return overview
 
-    def _generate_mr_section(self, mr_data: Dict) -> str:
+    def _generate_mr_section(self, mr_data: dict) -> str:
         """生成 MR/PR 审查部分"""
         section = "## 🔍 MR/PR 审查统计\n\n"
 
@@ -126,7 +123,7 @@ class ReportGenerator:
 
         return section
 
-    def _generate_push_section(self, push_data: Dict) -> str:
+    def _generate_push_section(self, push_data: dict) -> str:
         """生成 Push 提交部分"""
         section = "## 💾 Push 提交统计\n\n"
 
@@ -149,7 +146,7 @@ class ReportGenerator:
 
         return section
 
-    def _generate_issues_section(self, issues_data: Dict) -> str:
+    def _generate_issues_section(self, issues_data: dict) -> str:
         """生成问题统计部分"""
         section = "## ⚠️ 问题统计\n\n"
 
@@ -187,7 +184,7 @@ class ReportGenerator:
 
         return section
 
-    def _generate_quality_section(self, quality_data: Dict) -> str:
+    def _generate_quality_section(self, quality_data: dict) -> str:
         """生成质量指标部分"""
         section = "## 📈 质量指标\n\n"
 
@@ -213,7 +210,7 @@ class ReportGenerator:
 
         return section
 
-    def _generate_developer_summary(self, data: Dict) -> str:
+    def _generate_developer_summary(self, data: dict) -> str:
         """
         生成开发者工作摘要（使用 LLM）
 
@@ -242,7 +239,7 @@ class ReportGenerator:
 
         return section
 
-    def _build_developer_summary_prompt(self, data: Dict) -> str:
+    def _build_developer_summary_prompt(self, data: dict) -> str:
         """构建开发者摘要的 LLM 提示词"""
         # 合并 MR 和 Push 的作者数据
         author_stats = {}

@@ -3,28 +3,32 @@
 
 提供代码报告生成和定时调度功能，支持日报/周报/月报
 """
-import os
 import atexit
 import json
-from datetime import datetime
-from typing import Dict, Optional
+import os
 
+from api_exception import APIException
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter
 
 from src.database.factory import DatabaseFactory
-from src.entity.report_entity import ReportEntity, ReportConfig
+from src.entity.report_entity import ReportConfig, ReportEntity
 from src.service.report_service import ReportService
-from src.utils.report_generator import ReportGenerator
-from src.utils.log import logger
+from src.utils.api_response import AppResponseModel
+from src.utils.error_codes import UnknownError
 from src.utils.exceptions import (
-    DatabaseError, RecordNotFoundError, ValidationError,
-    AuthenticationError, GitPlatformError, ReviewError, ConfigurationError,
-    FileOperationError
+    AuthenticationError,
+    ConfigurationError,
+    DatabaseError,
+    FileOperationError,
+    GitPlatformError,
+    ReviewError,
+    ValidationError,
 )
-from src.utils.time_formatter import get_current_timestamp, format_timestamp
-from src.utils.error_handler import handle_exception
+from src.utils.log import logger
+from src.utils.report_generator import ReportGenerator
+from src.utils.time_formatter import format_timestamp, get_current_timestamp
 
 router = APIRouter()
 
@@ -38,7 +42,7 @@ def _parse_data_sources(env_value: str) -> list:
     return [s.strip() for s in env_value.split(',') if s.strip()]
 
 
-def _get_report_config(report_type: str) -> Dict:
+def _get_report_config(report_type: str) -> dict:
     """
     从环境变量读取报告配置
 
@@ -82,7 +86,7 @@ def _get_report_config(report_type: str) -> Dict:
     }
 
 
-def generate_report(report_type: str) -> Dict:
+def generate_report(report_type: str) -> dict:
     """
     生成指定类型的报告
 
@@ -146,7 +150,7 @@ def generate_report(report_type: str) -> Dict:
         # 导出文件（如果启用）
         export_enabled = os.environ.get('REPORT_EXPORT_FILE_ENABLED', '1') == '1'
         if export_enabled:
-            file_path = _export_report_to_file(report_entity)
+            _export_report_to_file(report_entity)
             # 更新文件路径（可选，这里暂不更新数据库）
 
         logger.info(f"{report_type} 报告生成成功，ID: {report_id}")
@@ -179,7 +183,7 @@ def generate_report(report_type: str) -> Dict:
         }
 
 
-def _export_report_to_file(report_entity: ReportEntity) -> Optional[str]:
+def _export_report_to_file(report_entity: ReportEntity) -> str | None:
     """
     导出报告为 Markdown 文件
 
@@ -223,12 +227,9 @@ async def daily_report() -> dict:
     result = generate_report(ReportConfig.TYPE_DAILY)
 
     if result['success']:
-        return {'message': result['message']}
+        return AppResponseModel.success(None, result['message'])
     else:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to generate daily report: {result.get('error')}"
-        )
+        raise APIException(error_code=UnknownError(), http_status_code=500)
 
 
 def setup_scheduler():

@@ -1,9 +1,9 @@
-import pandas as pd
-from typing import List, Dict, Optional, Tuple
 from datetime import datetime, timezone
 
-from src.database.factory import DatabaseFactory
+import pandas as pd
+
 from src.database.base import BaseDatabase
+from src.database.factory import DatabaseFactory
 from src.entity.review_entity import MergeRequestReviewEntity, PushReviewEntity
 
 
@@ -38,7 +38,7 @@ class ReviewService:
 
     def get_mr_review_logs(self, authors=None, project_names=None, status=None,
                            updated_at_gte=None, updated_at_lte=None,
-                           limit=50, offset=0) -> Tuple[pd.DataFrame, int]:
+                           limit=50, offset=0) -> tuple[pd.DataFrame, int]:
         """
         获取符合条件的合并请求审核日志（支持分页）
         Get merge request review logs with filters
@@ -77,7 +77,7 @@ class ReviewService:
 
     def get_push_review_logs(self, authors=None, project_names=None, status=None,
                              updated_at_gte=None, updated_at_lte=None,
-                             limit=50, offset=0) -> Tuple[pd.DataFrame, int]:
+                             limit=50, offset=0) -> tuple[pd.DataFrame, int]:
         """
         获取符合条件的推送审核日志（支持分页）
         Get push review logs with filters
@@ -112,7 +112,7 @@ class ReviewService:
         project_name: str,
         user_id: str,
         branch: str,
-        file_paths: List[str],
+        file_paths: list[str],
         review_result: str,
         score: float,
         additions: int = 0,
@@ -152,13 +152,13 @@ class ReviewService:
 
     def get_file_review_logs(
         self,
-        project_id: Optional[int] = None,
-        user_id: Optional[str] = None,
-        branch: Optional[str] = None,
-        status: Optional[str] = None,
+        project_id: int | None = None,
+        user_id: str | None = None,
+        branch: str | None = None,
+        status: str | None = None,
         limit: int = 50,
         offset: int = 0
-    ) -> Tuple[pd.DataFrame, int]:
+    ) -> tuple[pd.DataFrame, int]:
         """
         获取文件审查记录（支持分页）
         Get file review logs with filters
@@ -187,7 +187,7 @@ class ReviewService:
         self,
         review_type: str,
         log_id: int
-    ) -> Optional[Dict]:
+    ) -> dict | None:
         """
         获取审查记录详情
         Get review log detail
@@ -207,7 +207,7 @@ class ReviewService:
         log_id: int,
         status: str,
         processed_by: str,
-        process_note: Optional[str] = None
+        process_note: str | None = None
     ) -> bool:
         """
         更新审查日志的处理状态

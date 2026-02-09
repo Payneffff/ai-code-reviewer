@@ -78,7 +78,7 @@ def format_timestamp(timestamp: int, format_type: str = 'datetime') -> str:
             return dt.strftime('%Y-%m-%dT%H:%M:%SZ')
         else:
             return dt.strftime('%Y-%m-%d %H:%M:%S')
-    except (ValueError, OSError) as e:
+    except (ValueError, OSError):
         return '-'
 
 

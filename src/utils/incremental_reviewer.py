@@ -7,15 +7,16 @@ Phase 2 - 性能优化与审查加速
 
 import re
 import time
-from typing import List, Dict, Any, Tuple
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from src.utils.log import logger
+from typing import Any
+
 from src.llm.factory import Factory
+from src.utils.log import logger
 
 
 class DiffChunk:
     """Diff代码块"""
-    def __init__(self, file_path: str, start_line: int, end_line: int, added_lines: List[str], context_lines: List[str] = None):
+    def __init__(self, file_path: str, start_line: int, end_line: int, added_lines: list[str], context_lines: list[str] = None):
         self.file_path = file_path
         self.start_line = start_line
         self.end_line = end_line
@@ -60,7 +61,7 @@ class IncrementalReviewer:
             logger.warning(f"LLM客户端初始化失败: {e}")
             self.client = None
 
-    def parse_diff_chunks(self, diff_content: str) -> List[DiffChunk]:
+    def parse_diff_chunks(self, diff_content: str) -> list[DiffChunk]:
         """
         解析diff,提取修改的代码块
 
@@ -113,7 +114,7 @@ class IncrementalReviewer:
         logger.info(f"解析diff: 发现 {len(chunks)} 个修改块")
         return chunks
 
-    def create_context_slices(self, chunks: List[DiffChunk], full_content: str = None) -> List[str]:
+    def create_context_slices(self, chunks: list[DiffChunk], full_content: str = None) -> list[str]:
         """
         创建包含上下文的代码切片
 
@@ -150,7 +151,7 @@ class IncrementalReviewer:
         logger.info(f"创建 {len(slices)} 个代码切片")
         return slices
 
-    def parallel_review(self, slices: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    def parallel_review(self, slices: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """
         并行审查代码切片
 
@@ -196,7 +197,7 @@ class IncrementalReviewer:
 
         return results
 
-    def _review_single_slice(self, slice_data: Dict[str, Any]) -> str:
+    def _review_single_slice(self, slice_data: dict[str, Any]) -> str:
         """
         审查单个代码切片
 
@@ -234,7 +235,7 @@ class IncrementalReviewer:
             logger.error(f"审查失败: {e}")
             return f"审查异常: {str(e)}"
 
-    def merge_results(self, results: List[Dict[str, Any]]) -> str:
+    def merge_results(self, results: list[dict[str, Any]]) -> str:
         """
         合并审查结果
 

@@ -3,11 +3,9 @@
 Permission middleware for data isolation
 """
 from functools import wraps
-from typing import List, Optional
 
-from fastapi import HTTPException, status, Depends
+from fastapi import HTTPException, status
 
-from dependencies import get_current_user_async
 from src.service.user_service import get_user_service
 from src.utils.log import logger
 
@@ -108,7 +106,7 @@ def filter_projects_by_permission(func):
     return wrapper
 
 
-async def get_accessible_projects_filter(current_user: dict) -> Optional[List[int]]:
+async def get_accessible_projects_filter(current_user: dict) -> list[int] | None:
     """
     获取当前用户可访问的项目 ID 列表
 

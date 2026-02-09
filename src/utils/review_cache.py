@@ -13,11 +13,11 @@ Phase 2 - 性能优化与审查加速
 """
 
 import hashlib
-import json
 import time
-from typing import Optional, Dict, Any
-from src.utils.log import logger
+from typing import Any
+
 from src.database.factory import DatabaseFactory
+from src.utils.log import logger
 
 
 class ReviewCache:
@@ -62,7 +62,7 @@ class ReviewCache:
         hash_obj = hashlib.sha256(content.encode('utf-8'))
         return f"review:{hash_obj.hexdigest()[:16]}"
 
-    def get(self, file_path: str, diff_content: str, prompt_key: str = "default") -> Optional[str]:
+    def get(self, file_path: str, diff_content: str, prompt_key: str = "default") -> str | None:
         """
         获取缓存结果
 
@@ -103,7 +103,7 @@ class ReviewCache:
 
         # L3: 数据库缓存
         try:
-            db = DatabaseFactory.create_database()
+            DatabaseFactory.create_database()
             # 查询review_cache表
             # 注意: 这里需要扩展数据库方法,暂时跳过
             logger.debug(f"⏳ L3数据库缓存未实现: {cache_key}")
@@ -141,7 +141,7 @@ class ReviewCache:
 
         # L3: 数据库缓存
         try:
-            db = DatabaseFactory.create_database()
+            DatabaseFactory.create_database()
             # 存储到review_cache表
             # 注意: 这里需要扩展数据库方法,暂时跳过
             logger.debug(f"⏳ L3数据库缓存未实现: {cache_key}")
@@ -159,7 +159,7 @@ class ReviewCache:
         if file_path:
             # 使特定文件的缓存失效
             keys_to_delete = [
-                k for k in self.local_cache.keys()
+                k for k in self.local_cache
                 if k.startswith(file_path)
             ]
             for key in keys_to_delete:
@@ -172,7 +172,7 @@ class ReviewCache:
             # 使匹配模式的缓存失效
             import fnmatch
             keys_to_delete = [
-                k for k in self.local_cache.keys()
+                k for k in self.local_cache
                 if fnmatch.fnmatch(k, pattern)
             ]
             for key in keys_to_delete:
@@ -196,7 +196,7 @@ class ReviewCache:
             except Exception as e:
                 logger.warning(f"清空Redis缓存失败: {e}")
 
-    def get_stats(self) -> Dict[str, Any]:
+    def get_stats(self) -> dict[str, Any]:
         """
         获取缓存统计信息
 

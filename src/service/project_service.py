@@ -1,9 +1,8 @@
 import time
 from datetime import datetime, timezone
-from typing import Optional, Dict, List
 
-from src.database.factory import DatabaseFactory
 from src.database.base import BaseDatabase
+from src.database.factory import DatabaseFactory
 from src.entity.project_entity import ProjectEntity
 from src.utils.log import logger
 
@@ -111,13 +110,7 @@ class ProjectService:
 
         # 获取对象信息（MR 或 Push 事件）
         obj_attributes = data.get('object_attributes', {})
-        if obj_attributes:
-            updated_at = _parse_git_time(
-                obj_attributes.get('updated_at'),
-                current_time
-            )
-        else:
-            updated_at = current_time
+        updated_at = _parse_git_time(obj_attributes.get('updated_at'), current_time) if obj_attributes else current_time
 
         return ProjectEntity(
             name=project_data.get('name', ''),
@@ -208,7 +201,7 @@ class ProjectService:
             developers=list(developers)
         )
 
-    def get_project_detail(self, project_id: int) -> Optional[Dict]:
+    def get_project_detail(self, project_id: int) -> dict | None:
         """
         获取项目详情
         Get project detail
@@ -232,8 +225,8 @@ class ProjectService:
         self,
         page: int = 1,
         page_size: int = 20,
-        search: Optional[str] = None
-    ) -> Dict:
+        search: str | None = None
+    ) -> dict:
         """
         获取项目列表
         List projects with pagination
@@ -263,7 +256,7 @@ class ProjectService:
                     import json
                     try:
                         project_dict['developers'] = json.loads(project_dict['developers'])
-                    except:
+                    except (json.JSONDecodeError, TypeError, ValueError, KeyError):
                         project_dict['developers'] = []
                 else:
                     project_dict['developers'] = []
@@ -272,7 +265,7 @@ class ProjectService:
                     import json
                     try:
                         project_dict['stats'] = json.loads(project_dict['stats'])
-                    except:
+                    except (json.JSONDecodeError, TypeError, ValueError, KeyError):
                         project_dict['stats'] = {}
                 else:
                     project_dict['stats'] = {}
@@ -294,7 +287,7 @@ class ProjectService:
                 'page_size': page_size
             }
 
-    def get_project_statistics(self, project_id: int) -> Dict:
+    def get_project_statistics(self, project_id: int) -> dict:
         """
         获取项目统计信息
         Get project statistics
@@ -312,7 +305,7 @@ class ProjectService:
             logger.error(f"Error getting project statistics: {e}")
             return {}
 
-    def batch_get_project_statistics(self, project_ids: List[int]) -> Dict[int, Dict]:
+    def batch_get_project_statistics(self, project_ids: list[int]) -> dict[int, dict]:
         """
         批量获取项目统计信息（优化 N+1 查询）
         Batch get project statistics
@@ -343,11 +336,10 @@ class ProjectService:
         """
         try:
             project = self.db.get_project_by_name(project_name)
-            if project:
-                if new_developer not in project.developers:
-                    project.developers.append(new_developer)
-                    project.updated_at = int(time.time())
-                    return self.db.update_project(project)
+            if project and new_developer not in project.developers:
+                project.developers.append(new_developer)
+                project.updated_at = int(time.time())
+                return self.db.update_project(project)
             return False
         except Exception as e:
             logger.error(f"Error updating project developers: {e}")

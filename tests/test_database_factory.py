@@ -1,16 +1,17 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
 """
 测试数据库工厂
 """
 
-import pytest
 import os
-from unittest.mock import patch, MagicMock
-from src.database.factory import DatabaseFactory
+from unittest.mock import MagicMock, patch
+
+import pytest
+
 from src.database.base import BaseDatabase
-from src.database.sqlite_impl import SQLiteDatabase
+from src.database.factory import DatabaseFactory
 from src.database.mysql_impl import MySQLDatabase
+from src.database.sqlite_impl import SQLiteDatabase
 
 
 class TestDatabaseFactory:

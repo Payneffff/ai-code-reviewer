@@ -2,12 +2,11 @@
 审查队列管理器
 支持多用户并发审查的队列机制
 """
+import logging
 import threading
 import time
-import logging
-from queue import Queue, Empty
-from typing import Optional, Dict, Any
-from datetime import datetime
+from queue import Empty, Queue
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -30,8 +29,8 @@ class ReviewTask:
         self.file_paths = file_paths
         self.user_id = user_id
         self.created_at = created_at
-        self.started_at: Optional[float] = None
-        self.completed_at: Optional[float] = None
+        self.started_at: float | None = None
+        self.completed_at: float | None = None
         self.status = "queued"  # queued, processing, completed, failed
 
 
@@ -59,7 +58,7 @@ class ReviewQueue:
 
         # 队列
         self.queue: Queue[ReviewTask] = Queue()
-        self.active_tasks: Dict[str, ReviewTask] = {}  # task_id -> ReviewTask
+        self.active_tasks: dict[str, ReviewTask] = {}  # task_id -> ReviewTask
 
         # 统计
         self.completed_count = 0
@@ -113,7 +112,7 @@ class ReviewQueue:
         logger.info(f"Task {task.task_id} enqueued, position: {queue_size}")
         return queue_size
 
-    def get_queue_position(self, task_id: str) -> Optional[int]:
+    def get_queue_position(self, task_id: str) -> int | None:
         """
         获取任务在队列中的位置
 
@@ -149,7 +148,7 @@ class ReviewQueue:
 
         return position if found else None
 
-    def get_queue_status(self) -> Dict[str, Any]:
+    def get_queue_status(self) -> dict[str, Any]:
         """
         获取队列状态
 

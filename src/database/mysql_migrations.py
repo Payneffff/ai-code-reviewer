@@ -15,7 +15,6 @@ MySQL Database Migration Scripts
 3. 每个版本都有对应的 forward() 和 rollback() 方法
 """
 
-from typing import Callable
 from src.utils.log import logger
 
 
@@ -190,11 +189,12 @@ class MySQLMigration:
         count_result = self.cursor.fetchone()
 
         if count_result and count_result[0] == 0:
-            import bcrypt
             import time
 
+            import bcrypt
+
             # 生成管理员密码哈希（admin123）
-            password_hash = bcrypt.hashpw('admin123'.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+            password_hash = bcrypt.hashpw(b'admin123', bcrypt.gensalt()).decode('utf-8')
 
             self.cursor.execute('''
                 INSERT INTO users (username, password_hash, full_name, role, is_active, created_at, updated_at)

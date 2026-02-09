@@ -1,4 +1,3 @@
-from typing import Optional, List, Dict
 
 
 class ProjectEntity:
@@ -6,7 +5,7 @@ class ProjectEntity:
 
     def __init__(
         self,
-        id: Optional[int] = None,
+        id: int | None = None,
         name: str = "",
         url: str = "",
         description: str = "",
@@ -17,13 +16,13 @@ class ProjectEntity:
         last_activity_at: int = 0,
         repository_url: str = "",
         default_branch: str = "",
-        developers: List[str] = None,
-        stats: Dict = None,
-        gitlab_project_id: Optional[int] = None,
-        language: Optional[str] = None,
-        architecture: Optional[str] = None,
-        custom_system_prompt: Optional[str] = None,
-        custom_user_prompt: Optional[str] = None,
+        developers: list[str] = None,
+        stats: dict = None,
+        gitlab_project_id: int | None = None,
+        language: str | None = None,
+        architecture: str | None = None,
+        custom_system_prompt: str | None = None,
+        custom_user_prompt: str | None = None,
         use_custom_prompt: bool = False
     ):
         self.id = id

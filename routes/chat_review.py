@@ -2,20 +2,23 @@
 对话审查相关路由
 """
 import json
-from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from dependencies import get_current_user_async
 from src.service.chat_review_service import ChatReviewService
-from src.utils.log import logger
-from src.utils.exceptions import (
-    DatabaseError, RecordNotFoundError, ValidationError,
-    AuthenticationError, GitPlatformError, ReviewError, ConfigurationError
-)
 from src.utils.error_handler import handle_exception
+from src.utils.exceptions import (
+    AuthenticationError,
+    ConfigurationError,
+    DatabaseError,
+    GitPlatformError,
+    ReviewError,
+    ValidationError,
+)
+from src.utils.log import logger
 
 router = APIRouter()
 
@@ -24,8 +27,8 @@ router = APIRouter()
 
 class CreateSessionRequest(BaseModel):
     """创建对话会话请求模型"""
-    branch: Optional[str] = Field(default=None, description="分支名称")
-    title: Optional[str] = Field(default=None, description="会话标题")
+    branch: str | None = Field(default=None, description="分支名称")
+    title: str | None = Field(default=None, description="会话标题")
 
 
 class CreateSessionResponse(BaseModel):
@@ -35,12 +38,12 @@ class CreateSessionResponse(BaseModel):
 
 class ChatSessionsResponse(BaseModel):
     """对话会话列表响应模型"""
-    sessions: List[dict] = Field(default=[], description="会话列表")
+    sessions: list[dict] = Field(default=[], description="会话列表")
 
 
 class ChatHistoryResponse(BaseModel):
     """对话历史响应模型"""
-    messages: List[dict] = Field(default=[], description="消息列表")
+    messages: list[dict] = Field(default=[], description="消息列表")
 
 
 class ChatReviewRequest(BaseModel):

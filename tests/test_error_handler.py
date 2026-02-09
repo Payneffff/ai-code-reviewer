@@ -6,20 +6,17 @@
 import pytest
 
 from src.utils.exceptions import (
-    BaseAppException,
-    DatabaseError,
-    RecordNotFoundError,
-    ValidationError,
     AuthenticationError,
-    GitPlatformError,
-    ReviewError,
+    BaseAppException,
     ConfigurationError,
-    FileOperationError,
-    LLMError,
-    LLMTimeoutError,
+    DatabaseError,
     DuplicateRecordError,
+    FileOperationError,
     LLMQuotaExceededError,
-    ReviewGenerationError
+    LLMTimeoutError,
+    RecordNotFoundError,
+    ReviewGenerationError,
+    ValidationError,
 )
 
 

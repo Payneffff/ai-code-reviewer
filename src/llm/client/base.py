@@ -1,7 +1,7 @@
 from abc import abstractmethod
-from typing import List, Dict, Optional, Union, Generator
+from collections.abc import Generator
 
-from src.llm.types import NotGiven, NOT_GIVEN
+from src.llm.types import NOT_GIVEN, NotGiven
 from src.utils.log import logger
 
 
@@ -19,15 +19,15 @@ class BaseClient:
 
     @abstractmethod
     def completions(self,
-                    messages: List[Dict[str, str]],
-                    model: Union[Optional[str], NotGiven] = NOT_GIVEN,
+                    messages: list[dict[str, str]],
+                    model: str | None | NotGiven = NOT_GIVEN,
                     ) -> str:
         """Chat with the model.
         """
 
     def stream_completions(self,
-                          messages: List[Dict[str, str]],
-                          model: Union[Optional[str], NotGiven] = NOT_GIVEN,
+                          messages: list[dict[str, str]],
+                          model: str | None | NotGiven = NOT_GIVEN,
                           ) -> Generator[str, None, None]:
         """Stream completions from the model.
 

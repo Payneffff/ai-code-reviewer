@@ -27,7 +27,7 @@ def on_merge_request_reviewed(mr_review_entity: MergeRequestReviewEntity):
 
 - [查看合并详情]({mr_review_entity.url})
 
-- **AI Review 结果:** 
+- **AI Review 结果:**
 
 {mr_review_entity.review_result}
     """

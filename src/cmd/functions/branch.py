@@ -1,10 +1,9 @@
 import os
 import re
-from typing import List, Dict, Any
+from typing import Any
 from urllib.parse import urlparse
 
 from gitlab import Gitlab
-
 from src.cmd.functions.base import LLMReviewFunc
 
 
@@ -12,9 +11,9 @@ class BranchReviewFunc(LLMReviewFunc):
     """
     对代码分支进行审查。
     """
-    SYSTEM_PROMPT = f"""
+    SYSTEM_PROMPT = """
         你是一位资深的软件架构师，本次任务是对一个代码库的分支名称进行审查，具体要求如下：
-        
+
         ### 具体要求：
         1.命名规范一致性：分支命名是否符合团队或项目定义的命名规范；是否遵循统一的命名风格（如小写字母、连字符分隔等）。
         2.分支命名的可读性：分支名称是否能够清晰地表达其目的或功能；是否使用了容易引起混淆的缩写或术语。
@@ -80,7 +79,7 @@ class BranchReviewFunc(LLMReviewFunc):
                         break
                     print("❌ 访问令牌不能为空")
 
-    def get_prompts(self, text: str) -> List[Dict[str, Any]]:
+    def get_prompts(self, text: str) -> list[dict[str, Any]]:
         self.user_prompt = f"""
             以下是一个代码库的分支列表，请对其进行审查，并给出详细的评价。
 

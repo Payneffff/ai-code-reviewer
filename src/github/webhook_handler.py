@@ -1,11 +1,11 @@
+import fnmatch
 import os
 import re
 import time
 
 import requests
-import fnmatch
-from src.utils.log import logger
 
+from src.utils.log import logger
 
 
 def filter_changes(changes: list):
@@ -15,7 +15,7 @@ def filter_changes(changes: list):
     '''
     # 从环境变量中获取支持的文件扩展名
     supported_extensions = os.getenv('SUPPORTED_EXTENSIONS', '.java,.py,.php').split(',')
-    
+
     # 筛选出未被删除的文件
     not_deleted_changes = []
     for change in changes:
@@ -23,7 +23,7 @@ def filter_changes(changes: list):
         if change.get('status') == 'removed':
             logger.info(f"Detected file deletion via status field: {change.get('new_path')}")
             continue
-            
+
         # 如果没有status字段或status不为"removed"，继续检查diff模式
         diff = change.get('diff', '')
         if diff:
@@ -34,12 +34,12 @@ def filter_changes(changes: list):
                 if all(line.startswith('-') or not line for line in diff_lines):
                     logger.info(f"Detected file deletion via diff pattern: {change.get('new_path')}")
                     continue
-                    
+
         not_deleted_changes.append(change)
-    
+
     logger.info(f"SUPPORTED_EXTENSIONS: {supported_extensions}")
     logger.info(f"After filtering deleted files: {not_deleted_changes}")
-    
+
     # 过滤 `new_path` 以支持的扩展名结尾的元素, 仅保留diff和new_path字段
     filtered_changes = [
         {
@@ -137,7 +137,7 @@ class PullRequestHandler:
         }
         response = requests.get(url, headers=headers)
         logger.debug(f"Get commits response from GitHub: {response.status_code}, {response.text}")
-        
+
         # 检查请求是否成功
         if response.status_code == 200:
             # 将GitHub的commits转换为GitLab格式的commits
@@ -352,12 +352,12 @@ class PushHandler:
             elif self.webhook_data.get('deleted', False):
                 # 删除分支处理
                 return []
-            
+
             return self.repository_compare(before, after)
         else:
             # 如果before和after不存在，尝试通过commits获取
             logger.info("before or after not found in webhook data, trying to get changes from commits.")
-            
+
             changes = []
             for commit in self.commit_list:
                 commit_id = commit.get('id')
@@ -366,5 +366,5 @@ class PushHandler:
                     if parent_id:
                         commit_changes = self.repository_compare(parent_id, commit_id)
                         changes.extend(commit_changes)
-            
-            return changes 
+
+            return changes

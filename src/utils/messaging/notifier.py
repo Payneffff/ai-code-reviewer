@@ -5,7 +5,7 @@ from src.utils.messaging.wecom import WeComNotifier
 
 
 def send_notification(content, msg_type='text', title="通知", is_at_all=False, project_name=None, url_slug=None,
-                      webhook_data: dict={}):
+                      webhook_data: dict=None):
     """
     发送通知消息到配置的平台(钉钉和企业微信)
     :param content: 消息内容
@@ -16,6 +16,8 @@ def send_notification(content, msg_type='text', title="通知", is_at_all=False,
     :param webhook_data: push event、merge event的数据内容
     """
     # 钉钉推送
+    if webhook_data is None:
+        webhook_data = {}
     dingtalk_notifier = DingTalkNotifier()
     dingtalk_notifier.send_message(content=content, msg_type=msg_type, title=title, is_at_all=is_at_all,
                                    project_name=project_name, url_slug=url_slug)

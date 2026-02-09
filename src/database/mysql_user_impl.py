@@ -6,11 +6,11 @@ MySQL user-related database operations implementation
 具体 SQL 见下方的表创建语句
 """
 import time
-from typing import Optional, List, Tuple, Dict
+
 import pandas as pd
 import pymysql
 
-from src.entity.user_entity import UserEntity, ProjectMemberEntity
+from src.entity.user_entity import ProjectMemberEntity, UserEntity
 from src.utils.log import logger
 
 
@@ -97,7 +97,7 @@ class MySQLUserMixin:
             logger.error(f"Error creating user: {e}")
             raise
 
-    def get_user_by_username(self, username: str) -> Optional[Dict]:
+    def get_user_by_username(self, username: str) -> dict | None:
         """根据用户名获取用户"""
         try:
             conn = self.connection_pool.get_connection()
@@ -121,7 +121,7 @@ class MySQLUserMixin:
             logger.error(f"Error getting user by username: {e}")
             return None
 
-    def get_user_by_id(self, user_id: int) -> Optional[Dict]:
+    def get_user_by_id(self, user_id: int) -> dict | None:
         """根据 ID 获取用户"""
         try:
             conn = self.connection_pool.get_connection()
@@ -150,7 +150,7 @@ class MySQLUserMixin:
         limit: int = 50,
         offset: int = 0,
         include_inactive: bool = False
-    ) -> Tuple[pd.DataFrame, int]:
+    ) -> tuple[pd.DataFrame, int]:
         """获取所有用户列表（支持分页）"""
         try:
             conn = self.connection_pool.get_connection()
@@ -320,7 +320,7 @@ class MySQLUserMixin:
             logger.error(f"Error adding project member: {e}")
             return False
 
-    def get_user_projects(self, user_id: int) -> List[Dict]:
+    def get_user_projects(self, user_id: int) -> list[dict]:
         """获取用户关联的项目列表"""
         try:
             conn = self.connection_pool.get_connection()
@@ -347,7 +347,7 @@ class MySQLUserMixin:
             logger.error(f"Error getting user projects: {e}")
             return []
 
-    def get_project_members(self, project_id: int) -> List[Dict]:
+    def get_project_members(self, project_id: int) -> list[dict]:
         """获取项目的成员列表"""
         try:
             conn = self.connection_pool.get_connection()
@@ -431,7 +431,7 @@ class MySQLUserMixin:
             logger.error(f"Error updating project member access: {e}")
             return False
 
-    def get_accessible_project_ids(self, user_id: int, role: str) -> List[int]:
+    def get_accessible_project_ids(self, user_id: int, role: str) -> list[int]:
         """获取用户可访问的项目 ID 列表"""
         try:
             conn = self.connection_pool.get_connection()

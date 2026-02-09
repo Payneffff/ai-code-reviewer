@@ -3,20 +3,26 @@
 Phase 1 - 智能问题分类与分级系统
 """
 
-from fastapi import APIRouter, Depends, HTTPException
-from typing import Optional, List
-from pydantic import BaseModel
-from datetime import datetime
 
-from src.database.factory import DatabaseFactory
+from api_exception import APIException
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel
+
 from dependencies import get_current_user
-from src.utils.log import logger
-from src.utils.exceptions import (
-    DatabaseError, RecordNotFoundError, ValidationError,
-    AuthenticationError, GitPlatformError, ReviewError, ConfigurationError
-)
-from src.utils.error_handler import handle_exception
 from routes.constants import UNLIMITED
+from src.database.factory import DatabaseFactory
+from src.utils.api_response import AppResponseModel
+from src.utils.error_codes import NotFound, UnknownError
+from src.utils.error_handler import handle_exception
+from src.utils.exceptions import (
+    AuthenticationError,
+    ConfigurationError,
+    DatabaseError,
+    GitPlatformError,
+    ReviewError,
+    ValidationError,
+)
+from src.utils.log import logger
 
 router = APIRouter(tags=["issues"])
 
@@ -27,13 +33,13 @@ class IssueResponse(BaseModel):
     review_log_id: int
     issue_type: str
     severity: str
-    rule_id: Optional[str]
+    rule_id: str | None
     title: str
-    description: Optional[str]
-    file_path: Optional[str]
-    line_number: Optional[int]
-    suggestion: Optional[str]
-    confidence: Optional[float]
+    description: str | None
+    file_path: str | None
+    line_number: int | None
+    suggestion: str | None
+    confidence: float | None
     is_false_positive: bool
     created_at: int
 
@@ -41,15 +47,15 @@ class IssueResponse(BaseModel):
 class MarkFalsePositiveRequest(BaseModel):
     """标记误报请求"""
     is_false_positive: bool
-    reason: Optional[str] = None
+    reason: str | None = None
 
 
 class CreateFalsePositiveRuleRequest(BaseModel):
     """创建误报规则请求"""
-    project_id: Optional[int]
+    project_id: int | None
     rule_id: str
-    file_pattern: Optional[str] = None
-    line_pattern: Optional[str] = None
+    file_pattern: str | None = None
+    line_pattern: str | None = None
 
 
 class IssueStatsResponse(BaseModel):
@@ -60,12 +66,12 @@ class IssueStatsResponse(BaseModel):
     false_positive_rate: float
 
 
-@router.get("/", response_model=List[IssueResponse])
+@router.get("/", summary="获取问题列表")
 async def get_issues(
-    review_log_id: Optional[int] = None,
-    issue_type: Optional[str] = None,
-    severity: Optional[str] = None,
-    is_false_positive: Optional[bool] = None,
+    review_log_id: int | None = None,
+    issue_type: str | None = None,
+    severity: str | None = None,
+    is_false_positive: bool | None = None,
     page: int = 1,
     page_size: int = 20,
     current_user: str = Depends(get_current_user)
@@ -117,21 +123,27 @@ async def get_issues(
             ))
 
         logger.info(f"用户 {current_user} 查询问题列表: 返回 {len(issues)}/{total} 条")
-        return issues
+
+        return AppResponseModel.success({
+            "data": issues,
+            "total": total,
+            "page": page,
+            "page_size": page_size
+        }, "查询成功")
 
     except (DatabaseError, ValidationError, AuthenticationError,
             GitPlatformError, ReviewError, ConfigurationError) as e:
         raise handle_exception(e, "获取问题列表")
     except Exception as e:
         logger.error(f"获取问题列表失败: {e}")
-        raise HTTPException(status_code=500, detail="获取问题列表失败")
+        raise APIException(error_code=UnknownError(), http_status_code=500)
 
 
-@router.get("/{issue_id}", response_model=IssueResponse, summary="获取问题详情")
+@router.get("/{issue_id}", summary="获取问题详情")
 async def get_issue(
     issue_id: int,
     current_user: str = Depends(get_current_user)
-) -> IssueResponse:
+):
     """获取单个问题详情"""
     try:
         db = DatabaseFactory.create_database()
@@ -141,11 +153,11 @@ async def get_issue(
         df_filtered = df[df["id"] == issue_id]
 
         if len(df_filtered) == 0:
-            raise HTTPException(status_code=404, detail="问题不存在")
+            raise APIException(error_code=NotFound(), http_status_code=404)
 
         row = df_filtered.iloc[0]
 
-        return IssueResponse(
+        response = IssueResponse(
             id=int(row["id"]),
             review_log_id=int(row["review_log_id"]),
             issue_type=str(row["issue_type"]),
@@ -161,14 +173,16 @@ async def get_issue(
             created_at=int(row["created_at"])
         )
 
-    except HTTPException:
+        return AppResponseModel.success(response, "获取成功")
+
+    except APIException:
         raise
     except (DatabaseError, ValidationError, AuthenticationError,
             GitPlatformError, ReviewError, ConfigurationError) as e:
         raise handle_exception(e, "获取问题详情")
     except Exception as e:
         logger.error(f"获取问题详情失败: {e}")
-        raise HTTPException(status_code=500, detail="获取问题详情失败")
+        raise APIException(error_code=UnknownError(), http_status_code=500)
 
 
 @router.put("/{issue_id}/false-positive", summary="标记误报")
@@ -189,20 +203,19 @@ async def mark_false_positive(
 
         logger.info(f"用户 {current_user} 标记问题 {issue_id} 为误报={request.is_false_positive}")
 
-        return {
-            "success": True,
-            "message": "已标记为误报" if request.is_false_positive else "已取消误报标记"
-        }
+        return AppResponseModel.success({
+            "is_false_positive": request.is_false_positive
+        }, "已标记为误报" if request.is_false_positive else "已取消误报标记")
 
     except (DatabaseError, ValidationError, AuthenticationError,
             GitPlatformError, ReviewError, ConfigurationError) as e:
         raise handle_exception(e, "标记误报")
     except Exception as e:
         logger.error(f"标记误报失败: {e}")
-        raise HTTPException(status_code=500, detail="标记误报失败")
+        raise APIException(error_code=UnknownError(), http_status_code=500)
 
 
-@router.get("/stats/summary", response_model=IssueStatsResponse)
+@router.get("/stats/summary", summary="获取问题统计")
 async def get_issue_stats(
     current_user: str = Depends(get_current_user)
 ):
@@ -218,12 +231,12 @@ async def get_issue_stats(
         df, total = db.get_review_issues(limit=UNLIMITED, offset=0)
 
         if total == 0:
-            return IssueStatsResponse(
-                total=0,
-                by_type={},
-                by_severity={},
-                false_positive_rate=0.0
-            )
+            return AppResponseModel.success({
+                "total": 0,
+                "by_type": {},
+                "by_severity": {},
+                "false_positive_rate": 0.0
+            }, "查询成功")
 
         # 按类型统计
         by_type = df["issue_type"].value_counts().to_dict()
@@ -232,24 +245,24 @@ async def get_issue_stats(
         by_severity = df["severity"].value_counts().to_dict()
 
         # 误报率
-        false_positive_count = df[df["is_false_positive"] == True].shape[0]
+        false_positive_count = df[df["is_false_positive"]].shape[0]
         false_positive_rate = false_positive_count / total if total > 0 else 0.0
 
         logger.info(f"用户 {current_user} 查询问题统计: 总数={total}, 误报率={false_positive_rate:.2%}")
 
-        return IssueStatsResponse(
-            total=int(total),
-            by_type=by_type,
-            by_severity=by_severity,
-            false_positive_rate=round(false_positive_rate * 100, 2)
-        )
+        return AppResponseModel.success({
+            "total": int(total),
+            "by_type": by_type,
+            "by_severity": by_severity,
+            "false_positive_rate": round(false_positive_rate * 100, 2)
+        }, "查询成功")
 
     except (DatabaseError, ValidationError, AuthenticationError,
             GitPlatformError, ReviewError, ConfigurationError) as e:
         raise handle_exception(e, "获取统计信息")
     except Exception as e:
         logger.error(f"获取统计信息失败: {e}")
-        raise HTTPException(status_code=500, detail="获取统计信息失败")
+        raise APIException(error_code=UnknownError(), http_status_code=500)
 
 
 @router.post("/rules/false-positive", summary="创建误报规则")
@@ -285,24 +298,22 @@ async def create_false_positive_rule(
 
         logger.info(f"用户 {current_user} 创建误报规则 {rule_id}: {request.rule_id}")
 
-        return {
-            "success": True,
-            "rule_id": rule_id,
-            "message": "误报规则创建成功"
-        }
+        return AppResponseModel.success({
+            "rule_id": rule_id
+        }, "误报规则创建成功")
 
     except (DatabaseError, ValidationError, AuthenticationError,
             GitPlatformError, ReviewError, ConfigurationError) as e:
         raise handle_exception(e, "创建误报规则")
     except Exception as e:
         logger.error(f"创建误报规则失败: {e}")
-        raise HTTPException(status_code=500, detail="创建误报规则失败")
+        raise APIException(error_code=UnknownError(), http_status_code=500)
 
 
 @router.get("/rules/false-positive", summary="获取误报规则列表")
 async def get_false_positive_rules(
-    project_id: Optional[int] = None,
-    rule_id: Optional[str] = None,
+    project_id: int | None = None,
+    rule_id: str | None = None,
     current_user: str = Depends(get_current_user)
 ) -> dict:
     """获取误报规则列表"""
@@ -328,14 +339,14 @@ async def get_false_positive_rules(
 
         logger.info(f"用户 {current_user} 查询误报规则: 返回 {len(rules)} 条")
 
-        return {
+        return AppResponseModel.success({
             "data": rules,
             "total": len(rules)
-        }
+        }, "查询成功")
 
     except (DatabaseError, ValidationError, AuthenticationError,
             GitPlatformError, ReviewError, ConfigurationError) as e:
         raise handle_exception(e, "获取误报规则")
     except Exception as e:
         logger.error(f"获取误报规则失败: {e}")
-        raise HTTPException(status_code=500, detail="获取误报规则失败")
+        raise APIException(error_code=UnknownError(), http_status_code=500)

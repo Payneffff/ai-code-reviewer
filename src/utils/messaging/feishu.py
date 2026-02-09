@@ -1,5 +1,7 @@
-import requests
 import os
+
+import requests
+
 from src.utils.log import logger
 
 
@@ -125,4 +127,4 @@ class FeishuNotifier:
                 logger.info(f"飞书消息发送成功! webhook_url:{post_url}")
 
         except Exception as e:
-            logger.error(f"飞书消息发送失败! ", e)
+            logger.error("飞书消息发送失败! ", e)

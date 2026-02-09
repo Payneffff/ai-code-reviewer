@@ -4,11 +4,12 @@ Database factory
 """
 
 import os
+
 from dotenv import load_dotenv
 
 from src.database.base import BaseDatabase
-from src.database.sqlite_impl import SQLiteDatabase
 from src.database.mysql_impl import MySQLDatabase
+from src.database.sqlite_impl import SQLiteDatabase
 from src.utils.log import logger
 
 load_dotenv("config/.env")

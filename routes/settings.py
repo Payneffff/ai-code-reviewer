@@ -2,15 +2,17 @@
 设置相关路由
 """
 import os
-from typing import Dict, List, Optional, Any
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from api_exception import APIException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from dependencies import get_current_user_async
-from src.utils.log import logger
-from src.utils.exceptions import DatabaseError, ValidationError, ConfigurationError
+from src.utils.api_response import AppResponseModel
+from src.utils.error_codes import InvalidRequest, UnknownError
 from src.utils.error_handler import handle_exception
+from src.utils.exceptions import ConfigurationError, DatabaseError, ValidationError
+from src.utils.log import logger
 
 router = APIRouter()
 
@@ -21,13 +23,13 @@ class NotificationPlatformConfig(BaseModel):
     """通知平台配置"""
     enabled: bool = Field(..., description="是否启用")
     webhook_url: str = Field(..., description="Webhook URL")
-    webhook_urls: Dict[str, str] = Field(default_factory=dict, description="多个 Webhook URL")
+    webhook_urls: dict[str, str] = Field(default_factory=dict, description="多个 Webhook URL")
 
 
 class NotificationSettingsResponse(BaseModel):
     """通知配置响应模型"""
     success: bool = Field(..., description="请求是否成功")
-    data: Dict[str, NotificationPlatformConfig] = Field(..., description="通知配置")
+    data: dict[str, NotificationPlatformConfig] = Field(..., description="通知配置")
 
 
 class TestNotificationRequest(BaseModel):
@@ -47,12 +49,12 @@ class TestNotificationResponse(BaseModel):
 class TimezoneConfigResponse(BaseModel):
     """时区配置响应模型"""
     success: bool = Field(..., description="请求是否成功")
-    data: Dict[str, str] = Field(..., description="时区配置")
+    data: dict[str, str] = Field(..., description="时区配置")
 
 
 # ==================== API 路由 ====================
 
-@router.get("/api/settings/notification", response_model=NotificationSettingsResponse, summary="获取通知配置")
+@router.get("/api/settings/notification", summary="获取通知配置")
 async def get_notification_settings(
     current_user: str = Depends(get_current_user_async)
 ) -> NotificationSettingsResponse:
@@ -96,22 +98,16 @@ async def get_notification_settings(
             }
         }
 
-        return {
-            "success": True,
-            "data": settings_dict
-        }
+        return AppResponseModel.success(settings_dict, "获取成功")
 
     except (DatabaseError, ValidationError, ConfigurationError) as e:
         raise handle_exception(e, "获取通知配置")
     except Exception as e:
         logger.error(f"获取通知配置失败: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="获取通知配置失败"
-        )
+        raise APIException(error_code=UnknownError(), http_status_code=500)
 
 
-@router.post("/api/settings/notification/test", response_model=TestNotificationResponse, summary="测试通知发送")
+@router.post("/api/settings/notification/test", summary="测试通知发送")
 async def test_notification(
     request_data: TestNotificationRequest,
     current_user: str = Depends(get_current_user_async)
@@ -137,8 +133,8 @@ async def test_notification(
 
         # 导入通知模块
         from src.utils.messaging.dingtalk import DingTalkNotifier
-        from src.utils.messaging.wecom import WeComNotifier
         from src.utils.messaging.feishu import FeishuNotifier
+        from src.utils.messaging.wecom import WeComNotifier
 
         # 发送测试消息
         content = "这是一条测试消息，如果您收到此消息，说明通知配置成功！"
@@ -153,15 +149,9 @@ async def test_notification(
             notifier = FeishuNotifier(webhook_url=webhook_url)
             notifier.send_message(content=content, msg_type=msg_type, title=title)
         else:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f'不支持的平台: {platform}'
-            )
+            raise APIException(error_code=InvalidRequest(), http_status_code=400)
 
-        return {
-            'success': True,
-            'message': '测试消息已发送'
-        }
+        return AppResponseModel.success(None, "测试消息已发送")
 
     except HTTPException:
         raise
@@ -169,10 +159,7 @@ async def test_notification(
         raise handle_exception(e, "发送测试通知")
     except Exception as e:
         logger.error(f"发送测试通知失败: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="发送测试通知失败"
-        )
+        raise APIException(error_code=UnknownError(), http_status_code=500)
 
 
 @router.get("/api/settings/timezone", summary="获取系统时区配置")
@@ -188,15 +175,9 @@ async def get_timezone_config():
     try:
         from src.utils.time_formatter import get_timezone
 
-        return {
-            "success": True,
-            "data": {
-                "timezone": get_timezone()
-            }
-        }
+        return AppResponseModel.success({
+            "timezone": get_timezone()
+        }, "获取成功")
     except Exception as e:
         logger.error(f"获取时区配置失败: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="获取时区配置失败"
-        )
+        raise APIException(error_code=UnknownError(), http_status_code=500)

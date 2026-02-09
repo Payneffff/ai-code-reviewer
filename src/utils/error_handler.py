@@ -3,19 +3,18 @@
 
 提供标准化的异常处理和 HTTP 响应映射
 """
-from typing import Optional
 from fastapi import HTTPException, status
 
 from src.utils.exceptions import (
-    DatabaseError,
-    RecordNotFoundError,
-    ValidationError,
     AuthenticationError,
+    ConfigurationError,
+    DatabaseError,
+    FileOperationError,
     GitPlatformError,
     LLMError,
+    RecordNotFoundError,
     ReviewError,
-    ConfigurationError,
-    FileOperationError
+    ValidationError,
 )
 from src.utils.log import logger
 

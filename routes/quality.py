@@ -3,13 +3,18 @@
 Phase 3 - 数据洞察与质量分析
 """
 
-from fastapi import APIRouter, HTTPException
-from typing import List, Optional, Dict, Any
+from typing import Any
+
+from api_exception import APIException
+from fastapi import APIRouter
 from pydantic import BaseModel, Field
+
 from src.service.quality_analytics_service import QualityAnalyticsService, TrendPredictor
-from src.utils.log import logger
-from src.utils.exceptions import DatabaseError, ValidationError
+from src.utils.api_response import AppResponseModel
+from src.utils.error_codes import UnknownError
 from src.utils.error_handler import handle_exception
+from src.utils.exceptions import DatabaseError, ValidationError
+from src.utils.log import logger
 
 router = APIRouter()
 
@@ -19,54 +24,54 @@ router = APIRouter()
 class QualitySummaryResponse(BaseModel):
     """质量概览响应模型"""
     success: bool = Field(..., description="请求是否成功")
-    data: Dict[str, Any] = Field(..., description="质量概览数据")
+    data: dict[str, Any] = Field(..., description="质量概览数据")
 
 
 class QualityTrendsResponse(BaseModel):
     """质量趋势响应模型"""
     success: bool = Field(..., description="请求是否成功")
-    data: Dict[str, Any] = Field(..., description="趋势数据")
+    data: dict[str, Any] = Field(..., description="趋势数据")
 
 
 class TeamMetricsResponse(BaseModel):
     """团队效能响应模型"""
     success: bool = Field(..., description="请求是否成功")
-    data: List[Dict[str, Any]] = Field(..., description="团队成员效能数据")
+    data: list[dict[str, Any]] = Field(..., description="团队成员效能数据")
 
 
 class IssueDistributionResponse(BaseModel):
     """问题分布响应模型"""
     success: bool = Field(..., description="请求是否成功")
-    data: Dict[str, Any] = Field(..., description="问题分布数据")
+    data: dict[str, Any] = Field(..., description="问题分布数据")
 
 
 class QualityAlertsResponse(BaseModel):
     """质量预警响应模型"""
     success: bool = Field(..., description="请求是否成功")
-    data: List[Dict[str, Any]] = Field(..., description="预警列表")
+    data: list[dict[str, Any]] = Field(..., description="预警列表")
 
 
 class FileAnalysisResponse(BaseModel):
     """文件质量分析响应模型"""
     success: bool = Field(..., description="请求是否成功")
-    data: List[Dict[str, Any]] = Field(..., description="高风险文件列表")
+    data: list[dict[str, Any]] = Field(..., description="高风险文件列表")
 
 
 class CoverageRateResponse(BaseModel):
     """审查覆盖率响应模型"""
     success: bool = Field(..., description="请求是否成功")
-    data: Dict[str, Any] = Field(..., description="覆盖率数据")
+    data: dict[str, Any] = Field(..., description="覆盖率数据")
 
 # 服务实例
 quality_service = QualityAnalyticsService()
 trend_predictor = TrendPredictor()
 
 
-@router.get("/summary", response_model=QualitySummaryResponse, summary="获取质量概览")
+@router.get("/summary",  summary="获取质量概览")
 async def get_quality_summary(
     days: int = 30,
-    project_id: Optional[int] = None
-) -> QualitySummaryResponse:
+    project_id: int | None = None
+):
     """
     获取质量概览
 
@@ -88,22 +93,19 @@ async def get_quality_summary(
             # TODO: 添加项目过滤逻辑
             pass
 
-        return {
-            "success": True,
-            "data": summary
-        }
+        return AppResponseModel.success(summary, "获取成功")
     except (DatabaseError, ValidationError) as e:
         raise handle_exception(e, "获取质量概览")
     except Exception as e:
         logger.error(f"获取质量概览失败: {e}")
-        raise HTTPException(status_code=500, detail="获取质量概览失败")
+        raise APIException(error_code=UnknownError(), http_status_code=500)
 
 
-@router.get("/trends", response_model=QualityTrendsResponse, summary="获取质量趋势")
+@router.get("/trends",  summary="获取质量趋势")
 async def get_quality_trends(
     days: int = 30,
-    project_id: Optional[int] = None
-) -> QualityTrendsResponse:
+    project_id: int | None = None
+):
     """
     获取质量趋势
 
@@ -131,26 +133,23 @@ async def get_quality_trends(
         recent_scores = quality_service.get_recent_quality_scores(days=7)
         degradation = trend_predictor.detect_quality_degradation(recent_scores)
 
-        return {
-            "success": True,
-            "data": {
-                "historical": historical_data,
-                "prediction": prediction,
-                "degradation": degradation
-            }
-        }
+        return AppResponseModel.success({
+            "historical": historical_data,
+            "prediction": prediction,
+            "degradation": degradation
+        }, "获取成功")
     except (DatabaseError, ValidationError) as e:
         raise handle_exception(e, "获取质量趋势")
     except Exception as e:
         logger.error(f"获取质量趋势失败: {e}")
-        raise HTTPException(status_code=500, detail="获取质量趋势失败")
+        raise APIException(error_code=UnknownError(), http_status_code=500)
 
 
-@router.get("/team-metrics", response_model=TeamMetricsResponse, summary="获取团队效能排行")
+@router.get("/team-metrics",  summary="获取团队效能排行")
 async def get_team_metrics(
     days: int = 30,
     limit: int = 10
-) -> TeamMetricsResponse:
+):
     """
     获取团队效能排行
 
@@ -170,22 +169,19 @@ async def get_team_metrics(
         # 限制返回数量
         metrics = metrics[:limit]
 
-        return {
-            "success": True,
-            "data": metrics
-        }
+        return AppResponseModel.success(metrics, "获取成功")
     except (DatabaseError, ValidationError) as e:
         raise handle_exception(e, "获取团队效能")
     except Exception as e:
         logger.error(f"获取团队效能失败: {e}")
-        raise HTTPException(status_code=500, detail="获取团队效能失败")
+        raise APIException(error_code=UnknownError(), http_status_code=500)
 
 
-@router.get("/issue-distribution", response_model=IssueDistributionResponse, summary="获取问题分布")
+@router.get("/issue-distribution",  summary="获取问题分布")
 async def get_issue_distribution(
     days: int = 30,
-    project_id: Optional[int] = None
-) -> IssueDistributionResponse:
+    project_id: int | None = None
+):
     """
     获取问题分布
 
@@ -203,21 +199,18 @@ async def get_issue_distribution(
         # 获取问题分布
         distribution = quality_service.get_issue_distribution(days=days)
 
-        return {
-            "success": True,
-            "data": distribution
-        }
+        return AppResponseModel.success(distribution, "获取成功")
     except (DatabaseError, ValidationError) as e:
         raise handle_exception(e, "获取问题分布")
     except Exception as e:
         logger.error(f"获取问题分布失败: {e}")
-        raise HTTPException(status_code=500, detail="获取问题分布失败")
+        raise APIException(error_code=UnknownError(), http_status_code=500)
 
 
-@router.get("/alerts", response_model=QualityAlertsResponse, summary="获取质量预警")
+@router.get("/alerts",  summary="获取质量预警")
 async def get_quality_alerts(
     threshold: float = 10.0
-) -> QualityAlertsResponse:
+):
     """
     获取质量预警
 
@@ -264,22 +257,19 @@ async def get_quality_alerts(
                 "description": f"当前误报率为{false_positive_rate:.1f}%，建议优化审查提示词或添加更多误报规则"
             })
 
-        return {
-            "success": True,
-            "data": alerts
-        }
+        return AppResponseModel.success(alerts, "获取成功")
     except (DatabaseError, ValidationError) as e:
         raise handle_exception(e, "获取质量预警")
     except Exception as e:
         logger.error(f"获取质量预警失败: {e}")
-        raise HTTPException(status_code=500, detail="获取质量预警失败")
+        raise APIException(error_code=UnknownError(), http_status_code=500)
 
 
-@router.get("/file-analysis", response_model=FileAnalysisResponse, summary="获取文件质量分析")
+@router.get("/file-analysis",  summary="获取文件质量分析")
 async def get_file_analysis(
     project_id: int,
     days: int = 30
-) -> FileAnalysisResponse:
+):
     """
     获取文件质量分析
 
@@ -300,21 +290,18 @@ async def get_file_analysis(
             days=days
         )
 
-        return {
-            "success": True,
-            "data": analysis
-        }
+        return AppResponseModel.success(analysis, "获取成功")
     except (DatabaseError, ValidationError) as e:
         raise handle_exception(e, "获取文件分析")
     except Exception as e:
         logger.error(f"获取文件分析失败: {e}")
-        raise HTTPException(status_code=500, detail="获取文件分析失败")
+        raise APIException(error_code=UnknownError(), http_status_code=500)
 
 
-@router.get("/coverage-rate", response_model=CoverageRateResponse, summary="获取审查覆盖率")
+@router.get("/coverage-rate",  summary="获取审查覆盖率")
 async def get_coverage_rate(
     days: int = 30
-) -> CoverageRateResponse:
+):
     """
     获取审查覆盖率
 
@@ -331,16 +318,13 @@ async def get_coverage_rate(
         summary = quality_service.get_quality_summary(days=days)
         coverage_rate = summary.get("coverage_rate", 0)
 
-        return {
-            "success": True,
-            "data": {
-                "coverage_rate": coverage_rate,
-                "total_commits": summary.get("total_commits", 0),
-                "reviewed_commits": summary.get("reviewed_commits", 0)
-            }
-        }
+        return AppResponseModel.success({
+            "coverage_rate": coverage_rate,
+            "total_commits": summary.get("total_commits", 0),
+            "reviewed_commits": summary.get("reviewed_commits", 0)
+        }, "获取成功")
     except (DatabaseError, ValidationError) as e:
         raise handle_exception(e, "获取覆盖率")
     except Exception as e:
         logger.error(f"获取覆盖率失败: {e}")
-        raise HTTPException(status_code=500, detail="获取覆盖率失败")
+        raise APIException(error_code=UnknownError(), http_status_code=500)

@@ -21,22 +21,22 @@ export const useAuthStore = defineStore('auth', () => {
     error.value = null
 
     try {
-      const data = await authApi.login(user, pass)
+      const response = await authApi.login(user, pass)
 
-      token.value = data.access_token
-      username.value = data.username
-      role.value = data.role
-      userId.value = data.user_id
+      token.value = response.data.access_token
+      username.value = response.data.username
+      role.value = response.data.role
+      userId.value = response.data.user_id
 
       // 保存到 localStorage
-      localStorage.setItem('token', data.access_token)
-      localStorage.setItem('username', data.username)
-      localStorage.setItem('role', data.role)
-      localStorage.setItem('userId', data.user_id.toString())
+      localStorage.setItem('token', response.data.access_token)
+      localStorage.setItem('username', response.data.username)
+      localStorage.setItem('role', response.data.role)
+      localStorage.setItem('userId', response.data.user_id.toString())
 
       return true
     } catch (err) {
-      error.value = err.response?.data?.detail || err.response?.data?.error || err.message || '登录失败'
+      error.value = err.message || '登录失败'
       return false
     } finally {
       loading.value = false
@@ -61,10 +61,10 @@ export const useAuthStore = defineStore('auth', () => {
     if (!token.value) return false
 
     try {
-      const data = await authApi.verifyToken()
-      username.value = data.username
-      role.value = data.role
-      userId.value = data.user_id
+      const response = await authApi.verifyToken()
+      username.value = response.data.username
+      role.value = response.data.role
+      userId.value = response.data.user_id
       return true
     } catch (err) {
       logout()

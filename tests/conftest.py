@@ -1,17 +1,15 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
 """
 测试配置文件
 提供全局 fixtures 和测试工具
 """
 
-import sys
 import os
-from pathlib import Path
-import pytest
+import sys
 import tempfile
-from unittest.mock import Mock, patch, MagicMock
-from typing import Generator
+from pathlib import Path
+
+import pytest
 
 # 添加项目根目录到 Python 路径
 project_root = Path(__file__).parent.parent

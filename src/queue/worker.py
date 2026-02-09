@@ -1,17 +1,21 @@
 import os
-import traceback
 import time
+import traceback
 from datetime import datetime, timezone
 
 from src.entity.review_entity import MergeRequestReviewEntity, PushReviewEntity
 from src.event.event_manager import event_manager
-from src.gitlab.webhook_handler import filter_changes, MergeRequestHandler, PushHandler
-from src.github.webhook_handler import filter_changes as filter_github_changes, PullRequestHandler as GithubPullRequestHandler, PushHandler as GithubPushHandler
-from src.gitea.webhook_handler import filter_changes as filter_gitea_changes, PullRequestHandler as GiteaPullRequestHandler, PushHandler as GiteaPushHandler
+from src.gitea.webhook_handler import PullRequestHandler as GiteaPullRequestHandler
+from src.gitea.webhook_handler import PushHandler as GiteaPushHandler
+from src.gitea.webhook_handler import filter_changes as filter_gitea_changes
+from src.github.webhook_handler import PullRequestHandler as GithubPullRequestHandler
+from src.github.webhook_handler import PushHandler as GithubPushHandler
+from src.github.webhook_handler import filter_changes as filter_github_changes
+from src.gitlab.webhook_handler import MergeRequestHandler, PushHandler, filter_changes
 from src.service.project_service import ProjectService
 from src.utils.code_reviewer import CodeReviewer
-from src.utils.messaging import notifier
 from src.utils.log import logger
+from src.utils.messaging import notifier
 from src.utils.time_formatter import format_timestamp
 
 
@@ -409,7 +413,7 @@ def handle_gitea_push_event(webhook_data: dict, gitea_token: str, gitea_url: str
             # 尝试从 commits 中获取作者
             if commits:
                 author = commits[0].get('author', '')
-        
+
         branch = webhook_data.get('ref', '').replace('refs/heads/', '')
 
         review_result = None
@@ -517,7 +521,7 @@ def handle_gitea_pull_request_event(webhook_data: dict, gitea_token: str, gitea_
         # 解析Webhook数据
         handler = GiteaPullRequestHandler(webhook_data, gitea_token, gitea_url)
         logger.info('Gitea Pull Request event received')
-        
+
         # 提取项目名称和作者信息（提前提取，供后续使用）
         pull_request = webhook_data.get('pull_request', {})
         repository = webhook_data.get('repository', {})
@@ -528,7 +532,7 @@ def handle_gitea_pull_request_event(webhook_data: dict, gitea_token: str, gitea_
             # 尝试从 pull_request.user 获取
             pr_user = pull_request.get('user', {})
             author = pr_user.get('login', '') if isinstance(pr_user, dict) else ''
-        
+
         # 如果开启了仅review protected branches的，判断当前目标分支是否为protected branches
         if merge_review_only_protected_branches and not handler.target_branch_protected():
             logger.info("Pull Request target branch not match protected branches, ignored.")
@@ -574,7 +578,7 @@ def handle_gitea_pull_request_event(webhook_data: dict, gitea_token: str, gitea_
 
         # 检查是否启用 Issue 模式（默认开启）
         use_issue_mode = os.environ.get('GITEA_USE_ISSUE_MODE', '1') == '1'
-        
+
         if use_issue_mode:
             # Issue 模式：创建/获取 Issue 并添加评论
             try:
@@ -587,7 +591,7 @@ def handle_gitea_pull_request_event(webhook_data: dict, gitea_token: str, gitea_
                     'deletions': deletions,
                     'files': [change.get('new_path', '') for change in changes]
                 }
-                
+
                 issue_number = handler.create_or_get_review_issue(review_metadata)
                 handler.add_issue_comment(issue_number, review_result)
                 logger.info(f"Review result added to issue #{issue_number}")

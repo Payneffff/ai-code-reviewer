@@ -1,18 +1,16 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
 """
 测试安全工具类
 """
 
-import pytest
 import hashlib
-import secrets
+
 from src.utils.security import (
-    hash_password,
-    verify_password,
     generate_token,
+    hash_password,
+    sanitize_input,
     validate_webhook_signature,
-    sanitize_input
+    verify_password,
 )
 
 
@@ -218,7 +216,7 @@ class TestSecurityUtilsEdgeCases:
     def test_validate_webhook_with_unicode_payload(self):
         """测试验证 Unicode payload"""
         secret = "test_secret"
-        payload = '{"test": "测试数据"}'.encode('utf-8')
+        payload = '{"test": "测试数据"}'.encode()
 
         import hmac
         signature = hmac.new(secret.encode(), payload, hashlib.sha256).hexdigest()

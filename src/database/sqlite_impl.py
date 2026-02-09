@@ -3,18 +3,18 @@ SQLite database implementation
 SQLite 数据库实现，封装现有的 SQLite 逻辑
 """
 
-import sqlite3
-import os
 import json
-from typing import Optional, List, Tuple, Dict
-from datetime import datetime, timezone
+import os
+import sqlite3
+from datetime import timezone
+
 import pandas as pd
 
 from src.database.base import BaseDatabase
 from src.database.sqlite_user_impl import SQLiteUserMixin
-from src.entity.review_entity import MergeRequestReviewEntity, PushReviewEntity
 from src.entity.project_entity import ProjectEntity
 from src.entity.report_entity import ReportEntity
+from src.entity.review_entity import MergeRequestReviewEntity, PushReviewEntity
 from src.utils.log import logger
 
 
@@ -317,14 +317,14 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
 
     def get_mr_review_logs(
         self,
-        authors: Optional[List[str]] = None,
-        project_names: Optional[List[str]] = None,
-        status: Optional[str] = None,
-        updated_at_gte: Optional[int] = None,
-        updated_at_lte: Optional[int] = None,
+        authors: list[str] | None = None,
+        project_names: list[str] | None = None,
+        status: str | None = None,
+        updated_at_gte: int | None = None,
+        updated_at_lte: int | None = None,
         limit: int = 50,
         offset: int = 0
-    ) -> Tuple[pd.DataFrame, int]:
+    ) -> tuple[pd.DataFrame, int]:
         """查询 MR 审查记录（支持分页）"""
         try:
             with sqlite3.connect(self.db_path) as conn:
@@ -400,14 +400,14 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
 
     def get_push_review_logs(
         self,
-        authors: Optional[List[str]] = None,
-        project_names: Optional[List[str]] = None,
-        status: Optional[str] = None,
-        updated_at_gte: Optional[int] = None,
-        updated_at_lte: Optional[int] = None,
+        authors: list[str] | None = None,
+        project_names: list[str] | None = None,
+        status: str | None = None,
+        updated_at_gte: int | None = None,
+        updated_at_lte: int | None = None,
         limit: int = 50,
         offset: int = 0
-    ) -> Tuple[pd.DataFrame, int]:
+    ) -> tuple[pd.DataFrame, int]:
         """查询 Push 审查记录（支持分页）"""
         try:
             with sqlite3.connect(self.db_path) as conn:
@@ -516,7 +516,7 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
             logger.error(f"Error inserting project: {e}")
             raise
 
-    def get_project(self, project_id: int) -> Optional[ProjectEntity]:
+    def get_project(self, project_id: int) -> ProjectEntity | None:
         """根据 ID 获取项目"""
         try:
             with sqlite3.connect(self.db_path) as conn:
@@ -552,7 +552,7 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
             logger.error(f"Error getting project: {e}")
             return None
 
-    def get_project_by_name(self, name: str) -> Optional[ProjectEntity]:
+    def get_project_by_name(self, name: str) -> ProjectEntity | None:
         """根据名称获取项目"""
         try:
             with sqlite3.connect(self.db_path) as conn:
@@ -592,8 +592,8 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
         self,
         limit: int = 50,
         offset: int = 0,
-        search: Optional[str] = None
-    ) -> Tuple[pd.DataFrame, int]:
+        search: str | None = None
+    ) -> tuple[pd.DataFrame, int]:
         """获取项目列表"""
         try:
             with sqlite3.connect(self.db_path) as conn:
@@ -715,7 +715,7 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
             logger.error(f"Error getting project stats: {e}")
             return {}
 
-    def batch_get_project_stats(self, project_ids: List[int]) -> Dict[int, dict]:
+    def batch_get_project_stats(self, project_ids: list[int]) -> dict[int, dict]:
         """
         批量获取项目统计信息（优化 N+1 查询）
         Batch get project statistics
@@ -859,9 +859,9 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
         session_id: str,
         project_id: int,
         user_id: str,
-        branch: Optional[str] = None,
-        title: Optional[str] = None,
-        created_at: Optional[int] = None
+        branch: str | None = None,
+        title: str | None = None,
+        created_at: int | None = None
     ) -> None:
         """插入对话会话"""
         try:
@@ -877,7 +877,7 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
             logger.error(f"Error inserting chat session: {e}")
             raise
 
-    def get_chat_session(self, session_id: str) -> Optional[Dict]:
+    def get_chat_session(self, session_id: str) -> dict | None:
         """获取对话会话"""
         try:
             with sqlite3.connect(self.db_path) as conn:
@@ -907,10 +907,10 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
 
     def get_chat_sessions(
         self,
-        project_id: Optional[int] = None,
-        user_id: Optional[str] = None,
+        project_id: int | None = None,
+        user_id: str | None = None,
         limit: int = 50
-    ) -> List[Dict]:
+    ) -> list[dict]:
         """获取对话会话列表"""
         try:
             with sqlite3.connect(self.db_path) as conn:
@@ -957,8 +957,8 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
     def update_chat_session(
         self,
         session_id: str,
-        title: Optional[str] = None,
-        updated_at: Optional[int] = None
+        title: str | None = None,
+        updated_at: int | None = None
     ) -> None:
         """更新对话会话"""
         try:
@@ -1015,7 +1015,7 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
         session_id: str,
         role: str,
         content: str,
-        created_at: Optional[int] = None
+        created_at: int | None = None
     ) -> None:
         """插入对话消息"""
         try:
@@ -1035,7 +1035,7 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
         self,
         session_id: str,
         limit: int = 50
-    ) -> List[Dict]:
+    ) -> list[dict]:
         """获取会话的消息列表"""
         try:
             with sqlite3.connect(self.db_path) as conn:
@@ -1063,7 +1063,7 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
 
     # ==================== 文件审查记录相关方法 ====================
 
-    def get_review_log_detail(self, review_type: str, log_id: int) -> Optional[Dict]:
+    def get_review_log_detail(self, review_type: str, log_id: int) -> dict | None:
         """获取审查记录详情"""
         try:
             import json
@@ -1093,7 +1093,7 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
                 if review_type == 'file' and 'file_paths' in detail:
                     try:
                         detail['file_paths'] = json.loads(detail['file_paths'])
-                    except:
+                    except (json.JSONDecodeError, TypeError, KeyError):
                         detail['file_paths'] = []
 
                 return detail
@@ -1108,12 +1108,12 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
         project_name: str,
         user_id: str,
         branch: str,
-        file_paths: List[str],
+        file_paths: list[str],
         review_result: str,
         score: float,
         additions: int = 0,
         deletions: int = 0,
-        created_at: Optional[int] = None
+        created_at: int | None = None
     ) -> int:
         """插入文件审查记录"""
         try:
@@ -1140,13 +1140,13 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
 
     def get_file_review_logs(
         self,
-        project_id: Optional[int] = None,
-        user_id: Optional[str] = None,
-        branch: Optional[str] = None,
-        status: Optional[str] = None,
+        project_id: int | None = None,
+        user_id: str | None = None,
+        branch: str | None = None,
+        status: str | None = None,
         limit: int = 50,
         offset: int = 0
-    ) -> Tuple[pd.DataFrame, int]:
+    ) -> tuple[pd.DataFrame, int]:
         """获取文件审查记录（支持分页）"""
         try:
             import json
@@ -1206,7 +1206,7 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
         log_id: int,
         status: str,
         processed_by: str,
-        process_note: Optional[str] = None
+        process_note: str | None = None
     ) -> bool:
         """更新审查日志的处理状态
 
@@ -1261,7 +1261,7 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
 
     # ===== 新增: Phase 1 - 问题管理方法 =====
 
-    def insert_review_issues(self, issues: List) -> None:
+    def insert_review_issues(self, issues: list) -> None:
         """
         批量插入审查问题
 
@@ -1305,13 +1305,13 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
 
     def get_review_issues(
         self,
-        review_log_id: Optional[int] = None,
-        issue_type: Optional[str] = None,
-        severity: Optional[str] = None,
-        is_false_positive: Optional[bool] = None,
+        review_log_id: int | None = None,
+        issue_type: str | None = None,
+        severity: str | None = None,
+        is_false_positive: bool | None = None,
         limit: int = 100,
         offset: int = 0
-    ) -> Tuple[pd.DataFrame, int]:
+    ) -> tuple[pd.DataFrame, int]:
         """
         查询审查问题
 
@@ -1425,8 +1425,8 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
 
     def get_false_positive_rules(
         self,
-        project_id: Optional[int] = None,
-        rule_id: Optional[str] = None
+        project_id: int | None = None,
+        rule_id: str | None = None
     ) -> pd.DataFrame:
         """
         查询误报规则
@@ -1494,7 +1494,7 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
             logger.error(f"Error inserting report record: {e}")
             raise
 
-    def get_report_record(self, report_id: int) -> Optional[Dict]:
+    def get_report_record(self, report_id: int) -> dict | None:
         """
         根据 ID 获取报告记录
         Get report record by ID
@@ -1521,12 +1521,12 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
 
     def get_report_records(
         self,
-        report_type: Optional[str] = None,
-        start_time_gte: Optional[int] = None,
-        start_time_lte: Optional[int] = None,
+        report_type: str | None = None,
+        start_time_gte: int | None = None,
+        start_time_lte: int | None = None,
         limit: int = 50,
         offset: int = 0
-    ) -> Tuple[pd.DataFrame, int]:
+    ) -> tuple[pd.DataFrame, int]:
         """
         查询报告记录列表（支持分页）
         Get report records with pagination
@@ -1578,7 +1578,7 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
             logger.error(f"Error getting report records: {e}")
             return pd.DataFrame(), 0
 
-    def get_latest_report(self, report_type: str) -> Optional[Dict]:
+    def get_latest_report(self, report_type: str) -> dict | None:
         """
         获取指定类型的最新报告
         Get latest report by type

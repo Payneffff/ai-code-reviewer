@@ -5,13 +5,14 @@ Phase 3 - 数据洞察与质量分析
 提供代码质量分析、团队效能洞察、趋势预测等功能
 """
 
-import time
-from typing import List, Dict, Any, Optional, Tuple
 from datetime import datetime, timedelta, timezone
+from typing import Any
+
 import pandas as pd
+
+from routes.constants import DEFAULT_DAILY_COMMIT_RATE, ONE_MONTH_DAYS, UNLIMITED
 from src.database.factory import DatabaseFactory
 from src.utils.log import logger
-from routes.constants import UNLIMITED, DEFAULT_DAILY_COMMIT_RATE, ONE_MONTH_DAYS
 
 
 class QualityAnalyticsService:
@@ -28,7 +29,7 @@ class QualityAnalyticsService:
         """初始化服务"""
         self.db = DatabaseFactory.create_database()
 
-    def get_quality_summary(self, project_id: Optional[int] = None, days: int = 30) -> Dict[str, Any]:
+    def get_quality_summary(self, project_id: int | None = None, days: int = 30) -> dict[str, Any]:
         """
         获取质量摘要
 
@@ -56,7 +57,7 @@ class QualityAnalyticsService:
             quality_score = self._calculate_quality_score(df)
 
             # 误报率
-            false_positive_rate = df[df["is_false_positive"] == True].shape[0] / total if total > 0 else 0
+            false_positive_rate = df[df["is_false_positive"]].shape[0] / total if total > 0 else 0
 
             # 计算覆盖率（基于审查记录）
             df_mr, mr_total = self.db.get_mr_review_logs(limit=UNLIMITED)
@@ -80,7 +81,7 @@ class QualityAnalyticsService:
             logger.error(f"获取质量摘要失败: {e}")
             return self._empty_quality_summary()
 
-    def _empty_quality_summary(self) -> Dict[str, Any]:
+    def _empty_quality_summary(self) -> dict[str, Any]:
         """返回空的质量摘要"""
         return {
             "total_issues": 0,
@@ -159,10 +160,7 @@ class QualityAnalyticsService:
                 return 0.0
 
             # 计算变化率
-            if first_half_avg > 0:
-                trend_rate = ((second_half_avg - first_half_avg) / first_half_avg) * 100
-            else:
-                trend_rate = 0.0
+            trend_rate = (second_half_avg - first_half_avg) / first_half_avg * 100 if first_half_avg > 0 else 0.0
 
             return round(float(trend_rate), 2)
 
@@ -204,7 +202,7 @@ class QualityAnalyticsService:
 
         return max(0, min(100, score))
 
-    def get_team_metrics(self, days: int = 30) -> List[Dict[str, Any]]:
+    def get_team_metrics(self, days: int = 30) -> list[dict[str, Any]]:
         """
         获取团队效能指标
 
@@ -255,7 +253,7 @@ class QualityAnalyticsService:
             logger.error(f"获取团队指标失败: {e}")
             return []
 
-    def get_trend_data(self, project_id: Optional[int] = None, days: int = 90) -> Dict[str, Any]:
+    def get_trend_data(self, project_id: int | None = None, days: int = 90) -> dict[str, Any]:
         """
         获取趋势数据（按严重程度分组）
 
@@ -333,7 +331,7 @@ class QualityAnalyticsService:
                 }
             }
 
-    def get_bug_trend(self, days: int = 30) -> List[int]:
+    def get_bug_trend(self, days: int = 30) -> list[int]:
         """
         获取Bug数量趋势
 
@@ -367,7 +365,7 @@ class QualityAnalyticsService:
             logger.error(f"获取Bug趋势失败: {e}")
             return []
 
-    def get_recent_quality_scores(self, days: int = 7) -> List[float]:
+    def get_recent_quality_scores(self, days: int = 7) -> list[float]:
         """
         获取最近的质量评分列表
 
@@ -396,7 +394,7 @@ class QualityAnalyticsService:
             logger.error(f"获取最近质量评分失败: {e}")
             return []
 
-    def get_issue_distribution(self, days: int = 30) -> Dict[str, Any]:
+    def get_issue_distribution(self, days: int = 30) -> dict[str, Any]:
         """
         获取问题分布
 
@@ -436,7 +434,7 @@ class QualityAnalyticsService:
                 "total": 0
             }
 
-    def get_file_quality_analysis(self, project_id: int, days: int = 30) -> List[Dict[str, Any]]:
+    def get_file_quality_analysis(self, project_id: int, days: int = 30) -> list[dict[str, Any]]:
         """
         获取文件质量分析
 
@@ -495,7 +493,7 @@ class TrendPredictor:
         """初始化预测器"""
         pass
 
-    def predict_bug_trend(self, historical_data: List[int], future_days: int = 30) -> Dict[str, Any]:
+    def predict_bug_trend(self, historical_data: list[int], future_days: int = 30) -> dict[str, Any]:
         """
         预测Bug数量趋势
 
@@ -544,7 +542,7 @@ class TrendPredictor:
             "confidence": 0.7  # 简单置信度
         }
 
-    def detect_quality_degradation(self, recent_scores: List[float], threshold: float = 0.1) -> Dict[str, Any]:
+    def detect_quality_degradation(self, recent_scores: list[float], threshold: float = 0.1) -> dict[str, Any]:
         """
         检测质量下降
 
@@ -568,10 +566,7 @@ class TrendPredictor:
 
         degradation = (first_half_avg - second_half_avg) / first_half_avg if first_half_avg > 0 else 0
 
-        if degradation > threshold:
-            alert_level = "critical" if degradation > 0.2 else "warning"
-        else:
-            alert_level = "info"
+        alert_level = ("critical" if degradation > 0.2 else "warning") if degradation > threshold else "info"
 
         return {
             "is_degrading": degradation > threshold,
@@ -591,7 +586,7 @@ class PersonalQualityReport:
         self.db = DatabaseFactory.create_database()
         self.analytics = QualityAnalyticsService()
 
-    def generate_weekly_report(self, user_id: int, username: str) -> Dict[str, Any]:
+    def generate_weekly_report(self, user_id: int, username: str) -> dict[str, Any]:
         """
         生成周报
 
@@ -661,7 +656,7 @@ class PersonalQualityReport:
                 "error": str(e)
             }
 
-    def _generate_suggestions(self, avg_score: float, top_issues: List[Dict]) -> List[Dict[str, Any]]:
+    def _generate_suggestions(self, avg_score: float, top_issues: list[dict]) -> list[dict[str, Any]]:
         """生成改进建议"""
         suggestions = []
 

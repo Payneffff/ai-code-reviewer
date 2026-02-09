@@ -5,12 +5,11 @@
 
 import atexit
 from multiprocessing import Process
-from typing import Dict, List
 
 from src.utils.log import logger
 
 # 跟踪所有活动的子进程，用于资源清理
-active_processes: Dict[str, List[Process]] = {}
+active_processes: dict[str, list[Process]] = {}
 
 
 def handle_queue(function: callable, data: any, token: str, url: str, url_slug: str):

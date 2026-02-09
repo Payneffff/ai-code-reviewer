@@ -5,8 +5,8 @@
 检查服务器的模块化结构是否正确配置。
 """
 import os
-import sys
 import socket
+import sys
 from pathlib import Path
 
 # 常量配置
@@ -117,7 +117,7 @@ def check_database():
         mysql_port = os.environ.get('MYSQL_PORT', '3306')
         mysql_db = os.environ.get('MYSQL_DATABASE', 'ai_code_review')
         print(f"  连接: {mysql_host}:{mysql_port}/{mysql_db}")
-        print(f"  提示: 请确保 MySQL 服务已启动并创建数据库")
+        print("  提示: 请确保 MySQL 服务已启动并创建数据库")
         return True
     else:
         # SQLite
@@ -132,7 +132,7 @@ def check_database():
         return True
     else:
         print(f"⚠ 数据库文件不存在: {db_path}")
-        print(f"  将在首次运行时自动创建")
+        print("  将在首次运行时自动创建")
         return True  # 不算错误，会自动创建
 
 def check_environment():
@@ -156,10 +156,7 @@ def check_environment():
         value = os.environ.get(var)
         if value:
             # 隐藏敏感信息
-            if 'PASSWORD' in var or 'TOKEN' in var or 'KEY' in var:
-                display_value = '*' * 8
-            else:
-                display_value = value
+            display_value = '*' * 8 if 'PASSWORD' in var or 'TOKEN' in var or 'KEY' in var else value
             print(f"  ✓ {var} = {display_value}")
         else:
             print(f"  ⚠ {var} 未设置（将使用默认值）")
@@ -176,7 +173,7 @@ def check_server():
 
         # 检查 app.py
         try:
-            with open('app.py', 'r', encoding='utf-8') as f:
+            with open('app.py', encoding='utf-8') as f:
                 content = f.read()
             checks.append(('FastAPI' in content and 'create_app' in content, "app.py 包含 FastAPI 应用工厂"))
         except FileNotFoundError:
@@ -226,9 +223,9 @@ def check_port_connectivity():
             return True
         else:
             print(f"⚠ 端口 {port} 未开启（服务未运行）")
-            print(f"  这是正常的，如果你还没有启动服务")
+            print("  这是正常的，如果你还没有启动服务")
             return True  # 不算错误
-    except socket.error as e:
+    except OSError as e:
         print(f"✗ 端口检查失败: {e}")
         return False
 
@@ -236,7 +233,6 @@ def check_supervisord():
     """检查 supervisord 配置"""
     print_section("检查 supervisord 配置...")
 
-    config_file = 'config/supervisord.app.conf'
 
     # supervisord 配置文件已不再使用
     print("⚠ supervisord 配置已不再使用（已迁移到统一服务）")

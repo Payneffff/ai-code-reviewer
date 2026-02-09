@@ -1,14 +1,15 @@
 """
 安全工具模块 - 提供安全相关的实用函数
 """
-import os
-import re
+
 import hashlib
 import hmac
-from typing import Optional, Any
+import os
+import re
+from typing import Any
 
 
-def mask_sensitive_data(text: str, patterns: Optional[list] = None) -> str:
+def mask_sensitive_data(text: str, patterns: list | None = None) -> str:
     """
     脱敏处理 - 隐藏敏感信息
 
@@ -28,15 +29,15 @@ def mask_sensitive_data(text: str, patterns: Optional[list] = None) -> str:
 
     # 默认敏感信息模式
     default_patterns = [
-        r'API_KEY\s*=\s*[^\s]+',  # API Key
-        r'ACCESS_TOKEN\s*=\s*[^\s]+',  # Access Token
-        r'PASSWORD\s*=\s*[^\s]+',  # Password
-        r'WEBHOOK_SECRET\s*=\s*[^\s]+',  # Webhook Secret
-        r'SECRET\s*=\s*[^\s]+',  # Secret
-        r'TOKEN\s*=\s*[^\s]+',  # Token
-        r'Bearer\s+[^\s]+',  # Bearer Token
-        r'sk-[a-zA-Z0-9]+',  # OpenAI API Key
-        r'glpat-[a-zA-Z0-9]+',  # GitLab Token
+        r"API_KEY\s*=\s*[^\s]+",  # API Key
+        r"ACCESS_TOKEN\s*=\s*[^\s]+",  # Access Token
+        r"PASSWORD\s*=\s*[^\s]+",  # Password
+        r"WEBHOOK_SECRET\s*=\s*[^\s]+",  # Webhook Secret
+        r"SECRET\s*=\s*[^\s]+",  # Secret
+        r"TOKEN\s*=\s*[^\s]+",  # Token
+        r"Bearer\s+[^\s]+",  # Bearer Token
+        r"sk-[a-zA-Z0-9]+",  # OpenAI API Key
+        r"glpat-[a-zA-Z0-9]+",  # GitLab Token
     ]
 
     all_patterns = default_patterns + (patterns or [])
@@ -45,14 +46,20 @@ def mask_sensitive_data(text: str, patterns: Optional[list] = None) -> str:
     for pattern in all_patterns:
         result = re.sub(
             pattern,
-            lambda m: m.group(0)[:10] + '*' * (len(m.group(0)) - 10) if len(m.group(0)) > 10 else m.group(0)[:3] + '*' * 7,
-            result
+            lambda m: (
+                m.group(0)[:10] + "*" * (len(m.group(0)) - 10)
+                if len(m.group(0)) > 10
+                else m.group(0)[:3] + "*" * 7
+            ),
+            result,
         )
 
     return result
 
 
-def validate_input(value: Any, max_length: int = 1000, allow_empty: bool = False) -> bool:
+def validate_input(
+    value: Any, max_length: int = 1000, allow_empty: bool = False
+) -> bool:
     """
     输入验证 - 检测潜在的 XSS 和 SQL 注入
 
@@ -77,14 +84,14 @@ def validate_input(value: Any, max_length: int = 1000, allow_empty: bool = False
 
         # 危险模式检测
         dangerous_patterns = [
-            r'<script[^>]*>.*?</script>',  # XSS
-            r'javascript:',  # XSS
-            r'on\w+\s*=',  # 事件处理器
-            r'SELECT\s+.*\s+FROM',  # SQL 注入
-            r'UNION\s+SELECT',  # SQL 注入
-            r'DROP\s+TABLE',  # SQL 注入
-            r';\s*DROP',  # SQL 注入
-            r'\.\./',  # 路径遍历
+            r"<script[^>]*>.*?</script>",  # XSS
+            r"javascript:",  # XSS
+            r"on\w+\s*=",  # 事件处理器
+            r"SELECT\s+.*\s+FROM",  # SQL 注入
+            r"UNION\s+SELECT",  # SQL 注入
+            r"DROP\s+TABLE",  # SQL 注入
+            r";\s*DROP",  # SQL 注入
+            r"\.\./",  # 路径遍历
         ]
 
         for pattern in dangerous_patterns:
@@ -121,19 +128,19 @@ def sanitize_filename(filename: str) -> str:
 
     # 检测路径遍历（更严格的检查）
     # 使用 normpath 后，如果包含 .. 会被解析到上一级目录
-    if '..' in normalized:
+    if ".." in normalized:
         raise ValueError("Filename contains path traversal characters (..)")
 
     # 检测路径分隔符
-    if '/' in filename or '\\' in filename:
+    if "/" in filename or "\\" in filename:
         raise ValueError("Filename cannot contain path separators")
 
     # Windows 下检测盘符（如 C:）
-    if len(filename) >= 2 and filename[1] == ':':
+    if len(filename) >= 2 and filename[1] == ":":
         raise ValueError("Filename cannot contain drive letters")
 
     # 检测隐藏文件
-    if filename.startswith('.'):
+    if filename.startswith("."):
         raise ValueError("Hidden files are not allowed")
 
     # 检查长度
@@ -142,17 +149,19 @@ def sanitize_filename(filename: str) -> str:
 
     # 只允许安全字符
     # 允许: 字母、数字、中文、下划线、连字符、点
-    if not re.match(r'^[\w\-.\u4e00-\u9fff]+$', filename):
+    if not re.match(r"^[\w\-.\u4e00-\u9fff]+$", filename):
         raise ValueError("Filename contains invalid characters")
 
     # 额外检查：防止连续的点（如 ....// 或 ..././ 编码绕过）
-    if '...' in filename:
+    if "..." in filename:
         raise ValueError("Filename contains suspicious character sequences")
 
     return filename
 
 
-def verify_webhook_signature(payload: bytes, signature: str, secret: str, algorithm: str = 'sha256') -> bool:
+def verify_webhook_signature(
+    payload: bytes, signature: str, secret: str, algorithm: str = "sha256"
+) -> bool:
     """
     验证 Webhook 签名
 
@@ -178,7 +187,7 @@ def verify_webhook_signature(payload: bytes, signature: str, secret: str, algori
 
     # 解析签名
     # 格式: "sha256=<hex_signature>"
-    parts = signature.split('=')
+    parts = signature.split("=")
     if len(parts) != 2:
         return False
 
@@ -190,9 +199,7 @@ def verify_webhook_signature(payload: bytes, signature: str, secret: str, algori
 
     # 计算期望的签名
     digest = hmac.new(
-        secret.encode('utf-8'),
-        payload,
-        getattr(hashlib, algorithm)
+        secret.encode("utf-8"), payload, getattr(hashlib, algorithm)
     ).hexdigest()
 
     # 使用恒定时间比较，防止时序攻击
@@ -235,24 +242,18 @@ def validate_review_params(params: dict) -> bool:
             return False
 
     # 验证每个参数
-    for key, value in params.items():
+    for _key, value in params.items():
         if not validate_input(value, max_length=1000):
             return False
 
     # 特殊验证
-    if 'project_name' in params:
-        if not validate_input(params['project_name'], max_length=200):
-            return False
+    if "project_name" in params and not validate_input(params["project_name"], max_length=200):
+        return False
 
-    if 'branch' in params:
-        if not validate_input(params['branch'], max_length=100):
-            return False
+    if "branch" in params and not validate_input(params["branch"], max_length=100):
+        return False
 
-    if 'author' in params:
-        if not validate_input(params['author'], max_length=100):
-            return False
-
-    return True
+    return not ("author" in params and not validate_input(params["author"], max_length=100))
 
 
 def is_safe_path(path: str, base_dir: str = None) -> bool:
@@ -273,7 +274,7 @@ def is_safe_path(path: str, base_dir: str = None) -> bool:
     path = os.path.normpath(path)
 
     # 检测路径遍历
-    if '..' in path:
+    if ".." in path:
         return False
 
     # 如果指定了基础目录，检查路径是否在基础目录内
@@ -283,7 +284,7 @@ def is_safe_path(path: str, base_dir: str = None) -> bool:
             resolved_path = os.path.abspath(path)
             resolved_base = os.path.abspath(base_dir)
             return resolved_path.startswith(resolved_base)
-        except:
+        except (OSError, ValueError):
             return False
 
     return True
@@ -303,7 +304,7 @@ def generate_secure_random(length: int = 32) -> str:
     import string
 
     alphabet = string.ascii_letters + string.digits
-    return ''.join(secrets.choice(alphabet) for _ in range(length))
+    return "".join(secrets.choice(alphabet) for _ in range(length))
 
 
 def check_ip_whitelist(client_ip: str, whitelist_config: str = None) -> bool:
@@ -327,14 +328,14 @@ def check_ip_whitelist(client_ip: str, whitelist_config: str = None) -> bool:
 
     # 如果未传入配置，从环境变量读取
     if whitelist_config is None:
-        whitelist_config = os.getenv('WEBHOOK_IP_WHITELIST', '')
+        whitelist_config = os.getenv("WEBHOOK_IP_WHITELIST", "")
 
     # 如果白名单为空，允许所有 IP
     if not whitelist_config or not whitelist_config.strip():
         return True
 
     # 解析白名单
-    whitelist = [ip.strip() for ip in whitelist_config.split(',') if ip.strip()]
+    whitelist = [ip.strip() for ip in whitelist_config.split(",") if ip.strip()]
 
     # 检查精确匹配
     if client_ip in whitelist:
@@ -349,7 +350,7 @@ def check_ip_whitelist(client_ip: str, whitelist_config: str = None) -> bool:
         for whitelist_entry in whitelist:
             try:
                 # 检查是否为 CIDR 表示法（包含 /）
-                if '/' in whitelist_entry:
+                if "/" in whitelist_entry:
                     network = ip_network(whitelist_entry, strict=False)
                     if client_addr in network:
                         return True
@@ -382,7 +383,7 @@ def is_request_size_allowed(request, max_size_mb: int = None) -> bool:
 
     # 如果未传入配置，从环境变量读取
     if max_size_mb is None:
-        max_size_mb = int(os.getenv('MAX_REQUEST_SIZE', '10'))
+        max_size_mb = int(os.getenv("MAX_REQUEST_SIZE", "10"))
 
     # 获取内容长度
     content_length = request.content_length

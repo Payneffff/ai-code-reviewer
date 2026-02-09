@@ -7,16 +7,12 @@
 - 问题统计
 - 质量指标
 """
-import os
-import json
 from datetime import datetime, timedelta, timezone
-from typing import Dict, List, Optional, Tuple
-import pandas as pd
 
-from src.database.factory import DatabaseFactory
-from src.entity.report_entity import ReportConfig, ReportEntity
-from src.utils.log import logger
 from routes.constants import UNLIMITED
+from src.database.factory import DatabaseFactory
+from src.entity.report_entity import ReportConfig
+from src.utils.log import logger
 
 
 class ReportService:
@@ -31,8 +27,8 @@ class ReportService:
         report_type: str,
         start_time: int,
         end_time: int,
-        data_sources: List[str]
-    ) -> Dict:
+        data_sources: list[str]
+    ) -> dict:
         """
         收集报告所需的数据
 
@@ -70,10 +66,10 @@ class ReportService:
         if ReportConfig.DATA_SOURCE_QUALITY in data_sources:
             data['quality_data'] = self._collect_quality_data(start_time, end_time)
 
-        logger.info(f"报告数据收集完成")
+        logger.info("报告数据收集完成")
         return data
 
-    def _collect_mr_data(self, start_time: int, end_time: int) -> Dict:
+    def _collect_mr_data(self, start_time: int, end_time: int) -> dict:
         """
         收集 MR/PR 审查数据
 
@@ -144,7 +140,7 @@ class ReportService:
                 'total_deletions': 0
             }
 
-    def _collect_push_data(self, start_time: int, end_time: int) -> Dict:
+    def _collect_push_data(self, start_time: int, end_time: int) -> dict:
         """
         收集 Push 提交数据
 
@@ -205,7 +201,7 @@ class ReportService:
                 'total_deletions': 0
             }
 
-    def _collect_issues_data(self, start_time: int, end_time: int) -> Dict:
+    def _collect_issues_data(self, start_time: int, end_time: int) -> dict:
         """
         收集问题统计数据
 
@@ -236,7 +232,7 @@ class ReportService:
             by_severity = df.groupby('severity').size().to_dict() if 'severity' in df.columns else {}
 
             # 误报数量
-            false_positive_count = df[df.get('is_false_positive', False) == True].shape[0]
+            false_positive_count = df[df.get('is_false_positive', False)].shape[0]
 
             return {
                 'total_count': len(df),
@@ -253,7 +249,7 @@ class ReportService:
                 'false_positive_count': 0
             }
 
-    def _collect_quality_data(self, start_time: int, end_time: int) -> Dict:
+    def _collect_quality_data(self, start_time: int, end_time: int) -> dict:
         """
         收集质量指标数据
 
@@ -316,7 +312,7 @@ class ReportService:
                 'net_changes': 0
             }
 
-    def get_time_range(self, report_type: str, base_date: Optional[datetime] = None) -> Tuple[int, int]:
+    def get_time_range(self, report_type: str, base_date: datetime | None = None) -> tuple[int, int]:
         """
         根据报告类型获取时间范围
 

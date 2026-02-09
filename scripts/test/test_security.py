@@ -8,27 +8,27 @@
     python scripts/test_security.py --test webhook_signature
     python scripts/test_security.py --test all
 """
+import hashlib
+import hmac
 import os
 import sys
-import json
-import hmac
-import hashlib
-import requests
 from pathlib import Path
+
+import requests
 
 # 添加项目根目录到路径
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from dotenv import load_dotenv
+
 from src.utils.security import (
-    verify_github_signature,
-    verify_gitlab_signature,
-    verify_gitea_signature,
     sanitize_filename,
     validate_input,
     validate_review_params,
+    verify_gitea_signature,
+    verify_github_signature,
+    verify_gitlab_signature,
 )
-from src.utils.log import logger
 
 # 加载环境变量
 load_dotenv("config/.env")
@@ -240,7 +240,7 @@ def test_webhook_endpoint():
 
     except requests.exceptions.ConnectionError:
         print("\n⚠ 无法连接到服务，请确保服务正在运行")
-        print(f"  启动命令: python main.py")
+        print("  启动命令: python main.py")
     except Exception as e:
         print(f"\n✗ 测试失败: {e}")
 

@@ -5,7 +5,8 @@
 这个文件主要用于处理 SPA 路由的 fallback
 """
 import os
-from fastapi import APIRouter, Request
+
+from fastapi import APIRouter
 from fastapi.responses import FileResponse
 
 from src.utils.log import logger

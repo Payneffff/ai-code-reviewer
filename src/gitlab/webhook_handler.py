@@ -1,8 +1,9 @@
+import fnmatch
 import os
 import re
 import time
 from urllib.parse import urljoin
-import fnmatch
+
 import requests
 
 from src.utils.log import logger
@@ -289,9 +290,6 @@ class PushHandler:
         if not self.commit_list:
             logger.info("No commits found in push event.")
             return []
-        headers = {
-            'Private-Token': self.gitlab_token
-        }
 
         # 优先尝试compare API获取变更
         before = self.webhook_data.get('before', '')

@@ -5,10 +5,9 @@ FastAPI 依赖注入模块
 
 import os
 from datetime import datetime, timedelta
-from typing import Optional
 
 from fastapi import Depends, HTTPException, status
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
 
 from src.utils.log import logger
@@ -37,7 +36,7 @@ def create_access_token(
     username: str,
     role: str = "user",
     user_id: int = 0,
-    expires_delta: Optional[timedelta] = None
+    expires_delta: timedelta | None = None
 ) -> str:
     """创建 JWT 访问令牌
 

@@ -1,5 +1,5 @@
 import api from './index'
-import { handleApiError, createApiWrapper } from '../utils/errorHandler'
+import { handleApiError } from '../utils/errorHandler'
 
 /**
  * 报告 API

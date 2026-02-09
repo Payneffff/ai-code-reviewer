@@ -1,10 +1,5 @@
-import base64
-import hashlib
-import hmac
 import json
 import os
-import time
-import urllib.parse
 
 import requests
 
@@ -89,4 +84,4 @@ class DingTalkNotifier:
             else:
                 logger.error(f"钉钉消息发送失败! webhook_url:{post_url},errmsg:{response_data.get('errmsg')}")
         except Exception as e:
-            logger.error(f"钉钉消息发送失败! ", e)
+            logger.error("钉钉消息发送失败! ", e)

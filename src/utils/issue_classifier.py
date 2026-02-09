@@ -1,7 +1,8 @@
-import re
 import json
-from typing import List, Dict, Any, Optional
-from src.entity.issue_entity import IssueEntity, IssueSeverity
+import re
+from typing import Any
+
+from src.entity.issue_entity import IssueSeverity
 from src.llm.factory import Factory
 from src.utils.log import logger
 
@@ -45,7 +46,7 @@ class IssueClassifier:
             logger.warning(f"LLM客户端初始化失败,将使用关键词分类: {e}")
             self.client = None
 
-    def classify(self, raw_review: str, file_path: str = "") -> List[Dict[str, Any]]:
+    def classify(self, raw_review: str, file_path: str = "") -> list[dict[str, Any]]:
         """
         分类原始审查结果
 
@@ -86,7 +87,7 @@ class IssueClassifier:
                 "confidence": 0.5
             }]
 
-    def _try_parse_json(self, text: str) -> Optional[List[Dict]]:
+    def _try_parse_json(self, text: str) -> list[dict] | None:
         """尝试从文本中提取JSON"""
         try:
             # 查找JSON代码块
@@ -109,7 +110,7 @@ class IssueClassifier:
 
         return None
 
-    def _classify_by_keywords(self, raw_review: str, file_path: str) -> List[Dict[str, Any]]:
+    def _classify_by_keywords(self, raw_review: str, file_path: str) -> list[dict[str, Any]]:
         """基于关键词分类"""
         issues = []
         lines = raw_review.split('\n')
@@ -143,7 +144,7 @@ class IssueClassifier:
 
         return issues
 
-    def _finalize_issue(self, issue_data: Dict, file_path: str) -> Dict[str, Any]:
+    def _finalize_issue(self, issue_data: dict, file_path: str) -> dict[str, Any]:
         """完成问题对象的构建"""
         description = ' '.join(issue_data.get("description", []))
 
@@ -173,7 +174,7 @@ class IssueClassifier:
             "confidence": 0.7
         }
 
-    def _classify_with_llm(self, raw_review: str, file_path: str) -> List[Dict[str, Any]]:
+    def _classify_with_llm(self, raw_review: str, file_path: str) -> list[dict[str, Any]]:
         """使用LLM进行分类"""
         try:
             prompt = f"""你是一个代码审查问题分类专家。请分析以下审查结果,将其结构化为JSON格式。

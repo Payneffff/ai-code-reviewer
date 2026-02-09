@@ -4,12 +4,13 @@
 提供代码审查趋势统计和分析功能
 """
 
-import pandas as pd
-from typing import List, Dict, Optional
 from datetime import datetime, timedelta, timezone
+
+import pandas as pd
+
+from routes.constants import TREND_UNLIMITED
 from src.service.review_service import ReviewService
 from src.utils.log import logger
-from routes.constants import TREND_UNLIMITED
 
 
 class TrendService:
@@ -18,7 +19,7 @@ class TrendService:
     def __init__(self):
         self.review_service = ReviewService()
 
-    def get_statistics_overview(self, days: int = 30) -> Dict:
+    def get_statistics_overview(self, days: int = 30) -> dict:
         """获取仪表盘概览数据"""
         try:
             end_time = int(datetime.now(timezone.utc).timestamp())
@@ -77,7 +78,7 @@ class TrendService:
                 'active_authors': 0
             }
 
-    def get_score_distribution(self, days: int = 30) -> Dict:
+    def get_score_distribution(self, days: int = 30) -> dict:
         """获取分数分布数据"""
         try:
             end_time = int(datetime.now(timezone.utc).timestamp())
@@ -142,7 +143,7 @@ class TrendService:
                 'total': 0
             }
 
-    def get_review_types_stats(self, days: int = 30) -> Dict:
+    def get_review_types_stats(self, days: int = 30) -> dict:
         """获取审查类型统计"""
         try:
             end_time = int(datetime.now(timezone.utc).timestamp())
@@ -196,7 +197,7 @@ class TrendService:
                 'total': 0
             }
 
-    def get_project_rankings(self, days: int = 30, limit: int = 10) -> Dict:
+    def get_project_rankings(self, days: int = 30, limit: int = 10) -> dict:
         """获取项目排行榜"""
         try:
             end_time = int(datetime.now(timezone.utc).timestamp())
@@ -248,7 +249,7 @@ class TrendService:
             logger.error(f"Error getting project rankings: {e}")
             return {'by_count': [], 'by_score': []}
 
-    def get_developer_rankings(self, days: int = 30, limit: int = 10) -> Dict:
+    def get_developer_rankings(self, days: int = 30, limit: int = 10) -> dict:
         """获取开发者排行榜"""
         try:
             end_time = int(datetime.now(timezone.utc).timestamp())
@@ -305,7 +306,7 @@ class TrendService:
             logger.error(f"Error getting developer rankings: {e}")
             return {'by_count': [], 'by_score': [], 'by_code': []}
 
-    def get_branch_stats(self, days: int = 30, limit: int = 10) -> Dict:
+    def get_branch_stats(self, days: int = 30, limit: int = 10) -> dict:
         """获取分支统计"""
         try:
             end_time = int(datetime.now(timezone.utc).timestamp())
@@ -338,7 +339,7 @@ class TrendService:
             logger.error(f"Error getting branch stats: {e}")
             return {'by_activity': [], 'by_score': []}
 
-    def get_time_analysis(self, days: int = 30) -> Dict:
+    def get_time_analysis(self, days: int = 30) -> dict:
         """获取时间维度分析"""
         try:
             end_time = int(datetime.now(timezone.utc).timestamp())
@@ -393,7 +394,7 @@ class TrendService:
                 'by_day': [{'day': i, 'count': 0} for i in range(7)]
             }
 
-    def get_code_trends(self, days: int = 30, interval: str = 'daily') -> Dict:
+    def get_code_trends(self, days: int = 30, interval: str = 'daily') -> dict:
         """获取代码增删趋势"""
         try:
             end_time = int(datetime.now(timezone.utc).timestamp())
@@ -444,7 +445,7 @@ class TrendService:
                 'project_name': 'count'
             }).reset_index()
             trend_data.columns = ['period', 'additions', 'deletions', 'count']
-            
+
             trend_data['period'] = trend_data['period'].apply(
                 lambda x: str(x) if hasattr(x, 'strftime') else x
             )
@@ -466,10 +467,10 @@ class TrendService:
 
     def get_review_trends(
         self,
-        project_names: Optional[List[str]] = None,
+        project_names: list[str] | None = None,
         days: int = 30,
         interval: str = 'daily'
-    ) -> Dict:
+    ) -> dict:
         """获取审查趋势数据（兼容旧接口）"""
         try:
             end_time = int(datetime.now(timezone.utc).timestamp())
@@ -523,7 +524,7 @@ class TrendService:
                 'period', 'avg_score', 'review_count', 'min_score', 'max_score',
                 'total_additions', 'total_deletions'
             ]
-            
+
             trend_data['period'] = trend_data['period'].apply(
                 lambda x: str(x) if hasattr(x, 'strftime') else x
             )
@@ -552,7 +553,7 @@ class TrendService:
             logger.error(f"Error getting review trends: {e}")
             return self._empty_trend_data(days, interval)
 
-    def _empty_trend_data(self, days: int, interval: str) -> Dict:
+    def _empty_trend_data(self, days: int, interval: str) -> dict:
         """返回空的趋势数据"""
         return {
             'interval': interval,
@@ -569,7 +570,7 @@ class TrendService:
         self,
         project_name: str,
         days: int = 30
-    ) -> Dict:
+    ) -> dict:
         """获取项目质量摘要"""
         try:
             end_time = int(datetime.now(timezone.utc).timestamp())
@@ -668,7 +669,7 @@ class TrendService:
         self,
         author: str,
         days: int = 30
-    ) -> Dict:
+    ) -> dict:
         """获取作者绩效统计"""
         try:
             end_time = int(datetime.now(timezone.utc).timestamp())

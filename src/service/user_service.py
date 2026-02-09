@@ -2,16 +2,14 @@
 用户服务层
 User service layer
 """
-import bcrypt
 import re
 import secrets
 import string
-import time
-from typing import Optional, List, Dict, Tuple
-import requests
+
+import bcrypt
 
 from src.database.factory import DatabaseFactory
-from src.entity.user_entity import UserEntity, ProjectMemberEntity
+from src.entity.user_entity import ProjectMemberEntity, UserEntity
 from src.utils.log import logger
 
 
@@ -31,7 +29,7 @@ class UserService:
         self.db = DatabaseFactory.create_database()
         self.gitlab_token = None  # 延迟加载
 
-    def _get_gitlab_token(self) -> Optional[str]:
+    def _get_gitlab_token(self) -> str | None:
         """获取 GitLab Token"""
         if self.gitlab_token is None:
             import os
@@ -88,7 +86,7 @@ class UserService:
 
         return True
 
-    def validate_password_strength(self, password: str) -> Tuple[bool, str]:
+    def validate_password_strength(self, password: str) -> tuple[bool, str]:
         """
         验证密码强度
         Validate password strength
@@ -153,8 +151,8 @@ class UserService:
         self,
         commit_data: dict,
         project_id: int,
-        gitlab_url: Optional[str] = None
-    ) -> Optional[int]:
+        gitlab_url: str | None = None
+    ) -> int | None:
         """
         从提交记录自动注册用户并关联项目
         Auto-register user from commit and associate with project
@@ -176,7 +174,7 @@ class UserService:
 
             # 验证用户名
             if not username or not self.validate_username(username):
-                logger.warning(f"Invalid or missing username in commit data")
+                logger.warning("Invalid or missing username in commit data")
                 return None
 
             # 检查用户是否存在
@@ -218,7 +216,7 @@ class UserService:
             logger.error(f"Error auto-registering user from commit: {e}")
             return None
 
-    def authenticate_user(self, username: str, password: str) -> Optional[Dict]:
+    def authenticate_user(self, username: str, password: str) -> dict | None:
         """
         验证用户凭据
         Authenticate user with username and password
@@ -260,7 +258,7 @@ class UserService:
         user_id: int,
         old_password: str,
         new_password: str
-    ) -> Tuple[bool, str]:
+    ) -> tuple[bool, str]:
         """
         修改用户密码
         Change user password
@@ -300,7 +298,7 @@ class UserService:
             logger.error(f"Error changing password: {e}")
             return False, "密码修改失败"
 
-    def reset_password(self, user_id: int) -> Tuple[bool, str]:
+    def reset_password(self, user_id: int) -> tuple[bool, str]:
         """
         重置用户密码为随机安全密码
         Reset user password to secure random password
@@ -327,7 +325,7 @@ class UserService:
             logger.error(f"Error resetting password: {e}")
             return False, "密码重置失败"
 
-    def toggle_user_active(self, user_id: int, is_active: bool) -> Tuple[bool, str]:
+    def toggle_user_active(self, user_id: int, is_active: bool) -> tuple[bool, str]:
         """
         切换用户启用状态
         Toggle user active status
@@ -353,7 +351,7 @@ class UserService:
             logger.error(f"Error toggling user active status: {e}")
             return False, "操作失败"
 
-    def get_accessible_projects(self, user_id: int, role: str) -> List[Dict]:
+    def get_accessible_projects(self, user_id: int, role: str) -> list[dict]:
         """
         获取用户可访问的项目列表
         Get accessible projects for user
@@ -396,7 +394,7 @@ class UserService:
             logger.error(f"Error checking project access: {e}")
             return False
 
-    def get_accessible_project_ids(self, user_id: int, role: str) -> List[int]:
+    def get_accessible_project_ids(self, user_id: int, role: str) -> list[int]:
         """
         获取用户可访问的项目 ID 列表
         Get accessible project IDs for user

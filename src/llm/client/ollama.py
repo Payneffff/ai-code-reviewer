@@ -1,10 +1,10 @@
 import os
-from typing import Dict, List, Optional, Union, Generator
+from collections.abc import Generator
 
 from openai import OpenAI
 
 from src.llm.client.base import BaseClient
-from src.llm.types import NotGiven, NOT_GIVEN
+from src.llm.types import NOT_GIVEN, NotGiven
 from src.utils.log import logger
 
 
@@ -20,8 +20,8 @@ class OllamaClient(BaseClient):
         self.client = OpenAI(api_key=self.api_key, base_url=self.base_url)
 
     def completions(self,
-                    messages: List[Dict[str, str]],
-                    model: Union[Optional[str], NotGiven] = NOT_GIVEN,
+                    messages: list[dict[str, str]],
+                    model: str | None | NotGiven = NOT_GIVEN,
                     ) -> str:
         """Send completion request to Ollama."""
         try:
@@ -48,8 +48,8 @@ class OllamaClient(BaseClient):
                 return f"调用 Ollama API 时出错: {str(e)}"
 
     def stream_completions(self,
-                          messages: List[Dict[str, str]],
-                          model: Union[Optional[str], NotGiven] = NOT_GIVEN,
+                          messages: list[dict[str, str]],
+                          model: str | None | NotGiven = NOT_GIVEN,
                           ) -> Generator[str, None, None]:
         """Stream completion request to Ollama.
 

@@ -1,54 +1,50 @@
 """
 项目管理相关路由
 """
-import os
 import time
-from typing import Optional, List
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from api_exception import APIException
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
 from dependencies import get_current_user_async
+from routes.constants import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, MIN_PAGE_SIZE
 from src.middleware.permission import get_accessible_projects_filter
 from src.service.project_service import ProjectService
 from src.service.review_service import ReviewService
-from src.utils.log import logger
+from src.utils.api_response import AppResponseModel
+from src.utils.error_codes import InvalidRequest, PermissionDenied, ProjectNotFound, UnknownError
 from src.utils.exceptions import (
-    DatabaseError, RecordNotFoundError, ValidationError,
-    AuthenticationError, GitPlatformError, ReviewError, ConfigurationError
+    AuthenticationError,
+    ConfigurationError,
+    DatabaseError,
+    GitPlatformError,
+    ReviewError,
+    ValidationError,
 )
-from src.utils.error_handler import handle_exception
-from routes.constants import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, MIN_PAGE_SIZE
+from src.utils.log import logger
 
 router = APIRouter()
 
 
-# ==================== 请求/响应模型 ====================
-
-class ProjectListResponse(BaseModel):
-    """项目列表响应模型"""
-    data: List[dict] = Field(default=[], description="项目列表")
-    total: int = Field(..., description="总数")
-    page: int = Field(..., description="当前页")
-    page_size: int = Field(..., description="每页大小")
-
+# ==================== 请求模型 ====================
 
 class UpdateProjectConfigRequest(BaseModel):
     """更新项目配置请求模型"""
-    language: Optional[str] = Field(default=None, description="编程语言")
-    architecture: Optional[str] = Field(default=None, description="架构类型")
-    custom_system_prompt: Optional[str] = Field(default=None, description="自定义系统提示词")
-    custom_user_prompt: Optional[str] = Field(default=None, description="自定义用户提示词")
-    use_custom_prompt: Optional[bool] = Field(default=None, description="是否启用自定义提示词")
+    language: str | None = Field(default=None, description="编程语言")
+    architecture: str | None = Field(default=None, description="架构类型")
+    custom_system_prompt: str | None = Field(default=None, description="自定义系统提示词")
+    custom_user_prompt: str | None = Field(default=None, description="自定义用户提示词")
+    use_custom_prompt: bool | None = Field(default=None, description="是否启用自定义提示词")
 
 
 # ==================== API 路由 ====================
 
-@router.get("/api/projects", response_model=ProjectListResponse, summary="获取项目列表")
+@router.get("/api/projects", summary="获取项目列表")
 async def get_projects(
     page: int = Query(default=1, ge=1, description="页码"),
     page_size: int = Query(default=DEFAULT_PAGE_SIZE, ge=MIN_PAGE_SIZE, le=MAX_PAGE_SIZE, description="每页大小"),
-    search: Optional[str] = Query(default=None, description="搜索关键词"),
+    search: str | None = Query(default=None, description="搜索关键词"),
     current_user: dict = Depends(get_current_user_async)
 ):
     """获取项目列表
@@ -93,16 +89,22 @@ async def get_projects(
             project['average_score'] = stats.get('average_score', 0)
             project['developer_count'] = stats.get('author_count', 0)
 
-        return result
+        return AppResponseModel.paginated(
+            result['data'],
+            result['total'],
+            page,
+            page_size,
+            "查询成功"
+        )
 
     except (DatabaseError, ValidationError, AuthenticationError,
-            GitPlatformError, ReviewError, ConfigurationError) as e:
-        raise handle_exception(e, "获取项目列表")
+            GitPlatformError, ReviewError, ConfigurationError):
+        raise
     except Exception as e:
         logger.error(f"Failed to get projects: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="获取项目列表失败"
+        raise APIException(
+            error_code=UnknownError(),
+            http_status_code=500
         )
 
 
@@ -110,7 +112,7 @@ async def get_projects(
 async def get_project_detail(
     project_id: int,
     current_user: dict = Depends(get_current_user_async)
-) -> dict:
+):
     """获取项目详情
 
     Args:
@@ -122,9 +124,9 @@ async def get_project_detail(
     """
     try:
         if project_id < 1:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="无效的项目ID"
+            raise APIException(
+                error_code=InvalidRequest(),
+                http_status_code=400
             )
 
         # 权限检查：验证用户是否有权访问该项目
@@ -139,36 +141,36 @@ async def get_project_detail(
         )
 
         if not has_access:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="无权访问该项目"
+            raise APIException(
+                error_code=PermissionDenied(),
+                http_status_code=403
             )
 
         service = ProjectService()
         project = service.get_project_detail(project_id)
 
         if not project:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="项目不存在"
+            raise APIException(
+                error_code=ProjectNotFound(),
+                http_status_code=404
             )
 
         # 添加统计信息
         stats = service.get_project_statistics(project_id)
         project['stats'] = stats
 
-        return project
+        return AppResponseModel.success(project, "查询成功")
 
-    except HTTPException:
+    except APIException:
         raise
     except (DatabaseError, ValidationError, AuthenticationError,
-            GitPlatformError, ReviewError, ConfigurationError) as e:
-        raise handle_exception(e, "获取项目详情")
+            GitPlatformError, ReviewError, ConfigurationError):
+        raise
     except Exception as e:
         logger.error(f"Failed to get project detail: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="获取项目详情失败"
+        raise APIException(
+            error_code=UnknownError(),
+            http_status_code=500
         )
 
 
@@ -176,7 +178,7 @@ async def get_project_detail(
 async def get_project_statistics(
     project_id: int,
     current_user: str = Depends(get_current_user_async)
-) -> dict:
+):
     """获取项目统计信息
 
     Args:
@@ -188,32 +190,32 @@ async def get_project_statistics(
     """
     try:
         if project_id < 1:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="无效的项目ID"
+            raise APIException(
+                error_code=InvalidRequest(),
+                http_status_code=400
             )
 
         service = ProjectService()
         stats = service.get_project_statistics(project_id)
 
         if not stats:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="项目不存在或无统计数据"
+            raise APIException(
+                error_code=ProjectNotFound(),
+                http_status_code=404
             )
 
-        return stats
+        return AppResponseModel.success(stats, "查询成功")
 
-    except HTTPException:
+    except APIException:
         raise
     except (DatabaseError, ValidationError, AuthenticationError,
-            GitPlatformError, ReviewError, ConfigurationError) as e:
-        raise handle_exception(e, "获取项目统计信息")
+            GitPlatformError, ReviewError, ConfigurationError):
+        raise
     except Exception as e:
         logger.error(f"Failed to get project statistics: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="获取项目统计信息失败"
+        raise APIException(
+            error_code=UnknownError(),
+            http_status_code=500
         )
 
 
@@ -224,7 +226,7 @@ async def get_project_reviews(
     page: int = Query(default=1, ge=1, description="页码"),
     page_size: int = Query(default=DEFAULT_PAGE_SIZE, ge=MIN_PAGE_SIZE, le=MAX_PAGE_SIZE, description="每页大小"),
     current_user: str = Depends(get_current_user_async)
-) -> dict:
+):
     """获取特定项目的审查日志
 
     Args:
@@ -239,9 +241,9 @@ async def get_project_reviews(
     """
     try:
         if project_id < 1:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="无效的项目ID"
+            raise APIException(
+                error_code=InvalidRequest(),
+                http_status_code=400
             )
 
         # 获取项目信息以获取项目名称
@@ -249,9 +251,9 @@ async def get_project_reviews(
         project = service.get_project_detail(project_id)
 
         if not project:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="项目不存在"
+            raise APIException(
+                error_code=ProjectNotFound(),
+                http_status_code=404
             )
 
         # 计算偏移量
@@ -277,23 +279,18 @@ async def get_project_reviews(
         from src.utils.pandas_helper import clean_dataframe_for_json
         data = clean_dataframe_for_json(df) if not df.empty else []
 
-        return {
-            'data': data,
-            'total': total,
-            'page': page,
-            'page_size': page_size
-        }
+        return AppResponseModel.paginated(data, total, page, page_size, "查询成功")
 
-    except HTTPException:
+    except APIException:
         raise
     except (DatabaseError, ValidationError, AuthenticationError,
-            GitPlatformError, ReviewError, ConfigurationError) as e:
-        raise handle_exception(e, "获取项目审查日志")
+            GitPlatformError, ReviewError, ConfigurationError):
+        raise
     except Exception as e:
         logger.error(f"Failed to get project reviews: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="获取项目审查日志失败"
+        raise APIException(
+            error_code=UnknownError(),
+            http_status_code=500
         )
 
 
@@ -302,7 +299,7 @@ async def update_project_config(
     project_id: int,
     request_data: UpdateProjectConfigRequest,
     current_user: str = Depends(get_current_user_async)
-) -> dict:
+):
     """更新项目配置（语言、架构等）
 
     Args:
@@ -315,9 +312,9 @@ async def update_project_config(
     """
     try:
         if project_id < 1:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="无效的项目ID"
+            raise APIException(
+                error_code=InvalidRequest(),
+                http_status_code=400
             )
 
         # 获取现有项目信息
@@ -325,9 +322,9 @@ async def update_project_config(
         project = service.db.get_project(project_id)
 
         if not project:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="项目不存在"
+            raise APIException(
+                error_code=ProjectNotFound(),
+                http_status_code=404
             )
 
         # 更新可编辑的字段
@@ -354,24 +351,24 @@ async def update_project_config(
 
         if success:
             logger.info(f"Project {project_id} config updated: language={project.language}, architecture={project.architecture}")
-            return {
+            return AppResponseModel.success({
                 'message': '项目配置更新成功',
                 'project': project.to_dict()
-            }
+            }, "更新成功")
         else:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="更新失败"
+            raise APIException(
+                error_code=UnknownError(),
+                http_status_code=500
             )
 
-    except HTTPException:
+    except APIException:
         raise
     except (DatabaseError, ValidationError, AuthenticationError,
-            GitPlatformError, ReviewError, ConfigurationError) as e:
-        raise handle_exception(e, "更新项目配置")
+            GitPlatformError, ReviewError, ConfigurationError):
+        raise
     except Exception as e:
         logger.error(f"Failed to update project config: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="更新项目配置失败"
+        raise APIException(
+            error_code=UnknownError(),
+            http_status_code=500
         )

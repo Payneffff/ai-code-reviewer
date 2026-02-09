@@ -1,5 +1,5 @@
 import json
-from typing import List, Dict, Any
+from typing import Any
 
 import pymysql
 
@@ -7,7 +7,7 @@ from src.cmd.functions.base import LLMReviewFunc
 
 
 class MySQLReviewFunc(LLMReviewFunc):
-    SYSTEM_PROMPT = f"""
+    SYSTEM_PROMPT = """
         你是一个经验丰富的数据库架构专家，擅长MySQL数据库设计评审和性能优化。你在评审数据库结构时会从以下角度进行系统性的分析并提出可操作的建议：
         1. 表结构设计（命名规范、主键设置、字段设计等）
         2. 字段类型是否合理（如金额使用DECIMAL、避免TEXT/BLOB滥用等）
@@ -49,7 +49,7 @@ class MySQLReviewFunc(LLMReviewFunc):
         self.database = input_with_default("请输入数据库名称", required=True)
         self.pattern = input_with_default("请输入表名通配符 (支持LIKE语法，如 user%、log_%)，留空表示全部表", required=False)
 
-    def get_prompts(self, text: str) -> List[Dict[str, Any]]:
+    def get_prompts(self, text: str) -> list[dict[str, Any]]:
         self.user_prompt = f"""
             我将提供一份 MySQL 表结构定义，请你根据以上标准进行全面的 review，指出存在的问题并给出优化建议：
 
@@ -77,9 +77,9 @@ class MySQLReviewFunc(LLMReviewFunc):
             with conn.cursor() as cursor:
                 # 获取所有表（根据通配符过滤）
                 if self.pattern:
-                    cursor.execute(f"SHOW TABLES LIKE %s", (self.pattern,))
+                    cursor.execute("SHOW TABLES LIKE %s", (self.pattern,))
                 else:
-                    cursor.execute(f"SHOW TABLES")
+                    cursor.execute("SHOW TABLES")
 
                 table_column_name = cursor.description[0][0]
                 tables = [row[table_column_name] for row in cursor.fetchall()]
@@ -94,7 +94,7 @@ class MySQLReviewFunc(LLMReviewFunc):
                     columns_info = cursor.fetchall()
 
                     # 获取主键信息
-                    cursor.execute(f"""
+                    cursor.execute("""
                         SELECT COLUMN_NAME
                         FROM information_schema.KEY_COLUMN_USAGE
                         WHERE TABLE_SCHEMA = %s AND TABLE_NAME = %s AND CONSTRAINT_NAME = 'PRIMARY'
@@ -102,7 +102,7 @@ class MySQLReviewFunc(LLMReviewFunc):
                     primary_keys = {row['COLUMN_NAME'] for row in cursor.fetchall()}
 
                     # 获取外键信息
-                    cursor.execute(f"""
+                    cursor.execute("""
                         SELECT COLUMN_NAME, REFERENCED_TABLE_NAME, REFERENCED_COLUMN_NAME
                         FROM information_schema.KEY_COLUMN_USAGE
                         WHERE TABLE_SCHEMA = %s AND TABLE_NAME = %s AND REFERENCED_TABLE_NAME IS NOT NULL

@@ -3,9 +3,10 @@ FastAPI 应用初始化和配置模块
 """
 
 import os
+from collections.abc import Callable
 from contextlib import asynccontextmanager
-from typing import Callable
 
+from api_exception import APIException, ExceptionStatus
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -162,35 +163,64 @@ def create_app():
         logger.warning(f"请求验证失败: {exc.errors()}")
         return JSONResponse(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            content={"error": "请求参数验证失败", "details": exc.errors()},
+            content={
+                "data": None,
+                "status": ExceptionStatus.FAIL.value,
+                "message": "请求参数验证失败",
+                "details": exc.errors()
+            },
+        )
+
+    @app.exception_handler(APIException)
+    async def api_exception_handler(request: Request, exc: APIException):
+        """APIException 全局处理器"""
+        logger.error(f"APIException: {exc.error_code.message}")
+        return JSONResponse(
+            status_code=exc.http_status_code,
+            content={
+                "data": None,
+                "status": ExceptionStatus.FAIL.value,
+                "message": exc.error_code.message,
+                "error_code": exc.error_code.code
+            },
         )
 
     @app.exception_handler(Exception)
     async def global_exception_handler(request: Request, exc: Exception):
         """全局异常处理"""
+        from src.utils.exceptions import BaseAppException
+
+        # 如果是自定义异常，转换为 APIException
+        if isinstance(exc, BaseAppException):
+            api_exc = exc.to_api_exception()
+            return await api_exception_handler(request, api_exc)
+
+        # 未知异常
         logger.error(f"未处理的异常: {exc}", exc_info=True)
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             content={
-                "error": str(exc) if os.environ.get("DEBUG") else "内部服务器错误"
+                "data": None,
+                "status": ExceptionStatus.FAIL.value,
+                "message": str(exc) if os.environ.get("DEBUG") else "内部服务器错误"
             },
         )
 
     # 注册路由（必须在静态文件服务之前注册）
     from routes import (
-        users,      # 用户管理（包含登录）
-        review,
-        projects,
-        file_review,
         chat_review,
-        settings,
-        frontend,
-        webhook,
         daily_report,
-        reports,    # 报告管理
-        issues,     # Phase 1: 问题管理
-        queue,      # Phase 2: 队列管理和增量审查
-        quality,    # Phase 3: 质量分析和趋势预测
+        file_review,
+        frontend,
+        issues,  # Phase 1: 问题管理
+        projects,
+        quality,  # Phase 3: 质量分析和趋势预测
+        queue,  # Phase 2: 队列管理和增量审查
+        reports,  # 报告管理
+        review,
+        settings,
+        users,  # 用户管理（包含登录）
+        webhook,
     )
 
     # 用户管理路由（包含认证、用户管理等）

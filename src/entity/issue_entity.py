@@ -1,7 +1,7 @@
-from enum import Enum
-from dataclasses import dataclass, field
-from typing import Optional, Dict, Any
 import time
+from dataclasses import dataclass, field
+from enum import Enum
+from typing import Any
 
 
 class IssueSeverity(Enum):
@@ -29,17 +29,17 @@ class IssueEntity:
     issue_type: str
     severity: str
     title: str
-    description: Optional[str] = None
-    rule_id: Optional[str] = None
-    file_path: Optional[str] = None
-    line_number: Optional[int] = None
-    suggestion: Optional[str] = None
-    confidence: Optional[float] = None
+    description: str | None = None
+    rule_id: str | None = None
+    file_path: str | None = None
+    line_number: int | None = None
+    suggestion: str | None = None
+    confidence: float | None = None
     is_false_positive: bool = False
     created_at: int = field(default_factory=lambda: int(time.time()))
     updated_at: int = field(default_factory=lambda: int(time.time()))
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """转换为字典
 
         Returns:
@@ -65,15 +65,15 @@ class IssueEntity:
 @dataclass
 class FalsePositiveRuleEntity:
     """误报规则实体"""
-    project_id: Optional[int]
+    project_id: int | None
     rule_id: str
-    file_pattern: Optional[str] = None
-    line_pattern: Optional[str] = None
-    created_by: Optional[int] = None
-    id: Optional[int] = None
+    file_pattern: str | None = None
+    line_pattern: str | None = None
+    created_by: int | None = None
+    id: int | None = None
     created_at: int = field(default_factory=lambda: int(time.time()))
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """转换为字典
 
         Returns:

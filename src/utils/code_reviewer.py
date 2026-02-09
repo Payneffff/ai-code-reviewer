@@ -1,17 +1,17 @@
 import abc
 import os
 import re
-from typing import Dict, Any, List
+from typing import Any
 
 import yaml
 from jinja2 import Template
 
-from src.llm.factory import Factory
-from src.utils.log import logger
-from src.utils.token_util import count_tokens, truncate_text_by_tokens
-from src.utils.issue_classifier import IssueClassifier
 from src.database.factory import DatabaseFactory
 from src.entity.issue_entity import IssueEntity
+from src.llm.factory import Factory
+from src.utils.issue_classifier import IssueClassifier
+from src.utils.log import logger
+from src.utils.token_util import count_tokens, truncate_text_by_tokens
 
 
 class BaseReviewer(abc.ABC):
@@ -31,12 +31,12 @@ class BaseReviewer(abc.ABC):
             self.classifier = None
             self.db = None
 
-    def _load_prompts(self, prompt_key: str, style="professional") -> Dict[str, Any]:
+    def _load_prompts(self, prompt_key: str, style="professional") -> dict[str, Any]:
         """加载提示词配置"""
         prompt_templates_file = "config/prompt_templates.yml"
         try:
             # 在打开 YAML 文件时显式指定编码为 UTF-8，避免使用系统默认的 GBK 编码。
-            with open(prompt_templates_file, "r", encoding="utf-8") as file:
+            with open(prompt_templates_file, encoding="utf-8") as file:
                 prompts = yaml.safe_load(file).get(prompt_key, {})
 
                 # 使用Jinja2渲染模板
@@ -54,7 +54,7 @@ class BaseReviewer(abc.ABC):
             logger.error(f"加载提示词配置失败: {e}")
             raise Exception(f"提示词配置加载失败: {e}")
 
-    def call_llm(self, messages: List[Dict[str, Any]]) -> str:
+    def call_llm(self, messages: list[dict[str, Any]]) -> str:
         """调用 LLM 进行代码审核"""
         logger.info(f"向 AI 发送代码 Review 请求, messages: {messages}")
         review_result = self.client.completions(messages=messages)
@@ -205,7 +205,7 @@ class CodeReviewer(BaseReviewer):
         if isinstance(languages_str, str):
             try:
                 languages = json.loads(languages_str) if languages_str else []
-            except:
+            except (json.JSONDecodeError, ValueError):
                 languages = [s.strip().lower() for s in languages_str.split(',') if s.strip()]
         else:
             languages = languages_str if languages_str else []
@@ -215,7 +215,7 @@ class CodeReviewer(BaseReviewer):
         if isinstance(frameworks_str, str):
             try:
                 frameworks = json.loads(frameworks_str) if frameworks_str else []
-            except:
+            except (json.JSONDecodeError, ValueError):
                 frameworks = [s.strip().lower() for s in frameworks_str.split(',') if s.strip()]
         else:
             frameworks = frameworks_str if frameworks_str else []
@@ -423,10 +423,9 @@ class CodeReviewer(BaseReviewer):
             logger.info(f"检测到主要编程语言: {primary_language}")
 
             # 对于Java代码，进一步检测是否为SpringBoot
-            if primary_language == 'java':
-                if self._is_springboot_project(diffs_text):
-                    logger.info("检测到SpringBoot项目，使用SpringBoot专用审查")
-                    return 'springboot'
+            if primary_language == 'java' and self._is_springboot_project(diffs_text):
+                logger.info("检测到SpringBoot项目，使用SpringBoot专用审查")
+                return 'springboot'
 
             return primary_language
 
@@ -744,11 +743,11 @@ class CodeReviewer(BaseReviewer):
 
         return prompt_key
 
-    def _load_language_specific_prompts(self, prompt_key: str, style="professional") -> Dict[str, Any]:
+    def _load_language_specific_prompts(self, prompt_key: str, style="professional") -> dict[str, Any]:
         """加载语言特定的提示词配置"""
         prompt_templates_file = "config/prompt_templates.yml"
         try:
-            with open(prompt_templates_file, "r", encoding="utf-8") as file:
+            with open(prompt_templates_file, encoding="utf-8") as file:
                 prompts = yaml.safe_load(file).get(prompt_key, {})
 
                 def render_template(template_str: str) -> str:
@@ -766,11 +765,11 @@ class CodeReviewer(BaseReviewer):
             # 如果加载失败，回退到通用提示词
             return self._load_fallback_prompts(style)
 
-    def _load_fallback_prompts(self, style="professional") -> Dict[str, Any]:
+    def _load_fallback_prompts(self, style="professional") -> dict[str, Any]:
         """加载通用提示词作为回退"""
         prompt_templates_file = "config/prompt_templates.yml"
         try:
-            with open(prompt_templates_file, "r", encoding="utf-8") as file:
+            with open(prompt_templates_file, encoding="utf-8") as file:
                 prompts = yaml.safe_load(file).get("code_review_prompt", {})
 
                 def render_template(template_str: str) -> str:
@@ -791,7 +790,7 @@ class CodeReviewer(BaseReviewer):
         """将changes列表转换为标准的diff格式"""
         if not changes:
             return ""
-        
+
         diff_content = []
         for change in changes:
             # 处理不同的change格式
@@ -807,9 +806,9 @@ class CodeReviewer(BaseReviewer):
                     # 构建简单的diff格式
                     diff_content.append(f"diff --git a/{change['old_path']} b/{change['new_path']}")
                     if 'new_file' in change and change['new_file']:
-                        diff_content.append(f"new file mode 100644")
+                        diff_content.append("new file mode 100644")
                     elif 'deleted_file' in change and change['deleted_file']:
-                        diff_content.append(f"deleted file mode 100644")
+                        diff_content.append("deleted file mode 100644")
                     diff_content.append(f"--- a/{change['old_path']}")
                     diff_content.append(f"+++ b/{change['new_path']}")
                     if 'diff' in change:
@@ -817,7 +816,7 @@ class CodeReviewer(BaseReviewer):
             elif isinstance(change, str):
                 # 如果已经是字符串格式，直接添加
                 diff_content.append(change)
-        
+
         return "\n".join(diff_content)
 
     def review_and_strip_code(self, changes_text: str, commits_text: str = "", changes_data: list = None, project_config: dict = None) -> str:
@@ -848,16 +847,16 @@ class CodeReviewer(BaseReviewer):
         # 在截断之前先进行语言检测，确保能正确识别文件类型
         detected_language = self._detect_language_from_diff(changes_text)
         logger.info(f"在截断前检测到的语言: {detected_language}")
-        
+
         # 如果从diff中检测失败，尝试从changes数据中检测
         if detected_language == 'default' and original_changes_data:
             logger.info("从diff中检测语言失败，尝试从changes数据中检测")
             detected_language = self._detect_language_from_changes(original_changes_data)
             logger.info(f"从changes数据中检测到的语言: {detected_language}")
-        
+
         # 如果超长，取前REVIEW_MAX_TOKENS个token
         review_max_tokens = int(os.getenv("REVIEW_MAX_TOKENS", 10000))
-        
+
         # 计算tokens数量，如果超过REVIEW_MAX_TOKENS，截断changes_text
         tokens_count = count_tokens(changes_text)
         if tokens_count > review_max_tokens:
@@ -907,10 +906,7 @@ class CodeReviewer(BaseReviewer):
                 style = os.getenv("REVIEW_STYLE", "professional")
 
                 # System prompt：优先使用自定义，否则使用通用模板
-                if custom_system:
-                    system_prompt = custom_system
-                else:
-                    system_prompt = self._load_fallback_prompts(style)["system_message"]["content"]
+                system_prompt = custom_system or self._load_fallback_prompts(style)["system_message"]["content"]
 
                 # User prompt：优先使用自定义，否则使用通用模板
                 if custom_user:
@@ -956,14 +952,14 @@ class CodeReviewer(BaseReviewer):
                 logger.info("从diff中检测语言失败，尝试从changes数据中检测")
                 detected_lang = self._detect_language_from_changes(changes_data)
                 logger.info(f"从changes数据中检测到的语言: {detected_lang}")
-        
+
         prompt_key = self.language_prompts.get(detected_lang, 'code_review_prompt')
         style = os.getenv("REVIEW_STYLE", "professional")
-        
+
         logger.info(f"检测到的语言对应的提示词: {prompt_key}")
         logger.info(f"当前审查风格: {style}")
         logger.info(f"可用的语言提示词映射: {self.language_prompts}")
-        
+
         # 加载对应的提示词
         if prompt_key != "code_review_prompt":
             logger.info(f"使用语言特定提示词: {prompt_key}")
@@ -976,11 +972,11 @@ class CodeReviewer(BaseReviewer):
         else:
             logger.info("使用通用提示词: code_review_prompt")
             prompts = self._load_fallback_prompts(style)
-        
+
         # 记录实际使用的提示词内容（前100个字符）
         system_content = prompts["system_message"]["content"]
         logger.info(f"实际使用的system prompt前100字符: {system_content[:100]}...")
-        
+
         messages = [
             prompts["system_message"],
             {
@@ -1011,9 +1007,9 @@ class CodeReviewer(BaseReviewer):
             '.h': 'cpp',
             '.hpp': 'cpp',
         }
-        
+
         language_counts = {}
-        
+
         for change in changes_data:
             if isinstance(change, dict):
                 # 尝试从new_path获取文件路径
@@ -1024,12 +1020,12 @@ class CodeReviewer(BaseReviewer):
                         lang = file_extensions[ext]
                         language_counts[lang] = language_counts.get(lang, 0) + 1
                         logger.info(f"从changes数据检测到文件: {file_path}, 扩展名: {ext}, 语言: {lang}")
-        
+
         if language_counts:
             primary_language = max(language_counts, key=language_counts.get)
             logger.info(f"从changes数据检测到主要编程语言: {primary_language}")
             return primary_language
-        
+
         logger.info("从changes数据中未检测到特定编程语言")
         return 'default'
 

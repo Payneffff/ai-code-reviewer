@@ -2,15 +2,16 @@
 Pandas DataFrame 辅助函数
 用于统一处理 DataFrame 转换和清洗
 """
-import pandas as pd
+from typing import Any
+
 import numpy as np
-from typing import List, Dict, Any, Optional
+import pandas as pd
 
 
 def clean_dataframe_for_json(
     df: pd.DataFrame,
-    nullable_columns: Optional[List[str]] = None
-) -> List[Dict[str, Any]]:
+    nullable_columns: list[str] | None = None
+) -> list[dict[str, Any]]:
     """
     清洗 DataFrame 并转换为字典列表，处理所有 NaN 和日期类型
 

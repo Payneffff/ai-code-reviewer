@@ -3,15 +3,13 @@
 Chat Review Service - Manages chat review sessions and messages
 """
 
-import json
 import uuid
-from typing import List, Dict, Optional, Tuple
 from datetime import datetime, timezone
 
-from src.database.factory import DatabaseFactory
 from src.database.base import BaseDatabase
+from src.database.factory import DatabaseFactory
 from src.utils.log import logger
-from src.utils.time_formatter import get_current_timestamp, format_timestamp
+from src.utils.time_formatter import format_timestamp, get_current_timestamp
 
 
 class ChatReviewService:
@@ -51,8 +49,8 @@ class ChatReviewService:
         self,
         project_id: int,
         user_id: str,
-        branch: Optional[str] = None,
-        title: Optional[str] = None
+        branch: str | None = None,
+        title: str | None = None
     ) -> str:
         """
         创建新的对话会话
@@ -120,7 +118,7 @@ class ChatReviewService:
             logger.error(f"Failed to save message: {e}")
             return False
 
-    def get_session_messages(self, session_id: str, limit: int = 50) -> List[Dict[str, any]]:
+    def get_session_messages(self, session_id: str, limit: int = 50) -> list[dict[str, any]]:
         """
         获取会话的所有消息
         Get all messages for a session
@@ -141,10 +139,10 @@ class ChatReviewService:
 
     def get_user_sessions(
         self,
-        project_id: Optional[int] = None,
-        user_id: Optional[str] = None,
+        project_id: int | None = None,
+        user_id: str | None = None,
         limit: int = 50
-    ) -> List[Dict[str, any]]:
+    ) -> list[dict[str, any]]:
         """
         获取用户的会话列表
         Get user's chat sessions
@@ -168,7 +166,7 @@ class ChatReviewService:
             logger.error(f"Failed to get user sessions: {e}")
             return []
 
-    def get_session(self, session_id: str) -> Optional[Dict[str, any]]:
+    def get_session(self, session_id: str) -> dict[str, any] | None:
         """
         获取会话信息
         Get session info
@@ -190,7 +188,7 @@ class ChatReviewService:
         session_id: str,
         project_id: int,
         max_messages: int = 10
-    ) -> List[Dict[str, str]]:
+    ) -> list[dict[str, str]]:
         """
         构建对话上下文（包含系统提示词和历史消息）
         Build conversation context with system prompt and history

@@ -1,8 +1,8 @@
 import os
 from pathlib import Path
-from typing import List, Dict, Any
+from typing import Any
 
-from pathspec import PathSpec, GitIgnorePattern
+from pathspec import GitIgnorePattern, PathSpec
 
 from src.cmd.functions.base import LLMReviewFunc
 from src.utils.dir_util import get_directory_tree
@@ -13,7 +13,7 @@ class DirectoryReviewFunc(LLMReviewFunc):
     对项目的目录结构进行审查的功能。
     """
     SUPPORTED_LANGUAGES = ["python", "java", "php", "vue"]
-    SYSTEM_PROMPT = f"""
+    SYSTEM_PROMPT = """
         你是一位资深的软件架构师，本次任务是对一个代码库进行审查，具体要求如下：
         ### 具体要求：
         1.组织逻辑：评估目录结构是否清晰，是否符合常见的项目组织规范（如MVC、分层架构等）。
@@ -90,12 +90,12 @@ class DirectoryReviewFunc(LLMReviewFunc):
         if not os.path.exists(gitignore_path):
             return None  # 没有 .gitignore 文件，则不做忽略处理
 
-        with open(gitignore_path, "r", encoding="utf-8") as f:
+        with open(gitignore_path, encoding="utf-8") as f:
             patterns = f.readlines()
 
         return PathSpec.from_lines(GitIgnorePattern, patterns)
 
-    def get_prompts(self, text: str) -> List[Dict[str, Any]]:
+    def get_prompts(self, text: str) -> list[dict[str, Any]]:
         self.user_prompt = f"""
             以下是一个 {self.language} 代码库，请对其进行审查，并给出详细的评价。
 

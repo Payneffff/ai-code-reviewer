@@ -1,16 +1,14 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
 """
 测试 Token 工具类
 """
 
-import pytest
 from src.utils.token_util import (
-    estimate_tokens,
+    calculate_cost,
     count_tokens,
-    truncate_to_tokens,
+    estimate_tokens,
     get_model_token_limit,
-    calculate_cost
+    truncate_to_tokens,
 )
 
 

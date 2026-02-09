@@ -3,8 +3,7 @@
 
 用于报告记录的数据验证和类型提示
 """
-from typing import Optional, Dict, Any
-from datetime import datetime
+from typing import Any
 
 
 class ReportEntity:
@@ -12,15 +11,15 @@ class ReportEntity:
 
     def __init__(
         self,
-        id: Optional[int],
+        id: int | None,
         report_type: str,           # daily/weekly/monthly
         report_title: str,
         report_content: str,         # Markdown 内容
         start_time: int,             # 统计开始时间戳
         end_time: int,               # 统计结束时间戳
         generated_at: int,           # 生成时间戳
-        summary: Optional[str] = None,  # 统计摘要 JSON
-        file_path: Optional[str] = None,  # 导出文件路径
+        summary: str | None = None,  # 统计摘要 JSON
+        file_path: str | None = None,  # 导出文件路径
         status: str = 'completed'    # completed/failed
     ):
         self.id = id
@@ -34,7 +33,7 @@ class ReportEntity:
         self.file_path = file_path
         self.status = status
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """转换为字典"""
         return {
             'id': self.id,
@@ -50,7 +49,7 @@ class ReportEntity:
         }
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> 'ReportEntity':
+    def from_dict(cls, data: dict[str, Any]) -> 'ReportEntity':
         """从字典创建实例"""
         return cls(
             id=data.get('id'),
@@ -66,7 +65,7 @@ class ReportEntity:
         )
 
     @classmethod
-    def from_db_row(cls, row: Dict[str, Any]) -> 'ReportEntity':
+    def from_db_row(cls, row: dict[str, Any]) -> 'ReportEntity':
         """从数据库行创建实例"""
         return cls(
             id=row['id'],

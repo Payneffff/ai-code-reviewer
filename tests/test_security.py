@@ -1,18 +1,19 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
 """
 测试安全工具类（基于实际代码）
 """
 
-import pytest
 import hashlib
 import hmac
+
+import pytest
+
 from src.utils.security import (
+    generate_secure_random,
     mask_sensitive_data,
     validate_input,
+    validate_review_params,
     verify_webhook_signature,
-    generate_secure_random,
-    validate_review_params
 )
 
 

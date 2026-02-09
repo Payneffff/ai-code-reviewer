@@ -3,15 +3,17 @@ SQLite to MySQL data migration script
 将 SQLite 数据迁移到 MySQL 的脚本
 """
 
-import sys
 import os
+import sys
+
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from dotenv import load_dotenv
+
 load_dotenv("config/.env")
 
-from src.database.sqlite_impl import SQLiteDatabase
 from src.database.mysql_impl import MySQLDatabase
+from src.database.sqlite_impl import SQLiteDatabase
 from src.entity.review_entity import MergeRequestReviewEntity, PushReviewEntity
 from src.utils.log import logger
 
@@ -101,7 +103,7 @@ def migrate_data():
         logger.info("  没有 Push 记录需要迁移")
 
     logger.info("=" * 60)
-    logger.info(f"数据迁移完成！")
+    logger.info("数据迁移完成！")
     logger.info(f"  - MR 记录: {mr_count} 条")
     logger.info(f"  - Push 记录: {push_count} 条")
     logger.info(f"  - 总计: {mr_count + push_count} 条")

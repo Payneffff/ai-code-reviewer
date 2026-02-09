@@ -2,8 +2,8 @@
 Git 服务层 - 统一处理 GitLab API 调用（MVP 仅支持 GitLab）
 """
 import os
-from typing import List, Dict
 from urllib.parse import urljoin, urlparse
+
 import requests
 
 from src.utils.log import logger
@@ -41,7 +41,7 @@ class GitLabPlatform:
         import urllib.parse
         return urllib.parse.quote(project_path, safe='')
 
-    def get_branches(self) -> List[Dict]:
+    def get_branches(self) -> list[dict]:
         """获取分支列表"""
         api_base = self.get_api_base_url()
         project_id = self.get_project_id()
@@ -64,7 +64,7 @@ class GitLabPlatform:
             logger.error(f"获取 GitLab 分支异常: {e}")
             return []
 
-    def get_file_tree(self, branch: str, path: str = '') -> List[Dict]:
+    def get_file_tree(self, branch: str, path: str = '') -> list[dict]:
         """获取文件树"""
         api_base = self.get_api_base_url()
         project_id = self.get_project_id()

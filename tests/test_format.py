@@ -3,16 +3,10 @@
 
 测试代码格式化和数据处理工具
 """
-import pytest
-from datetime import datetime
 
-from src.utils.format import (
-    format_timestamp,
-    format_duration,
-    truncate_text,
-    format_score,
-    format_percentage
-)
+import pytest
+
+from src.utils.format import format_duration, format_percentage, format_score, format_timestamp, truncate_text
 
 
 class TestFormatTimestamp:
