@@ -265,9 +265,9 @@
 </template>
 
 <script setup>
-import { ref, onMounted   } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useMessage, NIcon } from 'naive-ui'
+import { useMessage } from 'naive-ui'
 import {
   DocumentText,
   Folder,

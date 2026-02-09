@@ -8,6 +8,7 @@
       :striped="true"
       size="small"
       :pagination="pagination"
+      remote
     />
   </div>
 </template>

@@ -159,7 +159,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useMessage } from 'naive-ui'
 import { Search, Folder, GitCommit, Star, People } from '@vicons/ionicons5'
@@ -280,6 +280,10 @@ const viewReportDetail = () => {
 
 onMounted(async () => {
   await Promise.all([loadStats(), loadProjects(), loadLatestReport()])
+})
+
+onUnmounted(() => {
+  clearTimeout(searchTimer)
 })
 </script>
 

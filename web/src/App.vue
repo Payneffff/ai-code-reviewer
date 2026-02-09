@@ -2,6 +2,8 @@
   <n-config-provider
     :theme="theme"
     :theme-overrides="themeOverrides"
+    :locale="zhCN"
+    :date-locale="dateZhCN"
   >
     <n-message-provider placement="bottom" :max="3">
       <n-dialog-provider>
@@ -17,6 +19,7 @@
 </template>
 
 <script setup>
+import { zhCN, dateZhCN } from 'naive-ui'
 import ErrorHandler from './components/ErrorHandler.vue'
 
 // 主题配置

@@ -936,20 +936,35 @@ class MySQLDatabase(MySQLUserMixin, BaseDatabase):
             if created_at is None:
                 created_at = int(time.time())
 
+            # 调试日志：打印参数类型
+            logger.debug(f"insert_file_review_log params: project_id={project_id} (type={type(project_id)}), "
+                        f"project_name={project_name} (type={type(project_name)}), "
+                        f"user_id={user_id} (type={type(user_id)}), "
+                        f"branch={branch} (type={type(branch)}), "
+                        f"file_paths={file_paths} (type={type(file_paths)}), "
+                        f"score={score} (type={type(score)}), "
+                        f"additions={additions} (type={type(additions)}), "
+                        f"deletions={deletions} (type={type(deletions)}), "
+                        f"created_at={created_at} (type={type(created_at)})")
+
+            # 确保所有参数都是正确的类型
+            file_paths_json = json.dumps(file_paths) if isinstance(file_paths, (list, dict)) else str(file_paths)
+
             cursor.execute('''
                 INSERT INTO file_review_log
                 (project_id, project_name, user_id, branch, file_paths,
                  review_result, score, file_count, additions, deletions, created_at)
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             ''', (project_id, project_name, user_id, branch,
-                  json.dumps(file_paths), review_result, score,
-                  len(file_paths), additions, deletions, created_at))
+                  file_paths_json, review_result, score,
+                  len(file_paths) if isinstance(file_paths, (list, tuple)) else 0, additions, deletions, created_at))
             conn.commit()
             last_id = cursor.lastrowid
             conn.close()
             return last_id
         except Exception as e:
             logger.error(f"Error inserting file review log: {e}")
+            logger.error(f"Params: project_id={project_id}, user_id={user_id}, file_paths={file_paths}")
             raise
 
     def get_file_review_logs(

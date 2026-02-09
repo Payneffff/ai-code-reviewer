@@ -152,7 +152,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useMessage, useDialog, NIcon } from 'naive-ui'
+import { useMessage, useDialog } from 'naive-ui'
 import { ArrowBack } from '@vicons/ionicons5'
 import { projectApi } from '@/api/projects'
 import { fileReviewApi } from '@/api/fileReview'

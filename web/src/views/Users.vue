@@ -21,6 +21,7 @@
         :striped="true"
         :bordered="true"
         :pagination="paginationConfig"
+        remote
       />
 
       <!-- 修改密码对话框 -->

@@ -128,7 +128,7 @@ Phase 3 - 数据洞察与质量分析
             <template #header>
               <span class="card-header">🎯 问题类型分布</span>
             </template>
-            <div
+            <canvas
               ref="radarChartRef"
               class="chart-container"
               style="height: 300px"
@@ -142,7 +142,7 @@ Phase 3 - 数据洞察与质量分析
             <template #header>
               <span class="card-header">📈 严重程度趋势</span>
             </template>
-            <div
+            <canvas
               ref="trendChartRef"
               class="chart-container"
               style="height: 300px"
@@ -211,10 +211,10 @@ Phase 3 - 数据洞察与质量分析
 </template>
 
 <script setup>
-import { ref, reactive, computed, h, watch } from 'vue'
+import { ref, reactive, computed, h, watch, onUnmounted } from 'vue'
 import { useMessage } from 'naive-ui'
 import { NTag, NProgress } from 'naive-ui'
-import * as echarts from 'echarts'
+import Chart from 'chart.js/auto'
 import {
   TrendingUpOutline,
   DocumentOutline,
@@ -264,6 +264,8 @@ const alerts = ref([])
 // 图表数据和引用
 const radarChartRef = ref()
 const trendChartRef = ref()
+const radarChart = ref(null)
+const trendChart = ref(null)
 const trendData = ref({
   dates: [],
   series: {}
@@ -306,121 +308,160 @@ const teamColumns = [
 const initRadarChart = () => {
   if (!radarChartRef.value) return
 
-  const chart = echarts.init(radarChartRef.value)
-
-  const maxValues = {
-    security: Math.max(stats.by_type.security || 0, 50),
-    bug: Math.max(stats.by_type.bug || 0, 100),
-    performance: Math.max(stats.by_type.performance || 0, 50),
-    code_smell: Math.max(stats.by_type.code_smell || 0, 100),
-    best_practice: Math.max(stats.by_type.best_practice || 0, 50)
+  // 如果已存在图表实例，先销毁
+  if (radarChart.value) {
+    radarChart.value.destroy()
   }
 
-  const option = {
-    tooltip: {
-      trigger: 'item'
+  const ctx = radarChartRef.value.getContext('2d')
+  const data = [
+    stats.by_type.security || 0,
+    stats.by_type.bug || 0,
+    stats.by_type.performance || 0,
+    stats.by_type.code_smell || 0,
+    stats.by_type.best_practice || 0
+  ]
+
+  radarChart.value = new Chart(ctx, {
+    type: 'radar',
+    data: {
+      labels: ['安全', 'Bug', '性能', '代码异味', '最佳实践'],
+      datasets: [{
+        label: '问题数量',
+        data: data,
+        backgroundColor: 'rgba(64, 158, 255, 0.3)',
+        borderColor: 'rgba(64, 158, 255, 1)',
+        borderWidth: 2,
+        pointBackgroundColor: 'rgba(64, 158, 255, 1)',
+        pointBorderColor: '#fff',
+        pointHoverBackgroundColor: '#fff',
+        pointHoverBorderColor: 'rgba(64, 158, 255, 1)'
+      }]
     },
-    radar: {
-      indicator: [
-        { name: '安全', max: maxValues.security },
-        { name: 'Bug', max: maxValues.bug },
-        { name: '性能', max: maxValues.performance },
-        { name: '代码异味', max: maxValues.code_smell },
-        { name: '最佳实践', max: maxValues.best_practice }
-      ]
-    },
-    series: [
-      {
-        name: '问题分布',
-        type: 'radar',
-        data: [
-          {
-            value: [
-              stats.by_type.security || 0,
-              stats.by_type.bug || 0,
-              stats.by_type.performance || 0,
-              stats.by_type.code_smell || 0,
-              stats.by_type.best_practice || 0
-            ],
-            name: '问题数量',
-            areaStyle: {
-              color: 'rgba(64, 158, 255, 0.3)'
-            }
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        r: {
+          beginAtZero: true,
+          ticks: {
+            stepSize: 1
           }
-        ]
+        }
+      },
+      plugins: {
+        legend: {
+          display: false
+        }
       }
-    ]
-  }
-
-  chart.setOption(option)
+    }
+  })
 }
 
 // 初始化趋势图
 const initTrendChart = () => {
   if (!trendChartRef.value) return
 
-  const chart = echarts.init(trendChartRef.value)
+  // 如果已存在图表实例，先销毁
+  if (trendChart.value) {
+    trendChart.value.destroy()
+  }
 
+  const ctx = trendChartRef.value.getContext('2d')
   const dates = trendData.value.dates.length > 0 ? trendData.value.dates : ['暂无数据']
   const seriesData = trendData.value.series
 
-  const option = {
-    tooltip: {
-      trigger: 'axis'
+  trendChart.value = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: dates,
+      datasets: [
+        {
+          label: '严重',
+          data: seriesData.critical || [],
+          borderColor: '#d03050',
+          backgroundColor: 'rgba(208, 48, 80, 0.1)',
+          tension: 0.4,
+          fill: true
+        },
+        {
+          label: '高',
+          data: seriesData.high || [],
+          borderColor: '#f0a020',
+          backgroundColor: 'rgba(240, 160, 32, 0.1)',
+          tension: 0.4,
+          fill: true
+        },
+        {
+          label: '中',
+          data: seriesData.medium || [],
+          borderColor: '#2080f0',
+          backgroundColor: 'rgba(32, 128, 240, 0.1)',
+          tension: 0.4,
+          fill: true
+        },
+        {
+          label: '低',
+          data: seriesData.low || [],
+          borderColor: '#18a058',
+          backgroundColor: 'rgba(24, 160, 88, 0.1)',
+          tension: 0.4,
+          fill: true
+        },
+        {
+          label: '提示',
+          data: seriesData.info || [],
+          borderColor: '#909399',
+          backgroundColor: 'rgba(144, 147, 153, 0.1)',
+          tension: 0.4,
+          fill: true
+        }
+      ]
     },
-    legend: {
-      data: ['严重', '高', '中', '低', '提示']
-    },
-    grid: {
-      left: '3%',
-      right: '4%',
-      bottom: '3%',
-      containLabel: true
-    },
-    xAxis: {
-      type: 'category',
-      boundaryGap: false,
-      data: dates
-    },
-    yAxis: {
-      type: 'value'
-    },
-    series: [
-      {
-        name: '严重',
-        type: 'line',
-        data: seriesData.critical || [],
-        smooth: true
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: {
+        mode: 'index',
+        intersect: false
       },
-      {
-        name: '高',
-        type: 'line',
-        data: seriesData.high || [],
-        smooth: true
+      scales: {
+        x: {
+          grid: {
+            display: false
+          }
+        },
+        y: {
+          beginAtZero: true,
+          ticks: {
+            stepSize: 1
+          }
+        }
       },
-      {
-        name: '中',
-        type: 'line',
-        data: seriesData.medium || [],
-        smooth: true
-      },
-      {
-        name: '低',
-        type: 'line',
-        data: seriesData.low || [],
-        smooth: true
-      },
-      {
-        name: '提示',
-        type: 'line',
-        data: seriesData.info || [],
-        smooth: true
+      plugins: {
+        legend: {
+          position: 'top',
+          labels: {
+            usePointStyle: true,
+            padding: 15
+          }
+        }
       }
-    ]
-  }
-
-  chart.setOption(option)
+    }
+  })
 }
+
+// 组件卸载时销毁图表实例
+onUnmounted(() => {
+  if (radarChart.value) {
+    radarChart.value.destroy()
+    radarChart.value = null
+  }
+  if (trendChart.value) {
+    trendChart.value.destroy()
+    trendChart.value = null
+  }
+})
 
 // 加载质量概览数据
 const loadQualitySummary = async () => {

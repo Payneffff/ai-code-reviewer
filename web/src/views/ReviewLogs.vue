@@ -90,6 +90,7 @@
           :row-key="(row) => row.id"
           :pagination="paginationConfig"
           :checked-row-keys="checkedRowKeys"
+          remote
           size="small"
           @update:checked-row-keys="handleSelectionChange"
         />
@@ -151,7 +152,7 @@ const projectOptions = computed(() =>
 const paginationConfig = computed(() => ({
   page: pagination.value.page,
   pageSize: pagination.value.pageSize,
-  pageSizes: [10, 20, 50],
+  pageSizes: [10, 20, 50, 100],
   showSizePicker: true,
   itemCount: pagination.value.total,
   onChange: (page) => {

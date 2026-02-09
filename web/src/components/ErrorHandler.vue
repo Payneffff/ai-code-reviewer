@@ -5,7 +5,7 @@
 </template>
 
 <script setup>
-import { onErrorCaptured } from 'vue'
+import { onErrorCaptured, onUnmounted } from 'vue'
 import { useMessage } from 'naive-ui'
 import logger from '@/utils/logger'
 
@@ -25,13 +25,22 @@ onErrorCaptured((err, instance, info) => {
 })
 
 // 全局错误处理
-window.addEventListener('unhandledrejection', (event) => {
+const handleUnhandledRejection = (event) => {
   logger.error('Unhandled promise rejection:', event.reason)
   message.error('操作失败，请稍后重试')
-})
+}
 
-window.addEventListener('error', (event) => {
+const handleGlobalError = (event) => {
   logger.error('Global error:', event.error)
+}
+
+window.addEventListener('unhandledrejection', handleUnhandledRejection)
+window.addEventListener('error', handleGlobalError)
+
+// 组件卸载时移除事件监听器
+onUnmounted(() => {
+  window.removeEventListener('unhandledrejection', handleUnhandledRejection)
+  window.removeEventListener('error', handleGlobalError)
 })
 </script>
 

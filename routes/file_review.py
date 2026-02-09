@@ -55,7 +55,7 @@ class FileReviewLogsResponse(BaseModel):
 @router.get("/api/projects/{project_id}/branches", summary="获取项目分支列表")
 async def get_project_branches(
     project_id: int,
-    current_user: str = Depends(get_current_user_async)
+    current_user: dict = Depends(get_current_user_async)
 ) -> dict:
     """获取项目分支列表
 
@@ -108,7 +108,7 @@ async def get_project_filetree(
     project_id: int,
     branch: str = Query(..., description="分支名称"),
     path: str = Query(default="", description="文件路径"),
-    current_user: str = Depends(get_current_user_async)
+    current_user: dict = Depends(get_current_user_async)
 ) -> dict:
     """获取项目文件树
 
@@ -162,7 +162,7 @@ async def get_project_filetree(
 async def review_project_file(
     project_id: int,
     request_data: ReviewFileRequest,
-    current_user: str = Depends(get_current_user_async)
+    current_user: dict = Depends(get_current_user_async)
 ):
     """审查单个或多个文件
 
@@ -229,9 +229,8 @@ async def review_project_file(
                 continue
 
             # 构造 diff 格式的数据（用于语言检测）
-            os.path.splitext(file_path)[1]
             num_lines = len(content.splitlines())
-            header = f"diff --git a/{file_path} b/{file_path}\nnew file mode 100644\n--- /dev/null\n+++ b/{file_path}\n@@ -0,0 +1,{num_lines}@\n"
+            header = f"diff --git a/{file_path} b/{file_path}\nnew file mode 100644\n--- /dev/null\n+++ b/{file_path}\n@@ -0,0 +1,{num_lines} +@@\n"
             content_lines = ''.join(f'+{line}\n' for line in content.splitlines())
             diff_text = header + content_lines
 
@@ -272,7 +271,7 @@ async def review_project_file(
             log_id = review_service.insert_file_review_log(
                 project_id=project_id,
                 project_name=project['name'],
-                user_id=current_user,
+                user_id=current_user.get('username', 'unknown'),
                 branch=branch,
                 file_paths=all_file_paths,
                 review_result=combined_review,
@@ -310,7 +309,7 @@ async def review_project_file(
 async def review_project_file_stream(
     project_id: int,
     request_data: ReviewFileRequest,
-    current_user: str = Depends(get_current_user_async)
+    current_user: dict = Depends(get_current_user_async)
 ):
     """流式审查单个或多个文件（SSE）
 
@@ -389,9 +388,8 @@ async def review_project_file_stream(
                         continue
 
                     # 构造 diff 格式的数据（用于语言检测）
-                    os.path.splitext(file_path)[1]
                     num_lines = len(content.splitlines())
-                    header = f"diff --git a/{file_path} b/{file_path}\nnew file mode 100644\n--- /dev/null\n+++ b/{file_path}\n@@ -0,0 +1,{num_lines}@\n"
+                    header = f"diff --git a/{file_path} b/{file_path}\nnew file mode 100644\n--- /dev/null\n+++ b/{file_path}\n@@ -0,0 +1,{num_lines} +@@\n"
                     content_lines = ''.join(f'+{line}\n' for line in content.splitlines())
                     diff_text = header + content_lines
 
@@ -417,7 +415,9 @@ async def review_project_file_stream(
 
                 except (DatabaseError, ReviewError, ValidationError) as e:
                     logger.error(f"操作失败: {e.message}")
-                    raise HTTPException(status_code=400, detail=e.message)
+                    error_msg = f'审查失败: {e.message}'
+                    errors.append({'file_path': file_path, 'error': error_msg})
+                    yield f"data: {json.dumps({'type': 'error', 'file_index': idx - 1, 'file_path': file_path, 'message': error_msg}, ensure_ascii=False)}\n\n"
                 except Exception as e:
                     logger.error(f"Failed to review file {file_path}: {e}")
                     error_msg = f'审查失败: {str(e)}'
@@ -445,7 +445,7 @@ async def review_project_file_stream(
                 log_id = review_service.insert_file_review_log(
                     project_id=project_id,
                     project_name=project['name'],
-                    user_id=current_user,
+                    user_id=current_user.get('username', 'unknown'),
                     branch=branch,
                     file_paths=all_file_paths,
                     review_result=combined_review,
@@ -456,19 +456,14 @@ async def review_project_file_stream(
 
                 logger.info(f"File review saved to database: log_id={log_id}, project={project['name']}, files={len(all_file_paths)}")
 
-            except (DatabaseError, ReviewError, ValidationError) as e:
-                logger.error(f"操作失败: {e.message}")
-                raise HTTPException(status_code=400, detail=e.message)
             except Exception as e:
                 logger.error(f"Failed to save file review log: {e}")
-                # 不影响返回结果，只记录错误
+                # 不影响返回结果，只记录错误，发送警告事件
+                yield f"data: {json.dumps({'type': 'warning', 'message': '审查完成但保存记录失败'}, ensure_ascii=False)}\n\n"
 
             # 发送完成事件
             yield f"data: {json.dumps({'type': 'done', 'total_results': len(results), 'total_errors': len(errors)}, ensure_ascii=False)}\n\n"
 
-        except (DatabaseError, ReviewError, ValidationError) as e:
-            logger.error(f"操作失败: {e.message}")
-            raise HTTPException(status_code=400, detail=e.message)
         except Exception as e:
             logger.error(f"Failed to review project file stream: {e}")
             yield f"data: {json.dumps({'type': 'error', 'message': f'审查失败: {str(e)}'}, ensure_ascii=False)}\n\n"
@@ -489,7 +484,7 @@ async def get_file_review_logs(
     project_id: int,
     branch: str | None = Query(default=None, description="分支名称"),
     limit: int = Query(default=50, ge=MIN_PAGE_SIZE, le=MAX_PAGE_SIZE, description="限制数量"),
-    current_user: str = Depends(get_current_user_async)
+    current_user: dict = Depends(get_current_user_async)
 ):
     """获取项目的文件审查记录
 
@@ -548,7 +543,7 @@ async def get_file_review_logs(
 
 
 @router.get("/api/review/queue/status", summary="获取审查队列状态")
-async def get_queue_status(current_user: str = Depends(get_current_user_async)) -> dict:
+async def get_queue_status(current_user: dict = Depends(get_current_user_async)) -> dict:
     """获取当前审查队列状态
 
     Returns:
