@@ -8,7 +8,7 @@ from src.entity.review_entity import MergeRequestReviewEntity, PushReviewEntity
 
 
 class ReviewService:
-    """审查服务 - Review service with database abstraction layer"""
+    """审查服务 - Review service with database abstraction layer (Async)"""
 
     def __init__(self):
         """
@@ -18,15 +18,15 @@ class ReviewService:
         self.db: BaseDatabase = DatabaseFactory.create_database()
 
     @staticmethod
-    def init_db():
+    async def init_db():
         """
-        初始化数据库
-        Initialize database tables
+        初始化数据库（异步）
+        Initialize database tables (async)
         """
         db = DatabaseFactory.create_database()
-        db.init_db()
+        await db.init_db()
 
-    def insert_mr_review_log(self, entity: MergeRequestReviewEntity):
+    async def insert_mr_review_log(self, entity: MergeRequestReviewEntity):
         """
         插入合并请求审核日志
         Insert merge request review log
@@ -34,9 +34,9 @@ class ReviewService:
         Args:
             entity: MergeRequestReviewEntity 实例
         """
-        self.db.insert_mr_review_log(entity)
+        await self.db.insert_mr_review_log(entity)
 
-    def get_mr_review_logs(self, authors=None, project_names=None, status=None,
+    async def get_mr_review_logs(self, authors=None, project_names=None, status=None,
                            updated_at_gte=None, updated_at_lte=None,
                            limit=50, offset=0) -> tuple[pd.DataFrame, int]:
         """
@@ -55,7 +55,7 @@ class ReviewService:
         Returns:
             Tuple[pd.DataFrame, int]: (审查日志, 总数)
         """
-        return self.db.get_mr_review_logs(
+        return await self.db.get_mr_review_logs(
             authors=authors,
             project_names=project_names,
             status=status,
@@ -65,7 +65,7 @@ class ReviewService:
             offset=offset
         )
 
-    def insert_push_review_log(self, entity: PushReviewEntity):
+    async def insert_push_review_log(self, entity: PushReviewEntity):
         """
         插入推送审核日志
         Insert push review log
@@ -73,9 +73,9 @@ class ReviewService:
         Args:
             entity: PushReviewEntity 实例
         """
-        self.db.insert_push_review_log(entity)
+        await self.db.insert_push_review_log(entity)
 
-    def get_push_review_logs(self, authors=None, project_names=None, status=None,
+    async def get_push_review_logs(self, authors=None, project_names=None, status=None,
                              updated_at_gte=None, updated_at_lte=None,
                              limit=50, offset=0) -> tuple[pd.DataFrame, int]:
         """
@@ -94,7 +94,7 @@ class ReviewService:
         Returns:
             Tuple[pd.DataFrame, int]: (审查日志, 总数)
         """
-        return self.db.get_push_review_logs(
+        return await self.db.get_push_review_logs(
             authors=authors,
             project_names=project_names,
             status=status,
@@ -106,7 +106,7 @@ class ReviewService:
 
     # ==================== 文件审查记录管理方法 ====================
 
-    def insert_file_review_log(
+    async def insert_file_review_log(
         self,
         project_id: int,
         project_name: str,
@@ -137,7 +137,7 @@ class ReviewService:
             int: 记录 ID
         """
         created_at = int(datetime.now(timezone.utc).timestamp())
-        return self.db.insert_file_review_log(
+        return await self.db.insert_file_review_log(
             project_id=project_id,
             project_name=project_name,
             user_id=user_id,
@@ -150,7 +150,7 @@ class ReviewService:
             created_at=created_at
         )
 
-    def get_file_review_logs(
+    async def get_file_review_logs(
         self,
         project_id: int | None = None,
         user_id: str | None = None,
@@ -176,7 +176,7 @@ class ReviewService:
         Returns:
             Tuple[pd.DataFrame, int]: (审查记录列表, 总数)
         """
-        return self.db.get_file_review_logs(
+        return await self.db.get_file_review_logs(
             project_id=project_id,
             user_id=user_id,
             branch=branch,
@@ -186,7 +186,7 @@ class ReviewService:
             offset=offset
         )
 
-    def get_review_log_detail(
+    async def get_review_log_detail(
         self,
         review_type: str,
         log_id: int
@@ -202,9 +202,9 @@ class ReviewService:
         Returns:
             Optional[Dict]: 详情数据
         """
-        return self.db.get_review_log_detail(review_type, log_id)
+        return await self.db.get_review_log_detail(review_type, log_id)
 
-    def update_review_log_status(
+    async def update_review_log_status(
         self,
         review_type: str,
         log_id: int,
@@ -226,7 +226,7 @@ class ReviewService:
         Returns:
             bool: 是否更新成功
         """
-        return self.db.update_review_log_status(
+        return await self.db.update_review_log_status(
             review_type=review_type,
             log_id=log_id,
             status=status,

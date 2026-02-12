@@ -8,7 +8,7 @@ import os
 from dotenv import load_dotenv
 
 from src.database.base import BaseDatabase
-from src.database.mysql_impl import MySQLDatabase
+from src.database.mysql_impl import AsyncMySQLDatabase  # 异步MySQL实现
 from src.database.sqlite_impl import SQLiteDatabase
 from src.utils.log import logger
 
@@ -55,13 +55,21 @@ class DatabaseFactory:
                     f"MySQL 配置缺少必需的环境变量: {', '.join(missing)}"
                 )
 
-            logger.info(f"使用 MySQL 数据库: {required_vars['MYSQL_HOST']}:{required_vars['MYSQL_PORT']}/{required_vars['MYSQL_DATABASE']}")
-            return MySQLDatabase(
+            # 使用异步MySQL实现（性能优化）
+            pool_size = int(os.getenv('MYSQL_POOL_SIZE', '10'))  # 连接池大小
+            max_overflow = int(os.getenv('MYSQL_MAX_OVERFLOW', '20'))  # 最大溢出连接
+            pool_timeout = int(os.getenv('MYSQL_POOL_TIMEOUT', '30'))  # 连接池超时（秒）
+
+            logger.info(f"使用异步 MySQL 数据库（连接池: {pool_size}+{max_overflow}）")
+            return AsyncMySQLDatabase(  # 使用异步MySQL实现
                 host=required_vars['MYSQL_HOST'],
                 port=int(required_vars['MYSQL_PORT']),
                 username=required_vars['MYSQL_USERNAME'],
                 password=required_vars['MYSQL_PASSWORD'],
-                database=required_vars['MYSQL_DATABASE']
+                database=required_vars['MYSQL_DATABASE'],
+                pool_size=pool_size,
+                max_overflow=max_overflow,
+                pool_timeout=pool_timeout
             )
 
         else:

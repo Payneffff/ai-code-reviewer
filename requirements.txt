@@ -15,7 +15,7 @@ apiexception==0.2.3
 APScheduler==3.11.2
 
 # ==================== 数据库 ====================
-PyMySQL==1.1.2
+aiomysql==0.2.0  # 异步MySQL驱动（已替换PyMySQL）
 
 # ==================== HTTP 客户端 ====================
 httpx[socks]

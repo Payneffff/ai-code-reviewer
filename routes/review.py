@@ -128,7 +128,7 @@ async def get_review_logs(
 
         # 根据类型获取数据
         if type == "push":
-            df, total = ReviewService().get_push_review_logs(
+            df, total = await ReviewService().get_push_review_logs(
                 authors=authors,
                 project_names=project_names,
                 status=status,
@@ -138,7 +138,7 @@ async def get_review_logs(
                 offset=offset,
             )
         elif type == "mr":
-            df, total = ReviewService().get_mr_review_logs(
+            df, total = await ReviewService().get_mr_review_logs(
                 authors=authors,
                 project_names=project_names,
                 status=status,
@@ -148,7 +148,7 @@ async def get_review_logs(
                 offset=offset,
             )
         else:  # file
-            df, total = ReviewService().get_file_review_logs(
+            df, total = await ReviewService().get_file_review_logs(
                 user_id=user_ids[0] if user_ids else None,
                 status=status,
                 project_names=project_names,
@@ -262,7 +262,7 @@ async def get_review_log_detail(
             )
 
         service = ReviewService()
-        detail = service.get_review_log_detail(type, log_id)
+        detail = await service.get_review_log_detail(type, log_id)
 
         if not detail:
             raise APIException(
@@ -345,7 +345,7 @@ async def update_review_log_status(
             )
 
         # 更新状态
-        success = ReviewService().update_review_log_status(
+        success = await ReviewService().update_review_log_status(
             review_type=review_type,
             log_id=log_id,
             status=status_value,
@@ -661,11 +661,11 @@ async def get_filter_options(
     try:
         # 获取所有数据（不应用任何筛选条件）
         if type == "push":
-            df, _ = ReviewService().get_push_review_logs()
+            df, _ = await ReviewService().get_push_review_logs()
         elif type == "mr":
-            df, _ = ReviewService().get_mr_review_logs()
+            df, _ = await ReviewService().get_mr_review_logs()
         else:  # file
-            df, _ = ReviewService().get_file_review_logs()
+            df, _ = await ReviewService().get_file_review_logs()
 
         # 提取唯一的用户名和项目名
         authors = []

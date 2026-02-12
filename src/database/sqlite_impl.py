@@ -985,7 +985,8 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
         self,
         session_id: str,
         title: str | None = None,
-        updated_at: int | None = None
+        updated_at: int | None = None,
+        tags: str | None = None
     ) -> None:
         """更新对话会话"""
         try:
@@ -1007,6 +1008,14 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
                         SET title = ?
                         WHERE session_id = ?
                     ''', (title, session_id))
+
+                # 更新标签
+                if tags is not None:
+                    cursor.execute('''
+                        UPDATE chat_review_sessions
+                        SET tags = ?
+                        WHERE session_id = ?
+                    ''', (tags, session_id))
 
                 # 更新消息数量
                 cursor.execute('''
@@ -1061,9 +1070,10 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
     def get_chat_messages(
         self,
         session_id: str,
-        limit: int = 50
+        limit: int = 50,
+        offset: int = 0
     ) -> list[dict]:
-        """获取会话的消息列表"""
+        """获取会话的消息列表（支持分页）"""
         try:
             with sqlite3.connect(self.db_path) as conn:
                 cursor = conn.cursor()
@@ -1072,8 +1082,8 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
                     FROM chat_review_messages
                     WHERE session_id = ?
                     ORDER BY created_at ASC
-                    LIMIT ?
-                ''', (session_id, limit))
+                    LIMIT ? OFFSET ?
+                ''', (session_id, limit, offset))
 
                 messages = []
                 for row in cursor.fetchall():
@@ -1087,6 +1097,155 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
         except sqlite3.DatabaseError as e:
             logger.error(f"Error getting chat messages: {e}")
             return []
+
+    def get_latest_session(
+        self,
+        project_id: int,
+        user_id: str
+    ) -> dict | None:
+        """获取用户的最新会话"""
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+                cursor.execute('''
+                    SELECT session_id, project_id, user_id, branch, title,
+                           created_at, updated_at, message_count
+                    FROM chat_review_sessions
+                    WHERE project_id = ? AND user_id = ?
+                    ORDER BY updated_at DESC
+                    LIMIT 1
+                ''', (project_id, user_id))
+                row = cursor.fetchone()
+                if row:
+                    return {
+                        'session_id': row[0],
+                        'project_id': row[1],
+                        'user_id': row[2],
+                        'branch': row[3],
+                        'title': row[4],
+                        'created_at': row[5],
+                        'updated_at': row[6],
+                        'message_count': row[7]
+                    }
+                return None
+        except sqlite3.DatabaseError as e:
+            logger.error(f"Error getting latest session: {e}")
+            return None
+
+    def search_chat_messages(
+        self,
+        session_id: str,
+        keyword: str,
+        limit: int = 20
+    ) -> list[dict]:
+        """搜索会话中的消息"""
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+                cursor.execute('''
+                    SELECT id, session_id, role, content, created_at
+                    FROM chat_review_messages
+                    WHERE session_id = ? AND content LIKE ?
+                    ORDER BY created_at DESC
+                    LIMIT ?
+                ''', (session_id, f'%{keyword}%', limit))
+                messages = []
+                for row in cursor.fetchall():
+                    messages.append({
+                        'id': row[0],
+                        'session_id': row[1],
+                        'role': row[2],
+                        'content': row[3],
+                        'created_at': row[4]
+                    })
+                return messages
+        except sqlite3.DatabaseError as e:
+            logger.error(f"Error searching chat messages: {e}")
+            return []
+
+    def get_message_by_id(
+        self,
+        message_id: int
+    ) -> dict | None:
+        """根据 ID 获取消息"""
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+                cursor.execute('''
+                    SELECT id, session_id, role, content, created_at
+                    FROM chat_review_messages
+                    WHERE id = ?
+                ''', (message_id,))
+                row = cursor.fetchone()
+                if row:
+                    return {
+                        'id': row[0],
+                        'session_id': row[1],
+                        'role': row[2],
+                        'content': row[3],
+                        'created_at': row[4]
+                    }
+                return None
+        except sqlite3.DatabaseError as e:
+            logger.error(f"Error getting message by id: {e}")
+            return None
+
+    def update_chat_message(
+        self,
+        message_id: int,
+        content: str
+    ) -> bool:
+        """更新对话消息（编辑功能）"""
+        try:
+            import time
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+                cursor.execute('''
+                    UPDATE chat_review_messages
+                    SET content = ?
+                    WHERE id = ?
+                ''', (content, message_id))
+                conn.commit()
+                # 更新会话的 updated_at 时间戳
+                cursor.execute('''
+                    UPDATE chat_review_sessions
+                    SET updated_at = ?
+                    WHERE session_id = (
+                        SELECT session_id FROM chat_review_messages WHERE id = ?
+                    )
+                ''', (int(time.time()), message_id))
+                conn.commit()
+                return cursor.rowcount > 0
+        except sqlite3.DatabaseError as e:
+            logger.error(f"Error updating chat message: {e}")
+            return False
+
+    def delete_chat_message(
+        self,
+        message_id: int
+    ) -> bool:
+        """删除对话消息（软删除）"""
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+                # SQLite 不直接支持软删除，这里使用物理删除
+                # 如果需要软删除，需要修改表结构添加 is_deleted 字段
+                cursor.execute('DELETE FROM chat_review_messages WHERE id = ?', (message_id,))
+                conn.commit()
+                # 更新会话的消息数量
+                cursor.execute('''
+                    UPDATE chat_review_sessions
+                    SET message_count = message_count - 1,
+                        updated_at = ?
+                    WHERE session_id = (
+                        SELECT session_id FROM chat_review_messages WHERE id = ?
+                    )
+                ''', (int(time.time()), message_id))
+                conn.commit()
+                return cursor.rowcount > 0
+        except sqlite3.DatabaseError as e:
+            logger.error(f"Error deleting chat message: {e}")
+            return False
 
     # ==================== 文件审查记录相关方法 ====================
 

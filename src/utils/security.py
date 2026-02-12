@@ -9,7 +9,6 @@ import re
 import secrets
 from typing import Any
 
-
 # ===== 密码哈希和验证 =====
 
 def hash_password(password: str) -> str:

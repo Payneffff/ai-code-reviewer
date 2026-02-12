@@ -1,86 +1,107 @@
 """
-MySQL database implementation
-MySQL 数据库实现，处理 MySQL 特定语法
+异步MySQL数据库实现 - 使用aiomysql驱动
+Async MySQL database implementation using aiomysql driver
+提供高性能的异步数据库操作和优化的连接池管理
 """
 
 import json
 import time
-from urllib.parse import quote_plus
 
-import pandas as pd
-import pymysql
-from sqlalchemy import create_engine
+import aiomysql
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.orm import sessionmaker
 
 from src.database.base import BaseDatabase
-from src.database.mysql_user_impl import MySQLUserMixin
-from src.entity.project_entity import ProjectEntity
-from src.entity.report_entity import ReportEntity
-from src.entity.review_entity import MergeRequestReviewEntity, PushReviewEntity
 from src.utils.log import logger
 
 
-class MySQLDatabase(MySQLUserMixin, BaseDatabase):
-    """MySQL 数据库实现"""
+class AsyncMySQLDatabase(BaseDatabase):
+    """异步MySQL数据库实现 - 使用连接池和异步IO"""
 
-    def __init__(self, host: str, port: int, username: str, password: str, database: str):
+    def __init__(
+        self,
+        host: str,
+        port: int,
+        username: str,
+        password: str,
+        database: str,
+        pool_size: int = 10,
+        max_overflow: int = 20,
+        pool_timeout: int = 30,
+        pool_recycle: int = 3600
+    ):
         """
-        初始化 MySQL 数据库
+        初始化异步MySQL数据库（优化连接池配置）
 
         Args:
-            host: MySQL 主机地址
-            port: MySQL 端口
+            host: MySQL主机地址
+            port: MySQL端口
             username: 用户名
             password: 密码
             database: 数据库名称
+            pool_size: 连接池大小（默认10）- 适合300日活用户
+            max_overflow: 最大溢出连接数（默认20）- 高峰期使用
+            pool_timeout: 连接池超时秒数（默认30）
+            pool_recycle: 连接回收时间秒数（默认3600，1小时）
         """
         self.host = host
         self.port = port
         self.username = username
         self.password = password
         self.database = database
-        self.connection_params = {
+
+        # ==================== 连接池配置 ====================
+        # 计算公式：pool_size + max_overflow = 最大并发连接数
+        # 300日活用户 ≈ 25-37次查询/小时，峰值约50-100次/分钟
+        # 配置10+20=30个连接足够支撑
+        self.pool_config = {
             'host': host,
             'port': port,
             'user': username,
             'password': password,
-            'database': database,
+            'db': database,
             'charset': 'utf8mb4',
-            'autocommit': True
+            'autocommit': False,  # 使用事务管理
+            'pool_size': pool_size,  # 常驻连接池大小
+            'max_overflow': max_overflow,  # 额外连接数
+            'pool_timeout': pool_timeout,  # 获取连接超时
+            'pool_recycle': pool_recycle,  # 连接回收时间（避免MySQL超时断开）
+            'echo': False  # 生产环境关闭SQL日志
         }
 
-        # 创建连接池包装器（供 MySQLUserMixin 使用）
-        class ConnectionPool:
-            """简单的 MySQL 连接池包装器"""
-            def __init__(self, params):
-                self.params = params
-
-            def get_connection(self):
-                """获取新连接"""
-                return pymysql.connect(**self.params)
-
-        self.connection_pool = ConnectionPool(self.connection_params)
-
-        # 创建 SQLAlchemy engine（用于 pandas）
-        # 对密码进行 URL 编码，避免特殊字符导致解析错误
-        encoded_password = quote_plus(self.password)
-        database_url = (
-            f"mysql+pymysql://{self.username}:{encoded_password}@"
-            f"{self.host}:{self.port}/{self.database}?charset=utf8mb4"
+        # 创建异步引擎（SQLAlchemy 2.0+ 语法）
+        database_url = f"mysql+aiomysql://{username}:{password}@{host}:{port}/{database}?charset=utf8mb4"
+        self.async_engine = create_async_engine(
+            database_url,
+            pool_size=pool_size,
+            max_overflow=max_overflow,
+            pool_timeout=pool_timeout,
+            pool_recycle=pool_recycle,
+            pool_pre_ping=True,  # 连接前检查有效性
+            echo=False
         )
-        self.engine = create_engine(database_url)
 
-    def _get_connection(self):
-        """获取 MySQL 连接"""
-        return self.connection_pool.get_connection()
+        # 创建会话工厂
+        self.async_session_factory = sessionmaker(
+            bind=self.async_engine,
+            class_=AsyncSession,
+            expire_on_commit=False
+        )
 
-    def init_db(self) -> None:
+        logger.info(f"异步MySQL连接池已初始化: pool_size={pool_size}, max_overflow={max_overflow}")
+
+    async def _get_connection(self) -> aiomysql.Connection:
+        """获取异步MySQL连接"""
+        return await aiomysql.connect(**self.pool_config)
+
+    async def init_db(self) -> None:
         """初始化数据库表结构"""
         try:
-            conn = self._get_connection()
-            cursor = conn.cursor()
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
 
             # 创建 mr_review_log 表
-            cursor.execute('''
+            await cursor.execute('''
                 CREATE TABLE IF NOT EXISTS mr_review_log (
                     id INT AUTO_INCREMENT PRIMARY KEY COMMENT '自增主键',
                     project_name VARCHAR(255) COMMENT '项目名称',
@@ -90,7 +111,7 @@ class MySQLDatabase(MySQLUserMixin, BaseDatabase):
                     updated_at BIGINT COMMENT '更新时间戳（秒）',
                     commit_messages TEXT COMMENT '提交信息',
                     score INT COMMENT '审查分数（0-100）',
-                    url VARCHAR(500) COMMENT 'MR 链接',
+                    url VARCHAR(500) COMMENT 'MR链接',
                     review_result TEXT COMMENT '审查结果内容',
                     additions INT DEFAULT 0 COMMENT '新增行数',
                     deletions INT DEFAULT 0 COMMENT '删除行数',
@@ -99,11 +120,11 @@ class MySQLDatabase(MySQLUserMixin, BaseDatabase):
                     processed_at BIGINT COMMENT '处理时间',
                     process_note TEXT COMMENT '处理备注',
                     INDEX idx_mr_updated (updated_at DESC)
-                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='MR 审查记录表'
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='MR审查记录表'
             ''')
 
             # 创建 push_review_log 表
-            cursor.execute('''
+            await cursor.execute('''
                 CREATE TABLE IF NOT EXISTS push_review_log (
                     id INT AUTO_INCREMENT PRIMARY KEY COMMENT '自增主键',
                     project_name VARCHAR(255) COMMENT '项目名称',
@@ -115,91 +136,49 @@ class MySQLDatabase(MySQLUserMixin, BaseDatabase):
                     review_result TEXT COMMENT '审查结果内容',
                     additions INT DEFAULT 0 COMMENT '新增行数',
                     deletions INT DEFAULT 0 COMMENT '删除行数',
-                    url VARCHAR(500) COMMENT 'Push 链接',
+                    url VARCHAR(500) COMMENT 'Push链接',
                     status VARCHAR(50) DEFAULT 'pending' COMMENT '处理状态',
                     processed_by VARCHAR(100) COMMENT '处理人',
                     processed_at BIGINT COMMENT '处理时间',
                     process_note TEXT COMMENT '处理备注',
                     INDEX idx_push_updated (updated_at DESC)
-                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Push 审查记录表'
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Push审查记录表'
             ''')
 
             # 创建 projects 表
-            cursor.execute('''
+            await cursor.execute('''
                 CREATE TABLE IF NOT EXISTS projects (
                     id INT AUTO_INCREMENT PRIMARY KEY COMMENT '自增主键',
                     name VARCHAR(255) NOT NULL UNIQUE COMMENT '项目名称（唯一）',
-                    url VARCHAR(500) COMMENT '项目 URL',
+                    url VARCHAR(500) COMMENT '项目URL',
                     description TEXT COMMENT '项目描述',
-                    avatar_url VARCHAR(500) COMMENT '项目头像 URL',
+                    avatar_url VARCHAR(500) COMMENT '项目头像URL',
                     namespace VARCHAR(255) COMMENT '项目命名空间',
                     created_at BIGINT DEFAULT 0 COMMENT '创建时间戳（秒）',
                     updated_at BIGINT DEFAULT 0 COMMENT '更新时间戳（秒）',
                     last_activity_at BIGINT DEFAULT 0 COMMENT '最后活动时间戳（秒）',
-                    repository_url VARCHAR(500) COMMENT '仓库 URL',
+                    repository_url VARCHAR(500) COMMENT '仓库URL',
                     default_branch VARCHAR(100) COMMENT '默认分支',
                     developers TEXT COMMENT '开发者列表（JSON）',
                     stats TEXT COMMENT '项目统计信息（JSON）',
-                    gitlab_project_id INT COMMENT 'GitLab 项目 ID',
+                    gitlab_project_id INT COMMENT 'GitLab项目ID',
                     language VARCHAR(100) COMMENT '主要编程语言（JSON）',
                     architecture VARCHAR(100) COMMENT '架构类型（JSON）',
-                    custom_system_prompt TEXT COMMENT '项目自定义 System Prompt',
-                    custom_user_prompt TEXT COMMENT '项目自定义 User Prompt',
+                    custom_system_prompt TEXT COMMENT '项目自定义System Prompt',
+                    custom_user_prompt TEXT COMMENT '项目自定义User Prompt',
                     use_custom_prompt TINYINT(1) DEFAULT 0 COMMENT '是否启用自定义提示词',
                     INDEX idx_name (name),
                     INDEX idx_namespace (namespace)
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='项目信息表'
             ''')
 
-            # 检查并添加缺失的列（向后兼容）
-            tables = ["mr_review_log", "push_review_log"]
-            columns = ["additions", "deletions"]
-            for table in tables:
-                cursor.execute(f"SHOW COLUMNS FROM {table}")
-                current_columns = [col[0] for col in cursor.fetchall()]
-                for column in columns:
-                    if column not in current_columns:
-                        cursor.execute(f"ALTER TABLE {table} ADD COLUMN {column} INT DEFAULT 0")
-
-            # ===== 新增: 为 push_review_log 添加 url 字段 =====
-            cursor.execute("SHOW COLUMNS FROM push_review_log")
-            push_columns = [col[0] for col in cursor.fetchall()]
-            if 'url' not in push_columns:
-                cursor.execute("ALTER TABLE push_review_log ADD COLUMN url VARCHAR(500)")
-                logger.info("Added url column to push_review_log table")
-
-            # ===== 新增: 为 projects 表添加 gitlab_project_id 字段 =====
-            cursor.execute("SHOW COLUMNS FROM projects")
-            project_columns = [col[0] for col in cursor.fetchall()]
-            if 'gitlab_project_id' not in project_columns:
-                cursor.execute("ALTER TABLE projects ADD COLUMN gitlab_project_id INT")
-                logger.info("Added gitlab_project_id column to projects table")
-
-            # ===== 数据库迁移: 为 projects 表添加新字段 =====
-            if 'language' not in project_columns:
-                cursor.execute("ALTER TABLE projects ADD COLUMN language VARCHAR(100)")
-                logger.info("Added language column to projects table")
-            if 'architecture' not in project_columns:
-                cursor.execute("ALTER TABLE projects ADD COLUMN architecture VARCHAR(100)")
-                logger.info("Added architecture column to projects table")
-            # 新增: 自定义提示词字段
-            if 'custom_system_prompt' not in project_columns:
-                cursor.execute("ALTER TABLE projects ADD COLUMN custom_system_prompt TEXT")
-                logger.info("Added custom_system_prompt column to projects table")
-            if 'custom_user_prompt' not in project_columns:
-                cursor.execute("ALTER TABLE projects ADD COLUMN custom_user_prompt TEXT")
-                logger.info("Added custom_user_prompt column to projects table")
-            if 'use_custom_prompt' not in project_columns:
-                cursor.execute("ALTER TABLE projects ADD COLUMN use_custom_prompt TINYINT(1) DEFAULT 0")
-                logger.info("Added use_custom_prompt column to projects table")
-
-            # ===== 新增: 创建 file_review_log 表 =====
-            cursor.execute('''
+            # 创建 file_review_log 表
+            await cursor.execute('''
                 CREATE TABLE IF NOT EXISTS file_review_log (
                     id INT AUTO_INCREMENT PRIMARY KEY COMMENT '自增主键',
-                    project_id INT NOT NULL COMMENT '项目 ID',
+                    project_id INT NOT NULL COMMENT '项目ID',
                     project_name VARCHAR(255) NOT NULL COMMENT '项目名称',
-                    user_id VARCHAR(100) NOT NULL COMMENT '用户 ID',
+                    user_id VARCHAR(100) NOT NULL COMMENT '用户ID',
                     branch VARCHAR(255) NOT NULL COMMENT '分支名称',
                     file_paths TEXT NOT NULL COMMENT '文件路径列表（JSON）',
                     review_result TEXT COMMENT '审查结果内容',
@@ -219,883 +198,51 @@ class MySQLDatabase(MySQLUserMixin, BaseDatabase):
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='文件审查记录表'
             ''')
 
-            # ===== 新增: 为现有表添加性能索引 =====
-            # MR 审查记录表索引
-            try:
-                cursor.execute('''
-                    CREATE INDEX idx_mr_updated ON mr_review_log(updated_at DESC)
-                    IF NOT EXISTS
-                ''')
-            except Exception:
-                pass  # 索引可能已存在
+            # 创建对话审查相关表
+            await self._init_chat_review_db(cursor)
 
-            # Push 审查记录表索引
-            try:
-                cursor.execute('''
-                    CREATE INDEX idx_push_updated ON push_review_log(updated_at DESC)
-                    IF NOT EXISTS
-                ''')
-            except Exception:
-                pass  # 索引可能已存在
-
-            # ===== 新增: 为审查日志表添加处理状态相关字段 =====
-            review_tables = ["mr_review_log", "push_review_log", "file_review_log"]
-            process_columns = ["status", "processed_by", "processed_at", "process_note"]
-            for table in review_tables:
-                try:
-                    cursor.execute(f"SHOW COLUMNS FROM {table}")
-                    current_columns = [col[0] for col in cursor.fetchall()]
-                    for column in process_columns:
-                        if column not in current_columns:
-                            if column == "status":
-                                cursor.execute(f"ALTER TABLE {table} ADD COLUMN status VARCHAR(50) DEFAULT 'pending'")
-                            elif column == "processed_by":
-                                cursor.execute(f"ALTER TABLE {table} ADD COLUMN processed_by VARCHAR(100)")
-                            elif column == "processed_at":
-                                cursor.execute(f"ALTER TABLE {table} ADD COLUMN processed_at BIGINT")
-                            elif column == "process_note":
-                                cursor.execute(f"ALTER TABLE {table} ADD COLUMN process_note TEXT")
-                            logger.info(f"Added {column} column to {table} table")
-                except Exception as e:
-                    logger.warning(f"Error adding columns to {table}: {e}")
-
-            # ===== 初始化用户管理表 =====
-            cursor.execute(MySQLUserMixin.USERS_TABLE_SQL)
-            cursor.execute(MySQLUserMixin.PROJECT_MEMBERS_TABLE_SQL)
-            logger.info("MySQL 用户管理表初始化成功")
-
-            # ===== Phase 1: 智能问题分类与分级系统表 =====
-            # 创建 review_issues 表
-            cursor.execute('''
-                CREATE TABLE IF NOT EXISTS review_issues (
-                    id INT AUTO_INCREMENT PRIMARY KEY COMMENT '主键ID',
-                    review_log_id INT NOT NULL COMMENT '审查日志ID',
-                    issue_type VARCHAR(20) NOT NULL COMMENT '问题类型',
-                    severity VARCHAR(10) NOT NULL COMMENT '严重程度',
-                    rule_id VARCHAR(50) COMMENT '规则ID',
-                    title VARCHAR(200) COMMENT '问题标题',
-                    description TEXT COMMENT '问题描述',
-                    file_path VARCHAR(500) COMMENT '文件路径',
-                    line_number INT COMMENT '行号',
-                    suggestion TEXT COMMENT '修复建议',
-                    confidence DECIMAL(3,2) COMMENT '置信度',
-                    is_false_positive BOOLEAN DEFAULT 0 COMMENT '是否误报',
-                    created_at BIGINT DEFAULT 0 COMMENT '创建时间戳',
-                    updated_at BIGINT DEFAULT 0 COMMENT '更新时间戳',
-                    INDEX idx_review_log (review_log_id),
-                    INDEX idx_type_severity (issue_type, severity)
-                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='审查问题表'
-            ''')
-
-            # 创建 false_positive_rules 表
-            cursor.execute('''
-                CREATE TABLE IF NOT EXISTS false_positive_rules (
-                    id INT AUTO_INCREMENT PRIMARY KEY COMMENT '主键ID',
-                    project_id INT COMMENT '项目ID',
-                    rule_id VARCHAR(50) NOT NULL COMMENT '规则ID',
-                    file_pattern VARCHAR(200) COMMENT '文件匹配模式',
-                    line_pattern VARCHAR(500) COMMENT '代码行匹配模式',
-                    created_by INT COMMENT '创建人ID',
-                    created_at BIGINT DEFAULT 0 COMMENT '创建时间戳',
-                    INDEX idx_project_rule (project_id, rule_id)
-                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='误报规则表'
-            ''')
-            logger.info("MySQL 智能问题分类表初始化成功")
-
-            # 创建 report_records 表
-            cursor.execute('''
-                CREATE TABLE IF NOT EXISTS report_records (
-                    id INT AUTO_INCREMENT PRIMARY KEY COMMENT '自增主键',
-                    report_type VARCHAR(20) NOT NULL COMMENT '报告类型：daily/weekly/monthly',
-                    report_title VARCHAR(200) NOT NULL COMMENT '报告标题',
-                    report_content TEXT NOT NULL COMMENT '报告内容（Markdown）',
-                    start_time BIGINT NOT NULL COMMENT '统计开始时间戳',
-                    end_time BIGINT NOT NULL COMMENT '统计结束时间戳',
-                    generated_at BIGINT NOT NULL COMMENT '生成时间戳',
-                    summary TEXT COMMENT '统计摘要（JSON）',
-                    file_path VARCHAR(500) COMMENT '导出文件路径',
-                    status VARCHAR(20) DEFAULT 'completed' COMMENT '状态：completed/failed',
-                    INDEX idx_report_type (report_type),
-                    INDEX idx_report_generated_at (generated_at DESC)
-                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='报告记录表'
-            ''')
-            logger.info("MySQL 报告记录表初始化成功")
-
-            # ===== 初始化对话审查数据库表 =====
-            self.init_chat_review_db()
-
-            conn.commit()
-            conn.close()
-            logger.info(f"MySQL 数据库初始化成功: {self.host}:{self.port}/{self.database}")
+            await conn.commit()
+            await cursor.close()
+            await conn.close()
+            logger.info(f"异步MySQL数据库初始化成功: {self.host}:{self.port}/{self.database}")
         except Exception as e:
-            logger.error(f"MySQL database initialization failed: {e}")
+            logger.error(f"异步MySQL数据库初始化失败: {e}")
             raise
 
-    def insert_mr_review_log(self, entity: MergeRequestReviewEntity) -> None:
-        """插入 MR 审查记录"""
-        try:
-            conn = self._get_connection()
-            cursor = conn.cursor()
-            cursor.execute('''
-                INSERT INTO mr_review_log
-                (project_name, author, source_branch, target_branch, updated_at,
-                 commit_messages, score, url, review_result, additions, deletions)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-            ''',
-            (entity.project_name, entity.author, entity.source_branch,
-             entity.target_branch, entity.updated_at, entity.commit_messages,
-             entity.score, entity.url, entity.review_result,
-             entity.additions, entity.deletions))
-            conn.commit()
-            conn.close()
-        except Exception as e:
-            logger.error(f"Error inserting MR review log: {e}")
-            raise
-
-    def get_mr_review_logs(
-        self,
-        authors: list[str] | None = None,
-        project_names: list[str] | None = None,
-        status: str | None = None,
-        updated_at_gte: int | None = None,
-        updated_at_lte: int | None = None,
-        limit: int = 50,
-        offset: int = 0
-    ) -> tuple[pd.DataFrame, int]:
-        """查询 MR 审查记录（支持分页）"""
-        try:
-            conn = self._get_connection()
-            cursor = conn.cursor()
-
-            # 构建查询条件
-            where_clause = "WHERE 1=1"
-            params = []
-
-            if authors:
-                placeholders = ','.join(['%s'] * len(authors))
-                where_clause += f" AND author IN ({placeholders})"
-                params.extend(authors)
-
-            if project_names:
-                placeholders = ','.join(['%s'] * len(project_names))
-                where_clause += f" AND project_name IN ({placeholders})"
-                params.extend(project_names)
-
-            if status:
-                where_clause += " AND status = %s"
-                params.append(status)
-
-            if updated_at_gte is not None:
-                where_clause += " AND updated_at >= %s"
-                params.append(updated_at_gte)
-
-            if updated_at_lte is not None:
-                where_clause += " AND updated_at <= %s"
-                params.append(updated_at_lte)
-
-            # 查询总数
-            count_query = f"SELECT COUNT(*) FROM mr_review_log {where_clause}"
-            cursor.execute(count_query, params)
-            total = cursor.fetchone()[0]
-
-            # 查询数据
-            query = f"""
-                SELECT id, project_name, author, source_branch, target_branch, updated_at,
-                       commit_messages, score, url, review_result, additions, deletions,
-                       status, processed_by, processed_at, process_note
-                FROM mr_review_log
-                {where_clause}
-                ORDER BY updated_at DESC
-                LIMIT %s OFFSET %s
-            """
-            params.extend([limit, offset])
-            df = pd.read_sql_query(sql=query, con=self.engine, params=tuple(params))
-            conn.close()
-
-            return df, total
-        except Exception as e:
-            logger.error(f"Error retrieving MR review logs: {e}")
-            return pd.DataFrame(), 0
-
-    def insert_push_review_log(self, entity: PushReviewEntity) -> None:
-        """插入 Push 审查记录"""
-        try:
-            conn = self._get_connection()
-            cursor = conn.cursor()
-            cursor.execute('''
-                INSERT INTO push_review_log
-                (project_name, author, branch, updated_at, commit_messages,
-                 score, review_result, additions, deletions, url)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-            ''',
-            (entity.project_name, entity.author, entity.branch,
-             entity.updated_at, entity.commit_messages, entity.score,
-             entity.review_result, entity.additions, entity.deletions,
-             entity.url))  # 新增 url 字段
-            conn.commit()
-            conn.close()
-        except Exception as e:
-            logger.error(f"Error inserting push review log: {e}")
-            raise
-
-    def get_push_review_logs(
-        self,
-        authors: list[str] | None = None,
-        project_names: list[str] | None = None,
-        status: str | None = None,
-        updated_at_gte: int | None = None,
-        updated_at_lte: int | None = None,
-        limit: int = 50,
-        offset: int = 0
-    ) -> tuple[pd.DataFrame, int]:
-        """查询 Push 审查记录（支持分页）"""
-        try:
-            conn = self._get_connection()
-            cursor = conn.cursor()
-
-            # 构建查询条件
-            where_clause = "WHERE 1=1"
-            params = []
-
-            if authors:
-                placeholders = ','.join(['%s'] * len(authors))
-                where_clause += f" AND author IN ({placeholders})"
-                params.extend(authors)
-
-            if project_names:
-                placeholders = ','.join(['%s'] * len(project_names))
-                where_clause += f" AND project_name IN ({placeholders})"
-                params.extend(project_names)
-
-            if status:
-                where_clause += " AND status = %s"
-                params.append(status)
-
-            if updated_at_gte is not None:
-                where_clause += " AND updated_at >= %s"
-                params.append(updated_at_gte)
-
-            if updated_at_lte is not None:
-                where_clause += " AND updated_at <= %s"
-                params.append(updated_at_lte)
-
-            # 查询总数
-            count_query = f"SELECT COUNT(*) FROM push_review_log {where_clause}"
-            cursor.execute(count_query, params)
-            total = cursor.fetchone()[0]
-
-            # 查询数据
-            query = f"""
-                SELECT id, project_name, author, branch, updated_at, commit_messages,
-                       score, url, review_result, additions, deletions,
-                       status, processed_by, processed_at, process_note
-                FROM push_review_log
-                {where_clause}
-                ORDER BY updated_at DESC
-                LIMIT %s OFFSET %s
-            """
-            params.extend([limit, offset])
-            df = pd.read_sql_query(sql=query, con=self.engine, params=tuple(params))
-            conn.close()
-
-            return df, total
-        except Exception as e:
-            logger.error(f"Error retrieving push review logs: {e}")
-            return pd.DataFrame(), 0
-
-    def test_connection(self) -> bool:
-        """测试数据库连接"""
-        try:
-            conn = self._get_connection()
-            cursor = conn.cursor()
-            cursor.execute("SELECT 1")
-            cursor.fetchone()
-            conn.close()
-            return True
-        except Exception as e:
-            logger.error(f"MySQL connection test failed: {e}")
-            return False
-
-    # ==================== 项目相关方法 ====================
-
-    def insert_project(self, project: ProjectEntity) -> int:
-        """插入或更新项目信息"""
-        try:
-            conn = self._get_connection()
-            cursor = conn.cursor()
-
-            # MySQL 使用 ON DUPLICATE KEY UPDATE 语法
-            cursor.execute('''
-                INSERT INTO projects
-                (name, url, description, avatar_url, namespace, created_at, updated_at,
-                 last_activity_at, repository_url, default_branch, developers, stats, gitlab_project_id, language, architecture)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                ON DUPLICATE KEY UPDATE
-                    url = VALUES(url),
-                    description = VALUES(description),
-                    avatar_url = VALUES(avatar_url),
-                    namespace = VALUES(namespace),
-                    updated_at = VALUES(updated_at),
-                    last_activity_at = VALUES(last_activity_at),
-                    repository_url = VALUES(repository_url),
-                    default_branch = VALUES(default_branch),
-                    developers = VALUES(developers),
-                    stats = VALUES(stats),
-                    gitlab_project_id = VALUES(gitlab_project_id),
-                    language = VALUES(language),
-                    architecture = VALUES(architecture)
-            ''', (
-                project.name, project.url, project.description, project.avatar_url,
-                project.namespace, project.created_at, project.updated_at,
-                project.last_activity_at, project.repository_url, project.default_branch,
-                json.dumps(project.developers, ensure_ascii=False),
-                json.dumps(project.stats, ensure_ascii=False),
-                project.gitlab_project_id,
-                project.language,
-                project.architecture
-            ))
-
-            conn.commit()
-
-            # 获取插入/更新的项目 ID
-            cursor.execute('SELECT id FROM projects WHERE name = %s', (project.name,))
-            result = cursor.fetchone()
-            conn.close()
-
-            return result[0] if result else 0
-        except Exception as e:
-            logger.error(f"Error inserting project: {e}")
-            raise
-
-    def get_project(self, project_id: int) -> ProjectEntity | None:
-        """根据 ID 获取项目"""
-        try:
-            conn = self._get_connection()
-            cursor = conn.cursor()
-            cursor.execute('''
-                SELECT id, name, url, description, avatar_url, namespace,
-                       created_at, updated_at, last_activity_at,
-                       repository_url, default_branch, developers, stats, gitlab_project_id, language, architecture
-                FROM projects
-                WHERE id = %s
-            ''', (project_id,))
-            row = cursor.fetchone()
-            conn.close()
-
-            if row:
-                return ProjectEntity(
-                    id=row[0],
-                    name=row[1],
-                    url=row[2],
-                    description=row[3],
-                    avatar_url=row[4],
-                    namespace=row[5],
-                    created_at=row[6],
-                    updated_at=row[7],
-                    last_activity_at=row[8],
-                    repository_url=row[9],
-                    default_branch=row[10],
-                    developers=json.loads(row[11]) if row[11] else [],
-                    stats=json.loads(row[12]) if row[12] else {},
-                    gitlab_project_id=row[13],
-                    language=row[14],
-                    architecture=row[15]
-                )
-            return None
-        except Exception as e:
-            logger.error(f"Error getting project: {e}")
-            return None
-
-    def get_project_by_name(self, name: str) -> ProjectEntity | None:
-        """根据名称获取项目"""
-        try:
-            conn = self._get_connection()
-            cursor = conn.cursor()
-            cursor.execute('''
-                SELECT id, name, url, description, avatar_url, namespace,
-                       created_at, updated_at, last_activity_at,
-                       repository_url, default_branch, developers, stats, gitlab_project_id, language, architecture
-                FROM projects
-                WHERE name = %s
-            ''', (name,))
-            row = cursor.fetchone()
-            conn.close()
-
-            if row:
-                return ProjectEntity(
-                    id=row[0],
-                    name=row[1],
-                    url=row[2],
-                    description=row[3],
-                    avatar_url=row[4],
-                    namespace=row[5],
-                    created_at=row[6],
-                    updated_at=row[7],
-                    last_activity_at=row[8],
-                    repository_url=row[9],
-                    default_branch=row[10],
-                    developers=json.loads(row[11]) if row[11] else [],
-                    stats=json.loads(row[12]) if row[12] else {},
-                    gitlab_project_id=row[13],
-                    language=row[14],
-                    architecture=row[15]
-                )
-            return None
-        except Exception as e:
-            logger.error(f"Error getting project by name: {e}")
-            return None
-
-    def list_projects(
-        self,
-        limit: int = 50,
-        offset: int = 0,
-        search: str | None = None
-    ) -> tuple[pd.DataFrame, int]:
-        """获取项目列表"""
-        try:
-            conn = self._get_connection()
-            cursor = conn.cursor()
-
-            # 查询总数
-            count_query = "SELECT COUNT(*) FROM projects"
-            count_params = []
-
-            if search:
-                count_query += " WHERE name LIKE %s"
-                count_params.append(f"%{search}%")
-
-            cursor.execute(count_query, count_params)
-            total = cursor.fetchone()[0]
-
-            # 查询数据
-            query = '''
-                SELECT id, name, url, description, avatar_url, namespace,
-                       created_at, updated_at, last_activity_at,
-                       repository_url, default_branch, developers, stats, gitlab_project_id, language, architecture
-                FROM projects
-            '''
-            params = []
-
-            if search:
-                query += " WHERE name LIKE %s"
-                params.append(f"%{search}%")
-
-            query += " ORDER BY updated_at DESC LIMIT %s OFFSET %s"
-            params.extend([limit, offset])
-
-            df = pd.read_sql_query(sql=query, con=self.engine, params=tuple(params))
-            conn.close()
-
-            return df, total
-        except Exception as e:
-            logger.error(f"Error listing projects: {e}")
-            return pd.DataFrame(), 0
-
-    def update_project(self, project: ProjectEntity) -> bool:
-        """更新项目信息"""
-        try:
-            conn = self._get_connection()
-            cursor = conn.cursor()
-            cursor.execute('''
-                UPDATE projects
-                SET url = %s, description = %s, avatar_url = %s, namespace = %s,
-                    updated_at = %s, last_activity_at = %s, repository_url = %s,
-                    default_branch = %s, developers = %s, stats = %s, language = %s, architecture = %s
-                WHERE id = %s
-            ''', (
-                project.url, project.description, project.avatar_url, project.namespace,
-                project.updated_at, project.last_activity_at, project.repository_url,
-                project.default_branch, json.dumps(project.developers, ensure_ascii=False),
-                json.dumps(project.stats, ensure_ascii=False),
-                project.language, project.architecture, project.id
-            ))
-
-            conn.commit()
-            affected_rows = cursor.rowcount
-            conn.close()
-
-            return affected_rows > 0
-        except Exception as e:
-            logger.error(f"Error updating project: {e}")
-            return False
-
-    def get_project_stats(self, project_id: int) -> dict:
-        """获取项目统计信息"""
-        try:
-            # 获取项目基本信息
-            project = self.get_project(project_id)
-            if not project:
-                return {}
-
-            conn = self._get_connection()
-            cursor = conn.cursor()
-
-            # 从 MR 审查记录统计
-            cursor.execute('''
-                SELECT
-                    COUNT(*) as review_count,
-                    COALESCE(AVG(score), 0) as average_score,
-                    COALESCE(SUM(additions), 0) as total_additions,
-                    COALESCE(SUM(deletions), 0) as total_deletions,
-                    COUNT(DISTINCT author) as author_count
-                FROM mr_review_log
-                WHERE project_name = %s
-            ''', (project.name,))
-            mr_stats = cursor.fetchone()
-
-            # 从 Push 审查记录统计
-            cursor.execute('''
-                SELECT
-                    COUNT(*) as review_count,
-                    COALESCE(AVG(score), 0) as average_score,
-                    COALESCE(SUM(additions), 0) as total_additions,
-                    COALESCE(SUM(deletions), 0) as total_deletions,
-                    COUNT(DISTINCT author) as author_count
-                FROM push_review_log
-                WHERE project_name = %s
-            ''', (project.name,))
-            push_stats = cursor.fetchone()
-
-            conn.close()
-
-            # 合并统计
-            total_reviews = int((mr_stats[0] or 0) + (push_stats[0] or 0))
-            weighted_avg = 0
-            if total_reviews > 0:
-                mr_avg = float(mr_stats[1] or 0)
-                push_avg = float(push_stats[1] or 0)
-                mr_count = int(mr_stats[0] or 0)
-                push_count = int(push_stats[0] or 0)
-                weighted_avg = (mr_avg * mr_count + push_avg * push_count) / total_reviews
-
-            return {
-                'review_count': total_reviews,
-                'average_score': round(weighted_avg, 2) if weighted_avg else 0,
-                'total_additions': int((mr_stats[2] or 0) + (push_stats[2] or 0)),
-                'total_deletions': int((mr_stats[3] or 0) + (push_stats[3] or 0)),
-                'total_lines': int((mr_stats[2] or 0) + (push_stats[2] or 0) + (mr_stats[3] or 0) + (push_stats[3] or 0)),
-                'author_count': int(max(mr_stats[4] or 0, push_stats[4] or 0)),
-                'mr_review_count': int(mr_stats[0] or 0),
-                'push_review_count': int(push_stats[0] or 0)
-            }
-        except Exception as e:
-            logger.error(f"Error getting project stats: {e}")
-            return {}
-
-    def batch_get_project_stats(self, project_ids: list[int]) -> dict[int, dict]:
-        """
-        批量获取项目统计信息（优化 N+1 查询）
-        Batch get project statistics
-
-        Args:
-            project_ids: 项目 ID 列表
-
-        Returns:
-            Dict[int, dict]: 项目 ID 到统计信息的映射
-        """
-        try:
-            if not project_ids:
-                return {}
-
-            # 首先获取项目名称映射
-            project_name_map = {}
-            conn = self._get_connection()
-            cursor = conn.cursor()
-
-            placeholders = ','.join(['%s' for _ in project_ids])
-            cursor.execute(f'''
-                SELECT id, name FROM projects WHERE id IN ({placeholders})
-            ''', project_ids)
-
-            for row in cursor.fetchall():
-                project_name_map[row[0]] = row[1]
-
-            if not project_name_map:
-                conn.close()
-                return {}
-
-            # 批量查询 MR 审查统计
-            mr_placeholders = ','.join(['%s' for _ in project_name_map.values()])
-            mr_query = f'''
-                SELECT
-                    project_name,
-                    COUNT(*) as review_count,
-                    COALESCE(AVG(score), 0) as average_score,
-                    COALESCE(SUM(additions), 0) as total_additions,
-                    COALESCE(SUM(deletions), 0) as total_deletions,
-                    COUNT(DISTINCT author) as author_count
-                FROM mr_review_log
-                WHERE project_name IN ({mr_placeholders})
-                GROUP BY project_name
-            '''
-            cursor.execute(mr_query, list(project_name_map.values()))
-            mr_stats_map = {row[0]: row for row in cursor.fetchall()}
-
-            # 批量查询 Push 审查统计
-            push_query = f'''
-                SELECT
-                    project_name,
-                    COUNT(*) as review_count,
-                    COALESCE(AVG(score), 0) as average_score,
-                    COALESCE(SUM(additions), 0) as total_additions,
-                    COALESCE(SUM(deletions), 0) as total_deletions,
-                    COUNT(DISTINCT author) as author_count
-                FROM push_review_log
-                WHERE project_name IN ({mr_placeholders})
-                GROUP BY project_name
-            '''
-            cursor.execute(push_query, list(project_name_map.values()))
-            push_stats_map = {row[0]: row for row in cursor.fetchall()}
-
-            conn.close()
-
-            # 组合结果
-            result = {}
-            for project_id, project_name in project_name_map.items():
-                mr_stats = mr_stats_map.get(project_name, [0, 0, 0, 0, 0, 0])
-                push_stats = push_stats_map.get(project_name, [0, 0, 0, 0, 0, 0])
-
-                total_reviews = int((mr_stats[1] or 0) + (push_stats[1] or 0))
-                weighted_avg = 0
-                if total_reviews > 0:
-                    mr_avg = float(mr_stats[2] or 0)
-                    push_avg = float(push_stats[2] or 0)
-                    mr_count = int(mr_stats[1] or 0)
-                    push_count = int(push_stats[1] or 0)
-                    weighted_avg = (mr_avg * mr_count + push_avg * push_count) / total_reviews
-
-                result[project_id] = {
-                    'review_count': total_reviews,
-                    'average_score': round(weighted_avg, 2) if weighted_avg else 0,
-                    'total_additions': int((mr_stats[3] or 0) + (push_stats[3] or 0)),
-                    'total_deletions': int((mr_stats[4] or 0) + (push_stats[4] or 0)),
-                    'total_lines': int((mr_stats[3] or 0) + (push_stats[3] or 0) + (mr_stats[4] or 0) + (push_stats[4] or 0)),
-                    'author_count': int(max(mr_stats[5] or 0, push_stats[5] or 0)),
-                    'mr_review_count': int(mr_stats[1] or 0),
-                    'push_review_count': int(push_stats[1] or 0)
-                }
-
-            return result
-
-        except Exception as e:
-            logger.error(f"Error batch getting project stats: {e}")
-            return {}
-
-    # ==================== 文件审查记录相关方法 ====================
-
-    def get_review_log_detail(self, review_type: str, log_id: int) -> dict | None:
-        """获取审查记录详情"""
-        try:
-            import json
-            conn = self._get_connection()
-            cursor = conn.cursor()
-
-            if review_type == 'mr':
-                query = "SELECT * FROM mr_review_log WHERE id = %s"
-            elif review_type == 'push':
-                query = "SELECT * FROM push_review_log WHERE id = %s"
-            elif review_type == 'file':
-                query = "SELECT * FROM file_review_log WHERE id = %s"
-            else:
-                conn.close()
-                return None
-
-            cursor.execute(query, (log_id,))
-            row = cursor.fetchone()
-
-            if not row:
-                conn.close()
-                return None
-
-            # 获取列名
-            cursor.execute(f"SHOW COLUMNS FROM {review_type}_review_log")
-            columns = [col[0] for col in cursor.fetchall()]
-            detail = dict(zip(columns, row))
-
-            # 解析 JSON 字段
-            if review_type == 'file' and 'file_paths' in detail:
-                try:
-                    detail['file_paths'] = json.loads(detail['file_paths'])
-                except (json.JSONDecodeError, TypeError, KeyError):
-                    detail['file_paths'] = []
-
-            # 对于文件审查，将 user_id 映射为 author（保持与其他类型一致）
-            if review_type == 'file' and 'user_id' in detail:
-                detail['author'] = detail['user_id']
-
-            conn.close()
-            return detail
-
-        except Exception as e:
-            logger.error(f"Error getting review log detail: {e}")
-            return None
-
-    def insert_file_review_log(
-        self,
-        project_id: int,
-        project_name: str,
-        user_id: str,
-        branch: str,
-        file_paths: list[str],
-        review_result: str,
-        score: float,
-        additions: int = 0,
-        deletions: int = 0,
-        created_at: int | None = None
-    ) -> int:
-        """插入文件审查记录"""
-        try:
-            import json
-            conn = self._get_connection()
-            cursor = conn.cursor()
-            if created_at is None:
-                created_at = int(time.time())
-
-            # 调试日志：打印参数类型
-            logger.debug(f"insert_file_review_log params: project_id={project_id} (type={type(project_id)}), "
-                        f"project_name={project_name} (type={type(project_name)}), "
-                        f"user_id={user_id} (type={type(user_id)}), "
-                        f"branch={branch} (type={type(branch)}), "
-                        f"file_paths={file_paths} (type={type(file_paths)}), "
-                        f"score={score} (type={type(score)}), "
-                        f"additions={additions} (type={type(additions)}), "
-                        f"deletions={deletions} (type={type(deletions)}), "
-                        f"created_at={created_at} (type={type(created_at)})")
-
-            # 确保所有参数都是正确的类型
-            file_paths_json = json.dumps(file_paths) if isinstance(file_paths, (list, dict)) else str(file_paths)
-
-            cursor.execute('''
-                INSERT INTO file_review_log
-                (project_id, project_name, user_id, branch, file_paths,
-                 review_result, score, file_count, additions, deletions, created_at)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-            ''', (project_id, project_name, user_id, branch,
-                  file_paths_json, review_result, score,
-                  len(file_paths) if isinstance(file_paths, (list, tuple)) else 0, additions, deletions, created_at))
-            conn.commit()
-            last_id = cursor.lastrowid
-            conn.close()
-            return last_id
-        except Exception as e:
-            logger.error(f"Error inserting file review log: {e}")
-            logger.error(f"Params: project_id={project_id}, user_id={user_id}, file_paths={file_paths}")
-            raise
-
-    def get_file_review_logs(
-        self,
-        project_id: int | None = None,
-        user_id: str | None = None,
-        branch: str | None = None,
-        status: str | None = None,
-        project_names: list[str] | None = None,
-        limit: int = 50,
-        offset: int = 0
-    ) -> tuple[pd.DataFrame, int]:
-        """获取文件审查记录（支持分页）"""
-        try:
-            import json
-            conn = self._get_connection()
-            cursor = conn.cursor()
-
-            # 构建查询条件
-            where_clause = "WHERE 1=1"
-            params = []
-
-            if project_id is not None:
-                where_clause += " AND project_id = %s"
-                params.append(project_id)
-
-            if user_id:
-                where_clause += " AND user_id = %s"
-                params.append(user_id)
-
-            if branch:
-                where_clause += " AND branch = %s"
-                params.append(branch)
-
-            if status:
-                where_clause += " AND status = %s"
-                params.append(status)
-
-            if project_names:
-                placeholders = ','.join(['%s'] * len(project_names))
-                where_clause += f" AND project_name IN ({placeholders})"
-                params.extend(project_names)
-
-            # 查询总数
-            count_query = f"SELECT COUNT(*) FROM file_review_log {where_clause}"
-            cursor.execute(count_query, params)
-            total = cursor.fetchone()[0]
-
-            # 查询数据
-            query = f"""
-                SELECT id, project_id, project_name, user_id AS author, branch, file_paths,
-                       review_result, score, file_count, additions, deletions, created_at,
-                       status, processed_by, processed_at, process_note
-                FROM file_review_log
-                {where_clause}
-                ORDER BY created_at DESC
-                LIMIT %s OFFSET %s
-            """
-            params.extend([limit, offset])
-            df = pd.read_sql_query(query, self.engine, params=tuple(params))
-
-            # 解析 JSON 字段
-            if 'file_paths' in df.columns:
-                df['file_paths'] = df['file_paths'].apply(lambda x: json.loads(x) if x else [])
-
-            conn.close()
-            return df, total
-        except Exception as e:
-            logger.error(f"Error getting file review logs: {e}")
-            return pd.DataFrame(), 0
-
-    # ==================== 对话审查相关方法 ====================
-
-    def init_chat_review_db(self) -> None:
+    async def _init_chat_review_db(self, cursor) -> None:
         """初始化对话审查数据库表"""
-        try:
-            conn = self._get_connection()
-            cursor = conn.cursor()
+        # 创建会话表
+        await cursor.execute('''
+            CREATE TABLE IF NOT EXISTS chat_review_sessions (
+                id INT AUTO_INCREMENT PRIMARY KEY COMMENT '自增主键',
+                session_id VARCHAR(255) UNIQUE NOT NULL COMMENT '会话ID（唯一）',
+                project_id INT NOT NULL COMMENT '项目ID',
+                user_id VARCHAR(100) NOT NULL COMMENT '用户ID',
+                branch VARCHAR(255) COMMENT '分支名称',
+                title VARCHAR(500) COMMENT '会话标题',
+                tags TEXT COMMENT '标签列表（JSON）',
+                created_at BIGINT DEFAULT (UNIX_TIMESTAMP()) COMMENT '创建时间戳（秒）',
+                updated_at BIGINT DEFAULT (UNIX_TIMESTAMP()) COMMENT '更新时间戳（秒）',
+                message_count INT DEFAULT 0 COMMENT '消息数量',
+                is_deleted TINYINT(1) DEFAULT 0 COMMENT '软删除标记',
+                INDEX idx_session_project (project_id),
+                INDEX idx_session_user (user_id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='对话审查会话表'
+        ''')
 
-            # 创建会话表
-            cursor.execute('''
-                CREATE TABLE IF NOT EXISTS chat_review_sessions (
-                    id INT AUTO_INCREMENT PRIMARY KEY COMMENT '自增主键',
-                    session_id VARCHAR(255) UNIQUE NOT NULL COMMENT '会话 ID（唯一）',
-                    project_id INT NOT NULL COMMENT '项目 ID',
-                    user_id VARCHAR(100) NOT NULL COMMENT '用户 ID',
-                    branch VARCHAR(255) COMMENT '分支名称',
-                    title VARCHAR(500) COMMENT '会话标题',
-                    created_at BIGINT DEFAULT (UNIX_TIMESTAMP()) COMMENT '创建时间戳（秒）',
-                    updated_at BIGINT DEFAULT (UNIX_TIMESTAMP()) COMMENT '更新时间戳（秒）',
-                    message_count INT DEFAULT 0 COMMENT '消息数量',
-                    INDEX idx_session_project (project_id),
-                    INDEX idx_session_user (user_id)
-                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='对话审查会话表'
-            ''')
+        # 创建消息表
+        await cursor.execute('''
+            CREATE TABLE IF NOT EXISTS chat_review_messages (
+                id INT AUTO_INCREMENT PRIMARY KEY COMMENT '自增主键',
+                session_id VARCHAR(255) NOT NULL COMMENT '会话ID',
+                role VARCHAR(50) NOT NULL COMMENT '角色（user/assistant）',
+                content TEXT NOT NULL COMMENT '消息内容',
+                created_at BIGINT DEFAULT (UNIX_TIMESTAMP()) COMMENT '创建时间戳（秒）',
+                INDEX idx_message_session (session_id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='对话审查消息表'
+        ''')
 
-            # 创建消息表
-            cursor.execute('''
-                CREATE TABLE IF NOT EXISTS chat_review_messages (
-                    id INT AUTO_INCREMENT PRIMARY KEY COMMENT '自增主键',
-                    session_id VARCHAR(255) NOT NULL COMMENT '会话 ID',
-                    role VARCHAR(50) NOT NULL COMMENT '角色（user/assistant）',
-                    content TEXT NOT NULL COMMENT '消息内容',
-                    created_at BIGINT DEFAULT (UNIX_TIMESTAMP()) COMMENT '创建时间戳（秒）',
-                    INDEX idx_message_session (session_id)
-                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='对话审查消息表'
-            ''')
-
-            conn.commit()
-            conn.close()
-            logger.info("MySQL 对话审查数据库表初始化成功")
-        except Exception as e:
-            logger.error(f"Chat review database initialization failed: {e}")
-            raise
-
-    def insert_chat_session(
+    async def insert_chat_session(
         self,
         session_id: str,
         project_id: int,
@@ -1106,32 +253,34 @@ class MySQLDatabase(MySQLUserMixin, BaseDatabase):
     ) -> None:
         """插入对话会话"""
         try:
-            conn = self._get_connection()
-            cursor = conn.cursor()
-            cursor.execute('''
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
+            await cursor.execute('''
                 INSERT INTO chat_review_sessions
                 (session_id, project_id, user_id, branch, title, created_at)
-                VALUES (%s, %s, %s, %s, %s, %s)
-            ''', (session_id, project_id, user_id, branch, title, created_at))
-            conn.commit()
-            conn.close()
+                VALUES (%s, %s, %s, %s, %s)
+            ''', (session_id, project_id, user_id, branch, title or created_at))
+            await conn.commit()
+            await cursor.close()
+            await conn.close()
         except Exception as e:
-            logger.error(f"Error inserting chat session: {e}")
+            logger.error(f"异步插入对话会话失败: {e}")
             raise
 
-    def get_chat_session(self, session_id: str) -> dict | None:
+    async def get_chat_session(self, session_id: str) -> dict | None:
         """获取对话会话"""
         try:
-            conn = self._get_connection()
-            cursor = conn.cursor()
-            cursor.execute('''
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
+            await cursor.execute('''
                 SELECT session_id, project_id, user_id, branch, title,
                        created_at, updated_at, message_count
                 FROM chat_review_sessions
                 WHERE session_id = %s
             ''', (session_id,))
-            row = cursor.fetchone()
-            conn.close()
+            row = await cursor.fetchone()
+            await cursor.close()
+            await conn.close()
 
             if row:
                 return {
@@ -1146,10 +295,10 @@ class MySQLDatabase(MySQLUserMixin, BaseDatabase):
                 }
             return None
         except Exception as e:
-            logger.error(f"Error getting chat session: {e}")
+            logger.error(f"异步获取对话会话失败: {e}")
             return None
 
-    def get_chat_sessions(
+    async def get_chat_sessions(
         self,
         project_id: int | None = None,
         user_id: str | None = None,
@@ -1157,11 +306,11 @@ class MySQLDatabase(MySQLUserMixin, BaseDatabase):
     ) -> list[dict]:
         """获取对话会话列表"""
         try:
-            conn = self._get_connection()
-            cursor = conn.cursor()
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
 
             query = '''
-                SELECT session_id, project_id, user_id, branch, title,
+                SELECT session_id, project_id, user_id, branch, title, tags,
                        created_at, updated_at, message_count
                 FROM chat_review_sessions
                 WHERE 1=1
@@ -1179,56 +328,64 @@ class MySQLDatabase(MySQLUserMixin, BaseDatabase):
             query += " ORDER BY updated_at DESC LIMIT %s"
             params.append(limit)
 
-            cursor.execute(query, params)
+            await cursor.execute(query, params)
 
             sessions = []
-            for row in cursor.fetchall():
+            async for row in cursor:
                 sessions.append({
                     'session_id': row[0],
                     'project_id': row[1],
                     'user_id': row[2],
                     'branch': row[3],
                     'title': row[4],
-                    'created_at': row[5],
-                    'updated_at': row[6],
-                    'message_count': row[7]
+                    'tags': json.loads(row[5]) if row[5] else [],
+                    'created_at': row[6],
+                    'updated_at': row[7],
+                    'message_count': row[8]
                 })
 
-            conn.close()
+            await cursor.close()
+            await conn.close()
             return sessions
         except Exception as e:
-            logger.error(f"Error getting chat sessions: {e}")
+            logger.error(f"异步获取对话会话列表失败: {e}")
             return []
 
-    def update_chat_session(
+    async def update_chat_session(
         self,
         session_id: str,
         title: str | None = None,
-        updated_at: int | None = None
+        updated_at: int | None = None,
+        tags: str | None = None
     ) -> None:
         """更新对话会话"""
         try:
-            conn = self._get_connection()
-            cursor = conn.cursor()
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
 
-            # 更新时间戳
             if updated_at is not None:
-                cursor.execute('''
+                await cursor.execute('''
                     UPDATE chat_review_sessions
                     SET updated_at = %s
                     WHERE session_id = %s
                 ''', (updated_at, session_id))
 
-            # 更新标题
             if title is not None:
-                cursor.execute('''
+                await cursor.execute('''
                     UPDATE chat_review_sessions
                     SET title = %s
                     WHERE session_id = %s
                 ''', (title, session_id))
 
+            if tags is not None:
+                await cursor.execute('''
+                    UPDATE chat_review_sessions
+                    SET tags = %s
+                    WHERE session_id = %s
+                ''', (tags, session_id))
+
             # 更新消息数量
-            cursor.execute('''
+            await cursor.execute('''
                 UPDATE chat_review_sessions
                 SET message_count = (
                     SELECT COUNT(*) FROM chat_review_messages
@@ -1237,28 +394,35 @@ class MySQLDatabase(MySQLUserMixin, BaseDatabase):
                 WHERE session_id = %s
             ''', (session_id, session_id))
 
-            conn.commit()
-            conn.close()
+            await conn.commit()
+            await cursor.close()
+            await conn.close()
         except Exception as e:
-            logger.error(f"Error updating chat session: {e}")
+            logger.error(f"异步更新对话会话失败: {e}")
             raise
 
-    def delete_chat_session(self, session_id: str) -> None:
+    async def delete_chat_session(self, session_id: str) -> None:
         """删除对话会话及其所有消息"""
         try:
-            conn = self._get_connection()
-            cursor = conn.cursor()
-            # 先删除消息
-            cursor.execute('DELETE FROM chat_review_messages WHERE session_id = %s', (session_id,))
-            # 再删除会话
-            cursor.execute('DELETE FROM chat_review_sessions WHERE session_id = %s', (session_id,))
-            conn.commit()
-            conn.close()
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
+
+            # 软删除：标记为已删除
+            await cursor.execute('''
+                UPDATE chat_review_sessions
+                SET is_deleted = 1
+                WHERE session_id = %s
+            ''', (session_id,))
+
+            await conn.commit()
+            await cursor.close()
+            await conn.close()
+            logger.info(f"软删除会话: {session_id}")
         except Exception as e:
-            logger.error(f"Error deleting chat session: {e}")
+            logger.error(f"异步删除对话会话失败: {e}")
             raise
 
-    def insert_chat_message(
+    async def insert_chat_message(
         self,
         session_id: str,
         role: str,
@@ -1267,472 +431,248 @@ class MySQLDatabase(MySQLUserMixin, BaseDatabase):
     ) -> None:
         """插入对话消息"""
         try:
-            conn = self._get_connection()
-            cursor = conn.cursor()
-            cursor.execute('''
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
+            await cursor.execute('''
                 INSERT INTO chat_review_messages
                 (session_id, role, content, created_at)
                 VALUES (%s, %s, %s, %s)
             ''', (session_id, role, content, created_at))
-            conn.commit()
-            conn.close()
+            await conn.commit()
+            await cursor.close()
+            await conn.close()
         except Exception as e:
-            logger.error(f"Error inserting chat message: {e}")
+            logger.error(f"异步插入对话消息失败: {e}")
             raise
 
-    def get_chat_messages(
+    async def get_chat_messages(
         self,
         session_id: str,
-        limit: int = 50
+        limit: int = 50,
+        offset: int = 0
     ) -> list[dict]:
-        """获取会话的消息列表"""
+        """获取会话的消息列表（支持分页）"""
         try:
-            conn = self._get_connection()
-            cursor = conn.cursor()
-            cursor.execute('''
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
+            await cursor.execute('''
                 SELECT role, content, created_at
                 FROM chat_review_messages
                 WHERE session_id = %s
                 ORDER BY created_at ASC
-                LIMIT %s
-            ''', (session_id, limit))
+                LIMIT %s OFFSET %s
+            ''', (session_id, limit, offset))
 
             messages = []
-            for row in cursor.fetchall():
+            async for row in cursor:
                 messages.append({
                     'role': row[0],
                     'content': row[1],
                     'created_at': row[2]
                 })
 
-            conn.close()
+            await cursor.close()
+            await conn.close()
             return messages
         except Exception as e:
-            logger.error(f"Error getting chat messages: {e}")
+            logger.error(f"异步获取对话消息失败: {e}")
             return []
 
-    def update_review_log_status(
+    async def get_latest_session(
         self,
-        review_type: str,
-        log_id: int,
-        status: str,
-        processed_by: str,
-        process_note: str | None = None
-    ) -> bool:
-        """更新审查日志的处理状态
-
-        Args:
-            review_type: 审查类型 ('mr', 'push', 'file')
-            log_id: 记录 ID
-            status: 状态 ('pending', 'processed')
-            processed_by: 处理人
-            process_note: 处理备注
-
-        Returns:
-            bool: 是否更新成功
-        """
+        project_id: int,
+        user_id: str
+    ) -> dict | None:
+        """获取用户的最新会话"""
         try:
-            conn = self._get_connection()
-            cursor = conn.cursor()
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
+            await cursor.execute('''
+                SELECT session_id, project_id, user_id, branch, title, tags,
+                       created_at, updated_at, message_count
+                FROM chat_review_sessions
+                WHERE project_id = %s AND user_id = %s AND is_deleted = 0
+                ORDER BY updated_at DESC
+                LIMIT 1
+            ''', (project_id, user_id))
+            row = await cursor.fetchone()
+            await cursor.close()
+            await conn.close()
 
-            # 确定表名
-            if review_type == 'mr':
-                table = 'mr_review_log'
-            elif review_type == 'push':
-                table = 'push_review_log'
-            elif review_type == 'file':
-                table = 'file_review_log'
-            else:
-                logger.error(f"Invalid review type: {review_type}")
-                conn.close()
-                return False
-
-            # 获取当前时间戳
-            processed_at = int(time.time())
-
-            # 更新记录
-            cursor.execute(f'''
-                UPDATE {table}
-                SET status = %s, processed_by = %s, processed_at = %s, process_note = %s
-                WHERE id = %s
-            ''', (status, processed_by, processed_at, process_note, log_id))
-
-            conn.commit()
-            rowcount = cursor.rowcount
-            conn.close()
-
-            if rowcount > 0:
-                logger.info(f"Updated {table} record {log_id} status to {status} by {processed_by}")
-                return True
-            else:
-                logger.warning(f"No {table} record found with id {log_id}")
-                return False
-
+            if row:
+                return {
+                    'session_id': row[0],
+                    'project_id': row[1],
+                    'user_id': row[2],
+                    'branch': row[3],
+                    'title': row[4],
+                    'tags': json.loads(row[5]) if row[5] else [],
+                    'created_at': row[6],
+                    'updated_at': row[7],
+                    'message_count': row[8]
+                }
+            return None
         except Exception as e:
-            logger.error(f"Error updating review log status: {e}")
+            logger.error(f"异步获取最新会话失败: {e}")
+            return None
+
+    async def search_chat_messages(
+        self,
+        session_id: str,
+        keyword: str,
+        limit: int = 20
+    ) -> list[dict]:
+        """搜索会话中的消息"""
+        try:
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
+            await cursor.execute('''
+                SELECT id, session_id, role, content, created_at
+                FROM chat_review_messages
+                WHERE session_id = %s AND content LIKE %s
+                ORDER BY created_at DESC
+                LIMIT %s
+            ''', (session_id, f'%{keyword}%', limit))
+
+            messages = []
+            async for row in cursor:
+                messages.append({
+                    'id': row[0],
+                    'session_id': row[1],
+                    'role': row[2],
+                    'content': row[3],
+                    'created_at': row[4]
+                })
+
+            await cursor.close()
+            await conn.close()
+            return messages
+        except Exception as e:
+            logger.error(f"异步搜索对话消息失败: {e}")
+            return []
+
+    async def get_message_by_id(
+        self,
+        message_id: int
+    ) -> dict | None:
+        """根据ID获取消息"""
+        try:
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
+            await cursor.execute('''
+                SELECT id, session_id, role, content, created_at
+                FROM chat_review_messages
+                WHERE id = %s
+            ''', (message_id,))
+            row = await cursor.fetchone()
+            await cursor.close()
+            await conn.close()
+
+            if row:
+                return {
+                    'id': row[0],
+                    'session_id': row[1],
+                    'role': row[2],
+                    'content': row[3],
+                    'created_at': row[4]
+                }
+            return None
+        except Exception as e:
+            logger.error(f"异步获取消息失败: {e}")
+            return None
+
+    async def update_chat_message(
+        self,
+        message_id: int,
+        content: str
+    ) -> bool:
+        """更新对话消息（编辑功能）"""
+        try:
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
+            await cursor.execute('''
+                UPDATE chat_review_messages
+                SET content = %s
+                WHERE id = %s
+            ''', (content, message_id))
+            await conn.commit()
+
+            # 更新会话的 updated_at 时间戳
+            await cursor.execute('''
+                UPDATE chat_review_sessions
+                SET updated_at = %s
+                WHERE session_id = (
+                    SELECT session_id FROM chat_review_messages WHERE id = %s
+                )
+            ''', (int(time.time()), message_id))
+            await conn.commit()
+
+            affected_rows = cursor.rowcount
+            await cursor.close()
+            await conn.close()
+            return affected_rows > 0
+        except Exception as e:
+            logger.error(f"异步更新对话消息失败: {e}")
             return False
 
-    # ==================== Phase 1: 问题管理方法 ====================
-
-    def insert_review_issues(self, issues: list) -> None:
-        """
-        批量插入审查问题
-
-        Args:
-            issues: IssueEntity 列表
-        """
-        try:
-            conn = self._get_connection()
-            cursor = conn.cursor()
-
-            for issue in issues:
-                cursor.execute('''
-                    INSERT INTO review_issues (
-                        review_log_id, issue_type, severity, rule_id,
-                        title, description, file_path, line_number,
-                        suggestion, confidence, is_false_positive,
-                        created_at, updated_at
-                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                ''', (
-                    issue.review_log_id,
-                    issue.issue_type,
-                    issue.severity,
-                    issue.rule_id,
-                    issue.title,
-                    issue.description,
-                    issue.file_path,
-                    issue.line_number,
-                    issue.suggestion,
-                    issue.confidence,
-                    1 if issue.is_false_positive else 0,
-                    issue.created_at,
-                    issue.updated_at
-                ))
-
-            conn.commit()
-            logger.info(f"Inserted {len(issues)} review issues")
-            conn.close()
-
-        except Exception as e:
-            logger.error(f"Error inserting review issues: {e}")
-            raise
-
-    def get_review_issues(
+    async def delete_chat_message(
         self,
-        review_log_id: int | None = None,
-        issue_type: str | None = None,
-        severity: str | None = None,
-        is_false_positive: bool | None = None,
-        limit: int = 100,
-        offset: int = 0
-    ) -> tuple[pd.DataFrame, int]:
-        """
-        查询审查问题
-
-        Args:
-            review_log_id: 审查记录ID
-            issue_type: 问题类型过滤
-            severity: 严重程度过滤
-            is_false_positive: 是否误报过滤
-            limit: 每页数量
-            offset: 偏移量
-
-        Returns:
-            Tuple[pd.DataFrame, int]: (查询结果, 总数)
-        """
+        message_id: int
+    ) -> bool:
+        """删除对话消息（软删除）"""
         try:
-            conn = self._get_connection()
-            query = "SELECT * FROM review_issues WHERE 1=1"
-            params = []
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
 
-            if review_log_id is not None:
-                query += " AND review_log_id = %s"
-                params.append(review_log_id)
+            # 删除消息
+            await cursor.execute('DELETE FROM chat_review_messages WHERE id = %s', (message_id,))
 
-            if issue_type is not None:
-                query += " AND issue_type = %s"
-                params.append(issue_type)
+            # 更新会话的消息数量和更新时间
+            await cursor.execute('''
+                UPDATE chat_review_sessions
+                SET message_count = message_count - 1,
+                    updated_at = %s
+                WHERE session_id = (
+                    SELECT session_id FROM chat_review_messages WHERE id = %s
+                )
+            ''', (int(time.time()), message_id))
 
-            if severity is not None:
-                query += " AND severity = %s"
-                params.append(severity)
-
-            if is_false_positive is not None:
-                query += " AND is_false_positive = %s"
-                params.append(1 if is_false_positive else 0)
-
-            # 获取总数
-            count_query = query.replace("SELECT *", "SELECT COUNT(*)")
-            cursor = conn.cursor()
-            cursor.execute(count_query, params)
-            total = cursor.fetchone()[0]
-
-            # 分页查询
-            query += " ORDER BY created_at DESC LIMIT %s OFFSET %s"
-            params.extend([limit, offset])
-
-            df = pd.read_sql_query(query, self.engine, params=tuple(params))
-            conn.close()
-            return df, total
-
+            await conn.commit()
+            affected_rows = cursor.rowcount
+            await cursor.close()
+            await conn.close()
+            return affected_rows > 0
         except Exception as e:
-            logger.error(f"Error getting review issues: {e}")
-            return pd.DataFrame(), 0
+            logger.error(f"异步删除对话消息失败: {e}")
+            return False
 
-    def mark_false_positive(self, issue_id: int, is_false_positive: bool) -> None:
-        """
-        标记误报
-
-        Args:
-            issue_id: 问题ID
-            is_false_positive: 是否误报
-        """
-        try:
-            import time
-            conn = self._get_connection()
-            cursor = conn.cursor()
-            cursor.execute('''
-                UPDATE review_issues
-                SET is_false_positive = %s, updated_at = %s
-                WHERE id = %s
-            ''', (1 if is_false_positive else 0, int(time.time()), issue_id))
-            conn.commit()
-            conn.close()
-            logger.info(f"Marked issue {issue_id} as false_positive={is_false_positive}")
-
-        except Exception as e:
-            logger.error(f"Error marking false positive: {e}")
-            raise
-
-    def insert_false_positive_rule(self, rule) -> int:
-        """
-        插入误报规则
-
-        Args:
-            rule: FalsePositiveRuleEntity 实例
-
-        Returns:
-            插入的规则ID
-        """
-        try:
-            conn = self._get_connection()
-            cursor = conn.cursor()
-            cursor.execute('''
-                INSERT INTO false_positive_rules (
-                    project_id, rule_id, pattern, issue_type,
-                    created_by, created_at
-                ) VALUES (%s, %s, %s, %s, %s, %s)
-            ''', (
-                rule.project_id,
-                rule.rule_id,
-                rule.pattern,
-                rule.issue_type,
-                rule.created_by,
-                rule.created_at
-            ))
-
-            conn.commit()
-            rule_id = cursor.lastrowid
-            conn.close()
-            logger.info(f"Inserted false positive rule {rule_id}")
-            return rule_id
-
-        except Exception as e:
-            logger.error(f"Error inserting false positive rule: {e}")
-            raise
-
-    def get_false_positive_rules(
+    async def get_all_tags(
         self,
-        project_id: int | None = None,
-        rule_id: str | None = None
-    ) -> pd.DataFrame:
-        """
-        查询误报规则
-
-        Args:
-            project_id: 项目ID过滤
-            rule_id: 规则ID过滤
-
-        Returns:
-            规则列表
-        """
+        project_id: int,
+        user_id: str
+    ) -> list[str]:
+        """获取用户在项目中的所有标签"""
         try:
-            conn = self._get_connection()
-            query = "SELECT * FROM false_positive_rules WHERE 1=1"
-            params = []
+            sessions = await self.get_chat_sessions(
+                project_id=project_id,
+                user_id=user_id,
+                limit=1000
+            )
 
-            if project_id is not None:
-                query += " AND project_id = %s"
-                params.append(project_id)
+            all_tags = set()
+            for session in sessions:
+                tags = session.get('tags', [])
+                all_tags.update(tags)
 
-            if rule_id is not None:
-                query += " AND rule_id = %s"
-                params.append(rule_id)
-
-            df = pd.read_sql_query(query, self.engine, params=tuple(params))
-            conn.close()
-            return df
-
+            return sorted(list(all_tags))
         except Exception as e:
-            logger.error(f"Error getting false positive rules: {e}")
-            return pd.DataFrame()
+            logger.error(f"异步获取所有标签失败: {e}")
+            return []
 
-    # ==================== 报告记录相关方法 ====================
-
-    def insert_report_record(self, entity: ReportEntity) -> int:
-        """
-        插入报告记录
-        Insert report record
-
-        Args:
-            entity: ReportEntity 实例
-
-        Returns:
-            int: 新报告记录的 ID
-        """
+    async def close(self) -> None:
+        """关闭数据库连接池"""
         try:
-            conn = self._get_connection()
-            cursor = conn.cursor()
-            cursor.execute('''
-                INSERT INTO report_records
-                (report_type, report_title, report_content, start_time, end_time, generated_at, summary, file_path, status)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
-            ''', (
-                entity.report_type,
-                entity.report_title,
-                entity.report_content,
-                entity.start_time,
-                entity.end_time,
-                entity.generated_at,
-                entity.summary,
-                entity.file_path,
-                entity.status
-            ))
-            report_id = cursor.lastrowid
-            conn.commit()
-            conn.close()
-            return report_id
+            await self.async_engine.dispose()
+            logger.info("异步MySQL连接池已关闭")
         except Exception as e:
-            logger.error(f"Error inserting report record: {e}")
-            raise
-
-    def get_report_record(self, report_id: int) -> dict | None:
-        """
-        根据 ID 获取报告记录
-        Get report record by ID
-
-        Args:
-            report_id: 报告 ID
-
-        Returns:
-            Optional[Dict]: 报告记录，不存在返回 None
-        """
-        try:
-            conn = self._get_connection()
-            cursor = conn.cursor()
-            cursor.execute('SELECT * FROM report_records WHERE id = %s', (report_id,))
-            row = cursor.fetchone()
-
-            if row:
-                columns = [desc[0] for desc in cursor.description]
-                result = dict(zip(columns, row))
-                conn.close()
-                return result
-            conn.close()
-            return None
-        except Exception as e:
-            logger.error(f"Error getting report record: {e}")
-            return None
-
-    def get_report_records(
-        self,
-        report_type: str | None = None,
-        start_time_gte: int | None = None,
-        start_time_lte: int | None = None,
-        limit: int = 50,
-        offset: int = 0
-    ) -> tuple[pd.DataFrame, int]:
-        """
-        查询报告记录列表（支持分页）
-        Get report records with pagination
-
-        Args:
-            report_type: 报告类型过滤
-            start_time_gte: 生成时间大于等于
-            start_time_lte: 生成时间小于等于
-            limit: 每页数量
-            offset: 偏移量
-
-        Returns:
-            Tuple[pd.DataFrame, int]: (查询结果, 总数)
-        """
-        try:
-            conn = self._get_connection()
-            # 构建查询条件
-            where_clause = "WHERE 1=1"
-            params = []
-
-            if report_type:
-                where_clause += " AND report_type = %s"
-                params.append(report_type)
-
-            if start_time_gte:
-                where_clause += " AND generated_at >= %s"
-                params.append(start_time_gte)
-
-            if start_time_lte:
-                where_clause += " AND generated_at <= %s"
-                params.append(start_time_lte)
-
-            # 查询总数
-            count_query = f"SELECT COUNT(*) FROM report_records {where_clause}"
-            total = pd.read_sql_query(count_query, self.engine, params=tuple(params)).iloc[0, 0]
-
-            # 查询数据
-            data_query = f"""
-                SELECT * FROM report_records
-                {where_clause}
-                ORDER BY generated_at DESC
-                LIMIT %s OFFSET %s
-            """
-            params.extend([limit, offset])
-            df = pd.read_sql_query(data_query, self.engine, params=tuple(params))
-            conn.close()
-
-            return df, int(total)
-        except Exception as e:
-            logger.error(f"Error getting report records: {e}")
-            return pd.DataFrame(), 0
-
-    def get_latest_report(self, report_type: str) -> dict | None:
-        """
-        获取指定类型的最新报告
-        Get latest report by type
-
-        Args:
-            report_type: 报告类型
-
-        Returns:
-            Optional[Dict]: 最新报告记录，不存在返回 None
-        """
-        try:
-            conn = self._get_connection()
-            cursor = conn.cursor()
-            cursor.execute('''
-                SELECT * FROM report_records
-                WHERE report_type = %s
-                ORDER BY generated_at DESC
-                LIMIT 1
-            ''', (report_type,))
-            row = cursor.fetchone()
-
-            if row:
-                columns = [desc[0] for desc in cursor.description]
-                result = dict(zip(columns, row))
-                conn.close()
-                return result
-            conn.close()
-            return None
-        except Exception as e:
-            logger.error(f"Error getting latest report: {e}")
-            return None
+            logger.error(f"关闭异步MySQL连接池失败: {e}")

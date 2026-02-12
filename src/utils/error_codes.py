@@ -5,6 +5,7 @@
 """
 from api_exception import BaseExceptionCode
 
+
 # ==================== 通用错误 (1000-1999) ====================
 class UnknownError(BaseExceptionCode):
     """未知错误"""

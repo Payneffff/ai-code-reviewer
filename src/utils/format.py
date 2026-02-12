@@ -4,13 +4,11 @@
 提供统一的代码格式化和数据处理工具
 """
 
-import time
 from datetime import datetime
-from typing import Optional, Union
 
 
 def format_timestamp(
-    timestamp: Optional[int],
+    timestamp: int | None,
     format_str: str = "%Y-%m-%d %H:%M:%S",
     milliseconds: bool = False
 ) -> str:
@@ -45,7 +43,7 @@ def format_timestamp(
         return "-"
 
 
-def format_duration(seconds: Union[int, float]) -> str:
+def format_duration(seconds: int | float) -> str:
     """
     格式化时长
 
@@ -121,7 +119,7 @@ def truncate_text(
     return text[:max_length - len(suffix)] + suffix
 
 
-def format_score(score: Union[int, float, None]) -> str:
+def format_score(score: int | float | None) -> str:
     """
     格式化分数
 
@@ -152,7 +150,7 @@ def format_score(score: Union[int, float, None]) -> str:
 
 
 def format_percentage(
-    value: Union[int, float, None],
+    value: int | float | None,
     decimal: bool = False
 ) -> str:
     """

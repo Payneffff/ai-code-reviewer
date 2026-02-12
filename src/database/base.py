@@ -297,7 +297,8 @@ class BaseDatabase(ABC):
         self,
         session_id: str,
         title: str | None = None,
-        updated_at: int | None = None
+        updated_at: int | None = None,
+        tags: str | None = None
     ) -> None:
         """
         更新对话会话
@@ -307,6 +308,7 @@ class BaseDatabase(ABC):
             session_id: 会话 ID
             title: 新标题
             updated_at: 更新时间戳
+            tags: 标签 JSON 字符串
         """
         pass
 
@@ -345,18 +347,113 @@ class BaseDatabase(ABC):
     def get_chat_messages(
         self,
         session_id: str,
-        limit: int = 50
+        limit: int = 50,
+        offset: int = 0
     ) -> list[dict]:
         """
-        获取会话的消息列表
-        Get chat messages for a session
+        获取会话的消息列表（支持分页）
+        Get chat messages for a session (with pagination)
 
         Args:
             session_id: 会话 ID
             limit: 最大消息数量
+            offset: 偏移量
 
         Returns:
             List[Dict]: 消息列表
+        """
+        pass
+
+    @abstractmethod
+    def get_latest_session(
+        self,
+        project_id: int,
+        user_id: str
+    ) -> dict | None:
+        """
+        获取用户的最新会话
+        Get latest chat session for user
+
+        Args:
+            project_id: 项目 ID
+            user_id: 用户 ID
+
+        Returns:
+            Optional[Dict]: 最新会话信息，不存在返回 None
+        """
+        pass
+
+    @abstractmethod
+    def search_chat_messages(
+        self,
+        session_id: str,
+        keyword: str,
+        limit: int = 20
+    ) -> list[dict]:
+        """
+        搜索会话中的消息
+        Search messages in session by keyword
+
+        Args:
+            session_id: 会话 ID
+            keyword: 搜索关键词
+            limit: 最大数量
+
+        Returns:
+            List[Dict]: 匹配的消息列表
+        """
+        pass
+
+    @abstractmethod
+    def get_message_by_id(
+        self,
+        message_id: int
+    ) -> dict | None:
+        """
+        根据 ID 获取消息
+        Get chat message by ID
+
+        Args:
+            message_id: 消息 ID
+
+        Returns:
+            Optional[Dict]: 消息信息，不存在返回 None
+        """
+        pass
+
+    @abstractmethod
+    def update_chat_message(
+        self,
+        message_id: int,
+        content: str
+    ) -> bool:
+        """
+        更新对话消息（编辑功能）
+        Update chat message
+
+        Args:
+            message_id: 消息 ID
+            content: 新内容
+
+        Returns:
+            bool: 是否更新成功
+        """
+        pass
+
+    @abstractmethod
+    def delete_chat_message(
+        self,
+        message_id: int
+    ) -> bool:
+        """
+        删除对话消息（软删除）
+        Delete chat message (soft delete)
+
+        Args:
+            message_id: 消息 ID
+
+        Returns:
+            bool: 是否删除成功
         """
         pass
 

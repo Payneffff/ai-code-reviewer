@@ -75,7 +75,7 @@ class CommitToolExecutor:
             if not commits:
                 return {
                     'success': False,
-                    'error': f"未找到符合条件的提交记录。请检查分支名称、时间范围或作者筛选条件。"
+                    'error': "未找到符合条件的提交记录。请检查分支名称、时间范围或作者筛选条件。"
                 }
 
             # 格式化提交列表用于对话

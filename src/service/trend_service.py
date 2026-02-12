@@ -14,25 +14,25 @@ from src.utils.log import logger
 
 
 class TrendService:
-    """审查趋势分析服务"""
+    """审查趋势分析服务 (Async)"""
 
     def __init__(self):
         self.review_service = ReviewService()
 
-    def get_statistics_overview(self, days: int = 30) -> dict:
+    async def get_statistics_overview(self, days: int = 30) -> dict:
         """获取仪表盘概览数据"""
         try:
             end_time = int(datetime.now(timezone.utc).timestamp())
             start_time = int((datetime.now(timezone.utc) - timedelta(days=days)).timestamp())
 
-            mr_df, _ = self.review_service.get_mr_review_logs(
+            mr_df, _ = await self.review_service.get_mr_review_logs(
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
                 limit=TREND_UNLIMITED,
                 offset=0
             )
 
-            push_df, _ = self.review_service.get_push_review_logs(
+            push_df, _ = await self.review_service.get_push_review_logs(
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
                 limit=TREND_UNLIMITED,
@@ -78,20 +78,20 @@ class TrendService:
                 'active_authors': 0
             }
 
-    def get_score_distribution(self, days: int = 30) -> dict:
+    async def get_score_distribution(self, days: int = 30) -> dict:
         """获取分数分布数据"""
         try:
             end_time = int(datetime.now(timezone.utc).timestamp())
             start_time = int((datetime.now(timezone.utc) - timedelta(days=days)).timestamp())
 
-            mr_df, _ = self.review_service.get_mr_review_logs(
+            mr_df, _ = await self.review_service.get_mr_review_logs(
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
                 limit=TREND_UNLIMITED,
                 offset=0
             )
 
-            push_df, _ = self.review_service.get_push_review_logs(
+            push_df, _ = await self.review_service.get_push_review_logs(
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
                 limit=TREND_UNLIMITED,
@@ -143,7 +143,7 @@ class TrendService:
                 'total': 0
             }
 
-    def get_review_types_stats(self, days: int = 30) -> dict:
+    async def get_review_types_stats(self, days: int = 30) -> dict:
         """获取审查类型统计"""
         try:
             end_time = int(datetime.now(timezone.utc).timestamp())
@@ -163,7 +163,7 @@ class TrendService:
                 offset=0
             )
 
-            file_df, _ = self.review_service.get_file_review_logs(
+            file_df, _ = await self.review_service.get_file_review_logs(
                 limit=TREND_UNLIMITED,
                 offset=0
             )
@@ -197,20 +197,20 @@ class TrendService:
                 'total': 0
             }
 
-    def get_project_rankings(self, days: int = 30, limit: int = 10) -> dict:
+    async def get_project_rankings(self, days: int = 30, limit: int = 10) -> dict:
         """获取项目排行榜"""
         try:
             end_time = int(datetime.now(timezone.utc).timestamp())
             start_time = int((datetime.now(timezone.utc) - timedelta(days=days)).timestamp())
 
-            mr_df, _ = self.review_service.get_mr_review_logs(
+            mr_df, _ = await self.review_service.get_mr_review_logs(
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
                 limit=TREND_UNLIMITED,
                 offset=0
             )
 
-            push_df, _ = self.review_service.get_push_review_logs(
+            push_df, _ = await self.review_service.get_push_review_logs(
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
                 limit=TREND_UNLIMITED,
@@ -249,20 +249,20 @@ class TrendService:
             logger.error(f"Error getting project rankings: {e}")
             return {'by_count': [], 'by_score': []}
 
-    def get_developer_rankings(self, days: int = 30, limit: int = 10) -> dict:
+    async def get_developer_rankings(self, days: int = 30, limit: int = 10) -> dict:
         """获取开发者排行榜"""
         try:
             end_time = int(datetime.now(timezone.utc).timestamp())
             start_time = int((datetime.now(timezone.utc) - timedelta(days=days)).timestamp())
 
-            mr_df, _ = self.review_service.get_mr_review_logs(
+            mr_df, _ = await self.review_service.get_mr_review_logs(
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
                 limit=TREND_UNLIMITED,
                 offset=0
             )
 
-            push_df, _ = self.review_service.get_push_review_logs(
+            push_df, _ = await self.review_service.get_push_review_logs(
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
                 limit=TREND_UNLIMITED,
@@ -306,13 +306,13 @@ class TrendService:
             logger.error(f"Error getting developer rankings: {e}")
             return {'by_count': [], 'by_score': [], 'by_code': []}
 
-    def get_branch_stats(self, days: int = 30, limit: int = 10) -> dict:
+    async def get_branch_stats(self, days: int = 30, limit: int = 10) -> dict:
         """获取分支统计"""
         try:
             end_time = int(datetime.now(timezone.utc).timestamp())
             start_time = int((datetime.now(timezone.utc) - timedelta(days=days)).timestamp())
 
-            push_df, _ = self.review_service.get_push_review_logs(
+            push_df, _ = await self.review_service.get_push_review_logs(
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
                 limit=TREND_UNLIMITED,
@@ -339,20 +339,20 @@ class TrendService:
             logger.error(f"Error getting branch stats: {e}")
             return {'by_activity': [], 'by_score': []}
 
-    def get_time_analysis(self, days: int = 30) -> dict:
+    async def get_time_analysis(self, days: int = 30) -> dict:
         """获取时间维度分析"""
         try:
             end_time = int(datetime.now(timezone.utc).timestamp())
             start_time = int((datetime.now(timezone.utc) - timedelta(days=days)).timestamp())
 
-            mr_df, _ = self.review_service.get_mr_review_logs(
+            mr_df, _ = await self.review_service.get_mr_review_logs(
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
                 limit=TREND_UNLIMITED,
                 offset=0
             )
 
-            push_df, _ = self.review_service.get_push_review_logs(
+            push_df, _ = await self.review_service.get_push_review_logs(
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
                 limit=TREND_UNLIMITED,
@@ -394,20 +394,20 @@ class TrendService:
                 'by_day': [{'day': i, 'count': 0} for i in range(7)]
             }
 
-    def get_code_trends(self, days: int = 30, interval: str = 'daily') -> dict:
+    async def get_code_trends(self, days: int = 30, interval: str = 'daily') -> dict:
         """获取代码增删趋势"""
         try:
             end_time = int(datetime.now(timezone.utc).timestamp())
             start_time = int((datetime.now(timezone.utc) - timedelta(days=days)).timestamp())
 
-            mr_df, _ = self.review_service.get_mr_review_logs(
+            mr_df, _ = await self.review_service.get_mr_review_logs(
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
                 limit=TREND_UNLIMITED,
                 offset=0
             )
 
-            push_df, _ = self.review_service.get_push_review_logs(
+            push_df, _ = await self.review_service.get_push_review_logs(
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
                 limit=TREND_UNLIMITED,
@@ -465,7 +465,7 @@ class TrendService:
                 'total_deletions': 0
             }
 
-    def get_review_trends(
+    async def get_review_trends(
         self,
         project_names: list[str] | None = None,
         days: int = 30,
@@ -566,7 +566,7 @@ class TrendService:
             'total_deletions': 0
         }
 
-    def get_project_quality_summary(
+    async def get_project_quality_summary(
         self,
         project_name: str,
         days: int = 30
@@ -584,7 +584,7 @@ class TrendService:
                 offset=0
             )
 
-            push_df, _ = self.review_service.get_push_review_logs(
+            push_df, _ = await self.review_service.get_push_review_logs(
                 project_names=[project_name],
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
@@ -665,7 +665,7 @@ class TrendService:
                 'error': str(e)
             }
 
-    def get_author_performance(
+    async def get_author_performance(
         self,
         author: str,
         days: int = 30
@@ -683,7 +683,7 @@ class TrendService:
                 offset=0
             )
 
-            push_df, _ = self.review_service.get_push_review_logs(
+            push_df, _ = await self.review_service.get_push_review_logs(
                 authors=[author],
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
