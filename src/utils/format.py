@@ -7,11 +7,7 @@
 from datetime import datetime
 
 
-def format_timestamp(
-    timestamp: int | None,
-    format_str: str = "%Y-%m-%d %H:%M:%S",
-    milliseconds: bool = False
-) -> str:
+def format_timestamp(timestamp: int | None, format_str: str = "%Y-%m-%d %H:%M:%S", milliseconds: bool = False) -> str:
     """
     格式化时间戳
 
@@ -88,11 +84,7 @@ def format_duration(seconds: int | float) -> str:
     return " ".join(parts)
 
 
-def truncate_text(
-    text: str,
-    max_length: int = 100,
-    suffix: str = "..."
-) -> str:
+def truncate_text(text: str, max_length: int = 100, suffix: str = "...") -> str:
     """
     截断文本
 
@@ -116,7 +108,7 @@ def truncate_text(
     if len(text) <= max_length:
         return text
 
-    return text[:max_length - len(suffix)] + suffix
+    return text[: max_length - len(suffix)] + suffix
 
 
 def format_score(score: int | float | None) -> str:
@@ -149,10 +141,7 @@ def format_score(score: int | float | None) -> str:
         return "-"
 
 
-def format_percentage(
-    value: int | float | None,
-    decimal: bool = False
-) -> str:
+def format_percentage(value: int | float | None, decimal: bool = False) -> str:
     """
     格式化百分比
 

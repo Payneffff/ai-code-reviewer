@@ -7,6 +7,7 @@
 - 问题统计
 - 质量指标
 """
+
 from datetime import datetime, timedelta, timezone
 
 from routes.constants import UNLIMITED
@@ -22,13 +23,7 @@ class ReportService:
         """初始化报告服务"""
         self.db = DatabaseFactory.create_database()
 
-    def collect_report_data(
-        self,
-        report_type: str,
-        start_time: int,
-        end_time: int,
-        data_sources: list[str]
-    ) -> dict:
+    def collect_report_data(self, report_type: str, start_time: int, end_time: int, data_sources: list[str]) -> dict:
         """
         收集报告所需的数据
 
@@ -44,27 +39,27 @@ class ReportService:
         logger.info(f"开始收集 {report_type} 报告数据，时间范围: {start_time} - {end_time}")
 
         data = {
-            'report_type': report_type,
-            'start_time': start_time,
-            'end_time': end_time,
-            'data_sources': data_sources
+            "report_type": report_type,
+            "start_time": start_time,
+            "end_time": end_time,
+            "data_sources": data_sources,
         }
 
         # 收集 MR/PR 审查数据
         if ReportConfig.DATA_SOURCE_MR in data_sources:
-            data['mr_data'] = self._collect_mr_data(start_time, end_time)
+            data["mr_data"] = self._collect_mr_data(start_time, end_time)
 
         # 收集 Push 提交数据
         if ReportConfig.DATA_SOURCE_PUSH in data_sources:
-            data['push_data'] = self._collect_push_data(start_time, end_time)
+            data["push_data"] = self._collect_push_data(start_time, end_time)
 
         # 收集问题统计数据
         if ReportConfig.DATA_SOURCE_ISSUES in data_sources:
-            data['issues_data'] = self._collect_issues_data(start_time, end_time)
+            data["issues_data"] = self._collect_issues_data(start_time, end_time)
 
         # 收集质量指标数据
         if ReportConfig.DATA_SOURCE_QUALITY in data_sources:
-            data['quality_data'] = self._collect_quality_data(start_time, end_time)
+            data["quality_data"] = self._collect_quality_data(start_time, end_time)
 
         logger.info("报告数据收集完成")
         return data
@@ -84,60 +79,55 @@ class ReportService:
             df, total = self.db.get_mr_review_logs(
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
-                limit=UNLIMITED  # 获取所有数据
+                limit=UNLIMITED,  # 获取所有数据
             )
 
             if df.empty:
                 return {
-                    'total_count': 0,
-                    'by_author': {},
-                    'by_project': {},
-                    'avg_score': 0,
-                    'total_additions': 0,
-                    'total_deletions': 0
+                    "total_count": 0,
+                    "by_author": {},
+                    "by_project": {},
+                    "avg_score": 0,
+                    "total_additions": 0,
+                    "total_deletions": 0,
                 }
 
             # 按作者统计
             by_author = {}
             for _, row in df.iterrows():
-                author = row['author']
+                author = row["author"]
                 if author not in by_author:
-                    by_author[author] = {
-                        'count': 0,
-                        'additions': 0,
-                        'deletions': 0,
-                        'total_score': 0
-                    }
-                by_author[author]['count'] += 1
-                by_author[author]['additions'] += row.get('additions', 0)
-                by_author[author]['deletions'] += row.get('deletions', 0)
-                by_author[author]['total_score'] += row.get('score', 0)
+                    by_author[author] = {"count": 0, "additions": 0, "deletions": 0, "total_score": 0}
+                by_author[author]["count"] += 1
+                by_author[author]["additions"] += row.get("additions", 0)
+                by_author[author]["deletions"] += row.get("deletions", 0)
+                by_author[author]["total_score"] += row.get("score", 0)
 
             # 计算平均分
             for author in by_author:
-                if by_author[author]['count'] > 0:
-                    by_author[author]['avg_score'] = by_author[author]['total_score'] / by_author[author]['count']
+                if by_author[author]["count"] > 0:
+                    by_author[author]["avg_score"] = by_author[author]["total_score"] / by_author[author]["count"]
 
             # 按项目统计
-            by_project = df.groupby('project_name').size().to_dict()
+            by_project = df.groupby("project_name").size().to_dict()
 
             return {
-                'total_count': len(df),
-                'by_author': by_author,
-                'by_project': by_project,
-                'avg_score': df['score'].mean() if 'score' in df.columns else 0,
-                'total_additions': df['additions'].sum() if 'additions' in df.columns else 0,
-                'total_deletions': df['deletions'].sum() if 'deletions' in df.columns else 0
+                "total_count": len(df),
+                "by_author": by_author,
+                "by_project": by_project,
+                "avg_score": df["score"].mean() if "score" in df.columns else 0,
+                "total_additions": df["additions"].sum() if "additions" in df.columns else 0,
+                "total_deletions": df["deletions"].sum() if "deletions" in df.columns else 0,
             }
         except Exception as e:
             logger.error(f"收集 MR 数据失败: {e}")
             return {
-                'total_count': 0,
-                'by_author': {},
-                'by_project': {},
-                'avg_score': 0,
-                'total_additions': 0,
-                'total_deletions': 0
+                "total_count": 0,
+                "by_author": {},
+                "by_project": {},
+                "avg_score": 0,
+                "total_additions": 0,
+                "total_deletions": 0,
             }
 
     def _collect_push_data(self, start_time: int, end_time: int) -> dict:
@@ -153,53 +143,35 @@ class ReportService:
         """
         try:
             df, total = self.db.get_push_review_logs(
-                updated_at_gte=start_time,
-                updated_at_lte=end_time,
-                limit=UNLIMITED
+                updated_at_gte=start_time, updated_at_lte=end_time, limit=UNLIMITED
             )
 
             if df.empty:
-                return {
-                    'total_count': 0,
-                    'by_author': {},
-                    'by_project': {},
-                    'total_additions': 0,
-                    'total_deletions': 0
-                }
+                return {"total_count": 0, "by_author": {}, "by_project": {}, "total_additions": 0, "total_deletions": 0}
 
             # 按作者统计
             by_author = {}
             for _, row in df.iterrows():
-                author = row['author']
+                author = row["author"]
                 if author not in by_author:
-                    by_author[author] = {
-                        'count': 0,
-                        'additions': 0,
-                        'deletions': 0
-                    }
-                by_author[author]['count'] += 1
-                by_author[author]['additions'] += row.get('additions', 0)
-                by_author[author]['deletions'] += row.get('deletions', 0)
+                    by_author[author] = {"count": 0, "additions": 0, "deletions": 0}
+                by_author[author]["count"] += 1
+                by_author[author]["additions"] += row.get("additions", 0)
+                by_author[author]["deletions"] += row.get("deletions", 0)
 
             # 按项目统计
-            by_project = df.groupby('project_name').size().to_dict()
+            by_project = df.groupby("project_name").size().to_dict()
 
             return {
-                'total_count': len(df),
-                'by_author': by_author,
-                'by_project': by_project,
-                'total_additions': df['additions'].sum() if 'additions' in df.columns else 0,
-                'total_deletions': df['deletions'].sum() if 'deletions' in df.columns else 0
+                "total_count": len(df),
+                "by_author": by_author,
+                "by_project": by_project,
+                "total_additions": df["additions"].sum() if "additions" in df.columns else 0,
+                "total_deletions": df["deletions"].sum() if "deletions" in df.columns else 0,
             }
         except Exception as e:
             logger.error(f"收集 Push 数据失败: {e}")
-            return {
-                'total_count': 0,
-                'by_author': {},
-                'by_project': {},
-                'total_additions': 0,
-                'total_deletions': 0
-            }
+            return {"total_count": 0, "by_author": {}, "by_project": {}, "total_additions": 0, "total_deletions": 0}
 
     def _collect_issues_data(self, start_time: int, end_time: int) -> dict:
         """
@@ -213,41 +185,29 @@ class ReportService:
             Dict: 问题统计
         """
         try:
-            df, total = self.db.get_review_issues(
-                limit=UNLIMITED
-            )
+            df, total = self.db.get_review_issues(limit=UNLIMITED)
 
             if df.empty:
-                return {
-                    'total_count': 0,
-                    'by_type': {},
-                    'by_severity': {},
-                    'false_positive_count': 0
-                }
+                return {"total_count": 0, "by_type": {}, "by_severity": {}, "false_positive_count": 0}
 
             # 按类型统计
-            by_type = df.groupby('issue_type').size().to_dict() if 'issue_type' in df.columns else {}
+            by_type = df.groupby("issue_type").size().to_dict() if "issue_type" in df.columns else {}
 
             # 按严重程度统计
-            by_severity = df.groupby('severity').size().to_dict() if 'severity' in df.columns else {}
+            by_severity = df.groupby("severity").size().to_dict() if "severity" in df.columns else {}
 
             # 误报数量
-            false_positive_count = df[df.get('is_false_positive', False)].shape[0]
+            false_positive_count = df[df.get("is_false_positive", False)].shape[0]
 
             return {
-                'total_count': len(df),
-                'by_type': by_type,
-                'by_severity': by_severity,
-                'false_positive_count': false_positive_count
+                "total_count": len(df),
+                "by_type": by_type,
+                "by_severity": by_severity,
+                "false_positive_count": false_positive_count,
             }
         except Exception as e:
             logger.error(f"收集问题数据失败: {e}")
-            return {
-                'total_count': 0,
-                'by_type': {},
-                'by_severity': {},
-                'false_positive_count': 0
-            }
+            return {"total_count": 0, "by_type": {}, "by_severity": {}, "false_positive_count": 0}
 
     def _collect_quality_data(self, start_time: int, end_time: int) -> dict:
         """
@@ -262,54 +222,48 @@ class ReportService:
         """
         try:
             # 合并 MR 和 Push 数据来计算质量指标
-            mr_df, _ = self.db.get_mr_review_logs(
-                updated_at_gte=start_time,
-                updated_at_lte=end_time,
-                limit=UNLIMITED
-            )
+            mr_df, _ = self.db.get_mr_review_logs(updated_at_gte=start_time, updated_at_lte=end_time, limit=UNLIMITED)
 
             push_df, _ = self.db.get_push_review_logs(
-                updated_at_gte=start_time,
-                updated_at_lte=end_time,
-                limit=UNLIMITED
+                updated_at_gte=start_time, updated_at_lte=end_time, limit=UNLIMITED
             )
 
             # 计算平均分数
-            mr_avg_score = mr_df['score'].mean() if not mr_df.empty and 'score' in mr_df.columns else 0
-            push_avg_score = push_df['score'].mean() if not push_df.empty and 'score' in push_df.columns else 0
+            mr_avg_score = mr_df["score"].mean() if not mr_df.empty and "score" in mr_df.columns else 0
+            push_avg_score = push_df["score"].mean() if not push_df.empty and "score" in push_df.columns else 0
 
             # 计算代码行数变化
             total_additions = 0
             total_deletions = 0
 
             if not mr_df.empty:
-                total_additions += mr_df.get('additions', 0).sum()
-                total_deletions += mr_df.get('deletions', 0).sum()
+                total_additions += mr_df.get("additions", 0).sum()
+                total_deletions += mr_df.get("deletions", 0).sum()
 
             if not push_df.empty:
-                total_additions += push_df.get('additions', 0).sum()
-                total_deletions += push_df.get('deletions', 0).sum()
+                total_additions += push_df.get("additions", 0).sum()
+                total_deletions += push_df.get("deletions", 0).sum()
 
             # 综合质量评分（0-100）
             overall_score = (mr_avg_score + push_avg_score) / 2 if mr_avg_score or push_avg_score else 0
 
             return {
-                'overall_score': round(overall_score, 2),
-                'mr_avg_score': round(mr_avg_score, 2),
-                'push_avg_score': round(push_avg_score, 2),
-                'total_additions': int(total_additions),
-                'total_deletions': int(total_deletions),
-                'net_changes': int(total_additions - total_deletions)
+                "overall_score": round(overall_score, 2),
+                "mr_avg_score": round(mr_avg_score, 2),
+                "push_avg_score": round(push_avg_score, 2),
+                "total_additions": int(total_additions),
+                "total_deletions": int(total_deletions),
+                "net_changes": int(total_additions - total_deletions),
             }
         except Exception as e:
             logger.error(f"收集质量数据失败: {e}")
             return {
-                'overall_score': 0,
-                'mr_avg_score': 0,
-                'push_avg_score': 0,
-                'total_additions': 0,
-                'total_deletions': 0,
-                'net_changes': 0
+                "overall_score": 0,
+                "mr_avg_score": 0,
+                "push_avg_score": 0,
+                "total_additions": 0,
+                "total_deletions": 0,
+                "net_changes": 0,
             }
 
     def get_time_range(self, report_type: str, base_date: datetime | None = None) -> tuple[int, int]:

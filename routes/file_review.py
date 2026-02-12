@@ -40,9 +40,7 @@ class ReviewFileRequest(BaseModel):
     """文件审查请求模型"""
 
     branch: str = Field(..., description="分支名称")
-    file_paths: list[str] = Field(
-        ..., min_items=1, max_items=5, description="文件路径列表（最多5个）"
-    )
+    file_paths: list[str] = Field(..., min_items=1, max_items=5, description="文件路径列表（最多5个）")
 
 
 class ReviewFileResponse(BaseModel):
@@ -62,9 +60,7 @@ class FileReviewLogsResponse(BaseModel):
 
 
 @router.get("/api/projects/{project_id}/branches", summary="获取项目分支列表")
-async def get_project_branches(
-    project_id: int, current_user: dict = Depends(get_current_user_async)
-) -> dict:
+async def get_project_branches(project_id: int, current_user: dict = Depends(get_current_user_async)) -> dict:
     """获取项目分支列表
 
     Args:
@@ -76,17 +72,13 @@ async def get_project_branches(
     """
     try:
         if project_id < 1:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail="无效的项目ID"
-            )
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="无效的项目ID")
 
         service = ProjectService()
         project = service.get_project_detail(project_id)
 
         if not project:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND, detail="项目不存在"
-            )
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="项目不存在")
 
         # 创建 GitLab 平台客户端
         from src.service.git_service import GitLabPlatform
@@ -136,17 +128,13 @@ async def get_project_filetree(
     """
     try:
         if project_id < 1:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail="无效的项目ID"
-            )
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="无效的项目ID")
 
         service = ProjectService()
         project = service.get_project_detail(project_id)
 
         if not project:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND, detail="项目不存在"
-            )
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="项目不存在")
 
         # 创建 GitLab 平台客户端
         from src.service.git_service import GitLabPlatform
@@ -198,9 +186,7 @@ async def review_project_file(
     """
     try:
         if project_id < 1:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail="无效的项目ID"
-            )
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="无效的项目ID")
 
         branch = request_data.branch
         file_paths = request_data.file_paths
@@ -209,9 +195,7 @@ async def review_project_file(
         project = service.get_project_detail(project_id)
 
         if not project:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND, detail="项目不存在"
-            )
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="项目不存在")
 
         # 创建 GitLab 平台客户端
         from src.service.git_service import GitLabPlatform
@@ -289,11 +273,7 @@ async def review_project_file(
 
             # 合并审查结果
             combined_review = "\n\n".join(
-                [
-                    f"## {r.get('file_path', 'Unknown')}\n\n{r.get('content', '')}"
-                    for r in results
-                    if "content" in r
-                ]
+                [f"## {r.get('file_path', 'Unknown')}\n\n{r.get('content', '')}" for r in results if "content" in r]
             )
 
             # 计算平均分
@@ -340,14 +320,10 @@ async def review_project_file(
         raise handle_exception(e, "审查文件")
     except Exception as e:
         logger.error(f"Failed to review project file: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="审查文件失败"
-        )
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="审查文件失败")
 
 
-@router.post(
-    "/api/projects/{project_id}/review/file/stream", summary="流式审查文件（SSE）"
-)
+@router.post("/api/projects/{project_id}/review/file/stream", summary="流式审查文件（SSE）")
 async def review_project_file_stream(
     project_id: int,
     request_data: ReviewFileRequest,
@@ -395,11 +371,7 @@ async def review_project_file_stream(
 
             # 准备项目配置（包含自定义提示词）
             project_config = None
-            if (
-                project.get("language")
-                or project.get("architecture")
-                or project.get("use_custom_prompt")
-            ):
+            if project.get("language") or project.get("architecture") or project.get("use_custom_prompt"):
                 project_config = {
                     "language": project.get("language"),
                     "architecture": project.get("architecture"),
@@ -497,11 +469,7 @@ async def review_project_file_stream(
 
                 # 合并审查结果
                 combined_review = "\n\n".join(
-                    [
-                        f"## {r.get('file_path', 'Unknown')}\n\n{r.get('content', '')}"
-                        for r in results
-                        if "content" in r
-                    ]
+                    [f"## {r.get('file_path', 'Unknown')}\n\n{r.get('content', '')}" for r in results if "content" in r]
                 )
 
                 # 计算平均分
@@ -552,9 +520,7 @@ async def review_project_file_stream(
 async def get_file_review_logs(
     project_id: int,
     branch: str | None = Query(default=None, description="分支名称"),
-    limit: int = Query(
-        default=50, ge=MIN_PAGE_SIZE, le=MAX_PAGE_SIZE, description="限制数量"
-    ),
+    limit: int = Query(default=50, ge=MIN_PAGE_SIZE, le=MAX_PAGE_SIZE, description="限制数量"),
     current_user: dict = Depends(get_current_user_async),
 ):
     """获取项目的文件审查记录
@@ -571,9 +537,7 @@ async def get_file_review_logs(
     try:
         service = ReviewService()
 
-        df, total = service.get_file_review_logs(
-            project_id=project_id, branch=branch, limit=limit
-        )
+        df, total = service.get_file_review_logs(project_id=project_id, branch=branch, limit=limit)
 
         # 转换数据格式
         if df.empty:
@@ -633,6 +597,4 @@ async def get_queue_status(
         raise handle_exception(e, "获取队列状态")
     except Exception as e:
         logger.error(f"Failed to get queue status: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="获取队列状态失败"
-        )
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="获取队列状态失败")

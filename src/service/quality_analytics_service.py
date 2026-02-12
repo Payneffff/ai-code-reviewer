@@ -74,7 +74,7 @@ class QualityAnalyticsService:
                 "false_positive_rate": round(false_positive_rate * 100, 2),
                 "coverage_rate": coverage_rate,
                 "trend_rate": trend_rate,
-                "period_days": days
+                "period_days": days,
             }
 
         except Exception as e:
@@ -91,7 +91,7 @@ class QualityAnalyticsService:
             "false_positive_rate": 0.0,
             "coverage_rate": 0.0,
             "trend_rate": 0.0,
-            "period_days": 30
+            "period_days": 30,
         }
 
     def _calculate_coverage_rate(self, df_mr: pd.DataFrame) -> float:
@@ -188,13 +188,7 @@ class QualityAnalyticsService:
         """
         score = 100
 
-        severity_weights = {
-            "critical": -20,
-            "high": -10,
-            "medium": -5,
-            "low": -2,
-            "info": 0
-        }
+        severity_weights = {"critical": -20, "high": -10, "medium": -5, "low": -2, "info": 0}
 
         for severity, weight in severity_weights.items():
             count = df[df["severity"] == severity].shape[0]
@@ -235,14 +229,16 @@ class QualityAnalyticsService:
                 total_additions = author_df["additions"].sum() if "additions" in author_df.columns else 0
                 total_deletions = author_df["deletions"].sum() if "deletions" in author_df.columns else 0
 
-                metrics.append({
-                    "author": author,
-                    "commit_count": int(commit_count),
-                    "avg_score": round(float(avg_score), 2),
-                    "total_additions": int(total_additions),
-                    "total_deletions": int(total_deletions),
-                    "total_changes": int(total_additions + total_deletions)
-                })
+                metrics.append(
+                    {
+                        "author": author,
+                        "commit_count": int(commit_count),
+                        "avg_score": round(float(avg_score), 2),
+                        "total_additions": int(total_additions),
+                        "total_deletions": int(total_deletions),
+                        "total_changes": int(total_additions + total_deletions),
+                    }
+                )
 
             # 按提交次数排序
             metrics.sort(key=lambda x: x["commit_count"], reverse=True)
@@ -269,16 +265,7 @@ class QualityAnalyticsService:
             df_issues, total = self.db.get_review_issues(limit=UNLIMITED)
 
             if df_issues.empty:
-                return {
-                    "dates": [],
-                    "series": {
-                        "critical": [],
-                        "high": [],
-                        "medium": [],
-                        "low": [],
-                        "info": []
-                    }
-                }
+                return {"dates": [], "series": {"critical": [], "high": [], "medium": [], "low": [], "info": []}}
 
             # 按日期和严重程度分组
             df_issues["date"] = pd.to_datetime(df_issues["created_at"], unit="s")
@@ -288,16 +275,7 @@ class QualityAnalyticsService:
             daily_severity = df_issues.groupby([df_issues["date"].dt.date, "severity"]).size().unstack(fill_value=0)
 
             if daily_severity.empty:
-                return {
-                    "dates": [],
-                    "series": {
-                        "critical": [],
-                        "high": [],
-                        "medium": [],
-                        "low": [],
-                        "info": []
-                    }
-                }
+                return {"dates": [], "series": {"critical": [], "high": [], "medium": [], "low": [], "info": []}}
 
             # 确保所有严重程度都存在
             for severity in ["critical", "high", "medium", "low", "info"]:
@@ -314,22 +292,13 @@ class QualityAnalyticsService:
                     "high": daily_severity["high"].tolist(),
                     "medium": daily_severity["medium"].tolist(),
                     "low": daily_severity["low"].tolist(),
-                    "info": daily_severity["info"].tolist()
-                }
+                    "info": daily_severity["info"].tolist(),
+                },
             }
 
         except Exception as e:
             logger.error(f"获取趋势数据失败: {e}")
-            return {
-                "dates": [],
-                "series": {
-                    "critical": [],
-                    "high": [],
-                    "medium": [],
-                    "low": [],
-                    "info": []
-                }
-            }
+            return {"dates": [], "series": {"critical": [], "high": [], "medium": [], "low": [], "info": []}}
 
     def get_bug_trend(self, days: int = 30) -> list[int]:
         """
@@ -408,11 +377,7 @@ class QualityAnalyticsService:
             df, total = self.db.get_review_issues(limit=UNLIMITED)
 
             if total == 0:
-                return {
-                    "by_type": {},
-                    "by_severity": {},
-                    "total": 0
-                }
+                return {"by_type": {}, "by_severity": {}, "total": 0}
 
             # 按类型统计
             by_type = df["issue_type"].value_counts().to_dict()
@@ -420,19 +385,11 @@ class QualityAnalyticsService:
             # 按严重程度统计
             by_severity = df["severity"].value_counts().to_dict()
 
-            return {
-                "by_type": by_type,
-                "by_severity": by_severity,
-                "total": int(total)
-            }
+            return {"by_type": by_type, "by_severity": by_severity, "total": int(total)}
 
         except Exception as e:
             logger.error(f"获取问题分布失败: {e}")
-            return {
-                "by_type": {},
-                "by_severity": {},
-                "total": 0
-            }
+            return {"by_type": {}, "by_severity": {}, "total": 0}
 
     def get_file_quality_analysis(self, project_id: int, days: int = 30) -> list[dict[str, Any]]:
         """
@@ -458,10 +415,11 @@ class QualityAnalyticsService:
                 return []
 
             # 按文件分组统计
-            file_stats = df_files.groupby("file_path").agg({
-                "id": "count",
-                "severity": lambda x: (x == "critical").sum() + (x == "high").sum() * 0.5
-            }).reset_index()
+            file_stats = (
+                df_files.groupby("file_path")
+                .agg({"id": "count", "severity": lambda x: (x == "critical").sum() + (x == "high").sum() * 0.5})
+                .reset_index()
+            )
 
             file_stats.columns = ["file_path", "issue_count", "severity_score"]
             file_stats = file_stats.sort_values(["severity_score", "issue_count"], ascending=False)
@@ -469,11 +427,13 @@ class QualityAnalyticsService:
             # 转换为列表
             result = []
             for _, row in file_stats.head(20).iterrows():
-                result.append({
-                    "file_path": row["file_path"],
-                    "issue_count": int(row["issue_count"]),
-                    "risk_score": round(float(row["severity_score"]), 2)
-                })
+                result.append(
+                    {
+                        "file_path": row["file_path"],
+                        "issue_count": int(row["issue_count"]),
+                        "risk_score": round(float(row["severity_score"]), 2),
+                    }
+                )
 
             return result
 
@@ -505,11 +465,7 @@ class TrendPredictor:
             预测结果
         """
         if len(historical_data) < 3:
-            return {
-                "predicted": [],
-                "trend": "insufficient_data",
-                "confidence": 0.0
-            }
+            return {"predicted": [], "trend": "insufficient_data", "confidence": 0.0}
 
         # 简单线性回归
         import numpy as np
@@ -539,7 +495,7 @@ class TrendPredictor:
             "predicted": [round(float(p), 2) for p in predicted],
             "trend": trend,
             "slope": round(float(slope), 4),
-            "confidence": 0.7  # 简单置信度
+            "confidence": 0.7,  # 简单置信度
         }
 
     def detect_quality_degradation(self, recent_scores: list[float], threshold: float = 0.1) -> dict[str, Any]:
@@ -554,15 +510,11 @@ class TrendPredictor:
             检测结果
         """
         if len(recent_scores) < 2:
-            return {
-                "is_degrading": False,
-                "degradation_rate": 0.0,
-                "alert_level": "info"
-            }
+            return {"is_degrading": False, "degradation_rate": 0.0, "alert_level": "info"}
 
         # 计算平均分数变化
-        first_half_avg = sum(recent_scores[:len(recent_scores)//2]) / (len(recent_scores)//2)
-        second_half_avg = sum(recent_scores[len(recent_scores)//2:]) / (len(recent_scores) - len(recent_scores)//2)
+        first_half_avg = sum(recent_scores[: len(recent_scores) // 2]) / (len(recent_scores) // 2)
+        second_half_avg = sum(recent_scores[len(recent_scores) // 2 :]) / (len(recent_scores) - len(recent_scores) // 2)
 
         degradation = (first_half_avg - second_half_avg) / first_half_avg if first_half_avg > 0 else 0
 
@@ -572,7 +524,7 @@ class TrendPredictor:
             "is_degrading": degradation > threshold,
             "degradation_rate": round(degradation * 100, 2),
             "alert_level": alert_level,
-            "recent_avg": round(sum(recent_scores) / len(recent_scores), 2)
+            "recent_avg": round(sum(recent_scores) / len(recent_scores), 2),
         }
 
 
@@ -606,13 +558,9 @@ class PersonalQualityReport:
                     "user_id": user_id,
                     "username": username,
                     "period": "last_7_days",
-                    "summary": {
-                        "total_commits": 0,
-                        "total_reviews": 0,
-                        "avg_quality_score": 100
-                    },
+                    "summary": {"total_commits": 0, "total_reviews": 0, "avg_quality_score": 100},
                     "top_issues": [],
-                    "improvement_suggestions": []
+                    "improvement_suggestions": [],
                 }
 
             # 统计摘要
@@ -627,10 +575,7 @@ class PersonalQualityReport:
             if not issues_df.empty:
                 by_type = issues_df["issue_type"].value_counts().head(5).to_dict()
                 for issue_type, count in by_type.items():
-                    top_issues.append({
-                        "type": issue_type,
-                        "count": count
-                    })
+                    top_issues.append({"type": issue_type, "count": count})
 
             # 改进建议
             suggestions = self._generate_suggestions(avg_score, top_issues)
@@ -642,19 +587,15 @@ class PersonalQualityReport:
                 "summary": {
                     "total_commits": int(total_commits),
                     "total_reviews": int(total_commits),
-                    "avg_quality_score": round(float(avg_score), 2)
+                    "avg_quality_score": round(float(avg_score), 2),
                 },
                 "top_issues": top_issues,
-                "improvement_suggestions": suggestions
+                "improvement_suggestions": suggestions,
             }
 
         except Exception as e:
             logger.error(f"生成周报失败: {e}")
-            return {
-                "user_id": user_id,
-                "username": username,
-                "error": str(e)
-            }
+            return {"user_id": user_id, "username": username, "error": str(e)}
 
     def _generate_suggestions(self, avg_score: float, top_issues: list[dict]) -> list[dict[str, Any]]:
         """生成改进建议"""
@@ -662,34 +603,34 @@ class PersonalQualityReport:
 
         # 基于分数的建议
         if avg_score < 70:
-            suggestions.append({
-                "type": "quality",
-                "priority": "high",
-                "suggestion": "代码质量评分较低,建议加强代码审查和单元测试"
-            })
+            suggestions.append(
+                {"type": "quality", "priority": "high", "suggestion": "代码质量评分较低,建议加强代码审查和单元测试"}
+            )
 
         # 基于问题类型的建议
         issue_types = [issue["type"] for issue in top_issues]
 
         if "security" in issue_types:
-            suggestions.append({
-                "type": "security",
-                "priority": "critical",
-                "suggestion": "发现安全问题,建议学习OWASP Top 10安全最佳实践"
-            })
+            suggestions.append(
+                {
+                    "type": "security",
+                    "priority": "critical",
+                    "suggestion": "发现安全问题,建议学习OWASP Top 10安全最佳实践",
+                }
+            )
 
         if "performance" in issue_types:
-            suggestions.append({
-                "type": "performance",
-                "priority": "medium",
-                "suggestion": "存在性能问题,建议关注数据库查询优化和缓存使用"
-            })
+            suggestions.append(
+                {
+                    "type": "performance",
+                    "priority": "medium",
+                    "suggestion": "存在性能问题,建议关注数据库查询优化和缓存使用",
+                }
+            )
 
         if "code_smell" in issue_types:
-            suggestions.append({
-                "type": "code_smell",
-                "priority": "low",
-                "suggestion": "存在代码异味,建议重构重复代码和过长函数"
-            })
+            suggestions.append(
+                {"type": "code_smell", "priority": "low", "suggestion": "存在代码异味,建议重构重复代码和过长函数"}
+            )
 
         return suggestions

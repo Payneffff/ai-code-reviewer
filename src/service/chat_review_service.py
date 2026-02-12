@@ -56,11 +56,7 @@ class ChatReviewService:
         await db.init_chat_review_db()
 
     async def create_session(
-        self,
-        project_id: int,
-        user_id: str,
-        branch: str | None = None,
-        title: str | None = None
+        self, project_id: int, user_id: str, branch: str | None = None, title: str | None = None
     ) -> str:
         """
         创建新的对话会话
@@ -87,22 +83,17 @@ class ChatReviewService:
 
         # 存储到内存缓存，等待第一条消息时再创建数据库记录
         self._pending_sessions[session_id] = {
-            'project_id': project_id,
-            'user_id': user_id,
-            'branch': branch,
-            'title': title,
-            'created_at': created_at
+            "project_id": project_id,
+            "user_id": user_id,
+            "branch": branch,
+            "title": title,
+            "created_at": created_at,
         }
 
         logger.info(f"Created pending chat session: {session_id} for project: {project_id}")
         return session_id
 
-    async def save_message(
-        self,
-        session_id: str,
-        role: str,
-        content: str
-    ) -> bool:
+    async def save_message(self, session_id: str, role: str, content: str) -> bool:
         """
         保存消息
         Save message to session
@@ -127,11 +118,11 @@ class ChatReviewService:
                 # 先创建会话记录（异步）
                 await self.db.insert_chat_session(
                     session_id=session_id,
-                    project_id=pending['project_id'],
-                    user_id=pending['user_id'],
-                    branch=pending['branch'],
-                    title=pending['title'],
-                    created_at=pending['created_at']
+                    project_id=pending["project_id"],
+                    user_id=pending["user_id"],
+                    branch=pending["branch"],
+                    title=pending["title"],
+                    created_at=pending["created_at"],
                 )
 
                 # 从内存缓存中移除
@@ -140,12 +131,7 @@ class ChatReviewService:
                 logger.info(f"Created database record for pending session: {session_id}")
 
             # 插入消息（异步）
-            await self.db.insert_chat_message(
-                session_id=session_id,
-                role=role,
-                content=content,
-                created_at=created_at
-            )
+            await self.db.insert_chat_message(session_id=session_id, role=role, content=content, created_at=created_at)
 
             # 更新会话的消息数量和更新时间（异步）
             await self.db.update_chat_session(session_id, updated_at=created_at)
@@ -175,10 +161,7 @@ class ChatReviewService:
             return []
 
     async def get_user_sessions(
-        self,
-        project_id: int | None = None,
-        user_id: str | None = None,
-        limit: int = 50
+        self, project_id: int | None = None, user_id: str | None = None, limit: int = 50
     ) -> list[dict[str, any]]:
         """
         获取用户的会话列表
@@ -193,11 +176,7 @@ class ChatReviewService:
             List[Dict]: 会话列表
         """
         try:
-            sessions = await self.db.get_chat_sessions(
-                project_id=project_id,
-                user_id=user_id,
-                limit=limit
-            )
+            sessions = await self.db.get_chat_sessions(project_id=project_id, user_id=user_id, limit=limit)
             return sessions
         except Exception as e:
             logger.error(f"Failed to get user sessions: {e}")
@@ -226,14 +205,14 @@ class ChatReviewService:
             if session_id in self._pending_sessions:
                 pending = self._pending_sessions[session_id]
                 return {
-                    'session_id': session_id,
-                    'project_id': pending['project_id'],
-                    'user_id': pending['user_id'],
-                    'branch': pending['branch'],
-                    'title': pending['title'],
-                    'created_at': pending['created_at'],
-                    'updated_at': pending['created_at'],
-                    'message_count': 0
+                    "session_id": session_id,
+                    "project_id": pending["project_id"],
+                    "user_id": pending["user_id"],
+                    "branch": pending["branch"],
+                    "title": pending["title"],
+                    "created_at": pending["created_at"],
+                    "updated_at": pending["created_at"],
+                    "message_count": 0,
                 }
 
             return None
@@ -241,12 +220,7 @@ class ChatReviewService:
             logger.error(f"Failed to get session: {e}")
             return None
 
-    async def build_context(
-        self,
-        session_id: str,
-        project_id: int,
-        max_messages: int = 10
-    ) -> list[dict[str, str]]:
+    async def build_context(self, session_id: str, project_id: int, max_messages: int = 10) -> list[dict[str, str]]:
         """
         构建对话上下文（包含系统提示词和历史消息）
         Build conversation context with system prompt and history
@@ -267,13 +241,13 @@ class ChatReviewService:
             if project:
                 # 获取会话信息（包含分支）（异步）
                 session = await self.db.get_chat_session(session_id)
-                branch = session.get('branch', 'main') if session else 'main'
+                branch = session.get("branch", "main") if session else "main"
 
                 system_prompt = self.INITIAL_PROMPT_TEMPLATE.format(
                     project_name=project.name or "未知项目",
                     namespace=project.namespace or "",
                     default_branch=project.default_branch or "main",
-                    branch=branch
+                    branch=branch,
                 )
                 context.append({"role": "system", "content": system_prompt})
         except Exception as e:
@@ -284,10 +258,7 @@ class ChatReviewService:
         try:
             messages = await self.get_session_messages(session_id, limit=max_messages)
             for msg in messages:
-                context.append({
-                    "role": msg["role"],
-                    "content": msg["content"]
-                })
+                context.append({"role": msg["role"], "content": msg["content"]})
         except Exception as e:
             logger.error(f"Failed to load history messages: {e}")
 
@@ -312,11 +283,7 @@ class ChatReviewService:
             logger.error(f"Failed to delete session: {e}")
             return False
 
-    async def get_latest_session(
-        self,
-        project_id: int,
-        user_id: str
-    ) -> dict[str, any] | None:
+    async def get_latest_session(self, project_id: int, user_id: str) -> dict[str, any] | None:
         """
         获取用户的最新会话
         Get latest chat session for user
@@ -335,12 +302,7 @@ class ChatReviewService:
             logger.error(f"Failed to get latest session: {e}")
             return None
 
-    async def search_messages(
-        self,
-        session_id: str,
-        keyword: str,
-        limit: int = 20
-    ) -> list[dict[str, any]]:
+    async def search_messages(self, session_id: str, keyword: str, limit: int = 20) -> list[dict[str, any]]:
         """
         搜索会话中的消息
         Search messages in session by keyword
@@ -360,11 +322,7 @@ class ChatReviewService:
             logger.error(f"Failed to search messages: {e}")
             return []
 
-    async def update_message(
-        self,
-        message_id: int,
-        content: str
-    ) -> bool:
+    async def update_message(self, message_id: int, content: str) -> bool:
         """
         更新对话消息（编辑功能）
         Update chat message
@@ -385,10 +343,7 @@ class ChatReviewService:
             logger.error(f"Failed to update message: {e}")
             return False
 
-    async def delete_message(
-        self,
-        message_id: int
-    ) -> bool:
+    async def delete_message(self, message_id: int) -> bool:
         """
         删除对话消息
         Delete chat message
@@ -408,11 +363,7 @@ class ChatReviewService:
             logger.error(f"Failed to delete message: {e}")
             return False
 
-    async def update_session_tags(
-        self,
-        session_id: str,
-        tags: list[str]
-    ) -> bool:
+    async def update_session_tags(self, session_id: str, tags: list[str]) -> bool:
         """
         更新会话标签
         Update session tags
@@ -426,11 +377,9 @@ class ChatReviewService:
         """
         try:
             import json
+
             tags_json = json.dumps(tags)
-            success = await self.db.update_chat_session(
-                session_id=session_id,
-                tags=tags_json
-            )
+            success = await self.db.update_chat_session(session_id=session_id, tags=tags_json)
             if success:
                 logger.info(f"Updated tags for session: {session_id}")
             return success
@@ -438,11 +387,7 @@ class ChatReviewService:
             logger.error(f"Failed to update session tags: {e}")
             return False
 
-    async def get_all_tags(
-        self,
-        project_id: int,
-        user_id: str
-    ) -> list[str]:
+    async def get_all_tags(self, project_id: int, user_id: str) -> list[str]:
         """
         获取用户在项目中的所有标签
         Get all tags for user in project
@@ -455,17 +400,14 @@ class ChatReviewService:
             List[str]: 去重后的标签列表
         """
         try:
-            sessions = await self.db.get_chat_sessions(
-                project_id=project_id,
-                user_id=user_id,
-                limit=1000
-            )
+            sessions = await self.db.get_chat_sessions(project_id=project_id, user_id=user_id, limit=1000)
 
             all_tags = set()
             for session in sessions:
-                tags = session.get('tags', [])
+                tags = session.get("tags", [])
                 if isinstance(tags, str):
                     import json
+
                     try:
                         tags = json.loads(tags)
                     except (json.JSONDecodeError, TypeError):

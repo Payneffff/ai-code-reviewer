@@ -36,9 +36,16 @@ class ReviewService:
         """
         await self.db.insert_mr_review_log(entity)
 
-    async def get_mr_review_logs(self, authors=None, project_names=None, status=None,
-                           updated_at_gte=None, updated_at_lte=None,
-                           limit=50, offset=0) -> tuple[pd.DataFrame, int]:
+    async def get_mr_review_logs(
+        self,
+        authors=None,
+        project_names=None,
+        status=None,
+        updated_at_gte=None,
+        updated_at_lte=None,
+        limit=50,
+        offset=0,
+    ) -> tuple[pd.DataFrame, int]:
         """
         获取符合条件的合并请求审核日志（支持分页）
         Get merge request review logs with filters
@@ -62,7 +69,7 @@ class ReviewService:
             updated_at_gte=updated_at_gte,
             updated_at_lte=updated_at_lte,
             limit=limit,
-            offset=offset
+            offset=offset,
         )
 
     async def insert_push_review_log(self, entity: PushReviewEntity):
@@ -75,9 +82,16 @@ class ReviewService:
         """
         await self.db.insert_push_review_log(entity)
 
-    async def get_push_review_logs(self, authors=None, project_names=None, status=None,
-                             updated_at_gte=None, updated_at_lte=None,
-                             limit=50, offset=0) -> tuple[pd.DataFrame, int]:
+    async def get_push_review_logs(
+        self,
+        authors=None,
+        project_names=None,
+        status=None,
+        updated_at_gte=None,
+        updated_at_lte=None,
+        limit=50,
+        offset=0,
+    ) -> tuple[pd.DataFrame, int]:
         """
         获取符合条件的推送审核日志（支持分页）
         Get push review logs with filters
@@ -101,7 +115,7 @@ class ReviewService:
             updated_at_gte=updated_at_gte,
             updated_at_lte=updated_at_lte,
             limit=limit,
-            offset=offset
+            offset=offset,
         )
 
     # ==================== 文件审查记录管理方法 ====================
@@ -116,7 +130,7 @@ class ReviewService:
         review_result: str,
         score: float,
         additions: int = 0,
-        deletions: int = 0
+        deletions: int = 0,
     ) -> int:
         """
         插入文件审查记录
@@ -147,7 +161,7 @@ class ReviewService:
             score=score,
             additions=additions,
             deletions=deletions,
-            created_at=created_at
+            created_at=created_at,
         )
 
     async def get_file_review_logs(
@@ -158,7 +172,7 @@ class ReviewService:
         status: str | None = None,
         project_names: list[str] | None = None,
         limit: int = 50,
-        offset: int = 0
+        offset: int = 0,
     ) -> tuple[pd.DataFrame, int]:
         """
         获取文件审查记录（支持分页）
@@ -183,14 +197,10 @@ class ReviewService:
             status=status,
             project_names=project_names,
             limit=limit,
-            offset=offset
+            offset=offset,
         )
 
-    async def get_review_log_detail(
-        self,
-        review_type: str,
-        log_id: int
-    ) -> dict | None:
+    async def get_review_log_detail(self, review_type: str, log_id: int) -> dict | None:
         """
         获取审查记录详情
         Get review log detail
@@ -205,12 +215,7 @@ class ReviewService:
         return await self.db.get_review_log_detail(review_type, log_id)
 
     async def update_review_log_status(
-        self,
-        review_type: str,
-        log_id: int,
-        status: str,
-        processed_by: str,
-        process_note: str | None = None
+        self, review_type: str, log_id: int, status: str, processed_by: str, process_note: str | None = None
     ) -> bool:
         """
         更新审查日志的处理状态
@@ -227,11 +232,7 @@ class ReviewService:
             bool: 是否更新成功
         """
         return await self.db.update_review_log_status(
-            review_type=review_type,
-            log_id=log_id,
-            status=status,
-            processed_by=processed_by,
-            process_note=process_note
+            review_type=review_type, log_id=log_id, status=status, processed_by=processed_by, process_note=process_note
         )
 
 

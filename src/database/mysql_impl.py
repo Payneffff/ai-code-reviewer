@@ -28,7 +28,7 @@ class AsyncMySQLDatabase(BaseDatabase):
         pool_size: int = 10,
         max_overflow: int = 20,
         pool_timeout: int = 30,
-        pool_recycle: int = 3600
+        pool_recycle: int = 3600,
     ):
         """
         初始化异步MySQL数据库（优化连接池配置）
@@ -55,18 +55,18 @@ class AsyncMySQLDatabase(BaseDatabase):
         # 300日活用户 ≈ 25-37次查询/小时，峰值约50-100次/分钟
         # 配置10+20=30个连接足够支撑
         self.pool_config = {
-            'host': host,
-            'port': port,
-            'user': username,
-            'password': password,
-            'db': database,
-            'charset': 'utf8mb4',
-            'autocommit': False,  # 使用事务管理
-            'pool_size': pool_size,  # 常驻连接池大小
-            'max_overflow': max_overflow,  # 额外连接数
-            'pool_timeout': pool_timeout,  # 获取连接超时
-            'pool_recycle': pool_recycle,  # 连接回收时间（避免MySQL超时断开）
-            'echo': False  # 生产环境关闭SQL日志
+            "host": host,
+            "port": port,
+            "user": username,
+            "password": password,
+            "db": database,
+            "charset": "utf8mb4",
+            "autocommit": False,  # 使用事务管理
+            "pool_size": pool_size,  # 常驻连接池大小
+            "max_overflow": max_overflow,  # 额外连接数
+            "pool_timeout": pool_timeout,  # 获取连接超时
+            "pool_recycle": pool_recycle,  # 连接回收时间（避免MySQL超时断开）
+            "echo": False,  # 生产环境关闭SQL日志
         }
 
         # 创建异步引擎（SQLAlchemy 2.0+ 语法）
@@ -78,15 +78,11 @@ class AsyncMySQLDatabase(BaseDatabase):
             pool_timeout=pool_timeout,
             pool_recycle=pool_recycle,
             pool_pre_ping=True,  # 连接前检查有效性
-            echo=False
+            echo=False,
         )
 
         # 创建会话工厂
-        self.async_session_factory = sessionmaker(
-            bind=self.async_engine,
-            class_=AsyncSession,
-            expire_on_commit=False
-        )
+        self.async_session_factory = sessionmaker(bind=self.async_engine, class_=AsyncSession, expire_on_commit=False)
 
         logger.info(f"异步MySQL连接池已初始化: pool_size={pool_size}, max_overflow={max_overflow}")
 
@@ -101,7 +97,7 @@ class AsyncMySQLDatabase(BaseDatabase):
             cursor = await conn.cursor()
 
             # 创建 mr_review_log 表
-            await cursor.execute('''
+            await cursor.execute("""
                 CREATE TABLE IF NOT EXISTS mr_review_log (
                     id INT AUTO_INCREMENT PRIMARY KEY COMMENT '自增主键',
                     project_name VARCHAR(255) COMMENT '项目名称',
@@ -121,10 +117,10 @@ class AsyncMySQLDatabase(BaseDatabase):
                     process_note TEXT COMMENT '处理备注',
                     INDEX idx_mr_updated (updated_at DESC)
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='MR审查记录表'
-            ''')
+            """)
 
             # 创建 push_review_log 表
-            await cursor.execute('''
+            await cursor.execute("""
                 CREATE TABLE IF NOT EXISTS push_review_log (
                     id INT AUTO_INCREMENT PRIMARY KEY COMMENT '自增主键',
                     project_name VARCHAR(255) COMMENT '项目名称',
@@ -143,10 +139,10 @@ class AsyncMySQLDatabase(BaseDatabase):
                     process_note TEXT COMMENT '处理备注',
                     INDEX idx_push_updated (updated_at DESC)
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Push审查记录表'
-            ''')
+            """)
 
             # 创建 projects 表
-            await cursor.execute('''
+            await cursor.execute("""
                 CREATE TABLE IF NOT EXISTS projects (
                     id INT AUTO_INCREMENT PRIMARY KEY COMMENT '自增主键',
                     name VARCHAR(255) NOT NULL UNIQUE COMMENT '项目名称（唯一）',
@@ -170,10 +166,10 @@ class AsyncMySQLDatabase(BaseDatabase):
                     INDEX idx_name (name),
                     INDEX idx_namespace (namespace)
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='项目信息表'
-            ''')
+            """)
 
             # 创建 file_review_log 表
-            await cursor.execute('''
+            await cursor.execute("""
                 CREATE TABLE IF NOT EXISTS file_review_log (
                     id INT AUTO_INCREMENT PRIMARY KEY COMMENT '自增主键',
                     project_id INT NOT NULL COMMENT '项目ID',
@@ -196,7 +192,7 @@ class AsyncMySQLDatabase(BaseDatabase):
                     INDEX idx_user (user_id),
                     INDEX idx_project_created (project_id, created_at DESC, user_id)
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='文件审查记录表'
-            ''')
+            """)
 
             # 创建对话审查相关表
             await self._init_chat_review_db(cursor)
@@ -212,7 +208,7 @@ class AsyncMySQLDatabase(BaseDatabase):
     async def _init_chat_review_db(self, cursor) -> None:
         """初始化对话审查数据库表"""
         # 创建会话表
-        await cursor.execute('''
+        await cursor.execute("""
             CREATE TABLE IF NOT EXISTS chat_review_sessions (
                 id INT AUTO_INCREMENT PRIMARY KEY COMMENT '自增主键',
                 session_id VARCHAR(255) UNIQUE NOT NULL COMMENT '会话ID（唯一）',
@@ -228,10 +224,10 @@ class AsyncMySQLDatabase(BaseDatabase):
                 INDEX idx_session_project (project_id),
                 INDEX idx_session_user (user_id)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='对话审查会话表'
-        ''')
+        """)
 
         # 创建消息表
-        await cursor.execute('''
+        await cursor.execute("""
             CREATE TABLE IF NOT EXISTS chat_review_messages (
                 id INT AUTO_INCREMENT PRIMARY KEY COMMENT '自增主键',
                 session_id VARCHAR(255) NOT NULL COMMENT '会话ID',
@@ -240,7 +236,7 @@ class AsyncMySQLDatabase(BaseDatabase):
                 created_at BIGINT DEFAULT (UNIX_TIMESTAMP()) COMMENT '创建时间戳（秒）',
                 INDEX idx_message_session (session_id)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='对话审查消息表'
-        ''')
+        """)
 
     async def insert_chat_session(
         self,
@@ -249,17 +245,20 @@ class AsyncMySQLDatabase(BaseDatabase):
         user_id: str,
         branch: str | None = None,
         title: str | None = None,
-        created_at: int | None = None
+        created_at: int | None = None,
     ) -> None:
         """插入对话会话"""
         try:
             conn = await self._get_connection()
             cursor = await conn.cursor()
-            await cursor.execute('''
+            await cursor.execute(
+                """
                 INSERT INTO chat_review_sessions
                 (session_id, project_id, user_id, branch, title, created_at)
                 VALUES (%s, %s, %s, %s, %s)
-            ''', (session_id, project_id, user_id, branch, title or created_at))
+            """,
+                (session_id, project_id, user_id, branch, title or created_at),
+            )
             await conn.commit()
             await cursor.close()
             await conn.close()
@@ -272,26 +271,29 @@ class AsyncMySQLDatabase(BaseDatabase):
         try:
             conn = await self._get_connection()
             cursor = await conn.cursor()
-            await cursor.execute('''
+            await cursor.execute(
+                """
                 SELECT session_id, project_id, user_id, branch, title,
                        created_at, updated_at, message_count
                 FROM chat_review_sessions
                 WHERE session_id = %s
-            ''', (session_id,))
+            """,
+                (session_id,),
+            )
             row = await cursor.fetchone()
             await cursor.close()
             await conn.close()
 
             if row:
                 return {
-                    'session_id': row[0],
-                    'project_id': row[1],
-                    'user_id': row[2],
-                    'branch': row[3],
-                    'title': row[4],
-                    'created_at': row[5],
-                    'updated_at': row[6],
-                    'message_count': row[7]
+                    "session_id": row[0],
+                    "project_id": row[1],
+                    "user_id": row[2],
+                    "branch": row[3],
+                    "title": row[4],
+                    "created_at": row[5],
+                    "updated_at": row[6],
+                    "message_count": row[7],
                 }
             return None
         except Exception as e:
@@ -299,22 +301,19 @@ class AsyncMySQLDatabase(BaseDatabase):
             return None
 
     async def get_chat_sessions(
-        self,
-        project_id: int | None = None,
-        user_id: str | None = None,
-        limit: int = 50
+        self, project_id: int | None = None, user_id: str | None = None, limit: int = 50
     ) -> list[dict]:
         """获取对话会话列表"""
         try:
             conn = await self._get_connection()
             cursor = await conn.cursor()
 
-            query = '''
+            query = """
                 SELECT session_id, project_id, user_id, branch, title, tags,
                        created_at, updated_at, message_count
                 FROM chat_review_sessions
                 WHERE 1=1
-            '''
+            """
             params = []
 
             if project_id is not None:
@@ -332,17 +331,19 @@ class AsyncMySQLDatabase(BaseDatabase):
 
             sessions = []
             async for row in cursor:
-                sessions.append({
-                    'session_id': row[0],
-                    'project_id': row[1],
-                    'user_id': row[2],
-                    'branch': row[3],
-                    'title': row[4],
-                    'tags': json.loads(row[5]) if row[5] else [],
-                    'created_at': row[6],
-                    'updated_at': row[7],
-                    'message_count': row[8]
-                })
+                sessions.append(
+                    {
+                        "session_id": row[0],
+                        "project_id": row[1],
+                        "user_id": row[2],
+                        "branch": row[3],
+                        "title": row[4],
+                        "tags": json.loads(row[5]) if row[5] else [],
+                        "created_at": row[6],
+                        "updated_at": row[7],
+                        "message_count": row[8],
+                    }
+                )
 
             await cursor.close()
             await conn.close()
@@ -352,11 +353,7 @@ class AsyncMySQLDatabase(BaseDatabase):
             return []
 
     async def update_chat_session(
-        self,
-        session_id: str,
-        title: str | None = None,
-        updated_at: int | None = None,
-        tags: str | None = None
+        self, session_id: str, title: str | None = None, updated_at: int | None = None, tags: str | None = None
     ) -> None:
         """更新对话会话"""
         try:
@@ -364,35 +361,47 @@ class AsyncMySQLDatabase(BaseDatabase):
             cursor = await conn.cursor()
 
             if updated_at is not None:
-                await cursor.execute('''
+                await cursor.execute(
+                    """
                     UPDATE chat_review_sessions
                     SET updated_at = %s
                     WHERE session_id = %s
-                ''', (updated_at, session_id))
+                """,
+                    (updated_at, session_id),
+                )
 
             if title is not None:
-                await cursor.execute('''
+                await cursor.execute(
+                    """
                     UPDATE chat_review_sessions
                     SET title = %s
                     WHERE session_id = %s
-                ''', (title, session_id))
+                """,
+                    (title, session_id),
+                )
 
             if tags is not None:
-                await cursor.execute('''
+                await cursor.execute(
+                    """
                     UPDATE chat_review_sessions
                     SET tags = %s
                     WHERE session_id = %s
-                ''', (tags, session_id))
+                """,
+                    (tags, session_id),
+                )
 
             # 更新消息数量
-            await cursor.execute('''
+            await cursor.execute(
+                """
                 UPDATE chat_review_sessions
                 SET message_count = (
                     SELECT COUNT(*) FROM chat_review_messages
                     WHERE session_id = %s
                 )
                 WHERE session_id = %s
-            ''', (session_id, session_id))
+            """,
+                (session_id, session_id),
+            )
 
             await conn.commit()
             await cursor.close()
@@ -408,11 +417,14 @@ class AsyncMySQLDatabase(BaseDatabase):
             cursor = await conn.cursor()
 
             # 软删除：标记为已删除
-            await cursor.execute('''
+            await cursor.execute(
+                """
                 UPDATE chat_review_sessions
                 SET is_deleted = 1
                 WHERE session_id = %s
-            ''', (session_id,))
+            """,
+                (session_id,),
+            )
 
             await conn.commit()
             await cursor.close()
@@ -423,21 +435,20 @@ class AsyncMySQLDatabase(BaseDatabase):
             raise
 
     async def insert_chat_message(
-        self,
-        session_id: str,
-        role: str,
-        content: str,
-        created_at: int | None = None
+        self, session_id: str, role: str, content: str, created_at: int | None = None
     ) -> None:
         """插入对话消息"""
         try:
             conn = await self._get_connection()
             cursor = await conn.cursor()
-            await cursor.execute('''
+            await cursor.execute(
+                """
                 INSERT INTO chat_review_messages
                 (session_id, role, content, created_at)
                 VALUES (%s, %s, %s, %s)
-            ''', (session_id, role, content, created_at))
+            """,
+                (session_id, role, content, created_at),
+            )
             await conn.commit()
             await cursor.close()
             await conn.close()
@@ -445,31 +456,25 @@ class AsyncMySQLDatabase(BaseDatabase):
             logger.error(f"异步插入对话消息失败: {e}")
             raise
 
-    async def get_chat_messages(
-        self,
-        session_id: str,
-        limit: int = 50,
-        offset: int = 0
-    ) -> list[dict]:
+    async def get_chat_messages(self, session_id: str, limit: int = 50, offset: int = 0) -> list[dict]:
         """获取会话的消息列表（支持分页）"""
         try:
             conn = await self._get_connection()
             cursor = await conn.cursor()
-            await cursor.execute('''
+            await cursor.execute(
+                """
                 SELECT role, content, created_at
                 FROM chat_review_messages
                 WHERE session_id = %s
                 ORDER BY created_at ASC
                 LIMIT %s OFFSET %s
-            ''', (session_id, limit, offset))
+            """,
+                (session_id, limit, offset),
+            )
 
             messages = []
             async for row in cursor:
-                messages.append({
-                    'role': row[0],
-                    'content': row[1],
-                    'created_at': row[2]
-                })
+                messages.append({"role": row[0], "content": row[1], "created_at": row[2]})
 
             await cursor.close()
             await conn.close()
@@ -478,71 +483,64 @@ class AsyncMySQLDatabase(BaseDatabase):
             logger.error(f"异步获取对话消息失败: {e}")
             return []
 
-    async def get_latest_session(
-        self,
-        project_id: int,
-        user_id: str
-    ) -> dict | None:
+    async def get_latest_session(self, project_id: int, user_id: str) -> dict | None:
         """获取用户的最新会话"""
         try:
             conn = await self._get_connection()
             cursor = await conn.cursor()
-            await cursor.execute('''
+            await cursor.execute(
+                """
                 SELECT session_id, project_id, user_id, branch, title, tags,
                        created_at, updated_at, message_count
                 FROM chat_review_sessions
                 WHERE project_id = %s AND user_id = %s AND is_deleted = 0
                 ORDER BY updated_at DESC
                 LIMIT 1
-            ''', (project_id, user_id))
+            """,
+                (project_id, user_id),
+            )
             row = await cursor.fetchone()
             await cursor.close()
             await conn.close()
 
             if row:
                 return {
-                    'session_id': row[0],
-                    'project_id': row[1],
-                    'user_id': row[2],
-                    'branch': row[3],
-                    'title': row[4],
-                    'tags': json.loads(row[5]) if row[5] else [],
-                    'created_at': row[6],
-                    'updated_at': row[7],
-                    'message_count': row[8]
+                    "session_id": row[0],
+                    "project_id": row[1],
+                    "user_id": row[2],
+                    "branch": row[3],
+                    "title": row[4],
+                    "tags": json.loads(row[5]) if row[5] else [],
+                    "created_at": row[6],
+                    "updated_at": row[7],
+                    "message_count": row[8],
                 }
             return None
         except Exception as e:
             logger.error(f"异步获取最新会话失败: {e}")
             return None
 
-    async def search_chat_messages(
-        self,
-        session_id: str,
-        keyword: str,
-        limit: int = 20
-    ) -> list[dict]:
+    async def search_chat_messages(self, session_id: str, keyword: str, limit: int = 20) -> list[dict]:
         """搜索会话中的消息"""
         try:
             conn = await self._get_connection()
             cursor = await conn.cursor()
-            await cursor.execute('''
+            await cursor.execute(
+                """
                 SELECT id, session_id, role, content, created_at
                 FROM chat_review_messages
                 WHERE session_id = %s AND content LIKE %s
                 ORDER BY created_at DESC
                 LIMIT %s
-            ''', (session_id, f'%{keyword}%', limit))
+            """,
+                (session_id, f"%{keyword}%", limit),
+            )
 
             messages = []
             async for row in cursor:
-                messages.append({
-                    'id': row[0],
-                    'session_id': row[1],
-                    'role': row[2],
-                    'content': row[3],
-                    'created_at': row[4]
-                })
+                messages.append(
+                    {"id": row[0], "session_id": row[1], "role": row[2], "content": row[3], "created_at": row[4]}
+                )
 
             await cursor.close()
             await conn.close()
@@ -551,60 +549,56 @@ class AsyncMySQLDatabase(BaseDatabase):
             logger.error(f"异步搜索对话消息失败: {e}")
             return []
 
-    async def get_message_by_id(
-        self,
-        message_id: int
-    ) -> dict | None:
+    async def get_message_by_id(self, message_id: int) -> dict | None:
         """根据ID获取消息"""
         try:
             conn = await self._get_connection()
             cursor = await conn.cursor()
-            await cursor.execute('''
+            await cursor.execute(
+                """
                 SELECT id, session_id, role, content, created_at
                 FROM chat_review_messages
                 WHERE id = %s
-            ''', (message_id,))
+            """,
+                (message_id,),
+            )
             row = await cursor.fetchone()
             await cursor.close()
             await conn.close()
 
             if row:
-                return {
-                    'id': row[0],
-                    'session_id': row[1],
-                    'role': row[2],
-                    'content': row[3],
-                    'created_at': row[4]
-                }
+                return {"id": row[0], "session_id": row[1], "role": row[2], "content": row[3], "created_at": row[4]}
             return None
         except Exception as e:
             logger.error(f"异步获取消息失败: {e}")
             return None
 
-    async def update_chat_message(
-        self,
-        message_id: int,
-        content: str
-    ) -> bool:
+    async def update_chat_message(self, message_id: int, content: str) -> bool:
         """更新对话消息（编辑功能）"""
         try:
             conn = await self._get_connection()
             cursor = await conn.cursor()
-            await cursor.execute('''
+            await cursor.execute(
+                """
                 UPDATE chat_review_messages
                 SET content = %s
                 WHERE id = %s
-            ''', (content, message_id))
+            """,
+                (content, message_id),
+            )
             await conn.commit()
 
             # 更新会话的 updated_at 时间戳
-            await cursor.execute('''
+            await cursor.execute(
+                """
                 UPDATE chat_review_sessions
                 SET updated_at = %s
                 WHERE session_id = (
                     SELECT session_id FROM chat_review_messages WHERE id = %s
                 )
-            ''', (int(time.time()), message_id))
+            """,
+                (int(time.time()), message_id),
+            )
             await conn.commit()
 
             affected_rows = cursor.rowcount
@@ -615,27 +609,27 @@ class AsyncMySQLDatabase(BaseDatabase):
             logger.error(f"异步更新对话消息失败: {e}")
             return False
 
-    async def delete_chat_message(
-        self,
-        message_id: int
-    ) -> bool:
+    async def delete_chat_message(self, message_id: int) -> bool:
         """删除对话消息（软删除）"""
         try:
             conn = await self._get_connection()
             cursor = await conn.cursor()
 
             # 删除消息
-            await cursor.execute('DELETE FROM chat_review_messages WHERE id = %s', (message_id,))
+            await cursor.execute("DELETE FROM chat_review_messages WHERE id = %s", (message_id,))
 
             # 更新会话的消息数量和更新时间
-            await cursor.execute('''
+            await cursor.execute(
+                """
                 UPDATE chat_review_sessions
                 SET message_count = message_count - 1,
                     updated_at = %s
                 WHERE session_id = (
                     SELECT session_id FROM chat_review_messages WHERE id = %s
                 )
-            ''', (int(time.time()), message_id))
+            """,
+                (int(time.time()), message_id),
+            )
 
             await conn.commit()
             affected_rows = cursor.rowcount
@@ -646,22 +640,14 @@ class AsyncMySQLDatabase(BaseDatabase):
             logger.error(f"异步删除对话消息失败: {e}")
             return False
 
-    async def get_all_tags(
-        self,
-        project_id: int,
-        user_id: str
-    ) -> list[str]:
+    async def get_all_tags(self, project_id: int, user_id: str) -> list[str]:
         """获取用户在项目中的所有标签"""
         try:
-            sessions = await self.get_chat_sessions(
-                project_id=project_id,
-                user_id=user_id,
-                limit=1000
-            )
+            sessions = await self.get_chat_sessions(project_id=project_id, user_id=user_id, limit=1000)
 
             all_tags = set()
             for session in sessions:
-                tags = session.get('tags', [])
+                tags = session.get("tags", [])
                 all_tags.update(tags)
 
             return sorted(list(all_tags))

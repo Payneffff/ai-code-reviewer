@@ -13,29 +13,65 @@ class IssueClassifier:
     # 问题类型关键词映射
     TYPE_KEYWORDS = {
         "security": [
-            "sql注入", "xss", "csrf", "注入", "漏洞", "安全",
-            "sql injection", "xss", "csrf", "injection", "vulnerability",
-            "敏感信息", "密钥", "密码", "password", "token", "key"
+            "sql注入",
+            "xss",
+            "csrf",
+            "注入",
+            "漏洞",
+            "安全",
+            "sql injection",
+            "xss",
+            "csrf",
+            "injection",
+            "vulnerability",
+            "敏感信息",
+            "密钥",
+            "密码",
+            "password",
+            "token",
+            "key",
         ],
         "bug": [
-            "空指针", "null pointer", "除零", "division by zero",
-            "越界", "out of bounds", "逻辑错误", "logic error",
-            "类型错误", "type error", "未定义", "undefined"
+            "空指针",
+            "null pointer",
+            "除零",
+            "division by zero",
+            "越界",
+            "out of bounds",
+            "逻辑错误",
+            "logic error",
+            "类型错误",
+            "type error",
+            "未定义",
+            "undefined",
         ],
         "performance": [
-            "循环嵌套", "nested loop", "n+1", "n+1 query",
-            "内存泄漏", "memory leak", "性能", "performance",
-            "索引", "index", "缓存", "cache"
+            "循环嵌套",
+            "nested loop",
+            "n+1",
+            "n+1 query",
+            "内存泄漏",
+            "memory leak",
+            "性能",
+            "performance",
+            "索引",
+            "index",
+            "缓存",
+            "cache",
         ],
         "code_smell": [
-            "重复代码", "duplicate", "过长函数", "long function",
-            "魔法数字", "magic number", "命名", "naming",
-            "复杂度", "complexity"
+            "重复代码",
+            "duplicate",
+            "过长函数",
+            "long function",
+            "魔法数字",
+            "magic number",
+            "命名",
+            "naming",
+            "复杂度",
+            "complexity",
         ],
-        "best_practice": [
-            "注释", "comment", "文档", "document",
-            "最佳实践", "best practice", "建议", "suggest"
-        ]
+        "best_practice": ["注释", "comment", "文档", "document", "最佳实践", "best practice", "建议", "suggest"],
     }
 
     def __init__(self):
@@ -78,20 +114,22 @@ class IssueClassifier:
         except Exception as e:
             logger.error(f"分类失败: {e}")
             # 返回一个默认的问题对象
-            return [{
-                "issue_type": "best_practice",
-                "severity": "info",
-                "title": "代码审查建议",
-                "description": raw_review[:200] if len(raw_review) > 200 else raw_review,
-                "file_path": file_path,
-                "confidence": 0.5
-            }]
+            return [
+                {
+                    "issue_type": "best_practice",
+                    "severity": "info",
+                    "title": "代码审查建议",
+                    "description": raw_review[:200] if len(raw_review) > 200 else raw_review,
+                    "file_path": file_path,
+                    "confidence": 0.5,
+                }
+            ]
 
     def _try_parse_json(self, text: str) -> list[dict] | None:
         """尝试从文本中提取JSON"""
         try:
             # 查找JSON代码块
-            json_match = re.search(r'```json\s*(.*?)\s*```', text, re.DOTALL)
+            json_match = re.search(r"```json\s*(.*?)\s*```", text, re.DOTALL)
             if json_match:
                 json_str = json_match.group(1)
             else:
@@ -113,7 +151,7 @@ class IssueClassifier:
     def _classify_by_keywords(self, raw_review: str, file_path: str) -> list[dict[str, Any]]:
         """基于关键词分类"""
         issues = []
-        lines = raw_review.split('\n')
+        lines = raw_review.split("\n")
 
         current_issue = {"description": []}
 
@@ -146,10 +184,10 @@ class IssueClassifier:
 
     def _finalize_issue(self, issue_data: dict, file_path: str) -> dict[str, Any]:
         """完成问题对象的构建"""
-        description = ' '.join(issue_data.get("description", []))
+        description = " ".join(issue_data.get("description", []))
 
         # 提取行号
-        line_match = re.search(r'第(\d+)行|line\s*(\d+)', description)
+        line_match = re.search(r"第(\d+)行|line\s*(\d+)", description)
         line_number = None
         if line_match:
             line_number = int(line_match.group(1) or line_match.group(2))
@@ -158,7 +196,7 @@ class IssueClassifier:
         severity = self.calculate_severity(
             issue_type=issue_data.get("issue_type", "best_practice"),
             confidence=0.7,  # 关键词分类的默认置信度
-            impact_score=0.6
+            impact_score=0.6,
         )
 
         # 提取标题(取描述的前50个字符)
@@ -171,7 +209,7 @@ class IssueClassifier:
             "description": description,
             "file_path": file_path,
             "line_number": line_number,
-            "confidence": 0.7
+            "confidence": 0.7,
         }
 
     def _classify_with_llm(self, raw_review: str, file_path: str) -> list[dict[str, Any]]:
@@ -204,7 +242,7 @@ class IssueClassifier:
 
             messages = [
                 {"role": "system", "content": "你是一个专业的代码审查分析专家。"},
-                {"role": "user", "content": prompt}
+                {"role": "user", "content": prompt},
             ]
 
             response = self.client.completions(messages=messages)
@@ -221,12 +259,7 @@ class IssueClassifier:
             logger.error(f"LLM分类失败: {e}")
             return self._classify_by_keywords(raw_review, file_path)
 
-    def calculate_severity(
-        self,
-        issue_type: str,
-        confidence: float,
-        impact_score: float
-    ) -> str:
+    def calculate_severity(self, issue_type: str, confidence: float, impact_score: float) -> str:
         """
         计算问题严重程度
 

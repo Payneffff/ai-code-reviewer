@@ -20,14 +20,15 @@ class QwenClient(BaseClient):
 
         self.client = OpenAI(api_key=self.api_key, base_url=self.base_url)
         self.default_model = os.getenv("QWEN_API_MODEL", "qwen-turbo")
-        self.extra_body={"enable_thinking": False}
+        self.extra_body = {"enable_thinking": False}
         dashscope.api_key = self.api_key
 
-    def completions(self,
-                    messages: list[dict[str, str]],
-                    model: str | None | NotGiven = NOT_GIVEN,
-                    tools: list[dict] | None = None,
-                    ) -> str:
+    def completions(
+        self,
+        messages: list[dict[str, str]],
+        model: str | None | NotGiven = NOT_GIVEN,
+        tools: list[dict] | None = None,
+    ) -> str:
         model = model or self.default_model
         request_params = {
             "model": model,
@@ -39,11 +40,12 @@ class QwenClient(BaseClient):
         completion = self.client.chat.completions.create(**request_params)
         return completion.choices[0].message.content
 
-    def stream_completions(self,
-                          messages: list[dict[str, str]],
-                          model: str | None | NotGiven = NOT_GIVEN,
-                          tools: list[dict] | None = None,
-                          ) -> Generator[str, None, None]:
+    def stream_completions(
+        self,
+        messages: list[dict[str, str]],
+        model: str | None | NotGiven = NOT_GIVEN,
+        tools: list[dict] | None = None,
+    ) -> Generator[str, None, None]:
         """Stream completion request to Qwen.
 
         Yields:

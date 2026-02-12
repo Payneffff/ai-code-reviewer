@@ -7,20 +7,34 @@
 ## 📖 快速导航
 
 ### 🚀 项目概览
+
 - **[项目主 README](../README.md)** - 项目介绍、功能特性、快速开始
 - **[Claude Code 开发指南](../CLAUDE.md)** - AI 辅助开发指导
 
+### 📦 开发工具
+
+- **[UV 包管理器指南](UV_GUIDE.md)** - uv 安装、依赖管理、常用命令
+
 ### 📋 开发规范
-- **[后端时间处理规范](standards/backend-time-standard.md)** - 时间戳存储、格式化、时区处理
-- **[安全配置指南](standards/security-guide.md)** - 密钥管理、XSS/SQL 注入防护、认证授权
+
+- **[开发规范目录](standards/README.md)** - 时间处理、安全配置等规范
+  - [时间处理规范](standards/backend-time-standard.md) - UTC 时间戳、前后端格式化
+  - [安全配置指南](standards/security-guide.md) - 密钥管理、XSS/SQL 注入防护
 
 ### 🧪 测试文档
-- **[单元测试总结](../tests/TEST_SUMMARY.md)** - 测试覆盖率、测试用例、测试计划
-### 🔧 代码质量
-- **[Ruff 代码检查报告](../RUFF_REPORT.md)** - Ruff 检查结果、修复建议
-- **[Ruff 使用指南](FLAKE8_USAGE.md)** - Ruff 配置、命令、最佳实践
 
+- **[单元测试总结](../tests/TEST_SUMMARY.md)** - 测试覆盖率、测试用例、测试计划
+- **[测试指南](TEST_GUIDE.md)** - 后端测试、前端测试、Swagger API 测试、持续集成
+
+### 🔧 代码质量
+
+- **[Ruff 代码检查报告](../RUFF_REPORT.md)** - Ruff 检查结果、修复建议
 - **[API 统一规范测试报告](../tests/reports/API_UNIFICATION_TEST_REPORT.md)** - API 响应格式统一化验证
+
+### 📚 技术指南
+
+- **[性能与异步优化指南](guides/performance-guide.md)** - 异步架构、数据库连接池、性能优化
+- **[Swagger API 测试指南](SWAGGER_API_TEST_GUIDE.md)** - API 测试方法、认证流程
 
 ---
 
@@ -37,35 +51,55 @@
 
 | 文档 | 位置 | 说明 |
 |------|------|------|
-| 后端时间处理规范 | [`standards/backend-time-standard.md`](standards/backend-time-standard.md) | 统一使用 UTC Unix 时间戳存储，系统时区格式化显示 |
+| 开发规范索引 | [`standards/README.md`](standards/README.md) | 所有规范的总入口 |
+| 时间处理规范 | [`standards/backend-time-standard.md`](standards/backend-time-standard.md) | 统一使用 UTC Unix 时间戳存储，系统时区格式化显示 |
 | 安全配置指南 | [`standards/security-guide.md`](standards/security-guide.md) | 密钥管理、XSS 防护、SQL 注入防护、认证授权、Webhook 验证 |
 
-### 3. 测试文档
+### 3. 技术指南
+
+| 文档 | 位置 | 说明 |
+|------|------|------|
+| 性能与异步优化 | [`guides/performance-guide.md`](guides/performance-guide.md) | 异步架构实现、数据库连接池、性能基准测试 |
+| UV 包管理器 | [`UV_GUIDE.md`](UV_GUIDE.md) | uv 安装、依赖管理、常用命令、IDE 集成 |
+| Swagger API 测试 | [`SWAGGER_API_TEST_GUIDE.md`](SWAGGER_API_TEST_GUIDE.md) | API 测试方法、认证流程、自动化测试 |
+
+### 4. 测试文档
 
 | 文档 | 位置 | 说明 |
 |------|------|------|
 | 单元测试总结 | [`tests/TEST_SUMMARY.md`](../tests/TEST_SUMMARY.md) | 测试覆盖率、测试用例、下一步测试计划 |
 | API 统一规范测试报告 | [`tests/reports/API_UNIFICATION_TEST_REPORT.md`](../tests/reports/API_UNIFICATION_TEST_REPORT.md) | API 响应格式统一化验证、修复问题清单 |
+| 测试指南 | [`TEST_GUIDE.md`](TEST_GUIDE.md) | 后端测试、前端测试、Swagger API 测试、持续集成 |
+
+### 5. 代码质量
+
+| 文档 | 位置 | 说明 |
+|------|------|------|
+| Ruff 代码检查报告 | [`../RUFF_REPORT.md`](../RUFF_REPORT.md) | Ruff 检查结果、修复建议 |
 
 ---
 
 ## 🛠️ 脚本工具索引
 
 ### 初始化脚本 ([scripts/setup/](../scripts/setup/))
+
 - `check_env.py` - 环境变量检查
 - `create_mysql_database.py` - 创建 MySQL 数据库
 - `generate_secrets.py` - 生成安全密钥
 
 ### 测试脚本 ([scripts/test/](../scripts/test/))
+
 - `test_dependencies.py` - 依赖兼容性测试
 - `test_security.py` - 安全配置测试
 - `full_functionality_test.py` - 全面功能测试
 
 ### 迁移脚本 ([scripts/migration/](../scripts/migration/))
+
 - `migrate_sqlite_to_mysql.py` - SQLite 到 MySQL 数据迁移
 
 ### 维护脚本 ([scripts/maintenance/](../scripts/maintenance/))
-- `upgrade_dependencies.py` - Python 依赖升级
+
+- `upgrade_dependencies.py` - Python 依赖升级（使用 uv）
 - `upgrade_dependencies.sh` - Linux/macOS 依赖升级
 - `upgrade_dependencies.bat` - Windows 依赖升级
 
@@ -77,7 +111,7 @@
 
 1. **查看配置** - 确认 `config/.env` 配置正确
 2. **检查日志** - 查看 `logs/code_review.log`
-3. **运行验证** - 执行 `python scripts/setup/check_env.py`
+3. **运行验证** - 执行 `uv run python scripts/setup/check_env.py`
 4. **查看文档** - 阅读相关主题的规范文档
 5. **提交 Issue** - [GitHub Issues](https://github.com/spherical-up/AI-Code-Reviewer/issues)
 
@@ -96,7 +130,7 @@
 
 - **项目文档**: `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`
 - **开发规范**: `<topic>-standard.md` (如 `backend-time-standard.md`)
-- **指南文档**: `<topic>-guide.md` (如 `security-guide.md`)
+- **指南文档**: `<topic>-guide.md` (如 `security-guide.md`, `performance-guide.md`)
 - **测试报告**: `TEST_SUMMARY.md`, `<topic>-TEST-REPORT.md`
 
 ---
@@ -109,7 +143,10 @@
 ├── CLAUDE.md                    # AI 开发指导
 ├── docs/                        # 文档目录
 │   ├── README.md                # 文档索引（本文件）
+│   ├── guides/                 # 技术指南
+│   │   └── performance-guide.md
 │   └── standards/               # 开发规范
+│       ├── README.md            # 规范索引
 │       ├── backend-time-standard.md
 │       └── security-guide.md
 ├── tests/                       # 测试目录
@@ -121,9 +158,7 @@
 │   ├── test/                    # 测试脚本
 │   ├── migration/               # 迁移脚本
 │   └── maintenance/             # 维护脚本
-└── web/                         # 前端文档
-    └── docs/
-        └── date-formatting-standard.md
+└── web/                         # 前端
 ```
 
 ---
@@ -136,5 +171,5 @@
 
 ---
 
-**最后更新**: 2026-02-09
+**最后更新**: 2026-02-13
 **维护者**: AI Code Reviewer Team

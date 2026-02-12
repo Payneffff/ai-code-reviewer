@@ -2,6 +2,7 @@
 审查队列管理器
 支持多用户并发审查的队列机制
 """
+
 import logging
 import threading
 import time
@@ -14,15 +15,7 @@ logger = logging.getLogger(__name__)
 class ReviewTask:
     """审查任务"""
 
-    def __init__(
-        self,
-        task_id: str,
-        project_id: int,
-        branch: str,
-        file_paths: list,
-        user_id: str,
-        created_at: float
-    ):
+    def __init__(self, task_id: str, project_id: int, branch: str, file_paths: list, user_id: str, created_at: float):
         self.task_id = task_id
         self.project_id = project_id
         self.branch = branch
@@ -176,10 +169,10 @@ class ReviewQueue:
                     "task_id": task.task_id,
                     "user_id": task.user_id,
                     "started_at": task.started_at,
-                    "elapsed": int(time.time() - task.started_at) if task.started_at else 0
+                    "elapsed": int(time.time() - task.started_at) if task.started_at else 0,
                 }
                 for task in self.active_tasks.values()
-            ]
+            ],
         }
 
     def cancel_task(self, task_id: str) -> bool:

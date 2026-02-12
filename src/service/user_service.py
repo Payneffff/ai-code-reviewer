@@ -2,6 +2,7 @@
 用户服务层
 User service layer
 """
+
 import re
 import secrets
 import string
@@ -33,6 +34,7 @@ class UserService:
         """获取 GitLab Token"""
         if self.gitlab_token is None:
             import os
+
             self.gitlab_token = os.environ.get("GITLAB_ACCESS_TOKEN")
         return self.gitlab_token
 
@@ -52,12 +54,12 @@ class UserService:
 
         # 确保密码包含大写字母、小写字母、数字和特殊字符
         alphabet = (
-            string.ascii_letters +  # 大小写字母
-            string.digits +         # 数字
-            "!@#$%^&*"              # 特殊字符
+            string.ascii_letters  # 大小写字母
+            + string.digits  # 数字
+            + "!@#$%^&*"  # 特殊字符
         )
 
-        password = ''.join(secrets.choice(alphabet) for _ in range(length))
+        password = "".join(secrets.choice(alphabet) for _ in range(length))
         return password
 
     def validate_username(self, username: str) -> bool:
@@ -80,7 +82,7 @@ class UserService:
             return False
 
         # 格式验证：只允许字母、数字、下划线、连字符、点号
-        if not re.match(r'^[a-zA-Z0-9_.-]+$', username):
+        if not re.match(r"^[a-zA-Z0-9_.-]+$", username):
             logger.warning(f"Invalid username format: {username}")
             return False
 
@@ -105,9 +107,9 @@ class UserService:
             return False, f"密码不能超过{self.MAX_PASSWORD_LENGTH}个字符"
 
         # 复杂度检查
-        has_upper = re.search(r'[A-Z]', password)
-        has_lower = re.search(r'[a-z]', password)
-        has_digit = re.search(r'\d', password)
+        has_upper = re.search(r"[A-Z]", password)
+        has_lower = re.search(r"[a-z]", password)
+        has_digit = re.search(r"\d", password)
         has_special = re.search(r'[!@#$%^&*(),.?":{}|<>]', password)
 
         complexity_score = sum([bool(has_upper), bool(has_lower), bool(has_digit), bool(has_special)])
@@ -128,7 +130,7 @@ class UserService:
         Returns:
             str: 密码哈希值
         """
-        return bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+        return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
 
     def verify_password(self, password: str, password_hash: str) -> bool:
         """
@@ -143,15 +145,12 @@ class UserService:
             bool: 是否匹配
         """
         try:
-            return bcrypt.checkpw(password.encode('utf-8'), password_hash.encode('utf-8'))
+            return bcrypt.checkpw(password.encode("utf-8"), password_hash.encode("utf-8"))
         except Exception:
             return False
 
     def auto_register_from_commit(
-        self,
-        commit_data: dict,
-        project_id: int,
-        gitlab_url: str | None = None
+        self, commit_data: dict, project_id: int, gitlab_url: str | None = None
     ) -> int | None:
         """
         从提交记录自动注册用户并关联项目
@@ -167,10 +166,7 @@ class UserService:
         """
         try:
             # 提取用户信息（优先使用 username）
-            username = (
-                commit_data.get('author', {}).get('username') or
-                commit_data.get('author_username')
-            )
+            username = commit_data.get("author", {}).get("username") or commit_data.get("author_username")
 
             # 验证用户名
             if not username or not self.validate_username(username):
@@ -181,17 +177,17 @@ class UserService:
             user = self.db.get_user_by_username(username)
 
             if user:
-                user_id = user['id']
+                user_id = user["id"]
                 logger.debug(f"User already exists: {username} (ID: {user_id})")
             else:
                 # 创建新用户
                 user_entity = UserEntity(
                     username=username,
                     password_hash=self.hash_password(self.DEFAULT_PASSWORD),
-                    full_name=commit_data.get('author', {}).get('name'),
-                    email=commit_data.get('author', {}).get('email'),
-                    role='user',
-                    is_active=True
+                    full_name=commit_data.get("author", {}).get("name"),
+                    email=commit_data.get("author", {}).get("email"),
+                    role="user",
+                    is_active=True,
                 )
                 user_id = self.db.create_user(user_entity)
                 logger.info(f"Auto-registered new user: {username} (ID: {user_id})")
@@ -202,7 +198,7 @@ class UserService:
                 user_id=user_id,
                 username=username,
                 access_level=30,  # 默认 Developer 权限
-                source='commit'
+                source="commit",
             )
             self.db.add_project_member(member)
 
@@ -235,16 +231,16 @@ class UserService:
                 logger.warning(f"User not found: {username}")
                 return None
 
-            if not user.get('is_active'):
+            if not user.get("is_active"):
                 logger.warning(f"User is disabled: {username}")
                 return None
 
-            if not self.verify_password(password, user['password_hash']):
+            if not self.verify_password(password, user["password_hash"]):
                 logger.warning(f"Invalid password for user: {username}")
                 return None
 
             # 更新最后登录时间
-            self.db.update_user_login_time(user['id'])
+            self.db.update_user_login_time(user["id"])
 
             logger.info(f"User authenticated: {username}")
             return user
@@ -253,12 +249,7 @@ class UserService:
             logger.error(f"Error authenticating user: {e}")
             return None
 
-    def change_password(
-        self,
-        user_id: int,
-        old_password: str,
-        new_password: str
-    ) -> tuple[bool, str]:
+    def change_password(self, user_id: int, old_password: str, new_password: str) -> tuple[bool, str]:
         """
         修改用户密码
         Change user password
@@ -277,7 +268,7 @@ class UserService:
             if not user:
                 return False, "用户不存在"
 
-            if not self.verify_password(old_password, user['password_hash']):
+            if not self.verify_password(old_password, user["password_hash"]):
                 return False, "旧密码错误"
 
             # 验证新密码强度
@@ -384,7 +375,7 @@ class UserService:
         """
         try:
             # 管理员可以访问所有项目
-            if role == 'admin':
+            if role == "admin":
                 return True
 
             # 普通用户检查项目成员关系
@@ -412,13 +403,7 @@ class UserService:
             logger.error(f"Error getting accessible project IDs: {e}")
             return []
 
-    def _sync_gitlab_member_access(
-        self,
-        project_id: int,
-        gitlab_url: str,
-        username: str,
-        user_id: int
-    ) -> bool:
+    def _sync_gitlab_member_access(self, project_id: int, gitlab_url: str, username: str, user_id: int) -> bool:
         """
         同步 GitLab 项目成员权限
         Sync GitLab project member access level

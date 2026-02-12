@@ -424,7 +424,7 @@ def main():
         print(f"{Colors.RED}{'=' * 70}{Colors.NC}\n")
         print_warning("请检查失败的测试项目")
         print_info("可能需要修复代码或回滚依赖版本")
-        print_info("回滚命令: pip install -r requirements.lock.backup")
+        print_info("回滚命令: cp uv.lock.backup uv.lock && uv sync")
         return 1
 
 

@@ -6,4 +6,4 @@ Database package for multi-database support
 from src.database.base import BaseDatabase
 from src.database.factory import DatabaseFactory
 
-__all__ = ['BaseDatabase', 'DatabaseFactory']
+__all__ = ["BaseDatabase", "DatabaseFactory"]

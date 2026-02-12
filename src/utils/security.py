@@ -11,6 +11,7 @@ from typing import Any
 
 # ===== 密码哈希和验证 =====
 
+
 def hash_password(password: str) -> str:
     """
     哈希密码（使用 bcrypt）
@@ -28,16 +29,18 @@ def hash_password(password: str) -> str:
     """
     try:
         import bcrypt
+
         # 生成 salt 并哈希
         salt = bcrypt.gensalt()
-        hashed = bcrypt.hashpw(password.encode('utf-8'), salt)
-        return hashed.decode('utf-8')
+        hashed = bcrypt.hashpw(password.encode("utf-8"), salt)
+        return hashed.decode("utf-8")
     except ImportError:
         # 如果没有 bcrypt，使用 PBKDF2 作为后备
         import base64
+
         salt = os.urandom(32)
-        key = hashlib.pbkdf2_hmac('sha256', password.encode('utf-8'), salt, 100000)
-        return base64.b64encode(salt + key).decode('utf-8')
+        key = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 100000)
+        return base64.b64encode(salt + key).decode("utf-8")
 
 
 def verify_password(password: str, hashed_password: str) -> bool:
@@ -63,21 +66,24 @@ def verify_password(password: str, hashed_password: str) -> bool:
 
     try:
         import bcrypt
-        return bcrypt.checkpw(password.encode('utf-8'), hashed_password.encode('utf-8'))
+
+        return bcrypt.checkpw(password.encode("utf-8"), hashed_password.encode("utf-8"))
     except ImportError:
         # PBKDF2 后备方案
         import base64
+
         try:
             decoded = base64.b64decode(hashed_password)
             salt = decoded[:32]
             stored_key = decoded[32:]
-            key = hashlib.pbkdf2_hmac('sha256', password.encode('utf-8'), salt, 100000)
+            key = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 100000)
             return hmac.compare_digest(key, stored_key)
         except Exception:
             return False
 
 
 # ===== Token 生成 =====
+
 
 def generate_token(length: int = 32) -> str:
     """
@@ -101,6 +107,7 @@ def generate_token(length: int = 32) -> str:
 
 
 # ===== 输入清理 =====
+
 
 def sanitize_input(text: str, max_length: int = 1000) -> str:
     """
@@ -130,11 +137,11 @@ def sanitize_input(text: str, max_length: int = 1000) -> str:
         text = text[:max_length]
 
     # HTML 转义
-    text = text.replace('&', '&amp;')
-    text = text.replace('<', '&lt;')
-    text = text.replace('>', '&gt;')
-    text = text.replace('"', '&quot;')
-    text = text.replace("'", '&#x27;')
+    text = text.replace("&", "&amp;")
+    text = text.replace("<", "&lt;")
+    text = text.replace(">", "&gt;")
+    text = text.replace('"', "&quot;")
+    text = text.replace("'", "&#x27;")
 
     # 转义单引号和分号（防止 SQL 注入）
     text = text.replace("'", "\\'")
@@ -144,6 +151,7 @@ def sanitize_input(text: str, max_length: int = 1000) -> str:
 
 
 # ===== Webhook 签名验证 =====
+
 
 def validate_webhook_signature(payload: bytes, signature: str, secret: str) -> bool:
     """
@@ -169,11 +177,11 @@ def validate_webhook_signature(payload: bytes, signature: str, secret: str) -> b
         return False
 
     # 解析签名（可能带前缀，如 "sha256=..."）
-    if '=' in signature:
-        _, signature = signature.split('=', 1)
+    if "=" in signature:
+        _, signature = signature.split("=", 1)
 
     # 计算期望的签名
-    expected = hmac.new(secret.encode('utf-8'), payload, hashlib.sha256).hexdigest()
+    expected = hmac.new(secret.encode("utf-8"), payload, hashlib.sha256).hexdigest()
 
     # 恒定时间比较
     return hmac.compare_digest(signature, expected)
@@ -217,9 +225,7 @@ def mask_sensitive_data(text: str, patterns: list | None = None) -> str:
         result = re.sub(
             pattern,
             lambda m: (
-                m.group(0)[:10] + "*" * (len(m.group(0)) - 10)
-                if len(m.group(0)) > 10
-                else m.group(0)[:3] + "*" * 7
+                m.group(0)[:10] + "*" * (len(m.group(0)) - 10) if len(m.group(0)) > 10 else m.group(0)[:3] + "*" * 7
             ),
             result,
         )
@@ -227,9 +233,7 @@ def mask_sensitive_data(text: str, patterns: list | None = None) -> str:
     return result
 
 
-def validate_input(
-    value: Any, max_length: int = 1000, allow_empty: bool = False
-) -> bool:
+def validate_input(value: Any, max_length: int = 1000, allow_empty: bool = False) -> bool:
     """
     输入验证 - 检测潜在的 XSS 和 SQL 注入
 
@@ -329,9 +333,7 @@ def sanitize_filename(filename: str) -> str:
     return filename
 
 
-def verify_webhook_signature(
-    payload: bytes, signature: str, secret: str, algorithm: str = "sha256"
-) -> bool:
+def verify_webhook_signature(payload: bytes, signature: str, secret: str, algorithm: str = "sha256") -> bool:
     """
     验证 Webhook 签名
 
@@ -368,9 +370,7 @@ def verify_webhook_signature(
         return False
 
     # 计算期望的签名
-    digest = hmac.new(
-        secret.encode("utf-8"), payload, getattr(hashlib, algorithm)
-    ).hexdigest()
+    digest = hmac.new(secret.encode("utf-8"), payload, getattr(hashlib, algorithm)).hexdigest()
 
     # 使用恒定时间比较，防止时序攻击
     return hmac.compare_digest(signature_hash, digest)

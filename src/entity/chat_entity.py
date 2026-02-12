@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 @dataclass
 class ChatSessionEntity:
     """会话实体"""
+
     session_id: str
     project_id: int
     user_id: str
@@ -24,6 +25,7 @@ class ChatSessionEntity:
 @dataclass
 class ChatMessageEntity:
     """消息实体"""
+
     id: int
     session_id: str
     role: str  # 'user' or 'assistant'
@@ -35,6 +37,7 @@ class ChatMessageEntity:
 @dataclass
 class SearchQueryEntity:
     """搜索查询实体"""
+
     keyword: str
     limit: int = 20
     offset: int = 0

@@ -3,6 +3,7 @@
 
 提供标准化的异常处理和 HTTP 响应映射
 """
+
 from fastapi import HTTPException, status
 
 from src.utils.exceptions import (
@@ -35,79 +36,53 @@ def handle_exception(error: Exception, context: str = "") -> HTTPException:
     # 数据库相关异常
     if isinstance(error, RecordNotFoundError):
         logger.warning(f"资源未找到{context_msg}: {error.message}")
-        return HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=error.message
-        )
+        return HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=error.message)
 
     if isinstance(error, ValidationError):
         logger.warning(f"数据验证失败{context_msg}: {error.message}")
-        return HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=error.message
-        )
+        return HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error.message)
 
     if isinstance(error, DatabaseError):
         logger.error(f"数据库错误{context_msg}: {error.message}")
         return HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"数据库操作失败: {error.message}"
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"数据库操作失败: {error.message}"
         )
 
     # 认证相关异常
     if isinstance(error, AuthenticationError):
         logger.warning(f"认证失败{context_msg}: {error.message}")
-        return HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=error.message
-        )
+        return HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=error.message)
 
     # Git 平台相关异常
     if isinstance(error, GitPlatformError):
         logger.error(f"Git平台错误{context_msg}: {error.message}")
         return HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Git平台操作失败: {error.message}"
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Git平台操作失败: {error.message}"
         )
 
     # LLM 相关异常
     if isinstance(error, LLMError):
         logger.error(f"LLM错误{context_msg}: {error.message}")
-        return HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"代码审查失败: {error.message}"
-        )
+        return HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"代码审查失败: {error.message}")
 
     # 审查相关异常
     if isinstance(error, ReviewError):
         logger.error(f"审查错误{context_msg}: {error.message}")
-        return HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"代码审查失败: {error.message}"
-        )
+        return HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"代码审查失败: {error.message}")
 
     # 配置相关异常
     if isinstance(error, ConfigurationError):
         logger.error(f"配置错误{context_msg}: {error.message}")
-        return HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"系统配置错误: {error.message}"
-        )
+        return HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"系统配置错误: {error.message}")
 
     # 文件操作异常
     if isinstance(error, FileOperationError):
         logger.error(f"文件操作错误{context_msg}: {error.message}")
-        return HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"文件操作失败: {error.message}"
-        )
+        return HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"文件操作失败: {error.message}")
 
     # 未知异常
     logger.error(f"未知错误{context_msg}: {str(error)}")
-    return HTTPException(
-        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        detail="内部服务错误"
-    )
+    return HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="内部服务错误")
 
 
 def safe_execute(func, *args, context: str = "", **kwargs):

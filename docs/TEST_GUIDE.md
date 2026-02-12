@@ -15,9 +15,8 @@
 ### 环境准备
 
 ```bash
-# 1. 安装后端依赖
-pip install -r requirements.txt
-pip install pytest pytest-cov
+# 1. 安装后端依赖（使用 uv）
+uv sync --group test
 
 # 2. 安装前端依赖
 cd web
@@ -32,7 +31,10 @@ cp config/.env.dist config/.env
 
 ```bash
 # 使用测试运行脚本（推荐）
-python scripts/run_tests.py
+uv run python scripts/run_tests.py
+
+# 或直接使用 pytest
+uv run pytest tests/ -v
 ```
 
 ---
@@ -270,15 +272,19 @@ jobs:
       with:
         python-version: '3.10'
 
+    - name: 安装 uv
+      run: |
+        curl -LsSf https://astral.sh/uv/install.sh | sh
+        echo "$HOME/.local/bin" >> $GITHUB_PATH
+
     - name: 安装依赖
       run: |
-        pip install -r requirements.txt
-        pip install pytest pytest-cov
+        uv sync --group test
 
     - name: 运行后端测试
       run: |
-        pytest tests/ -v --tb=short
-        pytest tests/ --cov=src --cov-report=xml
+        uv run pytest tests/ -v --tb=short
+        uv run pytest tests/ --cov=src --cov-report=xml
 
     - name: 上传覆盖率
       uses: codecov/codecov-action@v3

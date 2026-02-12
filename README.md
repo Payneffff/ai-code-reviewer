@@ -166,14 +166,18 @@ open http://localhost:5001
 git clone https://github.com/Payneffff/ai-code-reviewer.git
 cd ai-code-reviewer
 
-# 安装依赖
-pip install -r requirements.txt
+# 安装 uv 包管理器（如果还没有）
+# Windows: powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+# Linux/macOS: curl -LsSf https://astral.sh/uv/install.sh | sh
+
+# 同步依赖（推荐使用 uv）
+uv sync
 
 # 配置环境变量
 cp config/.env.dist config/.env
 
 # 启动服务
-python main.py
+uv run python main.py
 
 # 访问 http://localhost:5001
 ```
@@ -416,17 +420,17 @@ ENABLE_DAILY_REPORT=1
 运行测试：
 
 ```bash
-# 安装测试依赖
-pip install pytest pytest-cov
+# 安装测试依赖（使用 uv）
+uv sync --group test
 
 # 运行所有测试
-pytest
+uv run pytest
 
 # 运行特定测试文件
-pytest tests/test_error_handler.py
+uv run pytest tests/test_error_handler.py
 
 # 生成覆盖率报告
-pytest --cov=src --cov-report=html
+uv run pytest --cov=src --cov-report=html
 ```
 
 ### Git 规范
@@ -449,13 +453,13 @@ test: 添加异常处理测试用例
 **代码审查**：
 
 - 所有代码提交前必须通过 PEP 8 检查
-- 后端使用 `black` 格式化代码
+- 后端使用 `ruff` 格式化和检查代码
 - 前端使用 `eslint` 检查代码
 
 ```bash
-# 后端代码格式化
-pip install black
-black src/ routes/
+# 后端代码格式化（使用 uv）
+uv run ruff format src/ routes/
+uv run ruff check src/ routes/
 
 # 前端代码检查
 cd web

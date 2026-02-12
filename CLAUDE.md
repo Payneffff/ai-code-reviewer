@@ -18,21 +18,21 @@ AI Code Reviewer 是一个基于大模型的自动化代码审查工具，通过
 ### 后端开发
 
 ```bash
-# 安装依赖
-pip install -r requirements.txt
+# 安装依赖（使用 uv）
+uv sync
 
 # 配置环境变量
 cp config/.env.dist config/.env
 # 编辑 config/.env 设置必要配置
 
 # 启动服务
-python main.py          # 启动统一服务（端口 5001）
+uv run python main.py          # 启动统一服务（端口 5001）
 
 # 验证配置
-python scripts/setup/check_env.py
+uv run python scripts/setup/check_env.py
 
 # 生成密钥
-python scripts/setup/generate_secrets.py
+uv run python scripts/setup/generate_secrets.py
 ```
 
 ### 前端开发

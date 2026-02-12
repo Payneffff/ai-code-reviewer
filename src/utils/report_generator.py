@@ -3,6 +3,7 @@
 
 使用模板框架 + LLM 填充分析的方式生成报告
 """
+
 import json
 
 from src.entity.report_entity import ReportConfig
@@ -28,9 +29,9 @@ class ReportGenerator:
         Returns:
             str: Markdown 格式的报告内容
         """
-        report_type = data['report_type']
-        start_time = data['start_time']
-        end_time = data['end_time']
+        report_type = data["report_type"]
+        start_time = data["start_time"]
+        end_time = data["end_time"]
 
         # 生成报告标题
         title = self._generate_title(report_type, start_time, end_time)
@@ -42,24 +43,24 @@ class ReportGenerator:
         report_md += self._generate_overview(data)
 
         # 根据数据源添加详细内容
-        if 'mr_data' in data:
-            report_md += self._generate_mr_section(data['mr_data'])
+        if "mr_data" in data:
+            report_md += self._generate_mr_section(data["mr_data"])
 
-        if 'push_data' in data:
-            report_md += self._generate_push_section(data['push_data'])
+        if "push_data" in data:
+            report_md += self._generate_push_section(data["push_data"])
 
-        if 'issues_data' in data:
-            report_md += self._generate_issues_section(data['issues_data'])
+        if "issues_data" in data:
+            report_md += self._generate_issues_section(data["issues_data"])
 
-        if 'quality_data' in data:
-            report_md += self._generate_quality_section(data['quality_data'])
+        if "quality_data" in data:
+            report_md += self._generate_quality_section(data["quality_data"])
 
         # 添加开发者工作摘要（使用 LLM 生成）
-        if 'mr_data' in data or 'push_data' in data:
+        if "mr_data" in data or "push_data" in data:
             report_md += self._generate_developer_summary(data)
 
         # 添加生成时间
-        generated_time = format_timestamp(end_time, 'datetime')
+        generated_time = format_timestamp(end_time, "datetime")
         report_md += f"\n\n---\n\n*报告生成时间: {generated_time}*\n"
 
         return report_md
@@ -69,12 +70,12 @@ class ReportGenerator:
         type_label = ReportConfig.get_type_label(report_type)
 
         if report_type == ReportConfig.TYPE_DAILY:
-            date_str = format_timestamp(start_time, 'date')
+            date_str = format_timestamp(start_time, "date")
             return f"{type_label} - {date_str}"
         elif report_type == ReportConfig.TYPE_WEEKLY or report_type == ReportConfig.TYPE_MONTHLY:
             return f"{type_label} - {format_date_range(start_time, end_time)}"
         else:
-            date_str = format_timestamp(start_time, 'date')
+            date_str = format_timestamp(start_time, "date")
             return f"{type_label} - {date_str}"
 
     def _generate_overview(self, data: dict) -> str:
@@ -82,19 +83,21 @@ class ReportGenerator:
         overview = "## 📊 概览\n\n"
 
         # 统计总数
-        mr_count = data.get('mr_data', {}).get('total_count', 0)
-        push_count = data.get('push_data', {}).get('total_count', 0)
-        issues_count = data.get('issues_data', {}).get('total_count', 0)
+        mr_count = data.get("mr_data", {}).get("total_count", 0)
+        push_count = data.get("push_data", {}).get("total_count", 0)
+        issues_count = data.get("issues_data", {}).get("total_count", 0)
 
         overview += f"- **MR/PR 审查**: {mr_count} 个\n"
         overview += f"- **Push 提交**: {push_count} 次\n"
         overview += f"- **发现问题**: {issues_count} 个\n"
 
         # 质量指标
-        if 'quality_data' in data:
-            quality = data['quality_data']
+        if "quality_data" in data:
+            quality = data["quality_data"]
             overview += f"- **综合质量评分**: {quality.get('overall_score', 0):.1f}/100\n"
-            overview += f"- **代码变更**: +{quality.get('total_additions', 0)} / -{quality.get('total_deletions', 0)} 行\n"
+            overview += (
+                f"- **代码变更**: +{quality.get('total_additions', 0)} / -{quality.get('total_deletions', 0)} 行\n"
+            )
 
         overview += "\n"
         return overview
@@ -103,7 +106,7 @@ class ReportGenerator:
         """生成 MR/PR 审查部分"""
         section = "## 🔍 MR/PR 审查统计\n\n"
 
-        if mr_data['total_count'] == 0:
+        if mr_data["total_count"] == 0:
             section += "本周期内无 MR/PR 审查记录。\n\n"
             return section
 
@@ -113,11 +116,11 @@ class ReportGenerator:
         section += f"- **代码变更**: +{mr_data.get('total_additions', 0)} / -{mr_data.get('total_deletions', 0)} 行\n\n"
 
         # 按项目统计
-        if mr_data.get('by_project'):
+        if mr_data.get("by_project"):
             section += "### 按项目统计\n\n"
             section += "| 项目 | MR 数量 |\n"
             section += "|------|--------|\n"
-            for project, count in sorted(mr_data['by_project'].items(), key=lambda x: x[1], reverse=True):
+            for project, count in sorted(mr_data["by_project"].items(), key=lambda x: x[1], reverse=True):
                 section += f"| {project} | {count} |\n"
             section += "\n"
 
@@ -127,20 +130,22 @@ class ReportGenerator:
         """生成 Push 提交部分"""
         section = "## 💾 Push 提交统计\n\n"
 
-        if push_data['total_count'] == 0:
+        if push_data["total_count"] == 0:
             section += "本周期内无 Push 提交记录。\n\n"
             return section
 
         # 总体统计
         section += f"- **提交总数**: {push_data['total_count']} 次\n"
-        section += f"- **代码变更**: +{push_data.get('total_additions', 0)} / -{push_data.get('total_deletions', 0)} 行\n\n"
+        section += (
+            f"- **代码变更**: +{push_data.get('total_additions', 0)} / -{push_data.get('total_deletions', 0)} 行\n\n"
+        )
 
         # 按项目统计
-        if push_data.get('by_project'):
+        if push_data.get("by_project"):
             section += "### 按项目统计\n\n"
             section += "| 项目 | 提交次数 |\n"
             section += "|------|----------|\n"
-            for project, count in sorted(push_data['by_project'].items(), key=lambda x: x[1], reverse=True):
+            for project, count in sorted(push_data["by_project"].items(), key=lambda x: x[1], reverse=True):
                 section += f"| {project} | {count} |\n"
             section += "\n"
 
@@ -150,7 +155,7 @@ class ReportGenerator:
         """生成问题统计部分"""
         section = "## ⚠️ 问题统计\n\n"
 
-        if issues_data['total_count'] == 0:
+        if issues_data["total_count"] == 0:
             section += "本周期内未发现问题。\n\n"
             return section
 
@@ -159,24 +164,23 @@ class ReportGenerator:
         section += f"- **误报数量**: {issues_data.get('false_positive_count', 0)} 个\n\n"
 
         # 按类型统计
-        if issues_data.get('by_type'):
+        if issues_data.get("by_type"):
             section += "### 按类型分布\n\n"
             section += "| 类型 | 数量 |\n"
             section += "|------|------|\n"
-            for issue_type, count in sorted(issues_data['by_type'].items(), key=lambda x: x[1], reverse=True):
+            for issue_type, count in sorted(issues_data["by_type"].items(), key=lambda x: x[1], reverse=True):
                 type_label = self._get_issue_type_label(issue_type)
                 section += f"| {type_label} | {count} |\n"
             section += "\n"
 
         # 按严重程度统计
-        if issues_data.get('by_severity'):
+        if issues_data.get("by_severity"):
             section += "### 按严重程度分布\n\n"
             section += "| 严重程度 | 数量 |\n"
             section += "|----------|------|\n"
-            severity_order = {'critical': 0, 'high': 1, 'medium': 2, 'low': 3}
+            severity_order = {"critical": 0, "high": 1, "medium": 2, "low": 3}
             for severity, count in sorted(
-                issues_data['by_severity'].items(),
-                key=lambda x: severity_order.get(x[0], 999)
+                issues_data["by_severity"].items(), key=lambda x: severity_order.get(x[0], 999)
             ):
                 severity_label = self._get_severity_label(severity)
                 section += f"| {severity_label} | {count} |\n"
@@ -194,7 +198,7 @@ class ReportGenerator:
         section += f"- **净增代码行数**: {quality_data.get('net_changes', 0):+d} 行\n\n"
 
         # 评分评级
-        score = quality_data.get('overall_score', 0)
+        score = quality_data.get("overall_score", 0)
         if score >= 90:
             grade = "优秀 🌟"
         elif score >= 80:
@@ -227,9 +231,7 @@ class ReportGenerator:
             prompt = self._build_developer_summary_prompt(data)
 
             # 调用 LLM 生成摘要
-            summary = self.client.completions(messages=[
-                {"role": "user", "content": prompt}
-            ])
+            summary = self.client.completions(messages=[{"role": "user", "content": prompt}])
 
             section += summary + "\n\n"
 
@@ -245,32 +247,22 @@ class ReportGenerator:
         author_stats = {}
 
         # 处理 MR 数据
-        if 'mr_data' in data:
-            for author, stats in data['mr_data'].get('by_author', {}).items():
+        if "mr_data" in data:
+            for author, stats in data["mr_data"].get("by_author", {}).items():
                 if author not in author_stats:
-                    author_stats[author] = {
-                        'mr_count': 0,
-                        'push_count': 0,
-                        'additions': 0,
-                        'deletions': 0
-                    }
-                author_stats[author]['mr_count'] = stats['count']
-                author_stats[author]['additions'] += stats.get('additions', 0)
-                author_stats[author]['deletions'] += stats.get('deletions', 0)
+                    author_stats[author] = {"mr_count": 0, "push_count": 0, "additions": 0, "deletions": 0}
+                author_stats[author]["mr_count"] = stats["count"]
+                author_stats[author]["additions"] += stats.get("additions", 0)
+                author_stats[author]["deletions"] += stats.get("deletions", 0)
 
         # 处理 Push 数据
-        if 'push_data' in data:
-            for author, stats in data['push_data'].get('by_author', {}).items():
+        if "push_data" in data:
+            for author, stats in data["push_data"].get("by_author", {}).items():
                 if author not in author_stats:
-                    author_stats[author] = {
-                        'mr_count': 0,
-                        'push_count': 0,
-                        'additions': 0,
-                        'deletions': 0
-                    }
-                author_stats[author]['push_count'] = stats['count']
-                author_stats[author]['additions'] += stats.get('additions', 0)
-                author_stats[author]['deletions'] += stats.get('deletions', 0)
+                    author_stats[author] = {"mr_count": 0, "push_count": 0, "additions": 0, "deletions": 0}
+                author_stats[author]["push_count"] = stats["count"]
+                author_stats[author]["additions"] += stats.get("additions", 0)
+                author_stats[author]["deletions"] += stats.get("deletions", 0)
 
         # 构建 JSON 数据
         authors_json = json.dumps(author_stats, ensure_ascii=False, indent=2)
@@ -304,23 +296,18 @@ class ReportGenerator:
     def _get_issue_type_label(self, issue_type: str) -> str:
         """获取问题类型的中文名称"""
         type_labels = {
-            'bug': 'Bug',
-            'code_smell': '代码异味',
-            'security': '安全问题',
-            'performance': '性能问题',
-            'style': '代码风格',
-            'documentation': '文档问题',
-            'error_prone': '错误倾向',
-            'duplication': '重复代码'
+            "bug": "Bug",
+            "code_smell": "代码异味",
+            "security": "安全问题",
+            "performance": "性能问题",
+            "style": "代码风格",
+            "documentation": "文档问题",
+            "error_prone": "错误倾向",
+            "duplication": "重复代码",
         }
         return type_labels.get(issue_type, issue_type)
 
     def _get_severity_label(self, severity: str) -> str:
         """获取严重程度的中文名称"""
-        severity_labels = {
-            'critical': '🔴 严重',
-            'high': '🟠 高',
-            'medium': '🟡 中',
-            'low': '🟢 低'
-        }
+        severity_labels = {"critical": "🔴 严重", "high": "🟠 高", "medium": "🟡 中", "low": "🟢 低"}
         return severity_labels.get(severity, severity)

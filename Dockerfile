@@ -24,9 +24,7 @@ FROM python:3.13-slim AS base
 
 # 设置环境变量
 ENV PYTHONUNBUFFERED=1 \
-    PYTHONDONTWRITEBYTECODE=1 \
-    PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1
+    PYTHONDONTWRITEBYTECODE=1
 
 WORKDIR /app
 
@@ -35,13 +33,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
-# 复制依赖文件
-COPY requirements.txt .
+# 安装 uv 包管理器
+RUN curl -LsSf https://astral.sh/uv/install.sh | sh
+ENV PATH="/root/.local/bin:$PATH"
 
-# 使用国内镜像源安装 Python 依赖
-RUN pip install --no-cache-dir --timeout 300 --retries 3 \
-    -i https://pypi.tuna.tsinghua.edu.cn/simple/ \
-    -r requirements.txt
+# 复制依赖文件
+COPY pyproject.toml uv.lock ./
+
+# 使用 uv 安装 Python 依赖
+RUN uv sync --frozen --no-dev
 
 # 创建必要的目录
 RUN mkdir -p logs data config web/dist

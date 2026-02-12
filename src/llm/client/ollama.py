@@ -22,11 +22,12 @@ class OllamaClient(BaseClient):
         # 存储最后一次的工具调用信息
         self.last_tool_calls = None
 
-    def completions(self,
-                    messages: list[dict[str, str]],
-                    model: str | None | NotGiven = NOT_GIVEN,
-                    tools: list[dict] | None = None,
-                    ) -> str:
+    def completions(
+        self,
+        messages: list[dict[str, str]],
+        model: str | None | NotGiven = NOT_GIVEN,
+        tools: list[dict] | None = None,
+    ) -> str:
         """Send completion request to Ollama.
 
         Args:
@@ -39,10 +40,7 @@ class OllamaClient(BaseClient):
             logger.debug(f"Sending request to Ollama API. Model: {model}, Messages: {messages}")
 
             # 构建请求参数
-            request_params = {
-                "model": model,
-                "messages": messages
-            }
+            request_params = {"model": model, "messages": messages}
 
             # 如果提供了工具定义，添加到请求中
             if tools:
@@ -58,7 +56,7 @@ class OllamaClient(BaseClient):
             message = completion.choices[0].message
 
             # 检查是否有工具调用
-            if hasattr(message, 'tool_calls') and message.tool_calls:
+            if hasattr(message, "tool_calls") and message.tool_calls:
                 self.last_tool_calls = self._extract_tool_calls(message.tool_calls)
                 logger.info(f"LLM 请求调用 {len(self.last_tool_calls)} 个工具")
                 # 返回空字符串，由调用者处理工具调用
@@ -75,11 +73,12 @@ class OllamaClient(BaseClient):
             else:
                 return f"调用 Ollama API 时出错: {str(e)}"
 
-    def stream_completions(self,
-                          messages: list[dict[str, str]],
-                          model: str | None | NotGiven = NOT_GIVEN,
-                          tools: list[dict] | None = None,
-                          ) -> Generator[str, None, None]:
+    def stream_completions(
+        self,
+        messages: list[dict[str, str]],
+        model: str | None | NotGiven = NOT_GIVEN,
+        tools: list[dict] | None = None,
+    ) -> Generator[str, None, None]:
         """Stream completion request to Ollama.
 
         Args:
@@ -95,11 +94,7 @@ class OllamaClient(BaseClient):
             logger.debug(f"Sending streaming request to Ollama API. Model: {model}")
 
             # 构建请求参数
-            request_params = {
-                "model": model,
-                "messages": messages,
-                "stream": True
-            }
+            request_params = {"model": model, "messages": messages, "stream": True}
 
             # 如果提供了工具定义，添加到请求中
             if tools:
@@ -114,20 +109,24 @@ class OllamaClient(BaseClient):
                     delta = chunk.choices[0].delta
 
                     # 检查是否有工具调用
-                    if hasattr(delta, 'tool_calls') and delta.tool_calls:
+                    if hasattr(delta, "tool_calls") and delta.tool_calls:
                         self.last_tool_calls = self._extract_tool_calls(delta.tool_calls)
                         logger.info(f"LLM 请求调用 {len(self.last_tool_calls)} 个工具 (streaming)")
                         return  # 工具调用时停止流式输出
 
                     # 流式输出内容
-                    if hasattr(delta, 'content') and delta.content:
+                    if hasattr(delta, "content") and delta.content:
                         yield delta.content
 
             self.last_tool_calls = None
 
         except Exception as e:
             logger.error(f"Ollama streaming API error: {str(e)}")
-            error_msg = "无法连接到 Ollama 服务" if "Connection" in str(e) or "connect" in str(e).lower() else f"调用 Ollama API 时出错: {str(e)}"
+            error_msg = (
+                "无法连接到 Ollama 服务"
+                if "Connection" in str(e) or "connect" in str(e).lower()
+                else f"调用 Ollama API 时出错: {str(e)}"
+            )
             yield error_msg
 
     def _extract_tool_calls(self, tool_calls) -> list[dict]:
@@ -138,18 +137,14 @@ class OllamaClient(BaseClient):
             function = call.function
             # 解析 JSON 参数
             import json
+
             try:
                 arguments = json.loads(function.arguments)
             except json.JSONDecodeError:
                 arguments = {}
 
-            extracted.append({
-                'id': call.id,
-                'type': call.type,
-                'function': {
-                    'name': function.name,
-                    'arguments': arguments
-                }
-            })
+            extracted.append(
+                {"id": call.id, "type": call.type, "function": {"name": function.name, "arguments": arguments}}
+            )
 
         return extracted

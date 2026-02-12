@@ -2,6 +2,7 @@
 提交历史工具执行器 - 用于 Function Calling 获取提交历史
 Commit Tool Executor - Execute commit retrieval tools for LLM function calling
 """
+
 from datetime import datetime
 
 from src.database.factory import DatabaseFactory
@@ -29,16 +30,20 @@ class CommitToolExecutor:
             raise ValueError(f"项目不存在: project_id={project_id}")
 
         # 创建 GitLab 平台实例
-        self.gitlab = GitLabPlatform(self.project.__dict__ if hasattr(self.project, '__dict__') else {
-            'url': getattr(self.project, 'url', ''),
-            'repository_url': getattr(self.project, 'repository_url', ''),
-            'default_branch': getattr(self.project, 'default_branch', 'main'),
-            'gitlab_project_id': getattr(self.project, 'gitlab_project_id', None)
-        })
+        self.gitlab = GitLabPlatform(
+            self.project.__dict__
+            if hasattr(self.project, "__dict__")
+            else {
+                "url": getattr(self.project, "url", ""),
+                "repository_url": getattr(self.project, "repository_url", ""),
+                "default_branch": getattr(self.project, "default_branch", "main"),
+                "gitlab_project_id": getattr(self.project, "gitlab_project_id", None),
+            }
+        )
 
-    def execute(self, ref_name: str = None, since: str = None,
-                until: str = None, author: str = None,
-                per_page: int = 20) -> dict:
+    def execute(
+        self, ref_name: str = None, since: str = None, until: str = None, author: str = None, per_page: int = 20
+    ) -> dict:
         """
         执行提交历史获取
 
@@ -60,38 +65,26 @@ class CommitToolExecutor:
             # 使用默认分支（如果未指定 ref_name）
             branch = ref_name or self.branch
 
-            logger.info(f"获取提交历史: project_id={self.project_id}, branch={branch}, "
-                       f"author={author}, per_page={per_page}")
+            logger.info(
+                f"获取提交历史: project_id={self.project_id}, branch={branch}, author={author}, per_page={per_page}"
+            )
 
             # 调用 GitLab API 获取提交列表
             commits = self.gitlab.get_commits(
-                ref_name=branch,
-                since=since,
-                until=until,
-                author=author,
-                per_page=per_page
+                ref_name=branch, since=since, until=until, author=author, per_page=per_page
             )
 
             if not commits:
-                return {
-                    'success': False,
-                    'error': "未找到符合条件的提交记录。请检查分支名称、时间范围或作者筛选条件。"
-                }
+                return {"success": False, "error": "未找到符合条件的提交记录。请检查分支名称、时间范围或作者筛选条件。"}
 
             # 格式化提交列表用于对话
             formatted_content = self.format_commits(commits, branch)
 
-            return {
-                'success': True,
-                'content': formatted_content
-            }
+            return {"success": True, "content": formatted_content}
 
         except Exception as e:
             logger.error(f"获取提交历史失败: {e}")
-            return {
-                'success': False,
-                'error': f"获取提交历史失败: {str(e)}"
-            }
+            return {"success": False, "error": f"获取提交历史失败: {str(e)}"}
 
     def format_commits(self, commits: list, branch: str) -> str:
         """
@@ -108,22 +101,22 @@ class CommitToolExecutor:
 
         for i, commit in enumerate(commits, 1):
             # 提取提交信息
-            short_id = commit.get('short_id', commit['id'][:8])
-            title = commit.get('title', '')
-            author = commit.get('author_name', 'Unknown')
-            created_at = commit.get('created_at', '')
-            message = commit.get('message', '')
+            short_id = commit.get("short_id", commit["id"][:8])
+            title = commit.get("title", "")
+            author = commit.get("author_name", "Unknown")
+            created_at = commit.get("created_at", "")
+            message = commit.get("message", "")
 
             # 格式化时间
             try:
-                dt = datetime.fromisoformat(created_at.replace('Z', '+00:00'))
-                time_str = dt.strftime('%Y-%m-%d %H:%M:%S')
+                dt = datetime.fromisoformat(created_at.replace("Z", "+00:00"))
+                time_str = dt.strftime("%Y-%m-%d %H:%M:%S")
             except:
                 time_str = created_at
 
             # 截断过长的消息
             if len(message) > 200:
-                message = message[:200] + '...'
+                message = message[:200] + "..."
 
             lines.append(f"{i}. **{short_id}** - {title}")
             lines.append(f"   作者: {author} | 时间: {time_str}")
@@ -153,29 +146,22 @@ class CommitToolExecutor:
         results = []
 
         for call in tool_calls:
-            call_id = call.get('id')
-            function = call.get('function', {})
-            function_name = function.get('name')
-            arguments = function.get('arguments', {})
+            call_id = call.get("id")
+            function = call.get("function", {})
+            function_name = function.get("name")
+            arguments = function.get("arguments", {})
 
-            if function_name == 'get_commits':
+            if function_name == "get_commits":
                 result = self.execute(
-                    ref_name=arguments.get('ref_name'),
-                    since=arguments.get('since'),
-                    until=arguments.get('until'),
-                    author=arguments.get('author'),
-                    per_page=arguments.get('per_page', 20)
+                    ref_name=arguments.get("ref_name"),
+                    since=arguments.get("since"),
+                    until=arguments.get("until"),
+                    author=arguments.get("author"),
+                    per_page=arguments.get("per_page", 20),
                 )
 
-                results.append({
-                    'id': call_id,
-                    **result
-                })
+                results.append({"id": call_id, **result})
             else:
-                results.append({
-                    'id': call_id,
-                    'success': False,
-                    'error': f"未知的工具: {function_name}"
-                })
+                results.append({"id": call_id, "success": False, "error": f"未知的工具: {function_name}"})
 
         return results

@@ -6,6 +6,7 @@ from typing import Any
 
 class IssueSeverity(Enum):
     """问题严重程度"""
+
     CRITICAL = "critical"
     HIGH = "high"
     MEDIUM = "medium"
@@ -15,6 +16,7 @@ class IssueSeverity(Enum):
 
 class IssueType(Enum):
     """问题类型"""
+
     BUG = "bug"
     SECURITY = "security"
     PERFORMANCE = "performance"
@@ -25,6 +27,7 @@ class IssueType(Enum):
 @dataclass
 class IssueEntity:
     """问题实体"""
+
     review_log_id: int
     issue_type: str
     severity: str
@@ -58,13 +61,14 @@ class IssueEntity:
             "confidence": self.confidence,
             "is_false_positive": self.is_false_positive,
             "created_at": self.created_at,
-            "updated_at": self.updated_at
+            "updated_at": self.updated_at,
         }
 
 
 @dataclass
 class FalsePositiveRuleEntity:
     """误报规则实体"""
+
     project_id: int | None
     rule_id: str
     file_pattern: str | None = None
@@ -86,5 +90,5 @@ class FalsePositiveRuleEntity:
             "file_pattern": self.file_pattern,
             "line_pattern": self.line_pattern,
             "created_by": self.created_by,
-            "created_at": self.created_at
+            "created_at": self.created_at,
         }

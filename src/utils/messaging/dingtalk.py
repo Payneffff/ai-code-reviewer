@@ -8,8 +8,8 @@ from src.utils.log import logger
 
 class DingTalkNotifier:
     def __init__(self, webhook_url=None):
-        self.enabled = os.environ.get('DINGTALK_ENABLED', '0') == '1'
-        self.default_webhook_url = webhook_url or os.environ.get('DINGTALK_WEBHOOK_URL')
+        self.enabled = os.environ.get("DINGTALK_ENABLED", "0") == "1"
+        self.default_webhook_url = webhook_url or os.environ.get("DINGTALK_WEBHOOK_URL")
 
     def _get_webhook_url(self, project_name=None, url_slug=None):
         """
@@ -45,41 +45,30 @@ class DingTalkNotifier:
         # 如果既未找到匹配项，也没有默认值，抛出异常
         raise ValueError(f"未找到项目 '{project_name}' 对应的钉钉Webhook URL，且未设置默认的 Webhook URL。")
 
-    def send_message(self, content: str, msg_type='text', title='通知', is_at_all=False, project_name=None, url_slug = None):
+    def send_message(
+        self, content: str, msg_type="text", title="通知", is_at_all=False, project_name=None, url_slug=None
+    ):
         if not self.enabled:
             logger.info("钉钉推送未启用")
             return
 
         try:
             post_url = self._get_webhook_url(project_name=project_name, url_slug=url_slug)
-            headers = {
-                "Content-Type": "application/json",
-                "Charset": "UTF-8"
-            }
-            if msg_type == 'markdown':
+            headers = {"Content-Type": "application/json", "Charset": "UTF-8"}
+            if msg_type == "markdown":
                 message = {
                     "msgtype": "markdown",
                     "markdown": {
                         "title": title,  # Customize as needed
-                        "text": content
+                        "text": content,
                     },
-                    "at": {
-                        "isAtAll": is_at_all
-                    }
+                    "at": {"isAtAll": is_at_all},
                 }
             else:
-                message = {
-                    "msgtype": "text",
-                    "text": {
-                        "content": content
-                    },
-                    "at": {
-                        "isAtAll": is_at_all
-                    }
-                }
+                message = {"msgtype": "text", "text": {"content": content}, "at": {"isAtAll": is_at_all}}
             response = requests.post(url=post_url, data=json.dumps(message), headers=headers)
             response_data = response.json()
-            if response_data.get('errmsg') == 'ok':
+            if response_data.get("errmsg") == "ok":
                 logger.info(f"钉钉消息发送成功! webhook_url:{post_url}")
             else:
                 logger.error(f"钉钉消息发送失败! webhook_url:{post_url},errmsg:{response_data.get('errmsg')}")

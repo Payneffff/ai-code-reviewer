@@ -64,16 +64,10 @@ async def get_review_logs(
     ),
     authors: list[str] | None = Query(default=None, description="作者列表"),
     project_names: list[str] | None = Query(default=None, description="项目名称列表"),
-    user_ids: list[str] | None = Query(
-        default=None, description="用户 ID 列表（仅文件审查）"
-    ),
+    user_ids: list[str] | None = Query(default=None, description="用户 ID 列表（仅文件审查）"),
     status: str | None = Query(default=None, description="状态 (pending/processed)"),
-    updated_at_gte: int | None = Query(
-        default=None, description="更新时间起始（时间戳）"
-    ),
-    updated_at_lte: int | None = Query(
-        default=None, description="更新时间结束（时间戳）"
-    ),
+    updated_at_gte: int | None = Query(default=None, description="更新时间起始（时间戳）"),
+    updated_at_lte: int | None = Query(default=None, description="更新时间结束（时间戳）"),
     current_user: dict = Depends(get_current_user_async),
 ):
     """
@@ -194,9 +188,7 @@ async def get_review_logs(
         records = clean_dataframe_for_json(df)
 
         # 计算统计信息
-        average_score = (
-            df["score"].mean() if "score" in df.columns and not df.empty else 0
-        )
+        average_score = df["score"].mean() if "score" in df.columns and not df.empty else 0
 
         # 计算总页数
         total_pages = (total + page_size - 1) // page_size if total > 0 else 0
@@ -208,9 +200,7 @@ async def get_review_logs(
             page_size=page_size,
             stats={
                 "total_pages": total_pages,
-                "average_score": (
-                    float(average_score) if not pd.isna(average_score) else 0
-                ),
+                "average_score": (float(average_score) if not pd.isna(average_score) else 0),
             },
             message="查询成功",
         )
@@ -460,9 +450,7 @@ async def get_review_stats(
         author_code_lines = []
         if "additions" in df.columns and "deletions" in df.columns:
             df["total_lines"] = df["additions"] + df["deletions"]
-            author_code_lines_df = (
-                df.groupby("author")["total_lines"].sum().reset_index()
-            )
+            author_code_lines_df = df.groupby("author")["total_lines"].sum().reset_index()
             author_code_lines_df.columns = ["name", "code_lines"]
             author_code_lines = clean_dataframe_for_json(author_code_lines_df)
 
@@ -488,17 +476,13 @@ async def get_review_stats(
         raise handle_exception(e, "获取统计数据")
     except Exception as e:
         logger.error(f"Failed to get review stats: {e}")
-        raise APIException(
-            error_code=UnknownError(), http_status_code=500, message="获取统计数据失败"
-        )
+        raise APIException(error_code=UnknownError(), http_status_code=500, message="获取统计数据失败")
 
 
 @router.get("/api/review/trends", summary="获取审查趋势")
 async def get_review_trends(
     project_names: list[str] | None = Query(default=None, description="项目名称列表"),
-    days: int = Query(
-        default=DEFAULT_DAYS, ge=MIN_DAYS, le=MAX_DAYS, description="天数"
-    ),
+    days: int = Query(default=DEFAULT_DAYS, ge=MIN_DAYS, le=MAX_DAYS, description="天数"),
     interval: str = Query(default="daily", description="时间间隔 (daily/weekly)"),
     current_user: dict = Depends(get_current_user_async),
 ):
@@ -528,9 +512,7 @@ async def get_review_trends(
             )
 
         trend_service = TrendService()
-        data = trend_service.get_review_trends(
-            project_names=project_names, days=days, interval=interval
-        )
+        data = trend_service.get_review_trends(project_names=project_names, days=days, interval=interval)
 
         return AppResponseModel.success(data, "查询成功")
 
@@ -547,9 +529,7 @@ async def get_review_trends(
         raise handle_exception(e, "获取审查趋势")
     except Exception as e:
         logger.error(f"Failed to get review trends: {e}")
-        raise APIException(
-            error_code=UnknownError(), http_status_code=500, message="获取审查趋势失败"
-        )
+        raise APIException(error_code=UnknownError(), http_status_code=500, message="获取审查趋势失败")
 
 
 @router.get("/api/projects/{project_name}/quality-summary", summary="获取项目质量摘要")
@@ -574,9 +554,7 @@ async def get_project_quality_summary(
     """
     try:
         trend_service = TrendService()
-        data = trend_service.get_project_quality_summary(
-            project_name=project_name, days=days
-        )
+        data = trend_service.get_project_quality_summary(project_name=project_name, days=days)
 
         return AppResponseModel.success(data, "查询成功")
 
@@ -635,9 +613,7 @@ async def get_author_performance(
         raise handle_exception(e, "获取作者绩效")
     except Exception as e:
         logger.error(f"Failed to get author performance: {e}")
-        raise APIException(
-            error_code=UnknownError(), http_status_code=500, message="获取作者绩效失败"
-        )
+        raise APIException(error_code=UnknownError(), http_status_code=500, message="获取作者绩效失败")
 
 
 @router.get("/api/review/filter-options", summary="获取筛选选项")
@@ -676,9 +652,7 @@ async def get_filter_options(
             authors = sorted(df["author"].dropna().unique().tolist())
             project_names = sorted(df["project_name"].dropna().unique().tolist())
 
-        return AppResponseModel.success(
-            {"authors": authors, "project_names": project_names}, "查询成功"
-        )
+        return AppResponseModel.success({"authors": authors, "project_names": project_names}, "查询成功")
 
     except (
         DatabaseError,
@@ -691,20 +665,14 @@ async def get_filter_options(
         raise handle_exception(e, "获取筛选选项")
     except Exception as e:
         logger.error(f"Failed to get filter options: {e}")
-        raise APIException(
-            error_code=UnknownError(), http_status_code=500, message="获取筛选选项失败"
-        )
+        raise APIException(error_code=UnknownError(), http_status_code=500, message="获取筛选选项失败")
 
 
 @router.get("/api/review/statistics", summary="获取统计分析")
 async def get_statistics(
     dimension: str = Query(default="overview", description="分析维度"),
-    days: int = Query(
-        default=DEFAULT_DAYS, ge=MIN_DAYS, le=MAX_DAYS, description="天数"
-    ),
-    limit: int = Query(
-        default=DEFAULT_LIMIT, ge=MIN_PAGE_SIZE, le=MAX_LIMIT, description="限制数量"
-    ),
+    days: int = Query(default=DEFAULT_DAYS, ge=MIN_DAYS, le=MAX_DAYS, description="天数"),
+    limit: int = Query(default=DEFAULT_LIMIT, ge=MIN_PAGE_SIZE, le=MAX_LIMIT, description="限制数量"),
     interval: str = Query(default="daily", description="时间间隔 (daily/weekly)"),
     current_user: dict = Depends(get_current_user_async),
 ):
@@ -781,6 +749,4 @@ async def get_statistics(
         raise handle_exception(e, "获取统计分析")
     except Exception as e:
         logger.error(f"Failed to get statistics: {e}")
-        raise APIException(
-            error_code=UnknownError(), http_status_code=500, message="获取统计分析失败"
-        )
+        raise APIException(error_code=UnknownError(), http_status_code=500, message="获取统计分析失败")

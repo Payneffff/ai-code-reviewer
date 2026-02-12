@@ -83,5 +83,5 @@ class ComplexityReviewFunc(BaseReviewFunc):
             print(f"{func.name} (文件: {func.filename}, 复杂度: {func.cyclomatic_complexity})")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     ComplexityReviewFunc().process()

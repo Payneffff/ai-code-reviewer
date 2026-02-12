@@ -20,11 +20,12 @@ class OpenAIClient(BaseClient):
         self.client = OpenAI(api_key=self.api_key, base_url=self.base_url)
         self.default_model = os.getenv("OPENAI_API_MODEL", "gpt-4o-mini")
 
-    def completions(self,
-                    messages: list[dict[str, str]],
-                    model: str | None | NotGiven = NOT_GIVEN,
-                    tools: list[dict] | None = None,
-                    ) -> str:
+    def completions(
+        self,
+        messages: list[dict[str, str]],
+        model: str | None | NotGiven = NOT_GIVEN,
+        tools: list[dict] | None = None,
+    ) -> str:
         model = model or self.default_model
         request_params = {
             "model": model,
@@ -35,11 +36,12 @@ class OpenAIClient(BaseClient):
         completion = self.client.chat.completions.create(**request_params)
         return completion.choices[0].message.content
 
-    def stream_completions(self,
-                          messages: list[dict[str, str]],
-                          model: str | None | NotGiven = NOT_GIVEN,
-                          tools: list[dict] | None = None,
-                          ) -> Generator[str, None, None]:
+    def stream_completions(
+        self,
+        messages: list[dict[str, str]],
+        model: str | None | NotGiven = NOT_GIVEN,
+        tools: list[dict] | None = None,
+    ) -> Generator[str, None, None]:
         """Stream completion request to OpenAI.
 
         Yields:
@@ -49,11 +51,7 @@ class OpenAIClient(BaseClient):
             model = model or self.default_model
             logger.debug(f"Sending streaming request to OpenAI API. Model: {model}")
 
-            stream = self.client.chat.completions.create(
-                model=model,
-                messages=messages,
-                stream=True
-            )
+            stream = self.client.chat.completions.create(model=model, messages=messages, stream=True)
 
             for chunk in stream:
                 if chunk.choices and chunk.choices[0].delta.content:

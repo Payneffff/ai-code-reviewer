@@ -45,7 +45,7 @@ class BaseDatabase(ABC):
         updated_at_gte: int | None = None,
         updated_at_lte: int | None = None,
         limit: int = 50,
-        offset: int = 0
+        offset: int = 0,
     ) -> tuple[pd.DataFrame, int]:
         """
         查询 MR 审查记录（支持分页）
@@ -85,7 +85,7 @@ class BaseDatabase(ABC):
         updated_at_gte: int | None = None,
         updated_at_lte: int | None = None,
         limit: int = 50,
-        offset: int = 0
+        offset: int = 0,
     ) -> tuple[pd.DataFrame, int]:
         """
         查询 Push 审查记录（支持分页）
@@ -161,12 +161,7 @@ class BaseDatabase(ABC):
         pass
 
     @abstractmethod
-    def list_projects(
-        self,
-        limit: int = 50,
-        offset: int = 0,
-        search: str | None = None
-    ) -> tuple[pd.DataFrame, int]:
+    def list_projects(self, limit: int = 50, offset: int = 0, search: str | None = None) -> tuple[pd.DataFrame, int]:
         """
         获取项目列表
         List projects with pagination
@@ -241,7 +236,7 @@ class BaseDatabase(ABC):
         user_id: str,
         branch: str | None = None,
         title: str | None = None,
-        created_at: int | None = None
+        created_at: int | None = None,
     ) -> None:
         """
         插入对话会话
@@ -273,10 +268,7 @@ class BaseDatabase(ABC):
 
     @abstractmethod
     def get_chat_sessions(
-        self,
-        project_id: int | None = None,
-        user_id: str | None = None,
-        limit: int = 50
+        self, project_id: int | None = None, user_id: str | None = None, limit: int = 50
     ) -> list[dict]:
         """
         获取对话会话列表
@@ -294,11 +286,7 @@ class BaseDatabase(ABC):
 
     @abstractmethod
     def update_chat_session(
-        self,
-        session_id: str,
-        title: str | None = None,
-        updated_at: int | None = None,
-        tags: str | None = None
+        self, session_id: str, title: str | None = None, updated_at: int | None = None, tags: str | None = None
     ) -> None:
         """
         更新对话会话
@@ -324,13 +312,7 @@ class BaseDatabase(ABC):
         pass
 
     @abstractmethod
-    def insert_chat_message(
-        self,
-        session_id: str,
-        role: str,
-        content: str,
-        created_at: int | None = None
-    ) -> None:
+    def insert_chat_message(self, session_id: str, role: str, content: str, created_at: int | None = None) -> None:
         """
         插入对话消息
         Insert chat message
@@ -344,12 +326,7 @@ class BaseDatabase(ABC):
         pass
 
     @abstractmethod
-    def get_chat_messages(
-        self,
-        session_id: str,
-        limit: int = 50,
-        offset: int = 0
-    ) -> list[dict]:
+    def get_chat_messages(self, session_id: str, limit: int = 50, offset: int = 0) -> list[dict]:
         """
         获取会话的消息列表（支持分页）
         Get chat messages for a session (with pagination)
@@ -365,11 +342,7 @@ class BaseDatabase(ABC):
         pass
 
     @abstractmethod
-    def get_latest_session(
-        self,
-        project_id: int,
-        user_id: str
-    ) -> dict | None:
+    def get_latest_session(self, project_id: int, user_id: str) -> dict | None:
         """
         获取用户的最新会话
         Get latest chat session for user
@@ -384,12 +357,7 @@ class BaseDatabase(ABC):
         pass
 
     @abstractmethod
-    def search_chat_messages(
-        self,
-        session_id: str,
-        keyword: str,
-        limit: int = 20
-    ) -> list[dict]:
+    def search_chat_messages(self, session_id: str, keyword: str, limit: int = 20) -> list[dict]:
         """
         搜索会话中的消息
         Search messages in session by keyword
@@ -405,10 +373,7 @@ class BaseDatabase(ABC):
         pass
 
     @abstractmethod
-    def get_message_by_id(
-        self,
-        message_id: int
-    ) -> dict | None:
+    def get_message_by_id(self, message_id: int) -> dict | None:
         """
         根据 ID 获取消息
         Get chat message by ID
@@ -422,11 +387,7 @@ class BaseDatabase(ABC):
         pass
 
     @abstractmethod
-    def update_chat_message(
-        self,
-        message_id: int,
-        content: str
-    ) -> bool:
+    def update_chat_message(self, message_id: int, content: str) -> bool:
         """
         更新对话消息（编辑功能）
         Update chat message
@@ -441,10 +402,7 @@ class BaseDatabase(ABC):
         pass
 
     @abstractmethod
-    def delete_chat_message(
-        self,
-        message_id: int
-    ) -> bool:
+    def delete_chat_message(self, message_id: int) -> bool:
         """
         删除对话消息（软删除）
         Delete chat message (soft delete)
@@ -460,11 +418,7 @@ class BaseDatabase(ABC):
     # ==================== 文件审查记录相关方法 ====================
 
     @abstractmethod
-    def get_review_log_detail(
-        self,
-        review_type: str,
-        log_id: int
-    ) -> dict | None:
+    def get_review_log_detail(self, review_type: str, log_id: int) -> dict | None:
         """
         获取审查记录详情
         Get review log detail by ID and type
@@ -490,7 +444,7 @@ class BaseDatabase(ABC):
         score: float,
         additions: int = 0,
         deletions: int = 0,
-        created_at: int | None = None
+        created_at: int | None = None,
     ) -> int:
         """
         插入文件审查记录
@@ -522,7 +476,7 @@ class BaseDatabase(ABC):
         status: str | None = None,
         project_names: list[str] | None = None,
         limit: int = 50,
-        offset: int = 0
+        offset: int = 0,
     ) -> tuple[pd.DataFrame, int]:
         """
         获取文件审查记录列表（支持分页）
@@ -544,12 +498,7 @@ class BaseDatabase(ABC):
 
     @abstractmethod
     def update_review_log_status(
-        self,
-        review_type: str,
-        log_id: int,
-        status: str,
-        processed_by: str,
-        process_note: str | None = None
+        self, review_type: str, log_id: int, status: str, processed_by: str, process_note: str | None = None
     ) -> bool:
         """
         更新审查日志的处理状态
@@ -613,10 +562,7 @@ class BaseDatabase(ABC):
 
     @abstractmethod
     def get_all_users(
-        self,
-        limit: int = 50,
-        offset: int = 0,
-        include_inactive: bool = False
+        self, limit: int = 50, offset: int = 0, include_inactive: bool = False
     ) -> tuple[pd.DataFrame, int]:
         """
         获取所有用户列表（支持分页）
@@ -721,11 +667,7 @@ class BaseDatabase(ABC):
         pass
 
     @abstractmethod
-    def check_project_membership(
-        self,
-        user_id: int,
-        project_id: int
-    ) -> bool:
+    def check_project_membership(self, user_id: int, project_id: int) -> bool:
         """
         检查用户是否是项目成员
         Check if user is a member of project
@@ -740,12 +682,7 @@ class BaseDatabase(ABC):
         pass
 
     @abstractmethod
-    def update_project_member_access(
-        self,
-        project_id: int,
-        user_id: int,
-        access_level: int
-    ) -> bool:
+    def update_project_member_access(self, project_id: int, user_id: int, access_level: int) -> bool:
         """
         更新项目成员权限级别
         Update project member access level
@@ -796,7 +733,7 @@ class BaseDatabase(ABC):
         severity: str | None = None,
         is_false_positive: bool | None = None,
         limit: int = 100,
-        offset: int = 0
+        offset: int = 0,
     ) -> tuple[pd.DataFrame, int]:
         """
         查询审查问题
@@ -815,11 +752,7 @@ class BaseDatabase(ABC):
         pass
 
     @abstractmethod
-    def mark_false_positive(
-        self,
-        issue_id: int,
-        is_false_positive: bool
-    ) -> None:
+    def mark_false_positive(self, issue_id: int, is_false_positive: bool) -> None:
         """
         标记误报
 
@@ -843,11 +776,7 @@ class BaseDatabase(ABC):
         pass
 
     @abstractmethod
-    def get_false_positive_rules(
-        self,
-        project_id: int | None = None,
-        rule_id: str | None = None
-    ) -> pd.DataFrame:
+    def get_false_positive_rules(self, project_id: int | None = None, rule_id: str | None = None) -> pd.DataFrame:
         """
         查询误报规则
 
@@ -897,7 +826,7 @@ class BaseDatabase(ABC):
         start_time_gte: int | None = None,
         start_time_lte: int | None = None,
         limit: int = 50,
-        offset: int = 0
+        offset: int = 0,
     ) -> tuple[pd.DataFrame, int]:
         """
         查询报告记录列表（支持分页）

@@ -1,7 +1,20 @@
 class MergeRequestReviewEntity:
-    def __init__(self, project_name: str, author: str, source_branch: str, target_branch: str, updated_at: int,
-                 commits: list, score: float, url: str, review_result: str, url_slug: str, webhook_data: dict,
-                 additions: int, deletions: int):
+    def __init__(
+        self,
+        project_name: str,
+        author: str,
+        source_branch: str,
+        target_branch: str,
+        updated_at: int,
+        commits: list,
+        score: float,
+        url: str,
+        review_result: str,
+        url_slug: str,
+        webhook_data: dict,
+        additions: int,
+        deletions: int,
+    ):
         self.project_name = project_name
         self.author = author
         self.source_branch = source_branch
@@ -27,8 +40,21 @@ MrReviewEntity = MergeRequestReviewEntity
 
 
 class PushReviewEntity:
-    def __init__(self, project_name: str, author: str, branch: str, updated_at: int, commits: list, score: float,
-                 review_result: str, url_slug: str, webhook_data: dict, additions: int, deletions: int, url: str = ''):
+    def __init__(
+        self,
+        project_name: str,
+        author: str,
+        branch: str,
+        updated_at: int,
+        commits: list,
+        score: float,
+        review_result: str,
+        url_slug: str,
+        webhook_data: dict,
+        additions: int,
+        deletions: int,
+        url: str = "",
+    ):
         self.project_name = project_name
         self.author = author
         self.branch = branch
@@ -46,4 +72,3 @@ class PushReviewEntity:
     def commit_messages(self):
         # 合并所有 commit 的 message 属性，用分号分隔
         return "; ".join(commit["message"].strip() for commit in self.commits)
-

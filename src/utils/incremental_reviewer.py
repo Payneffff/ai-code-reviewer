@@ -16,7 +16,10 @@ from src.utils.log import logger
 
 class DiffChunk:
     """Diff代码块"""
-    def __init__(self, file_path: str, start_line: int, end_line: int, added_lines: list[str], context_lines: list[str] = None):
+
+    def __init__(
+        self, file_path: str, start_line: int, end_line: int, added_lines: list[str], context_lines: list[str] = None
+    ):
         self.file_path = file_path
         self.start_line = start_line
         self.end_line = end_line
@@ -75,15 +78,15 @@ class IncrementalReviewer:
         current_file = None
         current_chunk = None
 
-        for line in diff_content.split('\n'):
+        for line in diff_content.split("\n"):
             # 检测文件路径
-            file_match = re.match(r'^\+\+\+ b/(.+)$', line)
+            file_match = re.match(r"^\+\+\+ b/(.+)$", line)
             if file_match:
                 current_file = file_match.group(1)
                 continue
 
             # 检测hunk header (@@ -start,count +start,count @@)
-            hunk_match = re.match(r'^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@', line)
+            hunk_match = re.match(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", line)
             if hunk_match:
                 # 保存上一个chunk
                 if current_chunk and current_chunk.added_lines:
@@ -97,12 +100,12 @@ class IncrementalReviewer:
                     file_path=current_file or "unknown",
                     start_line=start_line,
                     end_line=start_line + count,
-                    added_lines=[]
+                    added_lines=[],
                 )
                 continue
 
             # 收集添加的行
-            if current_chunk and line.startswith('+') and not line.startswith('+++'):
+            if current_chunk and line.startswith("+") and not line.startswith("+++"):
                 # 移除'+'前缀
                 code_line = line[1:]
                 current_chunk.added_lines.append(code_line)
@@ -130,23 +133,25 @@ class IncrementalReviewer:
         for chunk in chunks:
             # 如果没有完整内容,只使用修改的行
             if not full_content:
-                slice_content = '\n'.join(chunk.added_lines)
+                slice_content = "\n".join(chunk.added_lines)
             else:
                 # 提取上下文
-                lines = full_content.split('\n')
+                lines = full_content.split("\n")
                 start = max(0, chunk.start_line - self.context_lines - 1)
                 end = min(len(lines), chunk.end_line + self.context_lines)
 
                 context_slice = lines[start:end]
-                slice_content = '\n'.join(context_slice)
+                slice_content = "\n".join(context_slice)
 
-            slices.append({
-                'file_path': chunk.file_path,
-                'start_line': chunk.start_line,
-                'end_line': chunk.end_line,
-                'content': slice_content,
-                'size': chunk.size
-            })
+            slices.append(
+                {
+                    "file_path": chunk.file_path,
+                    "start_line": chunk.start_line,
+                    "end_line": chunk.end_line,
+                    "content": slice_content,
+                    "size": chunk.size,
+                }
+            )
 
         logger.info(f"创建 {len(slices)} 个代码切片")
         return slices
@@ -170,8 +175,7 @@ class IncrementalReviewer:
         with ThreadPoolExecutor(max_workers=self.max_workers) as executor:
             # 提交所有任务
             future_to_slice = {
-                executor.submit(self._review_single_slice, slice_data): slice_data
-                for slice_data in slices
+                executor.submit(self._review_single_slice, slice_data): slice_data for slice_data in slices
             }
 
             # 收集结果
@@ -179,21 +183,25 @@ class IncrementalReviewer:
                 slice_data = future_to_slice[future]
                 try:
                     result = future.result(timeout=60)
-                    results.append({
-                        'file_path': slice_data['file_path'],
-                        'start_line': slice_data['start_line'],
-                        'end_line': slice_data['end_line'],
-                        'review': result
-                    })
+                    results.append(
+                        {
+                            "file_path": slice_data["file_path"],
+                            "start_line": slice_data["start_line"],
+                            "end_line": slice_data["end_line"],
+                            "review": result,
+                        }
+                    )
                     logger.info(f"✅ 切片审查完成: {slice_data['file_path']}:{slice_data['start_line']}")
                 except Exception as e:
                     logger.error(f"❌ 切片审查失败: {slice_data['file_path']}:{slice_data['start_line']} - {e}")
-                    results.append({
-                        'file_path': slice_data['file_path'],
-                        'start_line': slice_data['start_line'],
-                        'end_line': slice_data['end_line'],
-                        'review': f"审查失败: {str(e)}"
-                    })
+                    results.append(
+                        {
+                            "file_path": slice_data["file_path"],
+                            "start_line": slice_data["start_line"],
+                            "end_line": slice_data["end_line"],
+                            "review": f"审查失败: {str(e)}",
+                        }
+                    )
 
         return results
 
@@ -209,12 +217,12 @@ class IncrementalReviewer:
         """
         prompt = f"""请审查以下代码变更:
 
-文件: {slice_data['file_path']}
-行号: {slice_data['start_line']}-{slice_data['end_line']}
+文件: {slice_data["file_path"]}
+行号: {slice_data["start_line"]}-{slice_data["end_line"]}
 
 代码:
 ```
-{slice_data['content']}
+{slice_data["content"]}
 ```
 
 请提供:
@@ -226,7 +234,7 @@ class IncrementalReviewer:
         try:
             messages = [
                 {"role": "system", "content": "你是一个专业的代码审查专家。"},
-                {"role": "user", "content": prompt}
+                {"role": "user", "content": prompt},
             ]
 
             return self.client.completions(messages=messages)
@@ -251,10 +259,10 @@ class IncrementalReviewer:
         merged = []
         for i, result in enumerate(results, 1):
             merged.append(f"## 代码块 {i}: {result['file_path']}:{result['start_line']}-{result['end_line']}")
-            merged.append(result['review'])
+            merged.append(result["review"])
             merged.append("")  # 空行分隔
 
-        return '\n'.join(merged)
+        return "\n".join(merged)
 
     def analyze_diff(self, diff_content: str, full_content: str = None) -> str:
         """

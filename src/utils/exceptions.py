@@ -24,11 +24,7 @@ class BaseAppException(Exception):
 
     def to_dict(self) -> dict:
         """转换为字典格式"""
-        return {
-            "error": self.__class__.__name__,
-            "message": self.message,
-            "details": self.details
-        }
+        return {"error": self.__class__.__name__, "message": self.message, "details": self.details}
 
     def to_api_exception(self):
         """转换为 APIException
@@ -67,10 +63,7 @@ class BaseAppException(Exception):
         # 如果是类则实例化，如果已经是 AppErrorCode 则直接使用
         error_code = error_code_class() if isinstance(error_code_class, type) else error_code_class
 
-        return APIException(
-            error_code=error_code,
-            http_status_code=self._get_http_status()
-        )
+        return APIException(error_code=error_code, http_status_code=self._get_http_status())
 
     def _get_http_status(self) -> int:
         """获取 HTTP 状态码
@@ -103,13 +96,16 @@ class BaseAppException(Exception):
 
 # ==================== 数据库相关异常 ====================
 
+
 class DatabaseError(BaseAppException):
     """数据库操作异常"""
+
     pass
 
 
 class DatabaseConnectionError(DatabaseError):
     """数据库连接异常"""
+
     pass
 
 
@@ -125,8 +121,7 @@ class RecordNotFoundError(DatabaseError):
             identifier: 资源标识符
         """
         super().__init__(
-            message=f"{resource} not found: {identifier}",
-            details={"resource": resource, "identifier": str(identifier)}
+            message=f"{resource} not found: {identifier}", details={"resource": resource, "identifier": str(identifier)}
         )
 
 
@@ -144,19 +139,22 @@ class DuplicateRecordError(DatabaseError):
         """
         super().__init__(
             message=f"{resource} with {field}='{value}' already exists",
-            details={"resource": resource, "field": field, "value": str(value)}
+            details={"resource": resource, "field": field, "value": str(value)},
         )
 
 
 # ==================== Git 平台相关异常 ====================
 
+
 class GitPlatformError(BaseAppException):
     """Git 平台操作异常"""
+
     pass
 
 
 class WebhookError(GitPlatformError):
     """Webhook 处理异常"""
+
     pass
 
 
@@ -179,8 +177,10 @@ class AuthenticationError(GitPlatformError):
 
 # ==================== LLM 相关异常 ====================
 
+
 class LLMError(BaseAppException):
     """LLM 调用异常"""
+
     pass
 
 
@@ -196,8 +196,7 @@ class LLMTimeoutError(LLMError):
             timeout: 超时时间（秒）
         """
         super().__init__(
-            message=f"{provider} request timeout after {timeout}s",
-            details={"provider": provider, "timeout": timeout}
+            message=f"{provider} request timeout after {timeout}s", details={"provider": provider, "timeout": timeout}
         )
 
 
@@ -205,16 +204,15 @@ class LLMQuotaExceededError(LLMError):
     """LLM 配额超限异常"""
 
     def __init__(self, provider: str):
-        super().__init__(
-            message=f"{provider} quota exceeded",
-            details={"provider": provider}
-        )
+        super().__init__(message=f"{provider} quota exceeded", details={"provider": provider})
 
 
 # ==================== 审查相关异常 ====================
 
+
 class ReviewError(BaseAppException):
     """代码审查异常"""
+
     pass
 
 
@@ -222,10 +220,7 @@ class ReviewGenerationError(ReviewError):
     """审查生成异常"""
 
     def __init__(self, reason: str, details: dict | None = None):
-        super().__init__(
-            message=f"Failed to generate review: {reason}",
-            details=details or {}
-        )
+        super().__init__(message=f"Failed to generate review: {reason}", details=details or {})
 
 
 class InvalidDiffError(ReviewError):
@@ -236,6 +231,7 @@ class InvalidDiffError(ReviewError):
 
 
 # ==================== 配置相关异常 ====================
+
 
 class ConfigurationError(BaseAppException):
     """配置异常"""
@@ -251,13 +247,11 @@ class ConfigurationError(BaseAppException):
         message = f"Invalid configuration: {config_key}"
         if reason:
             message += f" - {reason}"
-        super().__init__(
-            message=message,
-            details={"config_key": config_key}
-        )
+        super().__init__(message=message, details={"config_key": config_key})
 
 
 # ==================== 文件相关异常 ====================
+
 
 class FileOperationError(BaseAppException):
     """文件操作异常"""
@@ -274,13 +268,11 @@ class FileOperationError(BaseAppException):
         message = f"Failed to {operation} file: {file_path}"
         if reason:
             message += f" - {reason}"
-        super().__init__(
-            message=message,
-            details={"operation": operation, "file_path": file_path}
-        )
+        super().__init__(message=message, details={"operation": operation, "file_path": file_path})
 
 
 # ==================== 验证相关异常 ====================
+
 
 class ValidationError(BaseAppException):
     """数据验证异常"""
@@ -297,7 +289,4 @@ class ValidationError(BaseAppException):
         message = f"Validation failed for field '{field}'"
         if reason:
             message += f": {reason}"
-        super().__init__(
-            message=message,
-            details={"field": field, "value": str(value)}
-        )
+        super().__init__(message=message, details={"field": field, "value": str(value)})

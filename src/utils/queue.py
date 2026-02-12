@@ -49,9 +49,7 @@ def _cleanup_finished_processes(url_slug: str = None):
             continue
 
         # 移除已完成的进程
-        active_processes[slug] = [
-            p for p in active_processes[slug] if p.is_alive() and p.exitcode is None
-        ]
+        active_processes[slug] = [p for p in active_processes[slug] if p.is_alive() and p.exitcode is None]
 
         # 如果列表为空，删除该 key
         if not active_processes[slug]:

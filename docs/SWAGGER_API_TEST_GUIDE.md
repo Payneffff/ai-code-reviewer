@@ -12,11 +12,11 @@ AI Code Reviewer 提供 Swagger UI (OpenAPI) 用于交互式 API 测试。启动
 ### 1. 启动服务
 
 ```bash
-# 确保已安装依赖
-pip install -r requirements.txt
+# 确保已安装依赖（使用 uv）
+uv sync
 
 # 启动服务（端口 5001）
-python main.py
+uv run python main.py
 ```
 
 ### 2. 访问 Swagger UI
@@ -519,11 +519,11 @@ ab -n 1000 -c 100 -p login_payload.json -T application/json \
 使用 pytest 的执行时间测量：
 
 ```bash
-# 安装 pytest-benchmark
-pip install pytest-benchmark
+# 安装 pytest-benchmark（使用 uv）
+uv add --dev pytest-benchmark
 
 # 运行性能测试
-pytest tests/test_api_performance.py --benchmark-only
+uv run pytest tests/test_api_performance.py --benchmark-only
 ```
 
 ---

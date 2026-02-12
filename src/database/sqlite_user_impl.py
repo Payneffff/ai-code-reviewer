@@ -2,6 +2,7 @@
 SQLite 用户相关数据库操作实现
 SQLite user-related database operations implementation
 """
+
 import sqlite3
 import time
 
@@ -30,21 +31,24 @@ class SQLiteUserMixin:
                 cursor = conn.cursor()
                 current_time = int(time.time())
 
-                cursor.execute('''
+                cursor.execute(
+                    """
                     INSERT INTO users
                     (username, password_hash, full_name, email, avatar_url, role, is_active, created_at, updated_at)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ''', (
-                    user.username,
-                    user.password_hash,
-                    user.full_name,
-                    user.email,
-                    user.avatar_url,
-                    user.role,
-                    1 if user.is_active else 0,
-                    user.created_at or current_time,
-                    user.updated_at or current_time
-                ))
+                """,
+                    (
+                        user.username,
+                        user.password_hash,
+                        user.full_name,
+                        user.email,
+                        user.avatar_url,
+                        user.role,
+                        1 if user.is_active else 0,
+                        user.created_at or current_time,
+                        user.updated_at or current_time,
+                    ),
+                )
 
                 conn.commit()
                 user_id = cursor.lastrowid
@@ -56,7 +60,7 @@ class SQLiteUserMixin:
             # 用户已存在，返回现有用户的 ID
             with sqlite3.connect(self.db_path) as conn:
                 cursor = conn.cursor()
-                cursor.execute('SELECT id FROM users WHERE username = ?', (user.username,))
+                cursor.execute("SELECT id FROM users WHERE username = ?", (user.username,))
                 result = cursor.fetchone()
                 return result[0] if result else 0
         except sqlite3.DatabaseError as e:
@@ -78,12 +82,15 @@ class SQLiteUserMixin:
             with sqlite3.connect(self.db_path) as conn:
                 conn.row_factory = sqlite3.Row
                 cursor = conn.cursor()
-                cursor.execute('''
+                cursor.execute(
+                    """
                     SELECT id, username, password_hash, full_name, email, avatar_url,
                            role, is_active, created_at, updated_at, last_login_at
                     FROM users
                     WHERE username = ?
-                ''', (username,))
+                """,
+                    (username,),
+                )
 
                 row = cursor.fetchone()
                 if row:
@@ -109,12 +116,15 @@ class SQLiteUserMixin:
             with sqlite3.connect(self.db_path) as conn:
                 conn.row_factory = sqlite3.Row
                 cursor = conn.cursor()
-                cursor.execute('''
+                cursor.execute(
+                    """
                     SELECT id, username, password_hash, full_name, email, avatar_url,
                            role, is_active, created_at, updated_at, last_login_at
                     FROM users
                     WHERE id = ?
-                ''', (user_id,))
+                """,
+                    (user_id,),
+                )
 
                 row = cursor.fetchone()
                 if row:
@@ -126,10 +136,7 @@ class SQLiteUserMixin:
             return None
 
     def get_all_users(
-        self,
-        limit: int = 50,
-        offset: int = 0,
-        include_inactive: bool = False
+        self, limit: int = 50, offset: int = 0, include_inactive: bool = False
     ) -> tuple[pd.DataFrame, int]:
         """
         获取所有用户列表（支持分页）
@@ -149,25 +156,25 @@ class SQLiteUserMixin:
                 if include_inactive:
                     # 查询所有用户
                     count_query = "SELECT COUNT(*) FROM users"
-                    query = '''
+                    query = """
                         SELECT id, username, full_name, email, avatar_url, role,
                                is_active, created_at, updated_at, last_login_at
                         FROM users
                         ORDER BY created_at DESC
                         LIMIT ? OFFSET ?
-                    '''
+                    """
                     params = (limit, offset)
                 else:
                     # 仅查询激活用户（使用参数化查询）
                     count_query = "SELECT COUNT(*) FROM users WHERE is_active = ?"
-                    query = '''
+                    query = """
                         SELECT id, username, full_name, email, avatar_url, role,
                                is_active, created_at, updated_at, last_login_at
                         FROM users
                         WHERE is_active = ?
                         ORDER BY created_at DESC
                         LIMIT ? OFFSET ?
-                    '''
+                    """
                     params = (1, limit, offset)
 
                 # 查询总数
@@ -201,11 +208,14 @@ class SQLiteUserMixin:
                 cursor = conn.cursor()
                 updated_at = int(time.time())
 
-                cursor.execute('''
+                cursor.execute(
+                    """
                     UPDATE users
                     SET password_hash = ?, updated_at = ?
                     WHERE id = ?
-                ''', (password_hash, updated_at, user_id))
+                """,
+                    (password_hash, updated_at, user_id),
+                )
 
                 conn.commit()
 
@@ -236,11 +246,14 @@ class SQLiteUserMixin:
                 cursor = conn.cursor()
                 last_login_at = int(time.time())
 
-                cursor.execute('''
+                cursor.execute(
+                    """
                     UPDATE users
                     SET last_login_at = ?
                     WHERE id = ?
-                ''', (last_login_at, user_id))
+                """,
+                    (last_login_at, user_id),
+                )
 
                 conn.commit()
                 return True
@@ -266,11 +279,14 @@ class SQLiteUserMixin:
                 cursor = conn.cursor()
                 updated_at = int(time.time())
 
-                cursor.execute('''
+                cursor.execute(
+                    """
                     UPDATE users
                     SET is_active = ?, updated_at = ?
                     WHERE id = ?
-                ''', (1 if is_active else 0, updated_at, user_id))
+                """,
+                    (1 if is_active else 0, updated_at, user_id),
+                )
 
                 conn.commit()
 
@@ -302,18 +318,21 @@ class SQLiteUserMixin:
                 cursor = conn.cursor()
                 current_time = int(time.time())
 
-                cursor.execute('''
+                cursor.execute(
+                    """
                     INSERT OR REPLACE INTO project_members
                     (project_id, user_id, username, access_level, source, synced_at)
                     VALUES (?, ?, ?, ?, ?, ?)
-                ''', (
-                    member.project_id,
-                    member.user_id,
-                    member.username,
-                    member.access_level,
-                    member.source,
-                    member.synced_at or current_time
-                ))
+                """,
+                    (
+                        member.project_id,
+                        member.user_id,
+                        member.username,
+                        member.access_level,
+                        member.source,
+                        member.synced_at or current_time,
+                    ),
+                )
 
                 conn.commit()
                 logger.info(f"Added/Updated project member: user {member.username} to project {member.project_id}")
@@ -338,7 +357,8 @@ class SQLiteUserMixin:
             with sqlite3.connect(self.db_path) as conn:
                 conn.row_factory = sqlite3.Row
                 cursor = conn.cursor()
-                cursor.execute('''
+                cursor.execute(
+                    """
                     SELECT p.id, p.name, p.url, p.description, p.avatar_url,
                            p.namespace, p.created_at, p.updated_at,
                            pm.access_level, pm.source as member_source, pm.synced_at as member_synced_at
@@ -346,7 +366,9 @@ class SQLiteUserMixin:
                     INNER JOIN project_members pm ON p.id = pm.project_id
                     WHERE pm.user_id = ?
                     ORDER BY p.updated_at DESC
-                ''', (user_id,))
+                """,
+                    (user_id,),
+                )
 
                 rows = cursor.fetchall()
                 return [dict(row) for row in rows]
@@ -370,7 +392,8 @@ class SQLiteUserMixin:
             with sqlite3.connect(self.db_path) as conn:
                 conn.row_factory = sqlite3.Row
                 cursor = conn.cursor()
-                cursor.execute('''
+                cursor.execute(
+                    """
                     SELECT pm.id, pm.project_id, pm.user_id, pm.username,
                            pm.access_level, pm.source, pm.synced_at,
                            u.full_name, u.email, u.avatar_url, u.is_active
@@ -378,7 +401,9 @@ class SQLiteUserMixin:
                     LEFT JOIN users u ON pm.user_id = u.id
                     WHERE pm.project_id = ?
                     ORDER BY pm.access_level DESC, pm.username
-                ''', (project_id,))
+                """,
+                    (project_id,),
+                )
 
                 rows = cursor.fetchall()
                 return [dict(row) for row in rows]
@@ -387,11 +412,7 @@ class SQLiteUserMixin:
             logger.error(f"Error getting project members: {e}")
             return []
 
-    def check_project_membership(
-        self,
-        user_id: int,
-        project_id: int
-    ) -> bool:
+    def check_project_membership(self, user_id: int, project_id: int) -> bool:
         """
         检查用户是否是项目成员
         Check if user is a member of project
@@ -406,10 +427,13 @@ class SQLiteUserMixin:
         try:
             with sqlite3.connect(self.db_path) as conn:
                 cursor = conn.cursor()
-                cursor.execute('''
+                cursor.execute(
+                    """
                     SELECT COUNT(*) FROM project_members
                     WHERE project_id = ? AND user_id = ?
-                ''', (project_id, user_id))
+                """,
+                    (project_id, user_id),
+                )
 
                 count = cursor.fetchone()[0]
                 return count > 0
@@ -418,12 +442,7 @@ class SQLiteUserMixin:
             logger.error(f"Error checking project membership: {e}")
             return False
 
-    def update_project_member_access(
-        self,
-        project_id: int,
-        user_id: int,
-        access_level: int
-    ) -> bool:
+    def update_project_member_access(self, project_id: int, user_id: int, access_level: int) -> bool:
         """
         更新项目成员权限级别
         Update project member access level
@@ -441,11 +460,14 @@ class SQLiteUserMixin:
                 cursor = conn.cursor()
                 synced_at = int(time.time())
 
-                cursor.execute('''
+                cursor.execute(
+                    """
                     UPDATE project_members
                     SET access_level = ?, synced_at = ?
                     WHERE project_id = ? AND user_id = ?
-                ''', (access_level, synced_at, project_id, user_id))
+                """,
+                    (access_level, synced_at, project_id, user_id),
+                )
 
                 conn.commit()
 
@@ -477,13 +499,16 @@ class SQLiteUserMixin:
                 cursor = conn.cursor()
 
                 # 管理员可以访问所有项目
-                if role == 'admin':
-                    cursor.execute('SELECT id FROM projects')
+                if role == "admin":
+                    cursor.execute("SELECT id FROM projects")
                 else:
                     # 普通用户只能访问关联的项目
-                    cursor.execute('''
+                    cursor.execute(
+                        """
                         SELECT DISTINCT project_id FROM project_members WHERE user_id = ?
-                    ''', (user_id,))
+                    """,
+                        (user_id,),
+                    )
 
                 rows = cursor.fetchall()
                 return [row[0] for row in rows]

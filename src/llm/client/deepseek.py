@@ -15,22 +15,20 @@ class DeepSeekClient(BaseClient):
         if not self.api_key:
             raise ValueError("API key is required. Please provide it or set it in the environment variables.")
 
-        self.client = OpenAI(api_key=self.api_key, base_url=self.base_url) # DeepSeek supports OpenAI API SDK
+        self.client = OpenAI(api_key=self.api_key, base_url=self.base_url)  # DeepSeek supports OpenAI API SDK
         self.default_model = os.getenv("DEEPSEEK_API_MODEL", "deepseek-chat")
 
-    def completions(self,
-                    messages: list[dict[str, str]],
-                    model: str | None | NotGiven = NOT_GIVEN,
-                    tools: list[dict] | None = None,
-                    ) -> str:
+    def completions(
+        self,
+        messages: list[dict[str, str]],
+        model: str | None | NotGiven = NOT_GIVEN,
+        tools: list[dict] | None = None,
+    ) -> str:
         try:
             model = model or self.default_model
             logger.debug(f"Sending request to DeepSeek API. Model: {model}, Messages: {messages}")
 
-            request_params = {
-                "model": model,
-                "messages": messages
-            }
+            request_params = {"model": model, "messages": messages}
             if tools:
                 request_params["tools"] = tools
 
@@ -52,11 +50,12 @@ class DeepSeekClient(BaseClient):
             else:
                 return f"调用DeepSeek API时出错: {str(e)}"
 
-    def stream_completions(self,
-                          messages: list[dict[str, str]],
-                          model: str | None | NotGiven = NOT_GIVEN,
-                          tools: list[dict] | None = None,
-                          ) -> Generator[str, None, None]:
+    def stream_completions(
+        self,
+        messages: list[dict[str, str]],
+        model: str | None | NotGiven = NOT_GIVEN,
+        tools: list[dict] | None = None,
+    ) -> Generator[str, None, None]:
         """Stream completion request to DeepSeek.
 
         Yields:
@@ -66,11 +65,7 @@ class DeepSeekClient(BaseClient):
             model = model or self.default_model
             logger.debug(f"Sending streaming request to DeepSeek API. Model: {model}")
 
-            stream = self.client.chat.completions.create(
-                model=model,
-                messages=messages,
-                stream=True
-            )
+            stream = self.client.chat.completions.create(model=model, messages=messages, stream=True)
 
             for chunk in stream:
                 if chunk.choices and chunk.choices[0].delta.content:

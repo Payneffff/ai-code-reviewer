@@ -2,6 +2,7 @@
 文件工具执行器 - 用于 Function Calling 获取文件内容
 File Tool Executor - Execute file retrieval tools for LLM function calling
 """
+
 from functools import lru_cache
 
 from src.database.factory import DatabaseFactory
@@ -34,12 +35,16 @@ class FileToolExecutor:
             raise ValueError(f"项目不存在: project_id={project_id}")
 
         # 创建 GitLab 平台实例
-        self.gitlab = GitLabPlatform(self.project.__dict__ if hasattr(self.project, '__dict__') else {
-            'url': getattr(self.project, 'url', ''),
-            'repository_url': getattr(self.project, 'repository_url', ''),
-            'default_branch': getattr(self.project, 'default_branch', 'main'),
-            'gitlab_project_id': getattr(self.project, 'gitlab_project_id', None)
-        })
+        self.gitlab = GitLabPlatform(
+            self.project.__dict__
+            if hasattr(self.project, "__dict__")
+            else {
+                "url": getattr(self.project, "url", ""),
+                "repository_url": getattr(self.project, "repository_url", ""),
+                "default_branch": getattr(self.project, "default_branch", "main"),
+                "gitlab_project_id": getattr(self.project, "gitlab_project_id", None),
+            }
+        )
 
     def execute(self, file_path: str, ref: str = None) -> dict:
         """
@@ -66,40 +71,31 @@ class FileToolExecutor:
             content = self.gitlab.get_file_content(branch, file_path)
 
             if not content:
-                return {
-                    'success': False,
-                    'error': f"文件 '{file_path}' 不存在或无法访问。请检查文件路径是否正确。"
-                }
+                return {"success": False, "error": f"文件 '{file_path}' 不存在或无法访问。请检查文件路径是否正确。"}
 
             # 检查文件大小
-            content_size = len(content.encode('utf-8'))
+            content_size = len(content.encode("utf-8"))
             if content_size > self.MAX_FILE_SIZE:
                 return {
-                    'success': False,
-                    'error': f"文件过大（{content_size} 字节），只支持 {self.MAX_FILE_SIZE} 字节以内的文件。"
+                    "success": False,
+                    "error": f"文件过大（{content_size} 字节），只支持 {self.MAX_FILE_SIZE} 字节以内的文件。",
                 }
 
             # 检查文件行数
-            lines = content.split('\n')
+            lines = content.split("\n")
             if len(lines) > self.MAX_FILE_LINES:
                 logger.info(f"文件行数超过限制 ({len(lines)} 行)，截断到 {self.MAX_FILE_LINES} 行")
-                content = '\n'.join(lines[:self.MAX_FILE_LINES])
+                content = "\n".join(lines[: self.MAX_FILE_LINES])
                 content += f"\n\n... (省略剩余 {len(lines) - self.MAX_FILE_LINES} 行)"
 
             # 格式化文件内容用于对话
             formatted_content = self.format_file_context(file_path, content)
 
-            return {
-                'success': True,
-                'content': formatted_content
-            }
+            return {"success": True, "content": formatted_content}
 
         except Exception as e:
             logger.error(f"获取文件失败: {e}")
-            return {
-                'success': False,
-                'error': f"获取文件失败: {str(e)}"
-            }
+            return {"success": False, "error": f"获取文件失败: {str(e)}"}
 
     @lru_cache(maxsize=100)
     def get_file_cached(self, file_path: str, ref: str = None) -> str:
@@ -156,26 +152,16 @@ class FileToolExecutor:
         results = []
 
         for call in tool_calls:
-            call_id = call.get('id')
-            function = call.get('function', {})
-            function_name = function.get('name')
-            arguments = function.get('arguments', {})
+            call_id = call.get("id")
+            function = call.get("function", {})
+            function_name = function.get("name")
+            arguments = function.get("arguments", {})
 
-            if function_name == 'get_file_content':
-                result = self.execute(
-                    file_path=arguments.get('file_path'),
-                    ref=arguments.get('ref')
-                )
+            if function_name == "get_file_content":
+                result = self.execute(file_path=arguments.get("file_path"), ref=arguments.get("ref"))
 
-                results.append({
-                    'id': call_id,
-                    **result
-                })
+                results.append({"id": call_id, **result})
             else:
-                results.append({
-                    'id': call_id,
-                    'success': False,
-                    'error': f"未知的工具: {function_name}"
-                })
+                results.append({"id": call_id, "success": False, "error": f"未知的工具: {function_name}"})
 
         return results

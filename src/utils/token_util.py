@@ -91,7 +91,7 @@ def estimate_tokens(text: str) -> int:
     # 快速估算：英文约 4 字符 = 1 token，中文约 1.5 字符 = 1 token
     # 混合文本取平均值
     total_chars = len(text)
-    chinese_chars = len([c for c in text if '\u4e00' <= c <= '\u9fff'])
+    chinese_chars = len([c for c in text if "\u4e00" <= c <= "\u9fff"])
     other_chars = total_chars - chinese_chars
 
     estimated = (chinese_chars / 1.5) + (other_chars / 4)
@@ -163,8 +163,9 @@ def calculate_cost(input_tokens: int, output_tokens: int, model: str = "gpt-4") 
     pricing = None
     for key, limits in MODEL_TOKEN_LIMITS.items():
         if key in model_lower or model_lower in key:
-            pricing_key = "gpt-4-turbo" if "turbo" in model_lower else \
-                          "gpt-4o" if "gpt-4o" in model_lower else key.split("-")[0]
+            pricing_key = (
+                "gpt-4-turbo" if "turbo" in model_lower else "gpt-4o" if "gpt-4o" in model_lower else key.split("-")[0]
+            )
             pricing = MODEL_PRICING.get(pricing_key, MODEL_PRICING["gpt-4"])
             break
 
@@ -178,7 +179,7 @@ def calculate_cost(input_tokens: int, output_tokens: int, model: str = "gpt-4") 
     return (input_tokens / 1000) * 0.03 + (output_tokens / 1000) * 0.06
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     text = "Hello, world! This is a test text for token counting."
     print(count_tokens(text))  # 输出：11
     print(truncate_text_by_tokens(text, 5))  # 输出："Hello, world!"

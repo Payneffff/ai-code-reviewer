@@ -59,7 +59,7 @@ class ReviewCache:
         content = f"{file_path}:{prompt_key}:{diff_content}"
 
         # 计算哈希
-        hash_obj = hashlib.sha256(content.encode('utf-8'))
+        hash_obj = hashlib.sha256(content.encode("utf-8"))
         return f"review:{hash_obj.hexdigest()[:16]}"
 
     def get(self, file_path: str, diff_content: str, prompt_key: str = "default") -> str | None:
@@ -158,10 +158,7 @@ class ReviewCache:
         """
         if file_path:
             # 使特定文件的缓存失效
-            keys_to_delete = [
-                k for k in self.local_cache
-                if k.startswith(file_path)
-            ]
+            keys_to_delete = [k for k in self.local_cache if k.startswith(file_path)]
             for key in keys_to_delete:
                 del self.local_cache[key]
                 del self.local_cache_timestamps[key]
@@ -171,10 +168,8 @@ class ReviewCache:
         elif pattern:
             # 使匹配模式的缓存失效
             import fnmatch
-            keys_to_delete = [
-                k for k in self.local_cache
-                if fnmatch.fnmatch(k, pattern)
-            ]
+
+            keys_to_delete = [k for k in self.local_cache if fnmatch.fnmatch(k, pattern)]
             for key in keys_to_delete:
                 del self.local_cache[key]
                 del self.local_cache_timestamps[key]
@@ -207,7 +202,7 @@ class ReviewCache:
             "local_cache_size": len(self.local_cache),
             "local_cache_keys": list(self.local_cache.keys()),
             "default_ttl": self.default_ttl,
-            "redis_enabled": self.redis is not None
+            "redis_enabled": self.redis is not None,
         }
 
 
@@ -241,6 +236,7 @@ def cached_review(func):
     Returns:
         包装后的函数
     """
+
     def wrapper(file_path: str, diff_content: str, *args, **kwargs):
         cache = get_review_cache()
 

@@ -2,6 +2,7 @@
 异步工具模块
 提供全局线程池和其他异步辅助功能
 """
+
 import os
 from concurrent.futures import ThreadPoolExecutor
 
@@ -27,10 +28,7 @@ def get_global_executor() -> ThreadPoolExecutor:
         cpu_count = os.cpu_count() or 1
         max_workers = min(32, cpu_count * 2 + 2)
 
-        _global_executor = ThreadPoolExecutor(
-            max_workers=max_workers,
-            thread_name_prefix="global_worker_"
-        )
+        _global_executor = ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="global_worker_")
     return _global_executor
 
 

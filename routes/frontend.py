@@ -4,6 +4,7 @@
 注意：FastAPI 的静态文件服务已在 app_fastapi.py 中通过 StaticFiles 挂载
 这个文件主要用于处理 SPA 路由的 fallback
 """
+
 import os
 
 from fastapi import APIRouter
@@ -15,7 +16,7 @@ router = APIRouter()
 
 # 获取项目根目录和前端目录
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-WEB_DIR = os.path.join(BASE_DIR, 'web', 'dist')
+WEB_DIR = os.path.join(BASE_DIR, "web", "dist")
 
 
 @router.get("/frontend", include_in_schema=False)
@@ -25,7 +26,7 @@ async def serve_index():
     注意：实际静态文件已在 app_fastapi.py 中挂载
     这个路由仅作为文档说明
     """
-    index_path = os.path.join(WEB_DIR, 'index.html')
+    index_path = os.path.join(WEB_DIR, "index.html")
     if os.path.exists(index_path):
         return FileResponse(index_path)
     else:

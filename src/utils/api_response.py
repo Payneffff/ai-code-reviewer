@@ -3,6 +3,7 @@
 
 提供标准化的 API 响应格式，基于 APIException 库
 """
+
 from typing import Any
 
 from api_exception import ExceptionStatus
@@ -31,18 +32,10 @@ class AppResponseModel:
             >>> AppResponseModel.success({"id": 1}, "创建成功")
             {"data": {"id": 1}, "status": "success", "message": "创建成功"}
         """
-        return {
-            "data": data,
-            "status": ExceptionStatus.SUCCESS.value,
-            "message": message
-        }
+        return {"data": data, "status": ExceptionStatus.SUCCESS.value, "message": message}
 
     @staticmethod
-    def success_with_extra(
-        data: Any,
-        extra: dict[str, Any] | None = None,
-        message: str = "操作成功"
-    ) -> dict:
+    def success_with_extra(data: Any, extra: dict[str, Any] | None = None, message: str = "操作成功") -> dict:
         """创建带额外字段的成功响应
 
         Args:
@@ -62,23 +55,13 @@ class AppResponseModel:
                 "total": 100
             }
         """
-        response = {
-            "data": data,
-            "status": ExceptionStatus.SUCCESS.value,
-            "message": message
-        }
+        response = {"data": data, "status": ExceptionStatus.SUCCESS.value, "message": message}
         if extra:
             response.update(extra)
         return response
 
     @staticmethod
-    def paginated(
-        data: list[Any],
-        total: int,
-        page: int,
-        page_size: int,
-        message: str = "查询成功"
-    ) -> dict:
+    def paginated(data: list[Any], total: int, page: int, page_size: int, message: str = "查询成功") -> dict:
         """创建分页响应
 
         Args:
@@ -108,7 +91,7 @@ class AppResponseModel:
             "message": message,
             "total": total,
             "page": page,
-            "page_size": page_size
+            "page_size": page_size,
         }
 
     @staticmethod
@@ -118,7 +101,7 @@ class AppResponseModel:
         page: int,
         page_size: int,
         stats: dict[str, Any] | None = None,
-        message: str = "查询成功"
+        message: str = "查询成功",
     ) -> dict:
         """创建带额外统计信息的分页响应
 
@@ -154,7 +137,7 @@ class AppResponseModel:
             "message": message,
             "total": total,
             "page": page,
-            "page_size": page_size
+            "page_size": page_size,
         }
         if stats:
             response.update(stats)

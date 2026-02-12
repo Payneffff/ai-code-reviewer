@@ -17,10 +17,11 @@ from src.utils.log import logger
 
 class Priority(Enum):
     """审查优先级"""
+
     CRITICAL = 1  # 安全相关、Hotfix分支
-    HIGH = 2      # 主分支、重要功能
-    NORMAL = 3    # 普通开发分支
-    LOW = 4       # 文档修改、格式调整
+    HIGH = 2  # 主分支、重要功能
+    NORMAL = 3  # 普通开发分支
+    LOW = 4  # 文档修改、格式调整
 
 
 @dataclass
@@ -30,6 +31,7 @@ class PriorityReviewTask(ReviewTask):
 
     继承自ReviewTask,添加优先级字段
     """
+
     priority: int = Priority.NORMAL.value
     weight: float = 0.0  # 权重分数(用于计算优先级)
 
@@ -49,12 +51,7 @@ class PriorityReviewQueue:
     4. 统计信息 - 队列大小、等待时间等
     """
 
-    def __init__(
-        self,
-        min_workers: int = 2,
-        max_workers: int = 10,
-        avg_review_time: int = 30
-    ):
+    def __init__(self, min_workers: int = 2, max_workers: int = 10, avg_review_time: int = 30):
         """
         初始化优先级队列
 
@@ -97,19 +94,19 @@ class PriorityReviewQueue:
             branch_lower = task.branch.lower()
 
             # Hotfix分支 - 最高优先级
-            if 'hotfix' in branch_lower:
+            if "hotfix" in branch_lower:
                 score -= 50
             # 主分支 - 高优先级
-            elif branch_lower in ['main', 'master']:
+            elif branch_lower in ["main", "master"]:
                 score -= 30
             # Release分支 - 高优先级
-            elif 'release' in branch_lower:
+            elif "release" in branch_lower:
                 score -= 25
             # Develop分支 - 中等优先级
-            elif 'develop' in branch_lower or 'dev' in branch_lower:
+            elif "develop" in branch_lower or "dev" in branch_lower:
                 score -= 15
             # Feature分支 - 正常优先级
-            elif 'feature' in branch_lower:
+            elif "feature" in branch_lower:
                 score -= 10
 
         # 2. 文件数量权重 - 小任务优先
@@ -149,7 +146,7 @@ class PriorityReviewQueue:
             branch=task.branch,
             file_paths=task.file_paths,
             user_id=task.user_id,
-            created_at=task.created_at
+            created_at=task.created_at,
         )
 
         # 计算优先级
@@ -210,7 +207,7 @@ class PriorityReviewQueue:
             "total_processed": self.total_processed,
             "current_workers": self.current_workers,
             "estimated_wait_seconds": int(estimated_wait),
-            "usage_rate": round(usage_rate * 100, 2)
+            "usage_rate": round(usage_rate * 100, 2),
         }
 
     def adjust_workers(self) -> int:

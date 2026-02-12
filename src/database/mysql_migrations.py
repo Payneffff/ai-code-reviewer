@@ -30,35 +30,38 @@ class MySQLMigration:
         """
         self.cursor = cursor
         self.migrations = {
-            'v1.1': self.migration_v1_1,
-            'v1.2': self.migration_v1_2,
-            'v1.3': self.migration_v1_3,
-            'v1.4': self.migration_v1_4,
-            'v1.5': self.migration_v1_5,
+            "v1.1": self.migration_v1_1,
+            "v1.2": self.migration_v1_2,
+            "v1.3": self.migration_v1_3,
+            "v1.4": self.migration_v1_4,
+            "v1.5": self.migration_v1_5,
         }
 
     def _create_migration_history_table(self):
         """创建迁移历史表（记录已执行的迁移）"""
-        self.cursor.execute('''
+        self.cursor.execute("""
             CREATE TABLE IF NOT EXISTS schema_migrations (
                 id INT AUTO_INCREMENT PRIMARY KEY,
                 version VARCHAR(20) NOT NULL UNIQUE,
                 applied_at BIGINT DEFAULT (UNIX_TIMESTAMP()),
                 description TEXT
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='数据库迁移历史'
-        ''')
+        """)
 
     def _get_applied_migrations(self) -> set:
         """获取已应用的迁移版本"""
         self.cursor.execute("SELECT version FROM schema_migrations")
         return {row[0] for row in self.cursor.fetchall()}
 
-    def _record_migration(self, version: str, description: str = ''):
+    def _record_migration(self, version: str, description: str = ""):
         """记录已执行的迁移"""
-        self.cursor.execute('''
+        self.cursor.execute(
+            """
             INSERT INTO schema_migrations (version, description)
             VALUES (%s, %s)
-        ''', (version, description))
+        """,
+            (version, description),
+        )
 
     def run_migrations(self):
         """执行所有待执行的迁移"""
@@ -97,7 +100,7 @@ class MySQLMigration:
         - 为 projects 表添加 language 和 architecture 字段
         """
         # 创建 file_review_log 表
-        self.cursor.execute('''
+        self.cursor.execute("""
             CREATE TABLE IF NOT EXISTS file_review_log (
                 id INT AUTO_INCREMENT PRIMARY KEY COMMENT '自增主键',
                 project_id INT NOT NULL COMMENT '项目 ID',
@@ -120,17 +123,17 @@ class MySQLMigration:
                 INDEX idx_file_review_user (user_id),
                 FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='文件审查记录表'
-        ''')
+        """)
 
         # 检查并添加 projects 表新字段
         self.cursor.execute("SHOW COLUMNS FROM projects")
         project_columns = [col[0] for col in self.cursor.fetchall()]
 
-        if 'language' not in project_columns:
+        if "language" not in project_columns:
             self.cursor.execute("ALTER TABLE projects ADD COLUMN language VARCHAR(100)")
             logger.info("Added language column to projects table")
 
-        if 'architecture' not in project_columns:
+        if "architecture" not in project_columns:
             self.cursor.execute("ALTER TABLE projects ADD COLUMN architecture VARCHAR(100)")
             logger.info("Added architecture column to projects table")
 
@@ -146,7 +149,7 @@ class MySQLMigration:
         - 创建 project_members 表
         """
         # 创建 users 表
-        self.cursor.execute('''
+        self.cursor.execute("""
             CREATE TABLE IF NOT EXISTS users (
                 id INT AUTO_INCREMENT PRIMARY KEY COMMENT '自增主键',
                 username VARCHAR(100) UNIQUE NOT NULL COMMENT 'GitLab 用户名（唯一）',
@@ -164,10 +167,10 @@ class MySQLMigration:
                 INDEX idx_is_active (is_active),
                 INDEX idx_created_at (created_at DESC)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户表'
-        ''')
+        """)
 
         # 创建 project_members 表
-        self.cursor.execute('''
+        self.cursor.execute("""
             CREATE TABLE IF NOT EXISTS project_members (
                 id INT AUTO_INCREMENT PRIMARY KEY COMMENT '自增主键',
                 project_id INT NOT NULL COMMENT '项目 ID',
@@ -182,7 +185,7 @@ class MySQLMigration:
                 INDEX idx_project (project_id),
                 INDEX idx_user (user_id)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='项目成员关系表'
-        ''')
+        """)
 
         # 创建默认管理员用户
         self.cursor.execute("SELECT COUNT(*) as cnt FROM users")
@@ -194,20 +197,15 @@ class MySQLMigration:
             import bcrypt
 
             # 生成管理员密码哈希（admin123）
-            password_hash = bcrypt.hashpw(b'admin123', bcrypt.gensalt()).decode('utf-8')
+            password_hash = bcrypt.hashpw(b"admin123", bcrypt.gensalt()).decode("utf-8")
 
-            self.cursor.execute('''
+            self.cursor.execute(
+                """
                 INSERT INTO users (username, password_hash, full_name, role, is_active, created_at, updated_at)
                 VALUES (%s, %s, %s, %s, %s, %s, %s)
-            ''', (
-                'admin',
-                password_hash,
-                '系统管理员',
-                'admin',
-                1,
-                int(time.time()),
-                int(time.time())
-            ))
+            """,
+                ("admin", password_hash, "系统管理员", "admin", 1, int(time.time()), int(time.time())),
+            )
             logger.info("Default admin user created (username: admin, password: admin123)")
 
     def migration_v1_3(self):
@@ -219,7 +217,7 @@ class MySQLMigration:
         - 创建 false_positive_rules 表
         """
         # 创建 review_issues 表
-        self.cursor.execute('''
+        self.cursor.execute("""
             CREATE TABLE IF NOT EXISTS review_issues (
                 id INT AUTO_INCREMENT PRIMARY KEY COMMENT '自增主键',
                 review_log_id INT NOT NULL COMMENT '关联的审查记录 ID',
@@ -239,10 +237,10 @@ class MySQLMigration:
                 INDEX idx_type_severity (issue_type, severity),
                 FOREIGN KEY (review_log_id) REFERENCES mr_review_log(id)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='审查问题表'
-        ''')
+        """)
 
         # 创建 false_positive_rules 表
-        self.cursor.execute('''
+        self.cursor.execute("""
             CREATE TABLE IF NOT EXISTS false_positive_rules (
                 id INT AUTO_INCREMENT PRIMARY KEY COMMENT '自增主键',
                 project_id INT COMMENT '项目 ID（NULL 表示全局规则）',
@@ -254,7 +252,7 @@ class MySQLMigration:
                 INDEX idx_project_rule (project_id, rule_id),
                 FOREIGN KEY (project_id) REFERENCES projects(id)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='误报规则表'
-        ''')
+        """)
 
     def migration_v1_4(self):
         """
@@ -265,38 +263,42 @@ class MySQLMigration:
         - 为审查记录表添加索引
         - 为 project_members 表添加索引
         """
+
         # 检查索引是否存在（MySQL 没有简单的 IF NOT EXISTS 语法）
         def index_exists(table_name, index_name):
             """检查索引是否存在"""
-            self.cursor.execute(f'''
+            self.cursor.execute(
+                f"""
                 SHOW INDEX FROM {table_name} WHERE Key_name = %s
-            ''', (index_name,))
+            """,
+                (index_name,),
+            )
             return self.cursor.fetchone() is not None
 
         # users 表索引
-        if not index_exists('users', 'idx_username'):
+        if not index_exists("users", "idx_username"):
             self.cursor.execute("CREATE INDEX idx_username ON users(username)")
             logger.info("Created index idx_username on users")
 
-        if not index_exists('users', 'idx_role'):
+        if not index_exists("users", "idx_role"):
             self.cursor.execute("CREATE INDEX idx_role ON users(role)")
             logger.info("Created index idx_role on users")
 
-        if not index_exists('users', 'idx_is_active'):
+        if not index_exists("users", "idx_is_active"):
             self.cursor.execute("CREATE INDEX idx_is_active ON users(is_active)")
             logger.info("Created index idx_is_active on users")
 
-        if not index_exists('users', 'idx_created_at'):
+        if not index_exists("users", "idx_created_at"):
             self.cursor.execute("CREATE INDEX idx_created_at ON users(created_at DESC)")
             logger.info("Created index idx_created_at on users")
 
         # mr_review_log 表索引
-        if not index_exists('mr_review_log', 'idx_mr_project'):
+        if not index_exists("mr_review_log", "idx_mr_project"):
             self.cursor.execute("CREATE INDEX idx_mr_project ON mr_review_log(project_name)")
             logger.info("Created index idx_mr_project on mr_review_log")
 
         # push_review_log 表索引
-        if not index_exists('push_review_log', 'idx_push_project'):
+        if not index_exists("push_review_log", "idx_push_project"):
             self.cursor.execute("CREATE INDEX idx_push_project ON push_review_log(project_name)")
             logger.info("Created index idx_push_project on push_review_log")
 
@@ -310,15 +312,15 @@ class MySQLMigration:
         self.cursor.execute("SHOW COLUMNS FROM projects")
         project_columns = [col[0] for col in self.cursor.fetchall()]
 
-        if 'custom_system_prompt' not in project_columns:
+        if "custom_system_prompt" not in project_columns:
             self.cursor.execute("ALTER TABLE projects ADD COLUMN custom_system_prompt TEXT")
             logger.info("Added custom_system_prompt column to projects table")
 
-        if 'custom_user_prompt' not in project_columns:
+        if "custom_user_prompt" not in project_columns:
             self.cursor.execute("ALTER TABLE projects ADD COLUMN custom_user_prompt TEXT")
             logger.info("Added custom_user_prompt column to projects table")
 
-        if 'use_custom_prompt' not in project_columns:
+        if "use_custom_prompt" not in project_columns:
             self.cursor.execute("ALTER TABLE projects ADD COLUMN use_custom_prompt TINYINT(1) DEFAULT 0")
             logger.info("Added use_custom_prompt column to projects table")
 

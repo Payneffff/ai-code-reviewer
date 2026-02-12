@@ -3,6 +3,7 @@
 
 提供代码报告生成和定时调度功能，支持日报/周报/月报
 """
+
 import atexit
 import json
 import os
@@ -38,8 +39,8 @@ _scheduler = None  # 全局调度器实例
 def _parse_data_sources(env_value: str) -> list:
     """解析数据来源配置"""
     if not env_value:
-        return ['mr', 'push', 'issues', 'quality']
-    return [s.strip() for s in env_value.split(',') if s.strip()]
+        return ["mr", "push", "issues", "quality"]
+    return [s.strip() for s in env_value.split(",") if s.strip()]
 
 
 def _get_report_config(report_type: str) -> dict:
@@ -55,35 +56,28 @@ def _get_report_config(report_type: str) -> dict:
     type_upper = report_type.upper()
 
     # 检查是否启用
-    enabled = os.environ.get(f'REPORT_{type_upper}_ENABLED', '0') == '1'
+    enabled = os.environ.get(f"REPORT_{type_upper}_ENABLED", "0") == "1"
 
     # 读取 crontab 表达式
     crontab = os.environ.get(
-        f'REPORT_{type_upper}_CRONTAB',
-        ''  # 默认值，根据类型设置
+        f"REPORT_{type_upper}_CRONTAB",
+        "",  # 默认值，根据类型设置
     )
 
     # 如果没有配置，使用默认值
     if not crontab:
         if report_type == ReportConfig.TYPE_DAILY:
-            crontab = '0 18 * * 1-5'  # 工作日 18:00
+            crontab = "0 18 * * 1-5"  # 工作日 18:00
         elif report_type == ReportConfig.TYPE_WEEKLY:
-            crontab = '0 17 * * 5'  # 周五 17:00
+            crontab = "0 17 * * 5"  # 周五 17:00
         elif report_type == ReportConfig.TYPE_MONTHLY:
-            crontab = '0 16 28-31 * *'  # 每月最后几天 16:00
+            crontab = "0 16 28-31 * *"  # 每月最后几天 16:00
 
     # 读取数据来源
-    data_sources_str = os.environ.get(
-        f'REPORT_{type_upper}_DATA_SOURCES',
-        'mr,push,issues,quality'
-    )
+    data_sources_str = os.environ.get(f"REPORT_{type_upper}_DATA_SOURCES", "mr,push,issues,quality")
     data_sources = _parse_data_sources(data_sources_str)
 
-    return {
-        'enabled': enabled,
-        'crontab': crontab,
-        'data_sources': data_sources
-    }
+    return {"enabled": enabled, "crontab": crontab, "data_sources": data_sources}
 
 
 def generate_report(report_type: str) -> dict:
@@ -112,10 +106,7 @@ def generate_report(report_type: str) -> dict:
 
         # 收集数据
         data = report_service.collect_report_data(
-            report_type=report_type,
-            start_time=start_time,
-            end_time=end_time,
-            data_sources=config['data_sources']
+            report_type=report_type, start_time=start_time, end_time=end_time, data_sources=config["data_sources"]
         )
 
         # 生成报告内容
@@ -125,12 +116,15 @@ def generate_report(report_type: str) -> dict:
         title = generator._generate_title(report_type, start_time, end_time)
 
         # 生成摘要（JSON）
-        summary = json.dumps({
-            'mr_count': data.get('mr_data', {}).get('total_count', 0),
-            'push_count': data.get('push_data', {}).get('total_count', 0),
-            'issues_count': data.get('issues_data', {}).get('total_count', 0),
-            'quality_score': data.get('quality_data', {}).get('overall_score', 0)
-        }, ensure_ascii=False)
+        summary = json.dumps(
+            {
+                "mr_count": data.get("mr_data", {}).get("total_count", 0),
+                "push_count": data.get("push_data", {}).get("total_count", 0),
+                "issues_count": data.get("issues_data", {}).get("total_count", 0),
+                "quality_score": data.get("quality_data", {}).get("overall_score", 0),
+            },
+            ensure_ascii=False,
+        )
 
         # 创建报告实体
         report_entity = ReportEntity(
@@ -141,14 +135,14 @@ def generate_report(report_type: str) -> dict:
             start_time=start_time,
             end_time=end_time,
             generated_at=get_current_timestamp(),
-            summary=summary
+            summary=summary,
         )
 
         # 保存到数据库
         report_id = db.insert_report_record(report_entity)
 
         # 导出文件（如果启用）
-        export_enabled = os.environ.get('REPORT_EXPORT_FILE_ENABLED', '1') == '1'
+        export_enabled = os.environ.get("REPORT_EXPORT_FILE_ENABLED", "1") == "1"
         if export_enabled:
             _export_report_to_file(report_entity)
             # 更新文件路径（可选，这里暂不更新数据库）
@@ -156,31 +150,30 @@ def generate_report(report_type: str) -> dict:
         logger.info(f"{report_type} 报告生成成功，ID: {report_id}")
 
         return {
-            'success': True,
-            'report_id': report_id,
-            'report_type': report_type,
-            'title': title,
-            'message': f'{ReportConfig.get_type_label(report_type)}生成成功'
+            "success": True,
+            "report_id": report_id,
+            "report_type": report_type,
+            "title": title,
+            "message": f"{ReportConfig.get_type_label(report_type)}生成成功",
         }
 
-    except (DatabaseError, ValidationError, AuthenticationError,
-            GitPlatformError, ReviewError, ConfigurationError,
-            FileOperationError) as e:
+    except (
+        DatabaseError,
+        ValidationError,
+        AuthenticationError,
+        GitPlatformError,
+        ReviewError,
+        ConfigurationError,
+        FileOperationError,
+    ) as e:
         logger.error(f"报告生成失败: {e.message}")
-        return {
-            'success': False,
-            'report_type': report_type,
-            'error': e.message
-        }
+        return {"success": False, "report_type": report_type, "error": e.message}
     except Exception as e:
         logger.error(f"生成 {report_type} 报告失败: {e}")
         import traceback
+
         logger.error(traceback.format_exc())
-        return {
-            'success': False,
-            'report_type': report_type,
-            'error': str(e)
-        }
+        return {"success": False, "report_type": report_type, "error": str(e)}
 
 
 def _export_report_to_file(report_entity: ReportEntity) -> str | None:
@@ -195,16 +188,16 @@ def _export_report_to_file(report_entity: ReportEntity) -> str | None:
     """
     try:
         # 获取输出目录
-        output_dir = os.environ.get('REPORT_OUTPUT_DIR', 'reports')
+        output_dir = os.environ.get("REPORT_OUTPUT_DIR", "reports")
         os.makedirs(output_dir, exist_ok=True)
 
         # 生成文件名
-        date_str = format_timestamp(report_entity.start_time, 'filename')
+        date_str = format_timestamp(report_entity.start_time, "filename")
         filename = f"{report_entity.report_type}_{date_str}.md"
         file_path = os.path.join(output_dir, filename)
 
         # 写入文件
-        with open(file_path, 'w', encoding='utf-8') as f:
+        with open(file_path, "w", encoding="utf-8") as f:
             f.write(report_entity.report_content)
 
         logger.info(f"报告已导出到: {file_path}")
@@ -217,6 +210,7 @@ def _export_report_to_file(report_entity: ReportEntity) -> str | None:
 
 # ==================== API 路由 ====================
 
+
 @router.get("/review/daily_report", include_in_schema=False, summary="生成日报（已废弃）")
 async def daily_report() -> dict:
     """
@@ -226,8 +220,8 @@ async def daily_report() -> dict:
     """
     result = generate_report(ReportConfig.TYPE_DAILY)
 
-    if result['success']:
-        return AppResponseModel.success(None, result['message'])
+    if result["success"]:
+        return AppResponseModel.success(None, result["message"])
     else:
         raise APIException(error_code=UnknownError(), http_status_code=500)
 
@@ -244,7 +238,7 @@ def setup_scheduler():
     global _scheduler
 
     # 检查是否启用定时任务
-    enabled = os.environ.get('REPORT_TYPES_ENABLED', '')
+    enabled = os.environ.get("REPORT_TYPES_ENABLED", "")
     if not enabled:
         logger.info("定时任务已禁用 (REPORT_TYPES_ENABLED 为空)")
         return False
@@ -253,14 +247,10 @@ def setup_scheduler():
         _scheduler = BackgroundScheduler()
 
         # 支持的报告类型
-        report_types = [
-            ReportConfig.TYPE_DAILY,
-            ReportConfig.TYPE_WEEKLY,
-            ReportConfig.TYPE_MONTHLY
-        ]
+        report_types = [ReportConfig.TYPE_DAILY, ReportConfig.TYPE_WEEKLY, ReportConfig.TYPE_MONTHLY]
 
         # 从环境变量读取启用的报告类型
-        enabled_types = [t.strip() for t in enabled.split(',') if t.strip()]
+        enabled_types = [t.strip() for t in enabled.split(",") if t.strip()]
 
         jobs_added = 0
 
@@ -271,12 +261,12 @@ def setup_scheduler():
             # 获取配置
             config = _get_report_config(report_type)
 
-            if not config['enabled']:
+            if not config["enabled"]:
                 logger.info(f"{ReportConfig.get_type_label(report_type)}任务已禁用")
                 continue
 
             # 验证和解析 crontab 表达式
-            crontab_expression = config['crontab']
+            crontab_expression = config["crontab"]
             cron_parts = crontab_expression.split()
 
             if len(cron_parts) != 5:
@@ -295,18 +285,16 @@ def setup_scheduler():
             _scheduler.add_job(
                 sync_report_generator,
                 trigger=CronTrigger(
-                    minute=cron_minute,
-                    hour=cron_hour,
-                    day=cron_day,
-                    month=cron_month,
-                    day_of_week=cron_day_of_week
+                    minute=cron_minute, hour=cron_hour, day=cron_day, month=cron_month, day_of_week=cron_day_of_week
                 ),
-                id=f'report_{report_type}',
-                name=f"{ReportConfig.get_type_label(report_type)}生成任务"
+                id=f"report_{report_type}",
+                name=f"{ReportConfig.get_type_label(report_type)}生成任务",
             )
 
             jobs_added += 1
-            logger.info(f"已添加 {ReportConfig.get_type_label(report_type)}任务: {cron_minute} {cron_hour} {cron_day} {cron_month} {cron_day_of_week}")
+            logger.info(
+                f"已添加 {ReportConfig.get_type_label(report_type)}任务: {cron_minute} {cron_hour} {cron_day} {cron_month} {cron_day_of_week}"
+            )
 
         if jobs_added == 0:
             logger.warning("没有启用任何报告任务，调度器不会启动")
@@ -323,5 +311,6 @@ def setup_scheduler():
     except Exception as e:
         logger.error(f"设置调度器失败: {e}")
         import traceback
+
         logger.error(traceback.format_exc())
         return False

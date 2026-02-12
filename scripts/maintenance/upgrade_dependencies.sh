@@ -1,12 +1,12 @@
 #!/bin/bash
 # 依赖升级脚本
-# 用途：升级 Python 依赖到最新版本
+# 用途：使用 uv 升级 Python 依赖到最新版本
 # 使用方法：bash scripts/upgrade_dependencies.sh
 
 set -e  # 遇到错误立即退出
 
 echo "================================================"
-echo "  AI Code Reviewer 依赖升级脚本"
+echo "  AI Code Reviewer 依赖升级脚本 (uv)"
 echo "================================================"
 echo ""
 
@@ -40,43 +40,30 @@ fi
 echo -e "${GREEN}✅ Python 版本符合要求${NC}"
 echo ""
 
-# 创建虚拟环境（如果不存在）
-if [ ! -d "venv" ]; then
-    echo "📦 创建虚拟环境..."
-    python -m venv venv
-    echo -e "${GREEN}✅ 虚拟环境创建成功${NC}"
-else
-    echo "📦 虚拟环境已存在"
+# 检查 uv 是否已安装
+echo "🔍 检查 uv 包管理器..."
+if ! command -v uv &> /dev/null; then
+    echo -e "${RED}❌ uv 未安装！${NC}"
+    echo ""
+    echo "请安装 uv 包管理器："
+    echo "  curl -LsSf https://astral.sh/uv/install.sh | sh"
+    echo ""
+    exit 1
 fi
-echo ""
 
-# 激活虚拟环境
-echo "🔄 激活虚拟环境..."
-if [[ "$OSTYPE" == "msys" || "$OSTYPE" == "win32" ]]; then
-    # Windows
-    source venv/Scripts/activate
-else
-    # Linux/Mac
-    source venv/bin/activate
-fi
-echo -e "${GREEN}✅ 虚拟环境已激活${NC}"
+UV_VERSION=$(uv --version)
+echo -e "${GREEN}✅ uv 已安装: $UV_VERSION${NC}"
 echo ""
 
 # 备份当前依赖
 echo "💾 备份当前依赖列表..."
-if [ -f "requirements.lock" ]; then
-    cp requirements.lock requirements.lock.backup
-    echo -e "${GREEN}✅ 已备份到 requirements.lock.backup${NC}"
+if [ -f "uv.lock" ]; then
+    cp uv.lock uv.lock.backup
+    echo -e "${GREEN}✅ 已备份到 uv.lock.backup${NC}"
 else
-    pip freeze > requirements.lock.backup
-    echo -e "${GREEN}✅ 已保存当前依赖到 requirements.lock.backup${NC}"
+    uv lock > uv.lock.backup 2>&1 || true
+    echo -e "${GREEN}✅ 已保存当前依赖到 uv.lock.backup${NC}"
 fi
-echo ""
-
-# 升级 pip
-echo "⬆️  升级 pip..."
-pip install --upgrade pip
-echo -e "${GREEN}✅ pip 已升级到最新版本${NC}"
 echo ""
 
 # 升级依赖
@@ -84,7 +71,7 @@ echo "📦 升级项目依赖..."
 echo "这可能需要几分钟时间，请耐心等待..."
 echo ""
 
-pip install --upgrade -r requirements.txt
+uv sync --upgrade
 
 if [ $? -eq 0 ]; then
     echo ""
@@ -95,12 +82,6 @@ else
     echo "请查看错误信息，可能需要手动解决冲突"
     exit 1
 fi
-echo ""
-
-# 生成新的依赖锁文件
-echo "🔒 生成依赖锁文件..."
-pip freeze > requirements.lock
-echo -e "${GREEN}✅ 已生成 requirements.lock${NC}"
 echo ""
 
 # 验证关键依赖
@@ -146,11 +127,12 @@ if [ $? -eq 0 ]; then
     echo -e "${GREEN}================================================${NC}"
     echo ""
     echo "下一步："
-    echo "  1. 运行测试: bash scripts/test_dependencies.sh"
-    echo "  2. 启动服务: python main.py"
+    echo "  1. 运行测试: uv run pytest"
+    echo "  2. 启动服务: uv run python main.py"
     echo ""
     echo "如果有问题，可以恢复备份："
-    echo "  pip install -r requirements.lock.backup"
+    echo "  cp uv.lock.backup uv.lock"
+    echo "  uv sync"
 else
     echo ""
     echo -e "${RED}================================================${NC}"

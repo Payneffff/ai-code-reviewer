@@ -1,8 +1,8 @@
 #!/usr/bin/env python
 """
 依赖升级脚本 (Python 版本)
-用途：升级 Python 依赖到最新版本
-使用方法：python scripts/maintenance/upgrade_dependencies.py
+用途：使用 uv 升级 Python 依赖到最新版本
+使用方法：uv run python scripts/maintenance/upgrade_dependencies.py
 """
 
 import subprocess
@@ -86,50 +86,47 @@ def check_python_version() -> bool:
     return True
 
 
-def create_virtualenv() -> bool:
-    """创建虚拟环境"""
-    print_header("虚拟环境设置")
+def check_uv_installed() -> bool:
+    """检查 uv 是否已安装"""
+    print_header("检查 uv 包管理器")
 
-    venv_path = Path("venv")
-
-    if venv_path.exists():
-        print_info("虚拟环境已存在")
+    try:
+        result = subprocess.run(
+            ["uv", "--version"],
+            capture_output=True,
+            text=True,
+            check=True
+        )
+        version = result.stdout.strip()
+        print_success(f"uv 已安装: {version}")
         return True
-
-    print("📦 创建虚拟环境...")
-    if not run_command([sys.executable, "-m", "venv", "venv"], "创建虚拟环境"):
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        print_error("uv 未安装！")
+        print("\n请安装 uv 包管理器：")
+        print("  Windows (PowerShell):")
+        print("    powershell -ExecutionPolicy ByPass -c \"irm https://astral.sh/uv/install.ps1 | iex\"")
+        print("  Linux/macOS:")
+        print("    curl -LsSf https://astral.sh/uv/install.sh | sh")
         return False
-
-    print_success("虚拟环境创建成功")
-    return True
 
 
 def backup_dependencies():
     """备份当前依赖"""
     print_header("备份当前依赖")
 
-    if Path("requirements.lock").exists():
+    if Path("uv.lock").exists():
         import shutil
-        shutil.copy("requirements.lock", "requirements.lock.backup")
-        print_success("已备份到 requirements.lock.backup")
+        shutil.copy("uv.lock", "uv.lock.backup")
+        print_success("已备份到 uv.lock.backup")
     else:
         # 生成当前的依赖列表
-        run_command([sys.executable, "-m", "pip", "freeze"], "生成依赖快照")
+        print_info("生成依赖快照...")
         subprocess.run(
-            [sys.executable, "-m", "pip", "freeze"],
-            stdout=open("requirements.lock.backup", "w")
+            ["uv", "freeze"],
+            stdout=open("uv.lock.backup", "w"),
+            check=False
         )
-        print_success("已保存当前依赖到 requirements.lock.backup")
-
-
-def upgrade_pip():
-    """升级 pip"""
-    print_header("升级 pip")
-
-    return run_command(
-        [sys.executable, "-m", "pip", "install", "--upgrade", "pip"],
-        "升级 pip"
-    )
+        print_success("已保存当前依赖到 uv.lock.backup")
 
 
 def upgrade_dependencies():
@@ -139,24 +136,9 @@ def upgrade_dependencies():
     print("📦 这可能需要几分钟时间，请耐心等待...\n")
 
     return run_command(
-        [sys.executable, "-m", "pip", "install", "--upgrade", "-r", "requirements.txt"],
+        ["uv", "sync", "--upgrade"],
         "升级依赖"
     )
-
-
-def generate_lock_file():
-    """生成依赖锁文件"""
-    print_header("生成依赖锁文件")
-
-    with open("requirements.lock", "w") as f:
-        subprocess.run(
-            [sys.executable, "-m", "pip", "freeze"],
-            stdout=f,
-            text=True
-        )
-
-    print_success("已生成 requirements.lock")
-    return True
 
 
 def verify_dependencies():
@@ -187,34 +169,27 @@ def verify_dependencies():
 def main():
     """主函数"""
     print(f"\n{Colors.BLUE}{'=' * 60}{Colors.NC}")
-    print(f"{Colors.BLUE}  AI Code Reviewer 依赖升级脚本{Colors.NC}")
+    print(f"{Colors.BLUE}  AI Code Reviewer 依赖升级脚本 (uv){Colors.NC}")
     print(f"{Colors.BLUE}{'=' * 60}{Colors.NC}\n")
 
     # 1. 检查 Python 版本
     if not check_python_version():
         return 1
 
-    # 2. 创建虚拟环境
-    if not create_virtualenv():
+    # 2. 检查 uv
+    if not check_uv_installed():
         return 1
 
     # 3. 备份当前依赖
     backup_dependencies()
 
-    # 4. 升级 pip
-    if not upgrade_pip():
-        return 1
-
-    # 5. 升级依赖
+    # 4. 升级依赖
     if not upgrade_dependencies():
         print_error("\n依赖升级失败！")
         print("请查看错误信息，可能需要手动解决冲突")
         return 1
 
-    # 6. 生成锁文件
-    generate_lock_file()
-
-    # 7. 验证依赖
+    # 5. 验证依赖
     if not verify_dependencies():
         print_error("\n依赖验证失败！")
         return 1
@@ -225,11 +200,12 @@ def main():
     print(f"{Colors.GREEN}{'=' * 60}{Colors.NC}\n")
 
     print("下一步：")
-    print("  1. 运行测试: python scripts/test/test_dependencies.py")
-    print("  2. 启动服务: python main.py")
+    print("  1. 运行测试: uv run pytest")
+    print("  2. 启动服务: uv run python main.py")
     print()
     print("如果有问题，可以恢复备份：")
-    print("  pip install -r requirements.lock.backup")
+    print("  cp uv.lock.backup uv.lock")
+    print("  uv sync")
     print()
 
     return 0

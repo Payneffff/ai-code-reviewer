@@ -53,9 +53,7 @@ def safe_convert_for_json(value: Any) -> Any:
     return value
 
 
-def clean_dataframe_for_json(
-    df: pd.DataFrame, nullable_columns: list[str] | None = None
-) -> list[dict[str, Any]]:
+def clean_dataframe_for_json(df: pd.DataFrame, nullable_columns: list[str] | None = None) -> list[dict[str, Any]]:
     """
     清洗 DataFrame 并转换为字典列表，处理所有 NaN 和日期类型
 
