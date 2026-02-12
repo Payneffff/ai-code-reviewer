@@ -104,7 +104,7 @@ async def get_notification_settings(
         raise handle_exception(e, "获取通知配置")
     except Exception as e:
         logger.error(f"获取通知配置失败: {e}")
-        raise APIException(error_code=UnknownError(), http_status_code=500)
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
 
 
 @router.post("/api/settings/notification/test", summary="测试通知发送")
@@ -149,7 +149,7 @@ async def test_notification(
             notifier = FeishuNotifier(webhook_url=webhook_url)
             notifier.send_message(content=content, msg_type=msg_type, title=title)
         else:
-            raise APIException(error_code=InvalidRequest(), http_status_code=400)
+            raise APIException(error_code=InvalidRequest.INVALID_REQUEST, http_status_code=400)
 
         return AppResponseModel.success(None, "测试消息已发送")
 
@@ -159,7 +159,7 @@ async def test_notification(
         raise handle_exception(e, "发送测试通知")
     except Exception as e:
         logger.error(f"发送测试通知失败: {e}")
-        raise APIException(error_code=UnknownError(), http_status_code=500)
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
 
 
 @router.get("/api/settings/timezone", summary="获取系统时区配置")
@@ -180,4 +180,4 @@ async def get_timezone_config():
         }, "获取成功")
     except Exception as e:
         logger.error(f"获取时区配置失败: {e}")
-        raise APIException(error_code=UnknownError(), http_status_code=500)
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)

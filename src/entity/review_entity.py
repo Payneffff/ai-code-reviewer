@@ -22,6 +22,10 @@ class MergeRequestReviewEntity:
         return "; ".join(commit["message"].strip() for commit in self.commits)
 
 
+# 别名，用于向后兼容
+MrReviewEntity = MergeRequestReviewEntity
+
+
 class PushReviewEntity:
     def __init__(self, project_name: str, author: str, branch: str, updated_at: int, commits: list, score: float,
                  review_result: str, url_slug: str, webhook_data: dict, additions: int, deletions: int, url: str = ''):

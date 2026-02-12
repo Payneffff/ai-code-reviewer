@@ -10,7 +10,6 @@ from dependencies import create_access_token, get_current_user_async
 from src.service.user_service import get_user_service
 from src.utils.api_response import AppResponseModel
 from src.utils.error_codes import (
-    AppErrorCode,
     InvalidCredentials,
     InvalidRequest,
     PermissionDenied,
@@ -102,8 +101,9 @@ async def login(credentials: LoginRequest):
         # 登录失败
         logger.warning(f"Login failed for user: {credentials.username}")
         raise APIException(
-            error_code=InvalidCredentials(),
-            http_status_code=401
+            error_code=InvalidCredentials.INVALID_CREDENTIALS,
+            http_status_code=401,
+            message="用户名或密码错误"
         )
 
     except APIException:
@@ -114,7 +114,7 @@ async def login(credentials: LoginRequest):
     except Exception as e:
         logger.error(f"Login error: {e}")
         raise APIException(
-            error_code=AppErrorCode.UNKNOWN_ERROR(),
+            error_code=UnknownError.UNKNOWN_ERROR,
             http_status_code=500
         )
 
@@ -146,7 +146,7 @@ async def get_current_user(
         user = user_service.db.get_user_by_id(user_id)
         if not user:
             raise APIException(
-                error_code=UserNotFound(),
+                error_code=UserNotFound.USER_NOT_FOUND,
                 http_status_code=404
             )
 
@@ -160,7 +160,7 @@ async def get_current_user(
     except Exception as e:
         logger.error(f"Error getting current user: {e}")
         raise APIException(
-            error_code=UnknownError(),
+            error_code=UnknownError.UNKNOWN_ERROR,
             http_status_code=500
         )
 
@@ -185,7 +185,7 @@ async def get_users(
         # 权限检查
         if current_user.get("role") != "admin":
             raise APIException(
-                error_code=PermissionDenied(),
+                error_code=PermissionDenied.PERMISSION_DENIED,
                 http_status_code=403
             )
 
@@ -210,7 +210,7 @@ async def get_users(
     except Exception as e:
         logger.error(f"Error getting users: {e}")
         raise APIException(
-            error_code=UnknownError(),
+            error_code=UnknownError.UNKNOWN_ERROR,
             http_status_code=500
         )
 
@@ -228,14 +228,14 @@ async def disable_user(
     try:
         if current_user.get("role") != "admin":
             raise APIException(
-                error_code=PermissionDenied(),
+                error_code=PermissionDenied.PERMISSION_DENIED,
                 http_status_code=403
             )
 
         # 不允许禁用自己
         if user_id == current_user.get("user_id"):
             raise APIException(
-                error_code=InvalidRequest(),
+                error_code=InvalidRequest.INVALID_REQUEST,
                 http_status_code=400
             )
 
@@ -244,7 +244,7 @@ async def disable_user(
 
         if not success:
             raise APIException(
-                error_code=InvalidRequest(),
+                error_code=InvalidRequest.INVALID_REQUEST,
                 http_status_code=400
             )
 
@@ -258,7 +258,7 @@ async def disable_user(
     except Exception as e:
         logger.error(f"Error disabling user: {e}")
         raise APIException(
-            error_code=UnknownError(),
+            error_code=UnknownError.UNKNOWN_ERROR,
             http_status_code=500
         )
 
@@ -274,7 +274,7 @@ async def enable_user(
     try:
         if current_user.get("role") != "admin":
             raise APIException(
-                error_code=PermissionDenied(),
+                error_code=PermissionDenied.PERMISSION_DENIED,
                 http_status_code=403
             )
 
@@ -283,7 +283,7 @@ async def enable_user(
 
         if not success:
             raise APIException(
-                error_code=InvalidRequest(),
+                error_code=InvalidRequest.INVALID_REQUEST,
                 http_status_code=400
             )
 
@@ -297,7 +297,7 @@ async def enable_user(
     except Exception as e:
         logger.error(f"Error enabling user: {e}")
         raise APIException(
-            error_code=UnknownError(),
+            error_code=UnknownError.UNKNOWN_ERROR,
             http_status_code=500
         )
 
@@ -313,7 +313,7 @@ async def reset_user_password(
     try:
         if current_user.get("role") != "admin":
             raise APIException(
-                error_code=PermissionDenied(),
+                error_code=PermissionDenied.PERMISSION_DENIED,
                 http_status_code=403
             )
 
@@ -322,7 +322,7 @@ async def reset_user_password(
 
         if not success:
             raise APIException(
-                error_code=InvalidRequest(),
+                error_code=InvalidRequest.INVALID_REQUEST,
                 http_status_code=400
             )
 
@@ -336,7 +336,7 @@ async def reset_user_password(
     except Exception as e:
         logger.error(f"Error resetting password: {e}")
         raise APIException(
-            error_code=UnknownError(),
+            error_code=UnknownError.UNKNOWN_ERROR,
             http_status_code=500
         )
 
@@ -360,7 +360,7 @@ async def change_my_password(
         # 配置文件用户无法修改密码
         if user_id == 0:
             raise APIException(
-                error_code=InvalidRequest(),
+                error_code=InvalidRequest.INVALID_REQUEST,
                 http_status_code=400
             )
 
@@ -373,7 +373,7 @@ async def change_my_password(
 
         if not success:
             raise APIException(
-                error_code=InvalidRequest(),
+                error_code=InvalidRequest.INVALID_REQUEST,
                 http_status_code=400
             )
 
@@ -387,7 +387,7 @@ async def change_my_password(
     except Exception as e:
         logger.error(f"Error changing password: {e}")
         raise APIException(
-            error_code=UnknownError(),
+            error_code=UnknownError.UNKNOWN_ERROR,
             http_status_code=500
         )
 
@@ -419,6 +419,6 @@ async def get_my_projects(
     except Exception as e:
         logger.error(f"Error getting user projects: {e}")
         raise APIException(
-            error_code=UnknownError(),
+            error_code=UnknownError.UNKNOWN_ERROR,
             http_status_code=500
         )

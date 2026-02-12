@@ -145,6 +145,35 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
                     cursor.execute("ALTER TABLE push_review_log ADD COLUMN url TEXT")
                     logger.info("Added url column to push_review_log table")
 
+                # ===== 新增: 创建 file_review_log 表 =====
+                cursor.execute('''
+                    CREATE TABLE IF NOT EXISTS file_review_log (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT, -- 自增主键
+                        project_id INTEGER NOT NULL, -- 项目 ID
+                        project_name TEXT NOT NULL, -- 项目名称
+                        user_id TEXT NOT NULL, -- 用户 ID
+                        branch TEXT NOT NULL, -- 分支名称
+                        file_paths TEXT NOT NULL, -- 文件路径列表（JSON）
+                        review_result TEXT, -- 审查结果内容
+                        score REAL, -- 审查分数（0-100）
+                        file_count INTEGER DEFAULT 1, -- 文件数量
+                        additions INTEGER DEFAULT 0, -- 新增行数
+                        deletions INTEGER DEFAULT 0, -- 删除行数
+                        created_at INTEGER DEFAULT (strftime('%s', 'now')), -- 创建时间戳（秒）
+                        status TEXT DEFAULT 'pending', -- 处理状态
+                        processed_by TEXT, -- 处理人
+                        processed_at INTEGER, -- 处理时间
+                        process_note TEXT, -- 处理备注
+                        FOREIGN KEY (project_id) REFERENCES projects(id)
+                    )
+                    -- 文件审查记录表
+                ''')
+
+                # 为 file_review_log 创建索引
+                cursor.execute('CREATE INDEX IF NOT EXISTS idx_file_review_project ON file_review_log(project_id)')
+                cursor.execute('CREATE INDEX IF NOT EXISTS idx_file_review_created ON file_review_log(created_at DESC)')
+                cursor.execute('CREATE INDEX IF NOT EXISTS idx_file_review_user ON file_review_log(user_id)')
+
                 # ===== 新增: 为审查日志表添加处理状态相关字段 =====
                 review_tables = ["mr_review_log", "push_review_log", "file_review_log"]
                 process_columns = ["status", "processed_by", "processed_at", "process_note"]
@@ -162,8 +191,6 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
                             elif column == "process_note":
                                 cursor.execute(f"ALTER TABLE {table} ADD COLUMN process_note TEXT")
                             logger.info(f"Added {column} column to {table} table")
-
-                # ===== 新增: 创建 file_review_log 表 =====
                 cursor.execute('''
                     CREATE TABLE IF NOT EXISTS file_review_log (
                         id INTEGER PRIMARY KEY AUTOINCREMENT, -- 自增主键

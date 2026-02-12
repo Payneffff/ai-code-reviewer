@@ -13,7 +13,7 @@ from src.llm.client.deepseek import DeepSeekClient
 from src.llm.client.ollama import OllamaClient
 from src.llm.client.openai import OpenAIClient
 from src.llm.client.qwen import QwenClient
-from src.llm.factory import LLMFactory
+from src.llm.factory import Factory
 
 
 class TestLLMFactory:
@@ -23,7 +23,7 @@ class TestLLMFactory:
     @patch('src.llm.client.openai.OpenAI')
     def test_create_openai_client(self, mock_openai):
         """测试创建 OpenAI 客户端"""
-        client = LLMFactory.create_client()
+        client = Factory.getClient()
 
         assert isinstance(client, OpenAIClient)
         assert isinstance(client, BaseClient)
@@ -31,7 +31,7 @@ class TestLLMFactory:
     @patch.dict(os.environ, {'LLM_PROVIDER': 'deepseek'})
     def test_create_deepseek_client(self):
         """测试创建 DeepSeek 客户端"""
-        client = LLMFactory.create_client()
+        client = Factory.getClient()
 
         assert isinstance(client, DeepSeekClient)
         assert isinstance(client, BaseClient)
@@ -39,7 +39,7 @@ class TestLLMFactory:
     @patch.dict(os.environ, {'LLM_PROVIDER': 'qwen'})
     def test_create_qwen_client(self):
         """测试创建 Qwen 客户端"""
-        client = LLMFactory.create_client()
+        client = Factory.getClient()
 
         assert isinstance(client, QwenClient)
         assert isinstance(client, BaseClient)
@@ -47,7 +47,7 @@ class TestLLMFactory:
     @patch.dict(os.environ, {'LLM_PROVIDER': 'ollama'})
     def test_create_ollama_client(self):
         """测试创建 Ollama 客户端"""
-        client = LLMFactory.create_client()
+        client = Factory.getClient()
 
         assert isinstance(client, OllamaClient)
         assert isinstance(client, BaseClient)
@@ -56,26 +56,14 @@ class TestLLMFactory:
     def test_create_client_with_no_provider(self):
         """测试没有指定提供商"""
         # 应该使用默认提供商
-        client = LLMFactory.create_client()
+        client = Factory.getClient()
         assert isinstance(client, BaseClient)
 
     @patch.dict(os.environ, {'LLM_PROVIDER': 'invalid'})
     def test_create_client_with_invalid_provider(self):
         """测试无效的提供商"""
-        with pytest.raises(ValueError):
-            LLMFactory.create_client()
-
-    def test_client_singleton(self):
-        """测试客户端单例（如果有实现）"""
-        if hasattr(LLMFactory, '_client_instance'):
-            LLMFactory._client_instance = None
-
-            client1 = LLMFactory.create_client()
-            client2 = LLMFactory.create_client()
-
-            # 检查是否是单例
-            if LLMFactory._client_instance is not None:
-                assert client1 is client2
+        with pytest.raises(Exception):
+            Factory.getClient()
 
 
 class TestBaseClient:

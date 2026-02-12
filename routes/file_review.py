@@ -1,6 +1,7 @@
 """
 文件审查相关路由
 """
+
 import asyncio
 import json
 
@@ -34,29 +35,35 @@ router = APIRouter()
 
 # ==================== 请求/响应模型 ====================
 
+
 class ReviewFileRequest(BaseModel):
     """文件审查请求模型"""
+
     branch: str = Field(..., description="分支名称")
-    file_paths: list[str] = Field(..., min_items=1, max_items=5, description="文件路径列表（最多5个）")
+    file_paths: list[str] = Field(
+        ..., min_items=1, max_items=5, description="文件路径列表（最多5个）"
+    )
 
 
 class ReviewFileResponse(BaseModel):
     """文件审查响应模型"""
+
     results: list[dict] = Field(..., description="审查结果列表")
 
 
 class FileReviewLogsResponse(BaseModel):
     """文件审查记录响应模型"""
+
     data: list[dict] = Field(default=[], description="审查记录列表")
     total: int = Field(..., description="总数")
 
 
 # ==================== API 路由 ====================
 
+
 @router.get("/api/projects/{project_id}/branches", summary="获取项目分支列表")
 async def get_project_branches(
-    project_id: int,
-    current_user: dict = Depends(get_current_user_async)
+    project_id: int, current_user: dict = Depends(get_current_user_async)
 ) -> dict:
     """获取项目分支列表
 
@@ -70,8 +77,7 @@ async def get_project_branches(
     try:
         if project_id < 1:
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="无效的项目ID"
+                status_code=status.HTTP_400_BAD_REQUEST, detail="无效的项目ID"
             )
 
         service = ProjectService()
@@ -79,28 +85,34 @@ async def get_project_branches(
 
         if not project:
             raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="项目不存在"
+                status_code=status.HTTP_404_NOT_FOUND, detail="项目不存在"
             )
 
         # 创建 GitLab 平台客户端
         from src.service.git_service import GitLabPlatform
+
         platform = GitLabPlatform(project)
         branches = platform.get_branches()
 
         # 统一格式：使用 AppResponseModel
-        return AppResponseModel.success({'branches': branches}, '获取成功')
+        return AppResponseModel.success({"branches": branches}, "获取成功")
 
     except HTTPException:
         raise
-    except (DatabaseError, ValidationError, AuthenticationError,
-            GitPlatformError, ReviewError, ConfigurationError) as e:
+    except (
+        DatabaseError,
+        ValidationError,
+        AuthenticationError,
+        GitPlatformError,
+        ReviewError,
+        ConfigurationError,
+    ) as e:
         raise handle_exception(e, "获取项目分支列表")
     except Exception as e:
         logger.error(f"Failed to get project branches: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="获取项目分支列表失败"
+            detail="获取项目分支列表失败",
         )
 
 
@@ -109,7 +121,7 @@ async def get_project_filetree(
     project_id: int,
     branch: str = Query(..., description="分支名称"),
     path: str = Query(default="", description="文件路径"),
-    current_user: dict = Depends(get_current_user_async)
+    current_user: dict = Depends(get_current_user_async),
 ) -> dict:
     """获取项目文件树
 
@@ -125,8 +137,7 @@ async def get_project_filetree(
     try:
         if project_id < 1:
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="无效的项目ID"
+                status_code=status.HTTP_400_BAD_REQUEST, detail="无效的项目ID"
             )
 
         service = ProjectService()
@@ -134,36 +145,46 @@ async def get_project_filetree(
 
         if not project:
             raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="项目不存在"
+                status_code=status.HTTP_404_NOT_FOUND, detail="项目不存在"
             )
 
         # 创建 GitLab 平台客户端
         from src.service.git_service import GitLabPlatform
+
         platform = GitLabPlatform(project)
         file_tree = platform.get_file_tree(branch, path)
 
         # 统一格式：使用 AppResponseModel
-        return AppResponseModel.success({'file_tree': file_tree}, '获取成功')
+        return AppResponseModel.success({"file_tree": file_tree}, "获取成功")
 
     except HTTPException:
         raise
-    except (DatabaseError, ValidationError, AuthenticationError,
-            GitPlatformError, ReviewError, ConfigurationError) as e:
+    except (
+        DatabaseError,
+        ValidationError,
+        AuthenticationError,
+        GitPlatformError,
+        ReviewError,
+        ConfigurationError,
+    ) as e:
         raise handle_exception(e, "获取项目文件树")
     except Exception as e:
         logger.error(f"Failed to get project filetree: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="获取项目文件树失败"
+            detail="获取项目文件树失败",
         )
 
 
-@router.post("/api/projects/{project_id}/review/file", response_model=ReviewFileResponse, summary="审查文件")
+@router.post(
+    "/api/projects/{project_id}/review/file",
+    response_model=ReviewFileResponse,
+    summary="审查文件",
+)
 async def review_project_file(
     project_id: int,
     request_data: ReviewFileRequest,
-    current_user: dict = Depends(get_current_user_async)
+    current_user: dict = Depends(get_current_user_async),
 ):
     """审查单个或多个文件
 
@@ -178,8 +199,7 @@ async def review_project_file(
     try:
         if project_id < 1:
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="无效的项目ID"
+                status_code=status.HTTP_400_BAD_REQUEST, detail="无效的项目ID"
             )
 
         branch = request_data.branch
@@ -190,20 +210,20 @@ async def review_project_file(
 
         if not project:
             raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="项目不存在"
+                status_code=status.HTTP_404_NOT_FOUND, detail="项目不存在"
             )
 
         # 创建 GitLab 平台客户端
         from src.service.git_service import GitLabPlatform
+
         platform = GitLabPlatform(project)
 
         # 准备项目配置
         project_config = None
-        if project.get('language') or project.get('architecture'):
+        if project.get("language") or project.get("architecture"):
             project_config = {
-                'language': project.get('language'),
-                'architecture': project.get('architecture')
+                "language": project.get("language"),
+                "architecture": project.get("architecture"),
             }
             logger.info(f"使用项目配置: {project_config}")
 
@@ -216,42 +236,32 @@ async def review_project_file(
             # 构造 diff 格式的数据（用于语言检测）
             num_lines = len(content.splitlines())
             header = f"diff --git a/{file_path} b/{file_path}\nnew file mode 100644\n--- /dev/null\n+++ b/{file_path}\n@@ -0,0 +1,{num_lines} +@@\n"
-            content_lines = ''.join(f'+{line}\n' for line in content.splitlines())
+            content_lines = "".join(f"+{line}\n" for line in content.splitlines())
             diff_text = header + content_lines
 
             # 使用 review_and_strip_code 方法进行审查
             review_result = reviewer.review_and_strip_code(
                 changes_text=diff_text,
                 commits_text=f"文件路径: {file_path}\n分支: {branch}",
-                project_config=project_config
+                project_config=project_config,
             )
 
             # 解析分数
             score = CodeReviewer.parse_review_score(review_result)
 
-            return {
-                'file_path': file_path,
-                'content': review_result,
-                'score': score
-            }
+            return {"file_path": file_path, "content": review_result, "score": score}
 
         results = []
         for file_path in file_paths:
             # 路径遍历防护
             if not validate_input(file_path, max_length=500):
-                results.append({
-                    'file_path': file_path,
-                    'error': '文件路径参数非法'
-                })
+                results.append({"file_path": file_path, "error": "文件路径参数非法"})
                 continue
 
             # 获取文件内容
             content = platform.get_file_content(branch, file_path)
             if not content:
-                results.append({
-                    'file_path': file_path,
-                    'error': '无法获取文件内容'
-                })
+                results.append({"file_path": file_path, "error": "无法获取文件内容"})
                 continue
 
             # 在线程池中执行同步的 LLM 调用，避免阻塞事件循环
@@ -263,47 +273,49 @@ async def review_project_file(
                     file_path,
                     content,
                     branch,
-                    project_config
+                    project_config,
                 )
                 results.append(result)
             except Exception as e:
                 logger.error(f"审查文件失败 {file_path}: {e}")
-                results.append({
-                    'file_path': file_path,
-                    'error': f'审查失败: {str(e)}'
-                })
+                results.append({"file_path": file_path, "error": f"审查失败: {str(e)}"})
 
         # 保存文件审查记录到数据库
         try:
             review_service = ReviewService()
 
             # 合并所有文件路径
-            all_file_paths = [r['file_path'] for r in results if 'file_path' in r]
+            all_file_paths = [r["file_path"] for r in results if "file_path" in r]
 
             # 合并审查结果
-            combined_review = "\n\n".join([
-                f"## {r.get('file_path', 'Unknown')}\n\n{r.get('content', '')}"
-                for r in results if 'content' in r
-            ])
+            combined_review = "\n\n".join(
+                [
+                    f"## {r.get('file_path', 'Unknown')}\n\n{r.get('content', '')}"
+                    for r in results
+                    if "content" in r
+                ]
+            )
 
             # 计算平均分
-            scores = [r.get('score', 0) for r in results if r.get('score', 0) > 0]
+            scores = [r.get("score", 0) for r in results if r.get("score", 0) > 0]
             avg_score = sum(scores) / len(scores) if scores else 0
 
             # 保存到数据库
             log_id = review_service.insert_file_review_log(
                 project_id=project_id,
-                project_name=project['name'],
-                user_id=current_user.get('username', 'unknown'),
+                project_name=project["name"],
+                user_id=current_user.get("username", "unknown"),
                 branch=branch,
                 file_paths=all_file_paths,
                 review_result=combined_review,
                 score=avg_score,
                 additions=0,
-                deletions=0
+                deletions=0,
             )
 
-            logger.info(f"File review saved to database: log_id={log_id}, project={project['name']}, files={len(all_file_paths)}")
+            logger.info(
+                f"File review saved to database: log_id={log_id}, project={project['name']}, files={len(all_file_paths)}"
+            )
 
         except (DatabaseError, ReviewError, ValidationError) as e:
             logger.error(f"操作失败: {e.message}")
@@ -313,26 +325,33 @@ async def review_project_file(
             # 不影响返回结果，只记录错误
 
         # 统一格式：使用 AppResponseModel
-        return AppResponseModel.success({'results': results}, '审查完成')
+        return AppResponseModel.success({"results": results}, "审查完成")
 
     except HTTPException:
         raise
-    except (DatabaseError, ValidationError, AuthenticationError,
-            GitPlatformError, ReviewError, ConfigurationError) as e:
+    except (
+        DatabaseError,
+        ValidationError,
+        AuthenticationError,
+        GitPlatformError,
+        ReviewError,
+        ConfigurationError,
+    ) as e:
         raise handle_exception(e, "审查文件")
     except Exception as e:
         logger.error(f"Failed to review project file: {e}")
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="审查文件失败"
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="审查文件失败"
         )
 
 
-@router.post("/api/projects/{project_id}/review/file/stream", summary="流式审查文件（SSE）")
+@router.post(
+    "/api/projects/{project_id}/review/file/stream", summary="流式审查文件（SSE）"
+)
 async def review_project_file_stream(
     project_id: int,
     request_data: ReviewFileRequest,
-    current_user: dict = Depends(get_current_user_async)
+    current_user: dict = Depends(get_current_user_async),
 ):
     """流式审查单个或多个文件（SSE）
 
@@ -346,6 +365,7 @@ async def review_project_file_stream(
     Returns:
         SSE 流式响应，包含进度事件
     """
+
     async def review_with_progress():
         """进度生成器"""
         try:
@@ -370,19 +390,26 @@ async def review_project_file_stream(
 
             # 创建 GitLab 平台客户端
             from src.service.git_service import GitLabPlatform
+
             platform = GitLabPlatform(project)
 
             # 准备项目配置（包含自定义提示词）
             project_config = None
-            if project.get('language') or project.get('architecture') or project.get('use_custom_prompt'):
+            if (
+                project.get("language")
+                or project.get("architecture")
+                or project.get("use_custom_prompt")
+            ):
                 project_config = {
-                    'language': project.get('language'),
-                    'architecture': project.get('architecture'),
-                    'use_custom_prompt': project.get('use_custom_prompt', False),
-                    'custom_system_prompt': project.get('custom_system_prompt'),
-                    'custom_user_prompt': project.get('custom_user_prompt')
+                    "language": project.get("language"),
+                    "architecture": project.get("architecture"),
+                    "use_custom_prompt": project.get("use_custom_prompt", False),
+                    "custom_system_prompt": project.get("custom_system_prompt"),
+                    "custom_user_prompt": project.get("custom_user_prompt"),
                 }
-                logger.info(f"使用项目配置: language={project_config.get('language')}, architecture={project_config.get('architecture')}, use_custom_prompt={project_config.get('use_custom_prompt')}")
+                logger.info(
+                    f"使用项目配置: language={project_config.get('language')}, architecture={project_config.get('architecture')}, use_custom_prompt={project_config.get('use_custom_prompt')}"
+                )
 
             # 调用代码审查器
             reviewer = CodeReviewer()
@@ -393,23 +420,23 @@ async def review_project_file_stream(
                 # 构造 diff 格式的数据（用于语言检测）
                 num_lines = len(content.splitlines())
                 header = f"diff --git a/{file_path} b/{file_path}\nnew file mode 100644\n--- /dev/null\n+++ b/{file_path}\n@@ -0,0 +1,{num_lines} +@@\n"
-                content_lines = ''.join(f'+{line}\n' for line in content.splitlines())
+                content_lines = "".join(f"+{line}\n" for line in content.splitlines())
                 diff_text = header + content_lines
 
                 # 使用 review_and_strip_code 方法进行审查
                 review_result = reviewer.review_and_strip_code(
                     changes_text=diff_text,
                     commits_text=f"文件路径: {file_path}\n分支: {branch}",
-                    project_config=project_config
+                    project_config=project_config,
                 )
 
                 # 解析分数
                 score = CodeReviewer.parse_review_score(review_result)
 
                 return {
-                    'file_path': file_path,
-                    'content': review_result,
-                    'score': score
+                    "file_path": file_path,
+                    "content": review_result,
+                    "score": score,
                 }
 
             results = []
@@ -422,16 +449,16 @@ async def review_project_file_stream(
                 try:
                     # 路径遍历防护
                     if not validate_input(file_path, max_length=500):
-                        error_msg = '文件路径参数非法'
-                        errors.append({'file_path': file_path, 'error': error_msg})
+                        error_msg = "文件路径参数非法"
+                        errors.append({"file_path": file_path, "error": error_msg})
                         yield f"data: {json.dumps({'type': 'error', 'file_index': idx - 1, 'file_path': file_path, 'message': error_msg}, ensure_ascii=False)}\n\n"
                         continue
 
                     # 获取文件内容
                     content = platform.get_file_content(branch, file_path)
                     if not content:
-                        error_msg = '无法获取文件内容'
-                        errors.append({'file_path': file_path, 'error': error_msg})
+                        error_msg = "无法获取文件内容"
+                        errors.append({"file_path": file_path, "error": error_msg})
                         yield f"data: {json.dumps({'type': 'error', 'file_index': idx - 1, 'file_path': file_path, 'message': error_msg}, ensure_ascii=False)}\n\n"
                         continue
 
@@ -443,7 +470,7 @@ async def review_project_file_stream(
                         file_path,
                         content,
                         branch,
-                        project_config
+                        project_config,
                     )
                     results.append(result_item)
 
@@ -452,13 +479,13 @@ async def review_project_file_stream(
 
                 except (DatabaseError, ReviewError, ValidationError) as e:
                     logger.error(f"操作失败: {e.message}")
-                    error_msg = f'审查失败: {e.message}'
-                    errors.append({'file_path': file_path, 'error': error_msg})
+                    error_msg = f"审查失败: {e.message}"
+                    errors.append({"file_path": file_path, "error": error_msg})
                     yield f"data: {json.dumps({'type': 'error', 'file_index': idx - 1, 'file_path': file_path, 'message': error_msg}, ensure_ascii=False)}\n\n"
                 except Exception as e:
                     logger.error(f"Failed to review file {file_path}: {e}")
-                    error_msg = f'审查失败: {str(e)}'
-                    errors.append({'file_path': file_path, 'error': error_msg})
+                    error_msg = f"审查失败: {str(e)}"
+                    errors.append({"file_path": file_path, "error": error_msg})
                     yield f"data: {json.dumps({'type': 'error', 'file_index': idx - 1, 'file_path': file_path, 'message': error_msg}, ensure_ascii=False)}\n\n"
 
             # 保存文件审查记录到数据库
@@ -466,32 +493,37 @@ async def review_project_file_stream(
                 review_service = ReviewService()
 
                 # 合并所有文件路径
-                all_file_paths = [r['file_path'] for r in results if 'file_path' in r]
+                all_file_paths = [r["file_path"] for r in results if "file_path" in r]
 
                 # 合并审查结果
-                combined_review = "\n\n".join([
-                    f"## {r.get('file_path', 'Unknown')}\n\n{r.get('content', '')}"
-                    for r in results if 'content' in r
-                ])
+                combined_review = "\n\n".join(
+                    [
+                        f"## {r.get('file_path', 'Unknown')}\n\n{r.get('content', '')}"
+                        for r in results
+                        if "content" in r
+                    ]
+                )
 
                 # 计算平均分
-                scores = [r.get('score', 0) for r in results if r.get('score', 0) > 0]
+                scores = [r.get("score", 0) for r in results if r.get("score", 0) > 0]
                 avg_score = sum(scores) / len(scores) if scores else 0
 
                 # 保存到数据库
                 log_id = review_service.insert_file_review_log(
                     project_id=project_id,
-                    project_name=project['name'],
-                    user_id=current_user.get('username', 'unknown'),
+                    project_name=project["name"],
+                    user_id=current_user.get("username", "unknown"),
                     branch=branch,
                     file_paths=all_file_paths,
                     review_result=combined_review,
                     score=avg_score,
                     additions=0,
-                    deletions=0
+                    deletions=0,
                 )
 
-                logger.info(f"File review saved to database: log_id={log_id}, project={project['name']}, files={len(all_file_paths)}")
+                logger.info(
+                    f"File review saved to database: log_id={log_id}, project={project['name']}, files={len(all_file_paths)}"
+                )
 
             except Exception as e:
                 logger.error(f"Failed to save file review log: {e}")
@@ -511,8 +543,8 @@ async def review_project_file_stream(
         headers={
             "Cache-Control": "no-cache",
             "Connection": "keep-alive",
-            "X-Accel-Buffering": "no"
-        }
+            "X-Accel-Buffering": "no",
+        },
     )
 
 
@@ -520,8 +552,10 @@ async def review_project_file_stream(
 async def get_file_review_logs(
     project_id: int,
     branch: str | None = Query(default=None, description="分支名称"),
-    limit: int = Query(default=50, ge=MIN_PAGE_SIZE, le=MAX_PAGE_SIZE, description="限制数量"),
-    current_user: dict = Depends(get_current_user_async)
+    limit: int = Query(
+        default=50, ge=MIN_PAGE_SIZE, le=MAX_PAGE_SIZE, description="限制数量"
+    ),
+    current_user: dict = Depends(get_current_user_async),
 ):
     """获取项目的文件审查记录
 
@@ -538,49 +572,47 @@ async def get_file_review_logs(
         service = ReviewService()
 
         df, total = service.get_file_review_logs(
-            project_id=project_id,
-            branch=branch,
-            limit=limit
+            project_id=project_id, branch=branch, limit=limit
         )
 
         # 转换数据格式
         if df.empty:
             # 统一格式：使用 AppResponseModel
-            return AppResponseModel.success(
-                {'data': [], 'total': total},
-                '查询成功'
-            )
+            return AppResponseModel.success_with_extra([], {"total": total}, "查询成功")
 
         # 时间戳直接返回，不格式化（由前端使用 dayjs 处理）
 
         # 解析 file_paths JSON
-        if 'file_paths' in df.columns:
-            df['file_paths'] = df['file_paths'].apply(
-                lambda x: safe_json_loads(x, [])
-            )
+        if "file_paths" in df.columns:
+            df["file_paths"] = df["file_paths"].apply(lambda x: safe_json_loads(x, []))
 
         # 清洗数据
         data = clean_dataframe_for_json(df)
 
         # 统一格式：使用 AppResponseModel
-        return AppResponseModel.success(
-            {'data': data, 'total': total},
-            '查询成功'
-        )
+        return AppResponseModel.success_with_extra(data, {"total": total}, "查询成功")
 
-    except (DatabaseError, ValidationError, AuthenticationError,
-            GitPlatformError, ReviewError, ConfigurationError) as e:
+    except (
+        DatabaseError,
+        ValidationError,
+        AuthenticationError,
+        GitPlatformError,
+        ReviewError,
+        ConfigurationError,
+    ) as e:
         raise handle_exception(e, "获取文件审查记录")
     except Exception as e:
         logger.error(f"Failed to get file review logs: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="获取文件审查记录失败"
+            detail="获取文件审查记录失败",
         )
 
 
 @router.get("/api/review/queue/status", summary="获取审查队列状态")
-async def get_queue_status(current_user: dict = Depends(get_current_user_async)) -> dict:
+async def get_queue_status(
+    current_user: dict = Depends(get_current_user_async),
+) -> dict:
     """获取当前审查队列状态
 
     Returns:
@@ -589,14 +621,18 @@ async def get_queue_status(current_user: dict = Depends(get_current_user_async))
     try:
         status = review_queue.get_queue_status()
         # 统一格式：使用 AppResponseModel
-        return AppResponseModel.success(status, '获取成功')
-    except (DatabaseError, ValidationError, AuthenticationError,
-            GitPlatformError, ReviewError, ConfigurationError) as e:
+        return AppResponseModel.success(status, "获取成功")
+    except (
+        DatabaseError,
+        ValidationError,
+        AuthenticationError,
+        GitPlatformError,
+        ReviewError,
+        ConfigurationError,
+    ) as e:
         raise handle_exception(e, "获取队列状态")
     except Exception as e:
         logger.error(f"Failed to get queue status: {e}")
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="获取队列状态失败"
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="获取队列状态失败"
         )
-

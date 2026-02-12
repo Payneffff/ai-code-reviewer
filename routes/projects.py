@@ -117,7 +117,7 @@ async def get_projects(
     except Exception as e:
         logger.error(f"Failed to get projects: {e}")
         raise APIException(
-            error_code=UnknownError(),
+            error_code=UnknownError.UNKNOWN_ERROR,
             http_status_code=500
         )
 
@@ -139,7 +139,7 @@ async def get_project_detail(
     try:
         if project_id < 1:
             raise APIException(
-                error_code=InvalidRequest(),
+                error_code=InvalidRequest.INVALID_REQUEST,
                 http_status_code=400
             )
 
@@ -156,7 +156,7 @@ async def get_project_detail(
 
         if not has_access:
             raise APIException(
-                error_code=PermissionDenied(),
+                error_code=PermissionDenied.PERMISSION_DENIED,
                 http_status_code=403
             )
 
@@ -165,7 +165,7 @@ async def get_project_detail(
 
         if not project:
             raise APIException(
-                error_code=ProjectNotFound(),
+                error_code=ProjectNotFound.PROJECT_NOT_FOUND,
                 http_status_code=404
             )
 
@@ -183,7 +183,7 @@ async def get_project_detail(
     except Exception as e:
         logger.error(f"Failed to get project detail: {e}")
         raise APIException(
-            error_code=UnknownError(),
+            error_code=UnknownError.UNKNOWN_ERROR,
             http_status_code=500
         )
 
@@ -205,7 +205,7 @@ async def get_project_statistics(
     try:
         if project_id < 1:
             raise APIException(
-                error_code=InvalidRequest(),
+                error_code=InvalidRequest.INVALID_REQUEST,
                 http_status_code=400
             )
 
@@ -214,7 +214,7 @@ async def get_project_statistics(
 
         if not stats:
             raise APIException(
-                error_code=ProjectNotFound(),
+                error_code=ProjectNotFound.PROJECT_NOT_FOUND,
                 http_status_code=404
             )
 
@@ -228,7 +228,7 @@ async def get_project_statistics(
     except Exception as e:
         logger.error(f"Failed to get project statistics: {e}")
         raise APIException(
-            error_code=UnknownError(),
+            error_code=UnknownError.UNKNOWN_ERROR,
             http_status_code=500
         )
 
@@ -256,7 +256,7 @@ async def get_project_reviews(
     try:
         if project_id < 1:
             raise APIException(
-                error_code=InvalidRequest(),
+                error_code=InvalidRequest.INVALID_REQUEST,
                 http_status_code=400
             )
 
@@ -266,7 +266,7 @@ async def get_project_reviews(
 
         if not project:
             raise APIException(
-                error_code=ProjectNotFound(),
+                error_code=ProjectNotFound.PROJECT_NOT_FOUND,
                 http_status_code=404
             )
 
@@ -303,7 +303,7 @@ async def get_project_reviews(
     except Exception as e:
         logger.error(f"Failed to get project reviews: {e}")
         raise APIException(
-            error_code=UnknownError(),
+            error_code=UnknownError.UNKNOWN_ERROR,
             http_status_code=500
         )
 
@@ -327,7 +327,7 @@ async def update_project_config(
     try:
         if project_id < 1:
             raise APIException(
-                error_code=InvalidRequest(),
+                error_code=InvalidRequest.INVALID_REQUEST,
                 http_status_code=400
             )
 
@@ -337,7 +337,7 @@ async def update_project_config(
 
         if not project:
             raise APIException(
-                error_code=ProjectNotFound(),
+                error_code=ProjectNotFound.PROJECT_NOT_FOUND,
                 http_status_code=404
             )
 
@@ -371,7 +371,7 @@ async def update_project_config(
             }, "更新成功")
         else:
             raise APIException(
-                error_code=UnknownError(),
+                error_code=UnknownError.UNKNOWN_ERROR,
                 http_status_code=500
             )
 
@@ -383,6 +383,6 @@ async def update_project_config(
     except Exception as e:
         logger.error(f"Failed to update project config: {e}")
         raise APIException(
-            error_code=UnknownError(),
+            error_code=UnknownError.UNKNOWN_ERROR,
             http_status_code=500
         )

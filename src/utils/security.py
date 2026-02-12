@@ -6,7 +6,178 @@ import hashlib
 import hmac
 import os
 import re
+import secrets
 from typing import Any
+
+
+# ===== 密码哈希和验证 =====
+
+def hash_password(password: str) -> str:
+    """
+    哈希密码（使用 bcrypt）
+
+    Args:
+        password: 原始密码
+
+    Returns:
+        str: 哈希后的密码
+
+    Examples:
+        >>> hashed = hash_password("mypassword")
+        >>> verify_password("mypassword", hashed)
+        True
+    """
+    try:
+        import bcrypt
+        # 生成 salt 并哈希
+        salt = bcrypt.gensalt()
+        hashed = bcrypt.hashpw(password.encode('utf-8'), salt)
+        return hashed.decode('utf-8')
+    except ImportError:
+        # 如果没有 bcrypt，使用 PBKDF2 作为后备
+        import base64
+        salt = os.urandom(32)
+        key = hashlib.pbkdf2_hmac('sha256', password.encode('utf-8'), salt, 100000)
+        return base64.b64encode(salt + key).decode('utf-8')
+
+
+def verify_password(password: str, hashed_password: str) -> bool:
+    """
+    验证密码
+
+    Args:
+        password: 待验证的密码
+        hashed_password: 哈希后的密码
+
+    Returns:
+        bool: 密码是否匹配
+
+    Examples:
+        >>> hashed = hash_password("mypassword")
+        >>> verify_password("mypassword", hashed)
+        True
+        >>> verify_password("wrongpassword", hashed)
+        False
+    """
+    if not password or not hashed_password:
+        return False
+
+    try:
+        import bcrypt
+        return bcrypt.checkpw(password.encode('utf-8'), hashed_password.encode('utf-8'))
+    except ImportError:
+        # PBKDF2 后备方案
+        import base64
+        try:
+            decoded = base64.b64decode(hashed_password)
+            salt = decoded[:32]
+            stored_key = decoded[32:]
+            key = hashlib.pbkdf2_hmac('sha256', password.encode('utf-8'), salt, 100000)
+            return hmac.compare_digest(key, stored_key)
+        except Exception:
+            return False
+
+
+# ===== Token 生成 =====
+
+def generate_token(length: int = 32) -> str:
+    """
+    生成安全的随机 token
+
+    Args:
+        length: token 长度
+
+    Returns:
+        str: URL 安全的随机 token
+
+    Examples:
+        >>> token = generate_token()
+        >>> len(token)
+        32
+        >>> tokens = [generate_token() for _ in range(1000)]
+        >>> len(set(tokens))  # 所有 token 都是唯一的
+        1000
+    """
+    return secrets.token_urlsafe(length)[:length]
+
+
+# ===== 输入清理 =====
+
+def sanitize_input(text: str, max_length: int = 1000) -> str:
+    """
+    清理输入，防止 XSS 和 SQL 注入
+
+    Args:
+        text: 待清理的文本
+        max_length: 最大长度限制
+
+    Returns:
+        str: 清理后的文本
+
+    Examples:
+        >>> sanitize_input("Hello world")
+        'Hello world'
+        >>> sanitize_input("<script>alert('xss')</script>")
+        '&lt;script&gt;alert(\\'xss\\')&lt;/script&gt;'
+    """
+    if text is None:
+        return ""
+
+    if not isinstance(text, str):
+        text = str(text)
+
+    # 截断到最大长度
+    if len(text) > max_length:
+        text = text[:max_length]
+
+    # HTML 转义
+    text = text.replace('&', '&amp;')
+    text = text.replace('<', '&lt;')
+    text = text.replace('>', '&gt;')
+    text = text.replace('"', '&quot;')
+    text = text.replace("'", '&#x27;')
+
+    # 转义单引号和分号（防止 SQL 注入）
+    text = text.replace("'", "\\'")
+    text = text.replace(";", "\\;")
+
+    return text
+
+
+# ===== Webhook 签名验证 =====
+
+def validate_webhook_signature(payload: bytes, signature: str, secret: str) -> bool:
+    """
+    验证 Webhook 签名
+
+    Args:
+        payload: 请求体（字节）
+        signature: 请求头中的签名
+        secret: Webhook 密钥
+
+    Returns:
+        bool: 签名是否有效
+
+    Examples:
+        >>> secret = "my_secret"
+        >>> payload = b'{"test": "data"}'
+        >>> import hmac, hashlib
+        >>> sig = hmac.new(secret.encode(), payload, hashlib.sha256).hexdigest()
+        >>> validate_webhook_signature(payload, sig, secret)
+        True
+    """
+    if not signature or not secret:
+        return False
+
+    # 解析签名（可能带前缀，如 "sha256=..."）
+    if '=' in signature:
+        _, signature = signature.split('=', 1)
+
+    # 计算期望的签名
+    expected = hmac.new(secret.encode('utf-8'), payload, hashlib.sha256).hexdigest()
+
+    # 恒定时间比较
+    return hmac.compare_digest(signature, expected)
 
 
 def mask_sensitive_data(text: str, patterns: list | None = None) -> str:

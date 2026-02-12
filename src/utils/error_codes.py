@@ -5,324 +5,116 @@
 """
 from api_exception import BaseExceptionCode
 
-
-class AppErrorCode(BaseExceptionCode):
-    """应用错误码基类"""
-
-    def __new__(cls, error_code: str, message: str, description: str = ""):
-        """创建错误码实例
-
-        Args:
-            error_code: 错误码（唯一标识符）
-            message: 用户友好的错误描述
-            description: 详细描述（可选）
-        """
-        return super().__new__(
-            cls,
-            error_code=error_code,
-            message=message,
-            description=description
-        )
-
-
 # ==================== 通用错误 (1000-1999) ====================
-class UnknownError(AppErrorCode):
+class UnknownError(BaseExceptionCode):
     """未知错误"""
-    def __new__(cls):
-        return super().__new__(
-            cls,
-            error_code="UNKNOWN_ERROR",
-            message="未知错误",
-            description="发生了未预期的错误"
-        )
+    UNKNOWN_ERROR = ("UNKNOWN_ERROR", "未知错误", "发生了未预期的错误", "", "")
 
-
-class InvalidRequest(AppErrorCode):
+class InvalidRequest(BaseExceptionCode):
     """请求参数无效"""
-    def __new__(cls):
-        return super().__new__(
-            cls,
-            error_code="INVALID_REQUEST",
-            message="请求参数无效",
-            description="提供的请求参数不符合要求"
-        )
-
+    INVALID_REQUEST = ("INVALID_REQUEST", "请求参数无效", "提供的请求参数不符合要求", "", "")
 
 # ==================== 认证错误 (2000-2999) ====================
-class Unauthorized(AppErrorCode):
+class Unauthorized(BaseExceptionCode):
     """未授权"""
-    def __new__(cls):
-        return super().__new__(
-            cls,
-            error_code="UNAUTHORIZED",
-            message="未授权，请登录",
-            description="用户未登录或 Token 无效"
-        )
+    UNAUTHORIZED = ("UNAUTHORIZED", "未授权，请登录", "用户未登录或 Token 无效", "", "")
 
-
-class InvalidCredentials(AppErrorCode):
+class InvalidCredentials(BaseExceptionCode):
     """用户名或密码错误"""
-    def __new__(cls):
-        return super().__new__(
-            cls,
-            error_code="INVALID_CREDENTIALS",
-            message="用户名或密码错误",
-            description="提供的认证凭据无效"
-        )
+    INVALID_CREDENTIALS = ("INVALID_CREDENTIALS", "用户名或密码错误", "提供的认证凭据无效", "", "")
 
-
-class TokenExpired(AppErrorCode):
+class TokenExpired(BaseExceptionCode):
     """Token 已过期"""
-    def __new__(cls):
-        return super().__new__(
-            cls,
-            error_code="TOKEN_EXPIRED",
-            message="Token 已过期",
-            description="认证令牌已过期，请重新登录"
-        )
+    TOKEN_EXPIRED = ("TOKEN_EXPIRED", "Token 已过期", "认证令牌已过期，请重新登录", "", "")
 
-
-class TokenInvalid(AppErrorCode):
+class TokenInvalid(BaseExceptionCode):
     """Token 无效"""
-    def __new__(cls):
-        return super().__new__(
-            cls,
-            error_code="TOKEN_INVALID",
-            message="Token 无效",
-            description="提供的认证令牌无效"
-        )
+    TOKEN_INVALID = ("TOKEN_INVALID", "Token 无效", "提供的认证令牌无效", "", "")
 
-
-class PermissionDenied(AppErrorCode):
+class PermissionDenied(BaseExceptionCode):
     """权限不足"""
-    def __new__(cls):
-        return super().__new__(
-            cls,
-            error_code="PERMISSION_DENIED",
-            message="权限不足",
-            description="当前用户没有执行此操作的权限"
-        )
-
+    PERMISSION_DENIED = ("PERMISSION_DENIED", "权限不足", "当前用户没有执行此操作的权限", "", "")
 
 # ==================== 资源错误 (3000-3999) ====================
-class NotFound(AppErrorCode):
+class NotFound(BaseExceptionCode):
     """资源不存在"""
-    def __new__(cls):
-        return super().__new__(
-            cls,
-            error_code="NOT_FOUND",
-            message="资源不存在",
-            description="请求的资源未找到"
-        )
+    NOT_FOUND = ("NOT_FOUND", "资源不存在", "请求的资源未找到", "", "")
 
-
-class ProjectNotFound(AppErrorCode):
+class ProjectNotFound(BaseExceptionCode):
     """项目不存在"""
-    def __new__(cls):
-        return super().__new__(
-            cls,
-            error_code="PROJECT_NOT_FOUND",
-            message="项目不存在",
-            description="指定的项目未找到"
-        )
+    PROJECT_NOT_FOUND = ("PROJECT_NOT_FOUND", "项目不存在", "指定的项目未找到", "", "")
 
-
-class UserNotFound(AppErrorCode):
+class UserNotFound(BaseExceptionCode):
     """用户不存在"""
-    def __new__(cls):
-        return super().__new__(
-            cls,
-            error_code="USER_NOT_FOUND",
-            message="用户不存在",
-            description="指定的用户未找到"
-        )
+    USER_NOT_FOUND = ("USER_NOT_FOUND", "用户不存在", "指定的用户未找到", "", "")
 
-
-class SessionNotFound(AppErrorCode):
+class SessionNotFound(BaseExceptionCode):
     """会话不存在"""
-    def __new__(cls):
-        return super().__new__(
-            cls,
-            error_code="SESSION_NOT_FOUND",
-            message="会话不存在",
-            description="指定的会话未找到或已过期"
-        )
+    SESSION_NOT_FOUND = ("SESSION_NOT_FOUND", "会话不存在", "指定的会话未找到或已过期", "", "")
 
-
-class ReviewNotFound(AppErrorCode):
+class ReviewNotFound(BaseExceptionCode):
     """审查记录不存在"""
-    def __new__(cls):
-        return super().__new__(
-            cls,
-            error_code="REVIEW_NOT_FOUND",
-            message="审查记录不存在",
-            description="指定的审查记录未找到"
-        )
+    REVIEW_NOT_FOUND = ("REVIEW_NOT_FOUND", "审查记录不存在", "指定的审查记录未找到", "", "")
 
-
-class IssueNotFound(AppErrorCode):
+class IssueNotFound(BaseExceptionCode):
     """问题不存在"""
-    def __new__(cls):
-        return super().__new__(
-            cls,
-            error_code="ISSUE_NOT_FOUND",
-            message="问题不存在",
-            description="指定的问题未找到"
-        )
-
+    ISSUE_NOT_FOUND = ("ISSUE_NOT_FOUND", "问题不存在", "指定的问题未找到", "", "")
 
 # ==================== 数据库错误 (4000-4999) ====================
-class DatabaseError(AppErrorCode):
+class DatabaseError(BaseExceptionCode):
     """数据库操作失败"""
-    def __new__(cls):
-        return super().__new__(
-            cls,
-            error_code="DATABASE_ERROR",
-            message="数据库操作失败",
-            description="数据库操作时发生错误"
-        )
+    DATABASE_ERROR = ("DATABASE_ERROR", "数据库操作失败", "数据库操作时发生错误", "", "")
 
-
-class DuplicateRecord(AppErrorCode):
+class DuplicateRecord(BaseExceptionCode):
     """记录已存在"""
-    def __new__(cls):
-        return super().__new__(
-            cls,
-            error_code="DUPLICATE_RECORD",
-            message="记录已存在",
-            description="尝试创建重复的记录"
-        )
+    DUPLICATE_RECORD = ("DUPLICATE_RECORD", "记录已存在", "尝试创建重复的记录", "", "")
 
-
-class DatabaseConnectionError(AppErrorCode):
+class DatabaseConnectionError(BaseExceptionCode):
     """数据库连接失败"""
-    def __new__(cls):
-        return super().__new__(
-            cls,
-            error_code="DATABASE_CONNECTION_ERROR",
-            message="数据库连接失败",
-            description="无法连接到数据库服务器"
-        )
-
+    DATABASE_CONNECTION_ERROR = ("DATABASE_CONNECTION_ERROR", "数据库连接失败", "无法连接到数据库服务器", "", "")
 
 # ==================== 业务逻辑错误 (5000-5999) ====================
-class ReviewFailed(AppErrorCode):
+class ReviewFailed(BaseExceptionCode):
     """代码审查失败"""
-    def __new__(cls):
-        return super().__new__(
-            cls,
-            error_code="REVIEW_FAILED",
-            message="代码审查失败",
-            description="代码审查过程中发生错误"
-        )
+    REVIEW_FAILED = ("REVIEW_FAILED", "代码审查失败", "代码审查过程中发生错误", "", "")
 
-
-class LLMError(AppErrorCode):
+class LLMError(BaseExceptionCode):
     """LLM 调用失败"""
-    def __new__(cls):
-        return super().__new__(
-            cls,
-            error_code="LLM_ERROR",
-            message="LLM 调用失败",
-            description="大语言模型调用时发生错误"
-        )
+    LLM_ERROR = ("LLM_ERROR", "LLM 调用失败", "大语言模型调用时发生错误", "", "")
 
-
-class LLMTimeout(AppErrorCode):
+class LLMTimeout(BaseExceptionCode):
     """LLM 请求超时"""
-    def __new__(cls):
-        return super().__new__(
-            cls,
-            error_code="LLM_TIMEOUT",
-            message="LLM 请求超时",
-            description="大语言模型响应超时"
-        )
+    LLM_TIMEOUT = ("LLM_TIMEOUT", "LLM 请求超时", "大语言模型响应超时", "", "")
 
-
-class LLMQuotaExceeded(AppErrorCode):
+class LLMQuotaExceeded(BaseExceptionCode):
     """LLM 配额已用完"""
-    def __new__(cls):
-        return super().__new__(
-            cls,
-            error_code="LLM_QUOTA_EXCEEDED",
-            message="LLM 配额已用完",
-            description="大语言模型使用配额已耗尽"
-        )
+    LLM_QUOTA_EXCEEDED = ("LLM_QUOTA_EXCEEDED", "LLM 配额已用完", "大语言模型使用配额已耗尽", "", "")
 
-
-class WebhookError(AppErrorCode):
+class WebhookError(BaseExceptionCode):
     """Webhook 处理失败"""
-    def __new__(cls):
-        return super().__new__(
-            cls,
-            error_code="WEBHOOK_ERROR",
-            message="Webhook 处理失败",
-            description="处理 Webhook 请求时发生错误"
-        )
+    WEBHOOK_ERROR = ("WEBHOOK_ERROR", "Webhook 处理失败", "处理 Webhook 请求时发生错误", "", "")
 
-
-class InvalidDiffFormat(AppErrorCode):
+class InvalidDiffFormat(BaseExceptionCode):
     """无效的 Diff 格式"""
-    def __new__(cls):
-        return super().__new__(
-            cls,
-            error_code="INVALID_DIFF_FORMAT",
-            message="无效的 Diff 格式",
-            description="提供的代码差异格式不正确"
-        )
+    INVALID_DIFF_FORMAT = ("INVALID_DIFF_FORMAT", "无效的 Diff 格式", "提供的代码差异格式不正确", "", "")
 
-
-class ReviewGenerationFailed(AppErrorCode):
+class ReviewGenerationFailed(BaseExceptionCode):
     """审查生成失败"""
-    def __new__(cls):
-        return super().__new__(
-            cls,
-            error_code="REVIEW_GENERATION_FAILED",
-            message="审查生成失败",
-            description="无法生成代码审查结果"
-        )
-
+    REVIEW_GENERATION_FAILED = ("REVIEW_GENERATION_FAILED", "审查生成失败", "无法生成代码审查结果", "", "")
 
 # ==================== 配置错误 (6000-6999) ====================
-class ConfigError(AppErrorCode):
+class ConfigError(BaseExceptionCode):
     """配置错误"""
-    def __new__(cls):
-        return super().__new__(
-            cls,
-            error_code="CONFIG_ERROR",
-            message="配置错误",
-            description="系统配置不正确"
-        )
+    CONFIG_ERROR = ("CONFIG_ERROR", "配置错误", "系统配置不正确", "", "")
 
-
-class LLMNotConfigured(AppErrorCode):
+class LLMNotConfigured(BaseExceptionCode):
     """LLM 未配置"""
-    def __new__(cls):
-        return super().__new__(
-            cls,
-            error_code="LLM_NOT_CONFIGURED",
-            message="LLM 未配置",
-            description="大语言模型未正确配置"
-        )
+    LLM_NOT_CONFIGURED = ("LLM_NOT_CONFIGURED", "LLM 未配置", "大语言模型未正确配置", "", "")
 
-
-class GitPlatformNotConfigured(AppErrorCode):
+class GitPlatformNotConfigured(BaseExceptionCode):
     """Git 平台未配置"""
-    def __new__(cls):
-        return super().__new__(
-            cls,
-            error_code="GIT_PLATFORM_NOT_CONFIGURED",
-            message="Git 平台未配置",
-            description="Git 平台未正确配置"
-        )
+    GIT_PLATFORM_NOT_CONFIGURED = ("GIT_PLATFORM_NOT_CONFIGURED", "Git 平台未配置", "Git 平台未正确配置", "", "")
 
-
-class MissingRequiredConfig(AppErrorCode):
+class MissingRequiredConfig(BaseExceptionCode):
     """缺少必要的配置项"""
-    def __new__(cls):
-        return super().__new__(
-            cls,
-            error_code="MISSING_REQUIRED_CONFIG",
-            message="缺少必要的配置项",
-            description="缺少必需的配置参数"
-        )
+    MISSING_REQUIRED_CONFIG = ("MISSING_REQUIRED_CONFIG", "缺少必要的配置项", "缺少必需的配置参数", "", "")

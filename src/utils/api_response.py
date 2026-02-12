@@ -38,6 +38,40 @@ class AppResponseModel:
         }
 
     @staticmethod
+    def success_with_extra(
+        data: Any,
+        extra: dict[str, Any] | None = None,
+        message: str = "操作成功"
+    ) -> dict:
+        """创建带额外字段的成功响应
+
+        Args:
+            data: 响应数据
+            extra: 额外的字段（如 total, stats 等）
+            message: 响应消息
+
+        Returns:
+            符合统一格式的成功响应字典，包含额外字段
+
+        Examples:
+            >>> AppResponseModel.success_with_extra([{"id": 1}], {"total": 100})
+            {
+                "data": [{"id": 1}],
+                "status": "success",
+                "message": "操作成功",
+                "total": 100
+            }
+        """
+        response = {
+            "data": data,
+            "status": ExceptionStatus.SUCCESS.value,
+            "message": message
+        }
+        if extra:
+            response.update(extra)
+        return response
+
+    @staticmethod
     def paginated(
         data: list[Any],
         total: int,
