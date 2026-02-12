@@ -3,13 +3,15 @@ Database 层测试
 测试数据库工厂、SQLite 实现、MySQL 实现等功能
 """
 
-import pytest
 import os
 import tempfile
-from unittest.mock import Mock, MagicMock, patch
+from unittest.mock import Mock, patch
+
+import pytest
+
 from src.database.factory import DatabaseFactory
-from src.database.sqlite_impl import SQLiteDatabase
 from src.database.mysql_impl import MySQLDatabase
+from src.database.sqlite_impl import SQLiteDatabase
 
 
 class TestDatabaseFactory:

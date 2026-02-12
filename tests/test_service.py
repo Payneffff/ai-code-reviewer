@@ -3,12 +3,12 @@ Service 层测试
 测试审查服务、队列服务、项目服务等业务逻辑
 """
 
-import pytest
-from unittest.mock import Mock, MagicMock, patch
-from src.service.review_service import ReviewService
+from unittest.mock import Mock, patch
+
+from src.entity.review_entity import MergeRequestReviewEntity, PushReviewEntity
 from src.service.chat_review_service import ChatReviewService
 from src.service.project_service import ProjectService
-from src.entity.review_entity import MergeRequestReviewEntity, PushReviewEntity
+from src.service.review_service import ReviewService
 
 
 class TestReviewService:

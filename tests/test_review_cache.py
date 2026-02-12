@@ -4,8 +4,9 @@ ReviewCache 审查缓存系统测试
 """
 
 import time
-from unittest.mock import Mock, MagicMock, patch
-from src.utils.review_cache import ReviewCache, get_review_cache, cached_review
+from unittest.mock import Mock
+
+from src.utils.review_cache import ReviewCache, cached_review, get_review_cache
 
 
 class TestReviewCache:

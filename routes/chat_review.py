@@ -25,7 +25,6 @@ from src.utils.exceptions import (
 )
 from src.utils.file_tool_executor import FileToolExecutor
 from src.utils.log import logger
-from src.utils.tool_definitions import FILE_CONTENT_TOOL, GET_COMMITS_TOOL
 
 router = APIRouter()
 
@@ -296,9 +295,6 @@ async def chat_review_stream(
                 # 添加当前用户消息
                 context.append({"role": "user", "content": message})
 
-                # 工具定义
-                tools = [FILE_CONTENT_TOOL, GET_COMMITS_TOOL]
-
                 # 创建工具执行器
                 file_executor = FileToolExecutor(project_id, branch)
                 commit_executor = CommitToolExecutor(project_id, branch)
@@ -306,6 +302,8 @@ async def chat_review_stream(
                 # 【并发优化】工具调用循环（最多 5 次迭代，防止无限循环）
                 max_iterations = 5
                 ai_response = ""
+                llm_client = None  # 初始化 LLM 客户端变量
+                tool_results = []  # 初始化工具结果列表
 
                 for iteration in range(max_iterations):
                     logger.info(f"LLM 调用迭代 {iteration + 1}/{max_iterations}")
@@ -313,8 +311,8 @@ async def chat_review_stream(
                     # 【并发执行】使用 asyncio.gather() 并发执行所有工具调用
                     loop = asyncio.get_event_loop()
 
-                    # 检查是否有工具调用
-                    if hasattr(llm_client, "last_tool_calls") and llm_client.last_tool_calls:
+                    # 检查是否有工具调用（第一次迭代跳过）
+                    if llm_client and hasattr(llm_client, "last_tool_calls") and llm_client.last_tool_calls:
                         tool_calls = llm_client.last_tool_calls
                         logger.info(f"检测到 {len(tool_calls)} 个工具调用，准备并发执行")
 

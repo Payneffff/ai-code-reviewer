@@ -3,10 +3,10 @@ IssueClassifier 问题分类器测试
 测试问题分类、严重程度计算等功能
 """
 
-import pytest
-from unittest.mock import Mock, patch
-from src.utils.issue_classifier import IssueClassifier
+from unittest.mock import patch
+
 from src.entity.issue_entity import IssueSeverity
+from src.utils.issue_classifier import IssueClassifier
 
 
 class TestIssueClassifier:

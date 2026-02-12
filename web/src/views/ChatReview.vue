@@ -25,7 +25,7 @@
           @keydown.enter="searchMessages"
         >
           <template #prefix>
-            <n-icon><SearchOutlined /></n-icon>
+            <n-icon><Search /></n-icon>
           </template>
         </n-input>
         <n-button @click="showSessionDialog">历史</n-button>
@@ -232,7 +232,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useMessage, useDialog } from 'naive-ui'
-import { ArrowBack, SearchOutlined, CloseOutlined } from '@vicons/ionicons5'
+import { ArrowBack, Search, Close } from '@vicons/ionicons5'
 import { projectApi } from '@/api/projects'
 import { fileReviewApi } from '@/api/fileReview'
 import { chatReviewApi, getLatestSession, searchMessages, updateSessionTags, getAllTags } from '@/api/chatReview'

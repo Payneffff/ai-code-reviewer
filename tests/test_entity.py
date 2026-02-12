@@ -3,11 +3,10 @@ Entity 实体类测试
 测试所有数据实体的初始化、转换和属性功能
 """
 
-import time
-from src.entity.issue_entity import IssueEntity, FalsePositiveRuleEntity, IssueSeverity, IssueType
-from src.entity.review_entity import MergeRequestReviewEntity, PushReviewEntity
+from src.entity.issue_entity import FalsePositiveRuleEntity, IssueEntity, IssueSeverity, IssueType
 from src.entity.project_entity import ProjectEntity
-from src.entity.user_entity import UserEntity, ProjectMemberEntity
+from src.entity.review_entity import MergeRequestReviewEntity, PushReviewEntity
+from src.entity.user_entity import ProjectMemberEntity, UserEntity
 
 
 class TestIssueEntity:

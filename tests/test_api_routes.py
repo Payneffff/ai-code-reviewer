@@ -3,12 +3,11 @@ API路由集成测试
 测试所有主要API端点的功能性和响应格式
 """
 
+
 import pytest
-import json
 from fastapi.testclient import TestClient
 
 from app import create_app
-from dependencies import create_access_token
 
 
 class TestAuthAPI:

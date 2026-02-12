@@ -208,6 +208,13 @@
               >
                 重置
               </n-button>
+              <n-button
+                type="info"
+                :render-icon="() => h(Sync)"
+                @click="handleSyncProject"
+              >
+                同步项目
+              </n-button>
             </n-space>
           </n-form-item>
         </n-form>
@@ -227,6 +234,7 @@ import { useRoute } from 'vue-router'
 import { useMessage } from 'naive-ui'
 import { Settings, Checkmark, Refresh } from '@vicons/ionicons5'
 import { projectApi } from '@/api/projects'
+import { Sync } from '@vicons/ionicons5'
 
 const route = useRoute()
 const message = useMessage()
@@ -390,6 +398,33 @@ const clearCustomPrompts = () => {
   formData.custom_system_prompt = ''
   formData.custom_user_prompt = ''
   message.info('已清空自定义提示词')
+}
+
+// 同步项目信息
+const handleSyncProject = async () => {
+  const projectId = route.params.id
+  if (!projectId) {
+    message.error('项目ID不能为空')
+    return
+  }
+
+  try {
+    message.loading('正在同步项目信息...', { duration: 0 })
+    const response = await projectApi.syncProject(projectId)
+    project.value = response
+
+    // 重新解析表单数据
+    formData.languages = parseStringToArray(project.value.language)
+    formData.frameworks = parseStringToArray(project.value.architecture)
+    formData.use_custom_prompt = project.value.use_custom_prompt || false
+    formData.custom_system_prompt = project.value.custom_system_prompt || ''
+    formData.custom_user_prompt = project.value.custom_user_prompt || ''
+
+    message.success('项目信息同步成功')
+  } catch (error) {
+    console.error('同步项目失败:', error)
+    message.error(error.response?.data?.error || '同步项目失败')
+  }
 }
 
 onMounted(() => {
