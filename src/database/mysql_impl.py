@@ -196,7 +196,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
             """)
 
             # 创建对话审查相关表
-            await self._init_chat_review_db(cursor)
+            await self.init_chat_review_db(cursor)
 
             await conn.commit()
             await cursor.close()
@@ -206,7 +206,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
             logger.error(f"异步MySQL数据库初始化失败: {e}")
             raise
 
-    async def _init_chat_review_db(self, cursor) -> None:
+    async def init_chat_review_db(self, cursor) -> None:
         """初始化对话审查数据库表"""
         # 创建会话表
         await cursor.execute("""
