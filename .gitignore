@@ -40,6 +40,15 @@ build/
 htmlcov/
 .tox/
 .nox/
+test-results/
+playwright-report/
+*.log
+
+# 前端测试
+web/e2e/
+web/test-results/
+web/playwright-report/
+web/playwright.config.js
 
 # 类型检查
 .mypy_cache/

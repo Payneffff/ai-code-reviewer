@@ -236,5 +236,5 @@ class ReviewService:
         )
 
 
-# Initialize database on module import
-ReviewService.init_db()
+# 注意：不再在模块导入时初始化数据库，因为 init_db 是异步函数
+# 数据库初始化应在应用启动时通过 lifespan 事件处理

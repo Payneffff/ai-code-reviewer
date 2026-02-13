@@ -123,7 +123,7 @@ async def get_queue_status():
         raise handle_exception(e, "获取队列状态")
     except Exception as e:
         logger.error(f"获取队列状态失败: {e}")
-        raise APIException(error_code=UnknownError(), http_status_code=500)
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
 
 
 @router.post("/enqueue", summary="任务入队")
@@ -164,7 +164,7 @@ async def enqueue_task(request: EnqueueRequest):
         raise
     except Exception as e:
         logger.error(f"任务入队失败: {e}")
-        raise APIException(error_code=UnknownError(), http_status_code=500)
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
 
 
 @router.delete("/cancel/{task_id}", summary="取消任务")
@@ -191,7 +191,7 @@ async def cancel_task(task_id: str):
         raise handle_exception(e, "取消任务")
     except Exception as e:
         logger.error(f"取消任务失败: {e}")
-        raise APIException(error_code=UnknownError(), http_status_code=500)
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
 
 
 @router.get("/top-tasks", summary="获取最高优先级任务")
@@ -231,7 +231,7 @@ async def get_top_tasks(n: int = 10):
         raise handle_exception(e, "获取任务列表")
     except Exception as e:
         logger.error(f"获取任务列表失败: {e}")
-        raise APIException(error_code=UnknownError(), http_status_code=500)
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
 
 
 @router.post("/incremental-review", summary="增量审查")
@@ -266,7 +266,7 @@ async def incremental_review(request: DiffReviewRequest):
         raise handle_exception(e, "增量审查")
     except Exception as e:
         logger.error(f"增量审查失败: {e}")
-        raise APIException(error_code=UnknownError(), http_status_code=500)
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
 
 
 @router.get("/concurrency", summary="获取并发信息")
@@ -296,7 +296,7 @@ async def get_concurrency_info():
         raise handle_exception(e, "获取并发信息")
     except Exception as e:
         logger.error(f"获取并发信息失败: {e}")
-        raise APIException(error_code=UnknownError(), http_status_code=500)
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
 
 
 @router.post("/adjust-workers", summary="调整并发数")
@@ -318,7 +318,7 @@ async def adjust_workers():
         raise handle_exception(e, "调整并发数")
     except Exception as e:
         logger.error(f"调整并发数失败: {e}")
-        raise APIException(error_code=UnknownError(), http_status_code=500)
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
 
 
 @router.get("/cache-stats", summary="获取缓存统计")
@@ -343,7 +343,7 @@ async def get_cache_stats():
         raise handle_exception(e, "获取缓存统计")
     except Exception as e:
         logger.error(f"获取缓存统计失败: {e}")
-        raise APIException(error_code=UnknownError(), http_status_code=500)
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
 
 
 @router.delete("/cache", summary="清空缓存")
@@ -368,4 +368,4 @@ async def clear_cache():
         raise handle_exception(e, "清空缓存")
     except Exception as e:
         logger.error(f"清空缓存失败: {e}")
-        raise APIException(error_code=UnknownError(), http_status_code=500)
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)

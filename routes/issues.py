@@ -97,7 +97,7 @@ async def get_issues(
         db = DatabaseFactory.create_database()
 
         offset = (page - 1) * page_size
-        df, total = db.get_review_issues(
+        df, total = await db.get_review_issues(
             review_log_id=review_log_id,
             issue_type=issue_type,
             severity=severity,
@@ -143,7 +143,7 @@ async def get_issues(
         raise handle_exception(e, "获取问题列表")
     except Exception as e:
         logger.error(f"获取问题列表失败: {e}")
-        raise APIException(error_code=UnknownError(), http_status_code=500)
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
 
 
 @router.get("/{issue_id}", summary="获取问题详情")
@@ -151,7 +151,7 @@ async def get_issue(issue_id: int, current_user: dict = Depends(get_current_user
     """获取单个问题详情"""
     try:
         db = DatabaseFactory.create_database()
-        df, total = db.get_review_issues(limit=1, offset=0)
+        df, total = await db.get_review_issues(limit=1, offset=0)
 
         # 过滤指定ID
         df_filtered = df[df["id"] == issue_id]
@@ -192,7 +192,7 @@ async def get_issue(issue_id: int, current_user: dict = Depends(get_current_user
         raise handle_exception(e, "获取问题详情")
     except Exception as e:
         logger.error(f"获取问题详情失败: {e}")
-        raise APIException(error_code=UnknownError(), http_status_code=500)
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
 
 
 @router.put("/{issue_id}/false-positive", summary="标记误报")
@@ -227,7 +227,7 @@ async def mark_false_positive(
         raise handle_exception(e, "标记误报")
     except Exception as e:
         logger.error(f"标记误报失败: {e}")
-        raise APIException(error_code=UnknownError(), http_status_code=500)
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
 
 
 @router.get("/stats/summary", summary="获取问题统计")
@@ -241,7 +241,7 @@ async def get_issue_stats(current_user: dict = Depends(get_current_user_async)):
         db = DatabaseFactory.create_database()
 
         # 获取所有问题
-        df, total = db.get_review_issues(limit=UNLIMITED, offset=0)
+        df, total = await db.get_review_issues(limit=UNLIMITED, offset=0)
 
         if total == 0:
             return AppResponseModel.success(
@@ -281,7 +281,7 @@ async def get_issue_stats(current_user: dict = Depends(get_current_user_async)):
         raise handle_exception(e, "获取统计信息")
     except Exception as e:
         logger.error(f"获取统计信息失败: {e}")
-        raise APIException(error_code=UnknownError(), http_status_code=500)
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
 
 
 @router.post("/rules/false-positive", summary="创建误报规则")
@@ -312,7 +312,7 @@ async def create_false_positive_rule(
             created_by=0,  # 配置文件用户 ID 为 0
         )
 
-        rule_id = db.insert_false_positive_rule(rule)
+        rule_id = await db.insert_false_positive_rule(rule)
 
         logger.info(f"用户 {current_user} 创建误报规则 {rule_id}: {request.rule_id}")
 
@@ -329,7 +329,7 @@ async def create_false_positive_rule(
         raise handle_exception(e, "创建误报规则")
     except Exception as e:
         logger.error(f"创建误报规则失败: {e}")
-        raise APIException(error_code=UnknownError(), http_status_code=500)
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
 
 
 @router.get("/rules/false-positive", summary="获取误报规则列表")
@@ -340,7 +340,7 @@ async def get_false_positive_rules(
     try:
         db = DatabaseFactory.create_database()
 
-        df = db.get_false_positive_rules(project_id=project_id, rule_id=rule_id)
+        df = await db.get_false_positive_rules(project_id=project_id, rule_id=rule_id)
 
         rules = []
         for _, row in df.iterrows():
@@ -371,4 +371,4 @@ async def get_false_positive_rules(
         raise handle_exception(e, "获取误报规则")
     except Exception as e:
         logger.error(f"获取误报规则失败: {e}")
-        raise APIException(error_code=UnknownError(), http_status_code=500)
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)

@@ -174,14 +174,19 @@ def create_app():
     @app.exception_handler(APIException)
     async def api_exception_handler(request: Request, exc: APIException):
         """APIException 全局处理器"""
-        logger.error(f"APIException: {exc.error_code.message}")
+        # 安全地访问 error_code 的属性
+        error_code_obj = exc.error_code
+        error_message = getattr(error_code_obj, 'message', str(error_code_obj))
+        error_code_value = getattr(error_code_obj, 'code', str(error_code_obj))
+
+        logger.error(f"APIException: {error_message}")
         return JSONResponse(
             status_code=exc.http_status_code,
             content={
                 "data": None,
                 "status": ExceptionStatus.FAIL.value,
-                "message": exc.error_code.message,
-                "error_code": exc.error_code.code
+                "message": error_message,
+                "error_code": error_code_value
             },
         )
 

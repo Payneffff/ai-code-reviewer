@@ -218,7 +218,7 @@ async def get_review_logs(
         raise
     except Exception as e:
         logger.error(f"Failed to get review logs: {e}")
-        raise APIException(error_code=UnknownError(), http_status_code=500)
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
 
 
 @router.get("/api/review/logs/{log_id}", summary="获取审查日志详情")
@@ -287,7 +287,7 @@ async def get_review_log_detail(
         raise
     except Exception as e:
         logger.error(f"Failed to get review log detail: {e}")
-        raise APIException(error_code=UnknownError(), http_status_code=500)
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
 
 
 @router.put("/api/review/logs/{log_id}/status", summary="更新审查日志状态")
@@ -369,7 +369,7 @@ async def update_review_log_status(
         raise
     except Exception as e:
         logger.error(f"Failed to update review log status: {e}")
-        raise APIException(error_code=UnknownError(), http_status_code=500)
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
 
 
 @router.get("/api/review/stats", summary="获取统计数据")
@@ -476,7 +476,7 @@ async def get_review_stats(
         raise handle_exception(e, "获取统计数据")
     except Exception as e:
         logger.error(f"Failed to get review stats: {e}")
-        raise APIException(error_code=UnknownError(), http_status_code=500, message="获取统计数据失败")
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500, message="获取统计数据失败")
 
 
 @router.get("/api/review/trends", summary="获取审查趋势")
@@ -529,7 +529,7 @@ async def get_review_trends(
         raise handle_exception(e, "获取审查趋势")
     except Exception as e:
         logger.error(f"Failed to get review trends: {e}")
-        raise APIException(error_code=UnknownError(), http_status_code=500, message="获取审查趋势失败")
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500, message="获取审查趋势失败")
 
 
 @router.get("/api/projects/{project_name}/quality-summary", summary="获取项目质量摘要")
@@ -570,7 +570,7 @@ async def get_project_quality_summary(
     except Exception as e:
         logger.error(f"Failed to get project quality summary: {e}")
         raise APIException(
-            error_code=UnknownError(),
+            error_code=UnknownError.UNKNOWN_ERROR,
             http_status_code=500,
             message="获取项目质量摘要失败",
         )
@@ -613,7 +613,7 @@ async def get_author_performance(
         raise handle_exception(e, "获取作者绩效")
     except Exception as e:
         logger.error(f"Failed to get author performance: {e}")
-        raise APIException(error_code=UnknownError(), http_status_code=500, message="获取作者绩效失败")
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500, message="获取作者绩效失败")
 
 
 @router.get("/api/review/filter-options", summary="获取筛选选项")
@@ -665,7 +665,7 @@ async def get_filter_options(
         raise handle_exception(e, "获取筛选选项")
     except Exception as e:
         logger.error(f"Failed to get filter options: {e}")
-        raise APIException(error_code=UnknownError(), http_status_code=500, message="获取筛选选项失败")
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500, message="获取筛选选项失败")
 
 
 @router.get("/api/review/statistics", summary="获取统计分析")
@@ -749,4 +749,4 @@ async def get_statistics(
         raise handle_exception(e, "获取统计分析")
     except Exception as e:
         logger.error(f"Failed to get statistics: {e}")
-        raise APIException(error_code=UnknownError(), http_status_code=500, message="获取统计分析失败")
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500, message="获取统计分析失败")

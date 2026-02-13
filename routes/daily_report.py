@@ -223,7 +223,7 @@ async def daily_report() -> dict:
     if result["success"]:
         return AppResponseModel.success(None, result["message"])
     else:
-        raise APIException(error_code=UnknownError(), http_status_code=500)
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
 
 
 def setup_scheduler():

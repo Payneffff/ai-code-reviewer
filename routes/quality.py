@@ -104,7 +104,7 @@ async def get_quality_summary(days: int = 30, project_id: int | None = None):
         raise handle_exception(e, "获取质量概览")
     except Exception as e:
         logger.error(f"获取质量概览失败: {e}")
-        raise APIException(error_code=UnknownError(), http_status_code=500)
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
 
 
 @router.get("/trends", summary="获取质量趋势")
@@ -140,7 +140,7 @@ async def get_quality_trends(days: int = 30, project_id: int | None = None):
         raise handle_exception(e, "获取质量趋势")
     except Exception as e:
         logger.error(f"获取质量趋势失败: {e}")
-        raise APIException(error_code=UnknownError(), http_status_code=500)
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
 
 
 @router.get("/team-metrics", summary="获取团队效能排行")
@@ -169,7 +169,7 @@ async def get_team_metrics(days: int = 30, limit: int = 10):
         raise handle_exception(e, "获取团队效能")
     except Exception as e:
         logger.error(f"获取团队效能失败: {e}")
-        raise APIException(error_code=UnknownError(), http_status_code=500)
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
 
 
 @router.get("/issue-distribution", summary="获取问题分布")
@@ -196,7 +196,7 @@ async def get_issue_distribution(days: int = 30, project_id: int | None = None):
         raise handle_exception(e, "获取问题分布")
     except Exception as e:
         logger.error(f"获取问题分布失败: {e}")
-        raise APIException(error_code=UnknownError(), http_status_code=500)
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
 
 
 @router.get("/alerts", summary="获取质量预警")
@@ -258,7 +258,7 @@ async def get_quality_alerts(threshold: float = 10.0):
         raise handle_exception(e, "获取质量预警")
     except Exception as e:
         logger.error(f"获取质量预警失败: {e}")
-        raise APIException(error_code=UnknownError(), http_status_code=500)
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
 
 
 @router.get("/file-analysis", summary="获取文件质量分析")
@@ -285,7 +285,7 @@ async def get_file_analysis(project_id: int, days: int = 30):
         raise handle_exception(e, "获取文件分析")
     except Exception as e:
         logger.error(f"获取文件分析失败: {e}")
-        raise APIException(error_code=UnknownError(), http_status_code=500)
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
 
 
 @router.get("/coverage-rate", summary="获取审查覆盖率")
@@ -318,4 +318,4 @@ async def get_coverage_rate(days: int = 30):
         raise handle_exception(e, "获取覆盖率")
     except Exception as e:
         logger.error(f"获取覆盖率失败: {e}")
-        raise APIException(error_code=UnknownError(), http_status_code=500)
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)

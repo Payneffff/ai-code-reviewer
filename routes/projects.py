@@ -270,7 +270,7 @@ async def update_project_config(
 
         # 获取现有项目信息
         service = ProjectService()
-        project = service.db.get_project(project_id)
+        project = await service.db.get_project(project_id)
 
         if not project:
             raise APIException(error_code=ProjectNotFound.PROJECT_NOT_FOUND, http_status_code=404)
@@ -295,7 +295,7 @@ async def update_project_config(
         project.updated_at = int(time.time())
 
         # 保存更新
-        success = service.db.update_project(project)
+        success = await service.db.update_project(project)
 
         if success:
             logger.info(

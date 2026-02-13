@@ -135,7 +135,7 @@ async def get_reports(
         raise handle_exception(e, "获取报告列表")
     except Exception as e:
         logger.error(f"获取报告列表失败: {e}")
-        raise APIException(error_code=UnknownError(), http_status_code=500)
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
 
 
 @router.get("/api/reports/{report_id}")
@@ -190,7 +190,7 @@ async def get_report_detail(report_id: int):
         raise handle_exception(e, "获取报告详情")
     except Exception as e:
         logger.error(f"获取报告详情失败: {e}")
-        raise APIException(error_code=UnknownError(), http_status_code=500)
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
 
 
 @router.post("/api/reports/generate")
@@ -214,7 +214,7 @@ async def generate_report_api(request: GenerateReportRequest):
                 result["message"],
             )
         else:
-            raise APIException(error_code=UnknownError(), http_status_code=500)
+            raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
 
     except APIException:
         raise
@@ -229,7 +229,7 @@ async def generate_report_api(request: GenerateReportRequest):
         raise handle_exception(e, "生成报告")
     except Exception as e:
         logger.error(f"生成报告失败: {e}")
-        raise APIException(error_code=UnknownError(), http_status_code=500)
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
 
 
 @router.get("/api/reports/{report_id}/download")
@@ -279,7 +279,7 @@ async def download_report(report_id: int):
         raise handle_exception(e, "下载报告")
     except Exception as e:
         logger.error(f"下载报告失败: {e}")
-        raise APIException(error_code=UnknownError(), http_status_code=500)
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
 
 
 @router.get("/api/reports/latest/{report_type}")
@@ -343,4 +343,4 @@ async def get_latest_report(report_type: str):
         raise handle_exception(e, "获取最新报告")
     except Exception as e:
         logger.error(f"获取最新报告失败: {e}")
-        raise APIException(error_code=UnknownError(), http_status_code=500)
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
