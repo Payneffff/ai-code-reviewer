@@ -208,13 +208,33 @@ class ReviewCache:
 
 # 全局单例
 _global_cache = None
+_redis_client = None  # Redis 客户端（从外部注入）
+
+
+def init_review_cache(redis_client=None):
+    """
+    初始化全局缓存实例
+
+    Args:
+        redis_client: Redis 客户端（可选）
+    """
+    global _global_cache, _redis_client
+    _redis_client = redis_client
+    _global_cache = ReviewCache(redis_client=redis_client)
 
 
 def get_review_cache() -> ReviewCache:
     """获取全局缓存实例"""
     global _global_cache
     if _global_cache is None:
-        _global_cache = ReviewCache()
+        # 尝试从 RedisClientManager 获取客户端
+        try:
+            from src.utils.redis_client import get_redis_client
+            _redis_client = get_redis_client()
+        except ImportError:
+            _redis_client = None
+
+        _global_cache = ReviewCache(redis_client=_redis_client)
     return _global_cache
 
 

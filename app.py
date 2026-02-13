@@ -46,6 +46,16 @@ async def lifespan(app: FastAPI):
     # 启动时执行
     logger.info("FastAPI 应用启动中...")
 
+    # 初始化 Redis 缓存
+    try:
+        from src.utils.redis_client import RedisClientManager
+        from src.utils.review_cache import init_review_cache
+
+        redis_client = RedisClientManager.initialize()
+        init_review_cache(redis_client)
+    except Exception as e:
+        logger.warning(f"Redis 初始化失败: {e}")
+
     # 获取项目根目录
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
     WEB_DIR = os.path.join(BASE_DIR, "web", "dist")
@@ -90,6 +100,13 @@ async def lifespan(app: FastAPI):
 
     # 关闭时执行
     logger.info("FastAPI 应用关闭中...")
+
+    # 关闭 Redis 连接
+    try:
+        from src.utils.redis_client import RedisClientManager
+        RedisClientManager.close()
+    except Exception as e:
+        logger.warning(f"关闭 Redis 连接失败: {e}")
 
     # 停止审查队列
     try:

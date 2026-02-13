@@ -47,38 +47,44 @@ class TestSpecificExceptions:
         """测试记录未找到错误"""
         exc = RecordNotFoundError("User", 123)
         assert "User" in exc.message
+        assert "123" in exc.message
         assert isinstance(exc, DatabaseError)
 
     def test_validation_error(self):
         """测试验证错误"""
-        exc = ValidationError("Invalid input")
-        assert exc.message == "Invalid input"
+        exc = ValidationError("field_name", "invalid_value", "reason")
+        assert "field_name" in exc.message
+        assert isinstance(exc, BaseAppException)
 
     def test_git_platform_error(self):
         """测试 Git 平台错误"""
         exc = GitPlatformError("Webhook failed")
         assert exc.message == "Webhook failed"
+        assert isinstance(exc, BaseAppException)
 
     def test_authentication_error(self):
         """测试认证错误"""
-        exc = AuthenticationError("Invalid token")
-        assert exc.message == "Invalid token"
+        exc = AuthenticationError("GitLab", "Invalid token")
+        assert "GitLab" in exc.message
         assert isinstance(exc, GitPlatformError)
 
     def test_llm_error(self):
         """测试 LLM 错误"""
         exc = LLMError("API timeout")
         assert exc.message == "API timeout"
+        assert isinstance(exc, BaseAppException)
 
     def test_review_error(self):
         """测试审查错误"""
         exc = ReviewError("Generation failed")
         assert exc.message == "Generation failed"
+        assert isinstance(exc, BaseAppException)
 
     def test_configuration_error(self):
         """测试配置错误"""
-        exc = ConfigurationError("Missing API key")
-        assert exc.message == "Missing API key"
+        exc = ConfigurationError("API_KEY", "Missing configuration")
+        assert "API_KEY" in exc.message
+        assert isinstance(exc, BaseAppException)
 
 
 if __name__ == "__main__":

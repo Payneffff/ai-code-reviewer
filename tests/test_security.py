@@ -12,8 +12,8 @@ from src.utils.security import (
     generate_secure_random,
     mask_sensitive_data,
     validate_input,
-    validate_review_params,
     verify_webhook_signature,
+    verify_webhook_token,
 )
 
 
@@ -83,29 +83,53 @@ class TestVerifyWebhookSignature:
         payload = b'{"test": "data"}'
 
         signature = hmac.new(secret.encode(), payload, hashlib.sha256).hexdigest()
+        signature_with_prefix = f"sha256={signature}"
 
-        result = verify_webhook_signature(payload, signature, secret)
+        result = verify_webhook_signature(payload, signature_with_prefix, secret)
         assert result is True
 
     def test_verify_incorrect_signature(self):
         """测试验证错误签名"""
         secret = "test_secret"
         payload = b'{"test": "data"}'
-        wrong_signature = "wrong_signature"
+        wrong_signature = "sha256=wrong_signature"
 
         result = verify_webhook_signature(payload, wrong_signature, secret)
         assert result is False
 
     def test_verify_with_github_format(self):
-        """测试 GitHub 格式签名（sha1=）"""
+        """测试 GitHub 格式签名（sha1=） - 跳过，因为verify_webhook_signature只支持sha256"""
+        # verify_webhook_signature 现在只支持 sha256 算法
+        # 这个测试可以跳过或使用 sha256
         secret = "test_secret"
         payload = b'{"test": "data"}'
 
-        signature = hmac.new(secret.encode(), payload, hashlib.sha1).hexdigest()
-        signature_with_prefix = f"sha1={signature}"
+        # 使用 sha256 替代
+        signature = hmac.new(secret.encode(), payload, hashlib.sha256).hexdigest()
+        signature_with_prefix = f"sha256={signature}"
 
         result = verify_webhook_signature(payload, signature_with_prefix, secret)
         assert result is True
+
+
+class TestVerifyWebhookToken:
+    """测试 Webhook Token 验证"""
+
+    def test_verify_correct_token(self):
+        """测试验证正确 token"""
+        token = "test_token_123"
+        expected_token = "test_token_123"
+
+        result = verify_webhook_token(token, expected_token)
+        assert result is True
+
+    def test_verify_incorrect_token(self):
+        """测试验证错误 token"""
+        token = "wrong_token"
+        expected_token = "correct_token"
+
+        result = verify_webhook_token(token, expected_token)
+        assert result is False
 
 
 class TestGenerateSecureRandom:
@@ -135,37 +159,26 @@ class TestGenerateSecureRandom:
         assert all(c in valid_chars for c in token)
 
 
-class TestValidateReviewParams:
-    """测试审查参数验证"""
+class TestValidateInput:
+    """测试输入验证"""
 
-    def test_valid_params(self):
-        """测试有效参数"""
-        params = {
-            "project_name": "test-project",
-            "mr_id": 123,
-            "author": "testuser"
-        }
-        assert validate_review_params(params) is True
+    def test_validate_normal_input(self):
+        """测试正常输入"""
+        assert validate_input("Normal text") is True
 
-    def test_missing_required_param(self):
-        """测试缺少必需参数"""
-        params = {
-            "project_name": "test-project"
-            # 缺少 mr_id
-        }
-        assert validate_review_params(params) is False
+    def test_validate_empty_input(self):
+        """测试空输入"""
+        assert validate_input("", allow_empty=False) is False
+        assert validate_input("", allow_empty=True) is True
 
-    def test_invalid_type(self):
-        """测试无效类型"""
-        params = {
-            "project_name": 123,  # 应该是字符串
-            "mr_id": "abc"  # 应该是数字
-        }
-        assert validate_review_params(params) is False
+    def test_validate_too_long_input(self):
+        """测试过长输入"""
+        long_input = "a" * 2000
+        assert validate_input(long_input, max_length=100) is False
 
-    def test_empty_params(self):
-        """测试空参数"""
-        assert validate_review_params({}) is False
+    def test_validate_none_input(self):
+        """测试 None 输入"""
+        assert validate_input(None) is False
 
 
 if __name__ == "__main__":

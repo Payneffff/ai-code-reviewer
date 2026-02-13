@@ -8,7 +8,7 @@ from src.utils.token_util import (
     count_tokens,
     estimate_tokens,
     get_model_token_limit,
-    truncate_to_tokens,
+    truncate_text_by_tokens,
 )
 
 
@@ -84,7 +84,7 @@ class TestTokenTruncation:
     def test_truncate_to_limit(self):
         """测试截断到限制"""
         text = "word " * 1000  # 约 2000 tokens
-        truncated = truncate_to_tokens(text, max_tokens=100)
+        truncated = truncate_text_by_tokens(text, max_tokens=100)
 
         original_count = estimate_tokens(text)
         truncated_count = estimate_tokens(truncated)
@@ -95,27 +95,27 @@ class TestTokenTruncation:
     def test_truncate_short_text(self):
         """测试截断短文本（不需要截断）"""
         text = "Short text"
-        truncated = truncate_to_tokens(text, max_tokens=100)
+        truncated = truncate_text_by_tokens(text, max_tokens=100)
 
         assert truncated == text
 
     def test_truncate_with_preserve_boundary(self):
         """测试保留单词边界"""
         text = "This is a sentence. This is another sentence. " * 20
-        truncated = truncate_to_tokens(text, max_tokens=50)
+        truncated = truncate_text_by_tokens(text, max_tokens=50)
 
         # 应该在句子边界截断
         assert truncated.rstrip().endswith('.') or truncated.rstrip().endswith('。')
 
     def test_truncate_empty_string(self):
         """测试截断空字符串"""
-        result = truncate_to_tokens("", max_tokens=100)
+        result = truncate_text_by_tokens("", max_tokens=100)
         assert result == ""
 
     def test_truncate_with_suffix(self):
         """测试带后缀的截断"""
         text = "word " * 1000
-        truncated = truncate_to_tokens(text, max_tokens=50, suffix="...")
+        truncated = truncate_text_by_tokens(text, max_tokens=50, suffix="...")
 
         assert truncated.endswith("...")
         estimate_count = estimate_tokens(truncated)
@@ -222,7 +222,7 @@ def function():
     def test_truncate_to_zero(self):
         """测试截断到 0"""
         text = "Some text"
-        truncated = truncate_to_tokens(text, max_tokens=0)
+        truncated = truncate_text_by_tokens(text, max_tokens=0)
         assert truncated == "" or len(truncated) < len(text)
 
     def test_calculate_cost_with_negative_tokens(self):

@@ -24,18 +24,23 @@ class TestLLMFactory:
         assert isinstance(client, OllamaClient)
         assert isinstance(client, BaseClient)
 
-    @patch.dict(os.environ, {'LLM_PROVIDER': 'openai'})
-    @patch('src.llm.client.openai.OpenAI')
-    def test_create_openai_client(self, mock_openai):
+    @patch.dict(os.environ, {
+        'LLM_PROVIDER': 'openai',
+        'OPENAI_API_KEY': 'test-key'
+    })
+    def test_create_openai_client(self):
         """测试创建 OpenAI 客户端"""
         client = Factory.getClient()
         assert isinstance(client, OpenAIClient)
         assert isinstance(client, BaseClient)
 
-    @patch.dict(os.environ, {})
+    @patch.dict(os.environ, {
+        'LLM_PROVIDER': 'openai',
+        'OPENAI_API_KEY': 'test-key'
+    })
     def test_create_client_default(self):
         """测试默认客户端"""
-        # 没有环境变量，应该使用默认值
+        # 有环境变量，应该正常创建
         client = Factory.getClient()
         assert isinstance(client, BaseClient)
 

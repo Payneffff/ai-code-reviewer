@@ -25,6 +25,7 @@ dependencies = [
     "python-dotenv",
     "pydantic",
     "typing-extensions",
+    "redis>=5.0.0",
 ]
 
 [dependency-groups]
