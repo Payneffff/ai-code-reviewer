@@ -49,12 +49,12 @@ class RedisClientManager:
             return None
 
         try:
-            # 读取配置
-            host = os.environ.get("REDIS_HOST", "localhost")
-            port = int(os.environ.get("REDIS_PORT", "6379"))
-            password = os.environ.get("REDIS_PASSWORD", "")
-            db = int(os.environ.get("REDIS_DB", "0"))
-            timeout = int(os.environ.get("REDIS_TIMEOUT", "5"))
+            # 读取配置（支持带 CACHE 后缀的配置项，回退到通用配置）
+            host = os.environ.get("REDIS_CACHE_HOST") or os.environ.get("REDIS_HOST", "localhost")
+            port = int(os.environ.get("REDIS_CACHE_PORT") or os.environ.get("REDIS_PORT", "6379"))
+            password = os.environ.get("REDIS_CACHE_PASSWORD") or os.environ.get("REDIS_PASSWORD", "")
+            db = int(os.environ.get("REDIS_CACHE_DB") or os.environ.get("REDIS_DB", "0"))
+            timeout = int(os.environ.get("REDIS_CACHE_TIMEOUT") or os.environ.get("REDIS_TIMEOUT", "5"))
             key_prefix = os.environ.get("REDIS_KEY_PREFIX", "ai_review:")
 
             # 创建连接池
