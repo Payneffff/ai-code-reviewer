@@ -4,6 +4,7 @@
 
 import asyncio
 import json
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import StreamingResponse
@@ -60,7 +61,7 @@ class FileReviewLogsResponse(BaseModel):
 
 
 @router.get("/api/projects/{project_id}/branches", summary="获取项目分支列表")
-async def get_project_branches(project_id: int, current_user: dict = Depends(get_current_user_async)) -> dict:
+async def get_project_branches(project_id: int, current_user: dict[str, Any] = Depends(get_current_user_async)) -> dict[str, Any]:
     """获取项目分支列表
 
     Args:
@@ -113,8 +114,8 @@ async def get_project_filetree(
     project_id: int,
     branch: str = Query(..., description="分支名称"),
     path: str = Query(default="", description="文件路径"),
-    current_user: dict = Depends(get_current_user_async),
-) -> dict:
+    current_user: dict[str, Any] = Depends(get_current_user_async),
+) -> dict[str, Any]:
     """获取项目文件树
 
     Args:
@@ -172,8 +173,8 @@ async def get_project_filetree(
 async def review_project_file(
     project_id: int,
     request_data: ReviewFileRequest,
-    current_user: dict = Depends(get_current_user_async),
-):
+    current_user: dict[str, Any] = Depends(get_current_user_async),
+) -> dict[str, Any]:
     """审查单个或多个文件
 
     Args:
@@ -327,8 +328,8 @@ async def review_project_file(
 async def review_project_file_stream(
     project_id: int,
     request_data: ReviewFileRequest,
-    current_user: dict = Depends(get_current_user_async),
-):
+    current_user: dict[str, Any] = Depends(get_current_user_async),
+) -> StreamingResponse:
     """流式审查单个或多个文件（SSE）
 
     实时返回审查进度和结果，每个文件完成后立即返回
@@ -521,8 +522,8 @@ async def get_file_review_logs(
     project_id: int,
     branch: str | None = Query(default=None, description="分支名称"),
     limit: int = Query(default=50, ge=MIN_PAGE_SIZE, le=MAX_PAGE_SIZE, description="限制数量"),
-    current_user: dict = Depends(get_current_user_async),
-):
+    current_user: dict[str, Any] = Depends(get_current_user_async),
+) -> dict[str, Any]:
     """获取项目的文件审查记录
 
     Args:
@@ -575,8 +576,8 @@ async def get_file_review_logs(
 
 @router.get("/api/review/queue/status", summary="获取审查队列状态")
 async def get_queue_status(
-    current_user: dict = Depends(get_current_user_async),
-) -> dict:
+    current_user: dict[str, Any] = Depends(get_current_user_async),
+) -> dict[str, Any]:
     """获取当前审查队列状态
 
     Returns:

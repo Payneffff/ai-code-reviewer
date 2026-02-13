@@ -947,7 +947,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
             logger.error(f"Error inserting project: {e}")
             raise
 
-    async def get_project(self, project_id: int):
+    async def get_project(self, project_id: int) -> ProjectEntity | None:
         """根据 ID 获取项目"""
         try:
             from src.entity.project_entity import ProjectEntity
@@ -993,7 +993,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
             logger.error(f"Error getting project: {e}")
             return None
 
-    async def get_project_by_name(self, name: str):
+    async def get_project_by_name(self, name: str) -> ProjectEntity | None:
         """根据名称获取项目"""
         try:
             from src.entity.project_entity import ProjectEntity

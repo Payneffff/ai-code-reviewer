@@ -1,4 +1,5 @@
 """
+from typing import Any
 项目管理相关路由
 """
 
@@ -49,7 +50,7 @@ async def get_projects(
     page: int = Query(default=1, ge=1, description="页码"),
     page_size: int = Query(default=DEFAULT_PAGE_SIZE, ge=MIN_PAGE_SIZE, le=MAX_PAGE_SIZE, description="每页大小"),
     search: str | None = Query(default=None, description="搜索关键词"),
-    current_user: dict = Depends(get_current_user_async),
+    current_user: dict[str, Any] = Depends(get_current_user_async),
 ):
     """获取项目列表
 
@@ -111,7 +112,7 @@ async def get_projects(
 
 
 @router.get("/api/projects/{project_id}", summary="获取项目详情")
-async def get_project_detail(project_id: int, current_user: dict = Depends(get_current_user_async)):
+async def get_project_detail(project_id: int, current_user: dict[str, Any] = Depends(get_current_user_async)):
     """获取项目详情
 
     Args:
@@ -157,7 +158,7 @@ async def get_project_detail(project_id: int, current_user: dict = Depends(get_c
 
 
 @router.get("/api/projects/{project_id}/stats", summary="获取项目统计信息")
-async def get_project_statistics(project_id: int, current_user: dict = Depends(get_current_user_async)):
+async def get_project_statistics(project_id: int, current_user: dict[str, Any] = Depends(get_current_user_async)):
     """获取项目统计信息
 
     Args:
@@ -194,7 +195,7 @@ async def get_project_reviews(
     type: str = Query(default="push", description="审查类型 (push/mr)"),
     page: int = Query(default=1, ge=1, description="页码"),
     page_size: int = Query(default=DEFAULT_PAGE_SIZE, ge=MIN_PAGE_SIZE, le=MAX_PAGE_SIZE, description="每页大小"),
-    current_user: dict = Depends(get_current_user_async),
+    current_user: dict[str, Any] = Depends(get_current_user_async),
 ):
     """获取特定项目的审查日志
 
@@ -252,7 +253,7 @@ async def get_project_reviews(
 
 @router.put("/api/projects/{project_id}/config", summary="更新项目配置")
 async def update_project_config(
-    project_id: int, request_data: UpdateProjectConfigRequest, current_user: dict = Depends(get_current_user_async)
+    project_id: int, request_data: UpdateProjectConfigRequest, current_user: dict[str, Any] = Depends(get_current_user_async)
 ):
     """更新项目配置（语言、架构等）
 

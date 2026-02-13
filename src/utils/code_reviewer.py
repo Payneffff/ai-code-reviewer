@@ -97,7 +97,7 @@ class BaseReviewer(abc.ABC):
         except Exception as e:
             logger.error(f"❌ 分类存储失败: {e}")
 
-    def classify_and_store(self, raw_review: str, file_path: str, review_log_id: int = None) -> list:
+    def classify_and_store(self, raw_review: str, file_path: str, review_log_id: int | None = None) -> list[dict[str, Any]]:
         """
         分类并存储审查结果（供外部调用的公共方法）
 
@@ -181,7 +181,7 @@ class CodeReviewer(BaseReviewer):
             "vue_vue3_ts": "vue3_typescript_review_prompt",
         }
 
-    def _map_project_config_to_prompt_key(self, project_config: dict) -> str:
+    def _map_project_config_to_prompt_key(self, project_config: dict[str, Any] | None) -> str | None:
         """
         将项目配置（语言和框架）映射到提示词 key
 
@@ -194,7 +194,7 @@ class CodeReviewer(BaseReviewer):
             project_config: 项目配置，包含 language (JSON数组) 和 architecture (JSON数组)
 
         Returns:
-            str: 提示词 key，如果无法映射则返回 None
+            str | None: 提示词 key，如果无法映射则返回 None
         """
         if not project_config:
             return None

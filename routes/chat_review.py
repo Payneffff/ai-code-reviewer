@@ -1,4 +1,5 @@
 """
+from typing import Any
 对话审查相关路由
 """
 
@@ -88,7 +89,7 @@ class SearchMessagesRequest(BaseModel):
 
 @router.post("/api/projects/{project_id}/chat/session", summary="创建对话会话")
 async def create_chat_session(
-    project_id: int, request_data: CreateSessionRequest, current_user: dict = Depends(get_current_user_async)
+    project_id: int, request_data: CreateSessionRequest, current_user: dict[str, Any] = Depends(get_current_user_async)
 ):
     """创建新的对话会话
 
@@ -134,7 +135,7 @@ async def create_chat_session(
 
 
 @router.get("/api/projects/{project_id}/chat/sessions", summary="获取对话会话列表")
-async def get_chat_sessions(project_id: int, current_user: dict = Depends(get_current_user_async)):
+async def get_chat_sessions(project_id: int, current_user: dict[str, Any] = Depends(get_current_user_async)):
     """获取项目的对话会话列表
 
     Args:
@@ -178,7 +179,7 @@ async def get_chat_history(
     session_id: str,
     limit: int = 50,
     offset: int = 0,
-    current_user: dict = Depends(get_current_user_async),
+    current_user: dict[str, Any] = Depends(get_current_user_async),
 ):
     """获取会话的历史消息（支持分页）
 
@@ -243,7 +244,7 @@ async def get_chat_history(
 
 @router.post("/api/projects/{project_id}/chat/review", summary="对话审查（SSE 流式响应）")
 async def chat_review_stream(
-    project_id: int, request_data: ChatReviewRequest, current_user: dict = Depends(get_current_user_async)
+    project_id: int, request_data: ChatReviewRequest, current_user: dict[str, Any] = Depends(get_current_user_async)
 ):
     """SSE 流式对话审查
 
@@ -439,7 +440,7 @@ async def chat_review_stream(
 
 
 @router.get("/api/projects/{project_id}/chat/latest", summary="获取最新会话")
-async def get_latest_chat_session(project_id: int, current_user: dict = Depends(get_current_user_async)):
+async def get_latest_chat_session(project_id: int, current_user: dict[str, Any] = Depends(get_current_user_async)):
     """获取用户的最新对话会话
 
     Args:
@@ -485,7 +486,7 @@ async def search_chat_messages(
     session_id: str,
     keyword: str,
     limit: int = 20,
-    current_user: dict = Depends(get_current_user_async),
+    current_user: dict[str, Any] = Depends(get_current_user_async),
 ):
     """搜索会话中的消息
 
@@ -537,7 +538,7 @@ async def search_chat_messages(
 
 @router.put("/api/chat/messages/{message_id}", summary="编辑消息")
 async def update_chat_message(
-    message_id: int, request_data: UpdateMessageRequest, current_user: dict = Depends(get_current_user_async)
+    message_id: int, request_data: UpdateMessageRequest, current_user: dict[str, Any] = Depends(get_current_user_async)
 ):
     """编辑对话消息
 
@@ -601,7 +602,7 @@ async def update_chat_message(
 
 
 @router.delete("/api/chat/messages/{message_id}", summary="删除消息")
-async def delete_chat_message(message_id: int, current_user: dict = Depends(get_current_user_async)):
+async def delete_chat_message(message_id: int, current_user: dict[str, Any] = Depends(get_current_user_async)):
     """删除对话消息
 
     Args:
@@ -661,7 +662,7 @@ async def delete_chat_message(message_id: int, current_user: dict = Depends(get_
 
 @router.put("/api/chat/sessions/{session_id}/tags", summary="更新会话标签")
 async def update_session_tags(
-    session_id: str, request_data: UpdateTagsRequest, current_user: dict = Depends(get_current_user_async)
+    session_id: str, request_data: UpdateTagsRequest, current_user: dict[str, Any] = Depends(get_current_user_async)
 ):
     """更新会话标签
 
@@ -710,7 +711,7 @@ async def update_session_tags(
 
 
 @router.get("/api/projects/{project_id}/chat/tags", summary="获取所有标签")
-async def get_all_tags(project_id: int, current_user: dict = Depends(get_current_user_async)):
+async def get_all_tags(project_id: int, current_user: dict[str, Any] = Depends(get_current_user_async)):
     """获取项目中的所有标签
 
     Args:

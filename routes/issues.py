@@ -1,4 +1,5 @@
 """
+from typing import Any
 问题管理 API
 Phase 1 - 智能问题分类与分级系统
 """
@@ -77,7 +78,7 @@ async def get_issues(
     is_false_positive: bool | None = None,
     page: int = 1,
     page_size: int = 20,
-    current_user: dict = Depends(get_current_user_async),
+    current_user: dict[str, Any] = Depends(get_current_user_async),
 ):
     """
     获取审查问题列表
@@ -147,7 +148,7 @@ async def get_issues(
 
 
 @router.get("/{issue_id}", summary="获取问题详情")
-async def get_issue(issue_id: int, current_user: dict = Depends(get_current_user_async)):
+async def get_issue(issue_id: int, current_user: dict[str, Any] = Depends(get_current_user_async)):
     """获取单个问题详情"""
     try:
         db = DatabaseFactory.create_database()
@@ -197,7 +198,7 @@ async def get_issue(issue_id: int, current_user: dict = Depends(get_current_user
 
 @router.put("/{issue_id}/false-positive", summary="标记误报")
 async def mark_false_positive(
-    issue_id: int, request: MarkFalsePositiveRequest, current_user: dict = Depends(get_current_user_async)
+    issue_id: int, request: MarkFalsePositiveRequest, current_user: dict[str, Any] = Depends(get_current_user_async)
 ) -> dict:
     """
     标记问题为误报
@@ -231,7 +232,7 @@ async def mark_false_positive(
 
 
 @router.get("/stats/summary", summary="获取问题统计")
-async def get_issue_stats(current_user: dict = Depends(get_current_user_async)):
+async def get_issue_stats(current_user: dict[str, Any] = Depends(get_current_user_async)):
     """
     获取问题统计摘要
 
@@ -286,7 +287,7 @@ async def get_issue_stats(current_user: dict = Depends(get_current_user_async)):
 
 @router.post("/rules/false-positive", summary="创建误报规则")
 async def create_false_positive_rule(
-    request: CreateFalsePositiveRuleRequest, current_user: dict = Depends(get_current_user_async)
+    request: CreateFalsePositiveRuleRequest, current_user: dict[str, Any] = Depends(get_current_user_async)
 ) -> dict:
     """
     创建误报规则
@@ -334,7 +335,7 @@ async def create_false_positive_rule(
 
 @router.get("/rules/false-positive", summary="获取误报规则列表")
 async def get_false_positive_rules(
-    project_id: int | None = None, rule_id: str | None = None, current_user: dict = Depends(get_current_user_async)
+    project_id: int | None = None, rule_id: str | None = None, current_user: dict[str, Any] = Depends(get_current_user_async)
 ) -> dict:
     """获取误报规则列表"""
     try:

@@ -1,4 +1,5 @@
 """
+from typing import Any
 用户管理相关路由
 User management routes
 """
@@ -120,7 +121,7 @@ async def login(credentials: LoginRequest):
 
 
 @router.get("/api/auth/me", summary="获取当前用户信息")
-async def get_current_user(current_user: dict = Depends(get_current_user_async)):
+async def get_current_user(current_user: dict[str, Any] = Depends(get_current_user_async)):
     """获取当前登录用户的信息"""
     try:
         user_service = get_user_service()
@@ -167,7 +168,7 @@ async def get_users(
     page: int = 1,
     page_size: int = 20,
     include_inactive: bool = False,
-    current_user: dict = Depends(get_current_user_async),
+    current_user: dict[str, Any] = Depends(get_current_user_async),
 ):
     """
     获取用户列表（仅管理员）
@@ -200,7 +201,7 @@ async def get_users(
 
 
 @router.put("/api/users/{user_id}/disable", summary="禁用用户")
-async def disable_user(user_id: int, current_user: dict = Depends(get_current_user_async)):
+async def disable_user(user_id: int, current_user: dict[str, Any] = Depends(get_current_user_async)):
     """
     禁用用户（仅管理员）
 
@@ -232,7 +233,7 @@ async def disable_user(user_id: int, current_user: dict = Depends(get_current_us
 
 
 @router.put("/api/users/{user_id}/enable", summary="启用用户")
-async def enable_user(user_id: int, current_user: dict = Depends(get_current_user_async)):
+async def enable_user(user_id: int, current_user: dict[str, Any] = Depends(get_current_user_async)):
     """
     启用用户（仅管理员）
     """
@@ -258,7 +259,7 @@ async def enable_user(user_id: int, current_user: dict = Depends(get_current_use
 
 
 @router.put("/api/users/{user_id}/reset-password", summary="重置用户密码")
-async def reset_user_password(user_id: int, current_user: dict = Depends(get_current_user_async)):
+async def reset_user_password(user_id: int, current_user: dict[str, Any] = Depends(get_current_user_async)):
     """
     重置用户密码为默认密码 123456（仅管理员）
     """
@@ -287,7 +288,7 @@ async def reset_user_password(user_id: int, current_user: dict = Depends(get_cur
 
 
 @router.put("/api/users/me/password", summary="修改自己的密码")
-async def change_my_password(request: ChangePasswordRequest, current_user: dict = Depends(get_current_user_async)):
+async def change_my_password(request: ChangePasswordRequest, current_user: dict[str, Any] = Depends(get_current_user_async)):
     """
     修改当前用户的密码
 
@@ -319,7 +320,7 @@ async def change_my_password(request: ChangePasswordRequest, current_user: dict 
 
 
 @router.get("/api/users/me/projects", summary="获取我的项目列表")
-async def get_my_projects(current_user: dict = Depends(get_current_user_async)):
+async def get_my_projects(current_user: dict[str, Any] = Depends(get_current_user_async)):
     """
     获取当前用户可访问的项目列表
 

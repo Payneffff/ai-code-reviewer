@@ -1,4 +1,5 @@
 """
+from typing import Any
 设置相关路由
 """
 
@@ -64,7 +65,7 @@ class TimezoneConfigResponse(BaseModel):
 
 @router.get("/api/settings/notification", summary="获取通知配置")
 async def get_notification_settings(
-    current_user: dict = Depends(get_current_user_async),
+    current_user: dict[str, Any] = Depends(get_current_user_async),
 ) -> NotificationSettingsResponse:
     """
     获取通知配置
@@ -120,7 +121,7 @@ async def get_notification_settings(
 
 @router.post("/api/settings/notification/test", summary="测试通知发送")
 async def test_notification(
-    request_data: TestNotificationRequest, current_user: dict = Depends(get_current_user_async)
+    request_data: TestNotificationRequest, current_user: dict[str, Any] = Depends(get_current_user_async)
 ) -> TestNotificationResponse:
     """
     测试通知发送
