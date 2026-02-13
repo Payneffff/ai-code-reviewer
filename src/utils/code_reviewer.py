@@ -10,7 +10,9 @@ from src.database.factory import DatabaseFactory
 from src.entity.issue_entity import IssueEntity
 from src.llm.factory import Factory
 from src.utils.issue_classifier import IssueClassifier
+from src.utils.language_detector import get_language_detector
 from src.utils.log import logger
+from src.utils.review_cache import get_review_cache
 from src.utils.token_util import count_tokens, truncate_text_by_tokens
 
 
@@ -30,6 +32,14 @@ class BaseReviewer(abc.ABC):
             logger.warning(f"⚠️ 分类器初始化失败: {e}")
             self.classifier = None
             self.db = None
+
+        # Phase 2: 新增 - 初始化缓存系统
+        try:
+            self.cache = get_review_cache()
+            logger.info("✅ 缓存系统初始化成功")
+        except Exception as e:
+            logger.warning(f"⚠️ 缓存系统初始化失败: {e}")
+            self.cache = None
 
     def _load_prompts(self, prompt_key: str, style="professional") -> dict[str, Any]:
         """加载提示词配置"""
@@ -159,6 +169,8 @@ class CodeReviewer(BaseReviewer):
         super().__init__(prompt_key="code_review_prompt")
         # 重新设置 client（父类也会设置，但这里需要保持兼容性）
         self.client = Factory().getClient()
+        # 初始化语言检测器
+        self.language_detector = get_language_detector()
         # 语言到提示词映射
         self.language_prompts = {
             # 基础语言
@@ -381,7 +393,7 @@ class CodeReviewer(BaseReviewer):
                 # 如果文件已结束（遇到新的diff头或文件结束标记），进行Vue版本检测
                 if line.startswith("diff --git") or (line.startswith("@@") and "vue_file_content" in locals()):
                     # 检测Vue版本和脚本类型
-                    vue_info = self._detect_vue_version_and_script_type(vue_file_content)
+                    vue_info = self.language_detector._detect_vue_version_and_script_type(vue_file_content)
                     vue_info["file"] = current_vue_file
                     vue_details.append(vue_info)
                     logger.info(
@@ -468,7 +480,7 @@ class CodeReviewer(BaseReviewer):
             logger.info(f"检测到主要编程语言: {primary_language}")
 
             # 对于Java代码，进一步检测是否为SpringBoot
-            if primary_language == "java" and self._is_springboot_project(diffs_text):
+            if primary_language == "java" and self.language_detector._is_springboot_project(diffs_text):
                 logger.info("检测到SpringBoot项目，使用SpringBoot专用审查")
                 return "springboot"
 
@@ -783,7 +795,7 @@ class CodeReviewer(BaseReviewer):
 
     def _get_appropriate_prompt(self, diffs_text: str) -> str:
         """根据代码内容选择合适的提示词"""
-        detected_lang = self._detect_language_from_diff(diffs_text)
+        detected_lang = self.language_detector.detect_from_diff(diffs_text)
         prompt_key = self.language_prompts.get(detected_lang, "code_review_prompt")
 
         # 添加详细的调试日志
@@ -897,13 +909,13 @@ class CodeReviewer(BaseReviewer):
             return "代码为空"
 
         # 在截断之前先进行语言检测，确保能正确识别文件类型
-        detected_language = self._detect_language_from_diff(changes_text)
+        detected_language = self.language_detector.detect_from_diff(changes_text)
         logger.info(f"在截断前检测到的语言: {detected_language}")
 
         # 如果从diff中检测失败，尝试从changes数据中检测
         if detected_language == "default" and original_changes_data:
             logger.info("从diff中检测语言失败，尝试从changes数据中检测")
-            detected_language = self._detect_language_from_changes(original_changes_data)
+            detected_language = self.language_detector.detect_from_changes(original_changes_data)
             logger.info(f"从changes数据中检测到的语言: {detected_language}")
 
         # 如果超长，取前REVIEW_MAX_TOKENS个token
@@ -915,7 +927,7 @@ class CodeReviewer(BaseReviewer):
             logger.info(f"代码过长，从 {tokens_count} tokens 截断到 {review_max_tokens} tokens")
             changes_text = truncate_text_by_tokens(changes_text, review_max_tokens)
             # 截断后再次检测语言，以防截断破坏了文件路径信息
-            truncated_language = self._detect_language_from_diff(changes_text)
+            truncated_language = self.language_detector.detect_from_diff(changes_text)
             logger.info(f"截断后检测到的语言: {truncated_language}")
             # 如果截断后检测不到语言，使用截断前的检测结果
             if truncated_language == "default" and detected_language != "default":
@@ -1005,13 +1017,13 @@ class CodeReviewer(BaseReviewer):
 
         # 3. 如果都没有，自动检测
         if not detected_lang:
-            detected_lang = self._detect_language_from_diff(diffs_text)
+            detected_lang = self.language_detector.detect_from_diff(diffs_text)
             logger.info(f"自动检测到的语言: {detected_lang}")
 
             # 如果从diff中检测失败，尝试从changes数据中检测
             if detected_lang == "default" and changes_data:
                 logger.info("从diff中检测语言失败，尝试从changes数据中检测")
-                detected_lang = self._detect_language_from_changes(changes_data)
+                detected_lang = self.language_detector.detect_from_changes(changes_data)
                 logger.info(f"从changes数据中检测到的语言: {detected_lang}")
 
         prompt_key = self.language_prompts.get(detected_lang, "code_review_prompt")
@@ -1020,6 +1032,16 @@ class CodeReviewer(BaseReviewer):
         logger.info(f"检测到的语言对应的提示词: {prompt_key}")
         logger.info(f"当前审查风格: {style}")
         logger.info(f"可用的语言提示词映射: {self.language_prompts}")
+
+        # 缓存检查：使用 diffs_text 和 prompt_key 生成缓存键
+        if self.cache:
+            try:
+                cached_result = self.cache.get("", diffs_text, prompt_key)
+                if cached_result:
+                    logger.info(f"✅ 缓存命中，跳过 LLM 调用")
+                    return cached_result
+            except Exception as e:
+                logger.warning(f"缓存读取失败: {e}")
 
         # 加载对应的提示词
         if prompt_key != "code_review_prompt":
@@ -1045,7 +1067,17 @@ class CodeReviewer(BaseReviewer):
                 "content": prompts["user_message"]["content"].format(diffs_text=diffs_text, commits_text=commits_text),
             },
         ]
-        return self.call_llm(messages)
+        result = self.call_llm(messages)
+
+        # 缓存存储：将结果存入缓存
+        if self.cache and result:
+            try:
+                self.cache.set("", diffs_text, result, prompt_key)
+                logger.info(f"✅ 结果已存储到缓存")
+            except Exception as e:
+                logger.warning(f"缓存存储失败: {e}")
+
+        return result
 
     def _detect_language_from_changes(self, changes_data: list) -> str:
         """从changes数据中检测主要编程语言"""
