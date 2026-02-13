@@ -12,10 +12,11 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import sessionmaker
 
 from src.database.base import BaseDatabase
+from src.database.mysql_user_async_impl import AsyncMySQLUserMixin
 from src.utils.log import logger
 
 
-class AsyncMySQLDatabase(BaseDatabase):
+class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
     """异步MySQL数据库实现 - 使用连接池和异步IO"""
 
     def __init__(
@@ -653,6 +654,1225 @@ class AsyncMySQLDatabase(BaseDatabase):
             return sorted(list(all_tags))
         except Exception as e:
             logger.error(f"异步获取所有标签失败: {e}")
+            return []
+
+    # ==================== MR/Push 审查记录方法 ====================
+
+    async def insert_mr_review_log(self, entity) -> None:
+        """插入 MR 审查记录"""
+        try:
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
+
+            try:
+                await cursor.execute(
+                    """
+                    INSERT INTO mr_review_log
+                    (project_name, author, source_branch, target_branch, updated_at,
+                     commit_messages, score, url, review_result, additions, deletions)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                """,
+                    (
+                        entity.project_name,
+                        entity.author,
+                        entity.source_branch,
+                        entity.target_branch,
+                        entity.updated_at,
+                        entity.commit_messages,
+                        entity.score,
+                        entity.url,
+                        entity.review_result,
+                        entity.additions,
+                        entity.deletions,
+                    ),
+                )
+                await conn.commit()
+            finally:
+                await cursor.close()
+                await conn.close()
+        except Exception as e:
+            logger.error(f"Error inserting MR review log: {e}")
+            raise
+
+    async def get_mr_review_logs(
+        self,
+        authors: list[str] | None = None,
+        project_names: list[str] | None = None,
+        status: str | None = None,
+        updated_at_gte: int | None = None,
+        updated_at_lte: int | None = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> tuple[pd.DataFrame, int]:
+        """查询 MR 审查记录（支持分页）"""
+        try:
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
+
+            try:
+                # 构建查询条件
+                where_clause = "WHERE 1=1"
+                params = []
+
+                if authors:
+                    placeholders = ",".join(["%s"] * len(authors))
+                    where_clause += f" AND author IN ({placeholders})"
+                    params.extend(authors)
+
+                if project_names:
+                    placeholders = ",".join(["%s"] * len(project_names))
+                    where_clause += f" AND project_name IN ({placeholders})"
+                    params.extend(project_names)
+
+                if status:
+                    where_clause += " AND status = %s"
+                    params.append(status)
+
+                if updated_at_gte is not None:
+                    where_clause += " AND updated_at >= %s"
+                    params.append(updated_at_gte)
+
+                if updated_at_lte is not None:
+                    where_clause += " AND updated_at <= %s"
+                    params.append(updated_at_lte)
+
+                # 查询总数
+                count_query = f"SELECT COUNT(*) FROM mr_review_log {where_clause}"
+                await cursor.execute(count_query, params)
+                total = (await cursor.fetchone())[0]
+
+                # 查询数据
+                query = f"""
+                    SELECT project_name, author, source_branch, target_branch, updated_at,
+                           commit_messages, score, url, review_result, additions, deletions,
+                           status, processed_by, processed_at, process_note
+                    FROM mr_review_log
+                    {where_clause}
+                    ORDER BY updated_at DESC
+                    LIMIT %s OFFSET %s
+                """
+                params.extend([limit, offset])
+                await cursor.execute(query, params)
+                rows = await cursor.fetchall()
+                columns = [desc[0] for desc in cursor.description]
+                df = pd.DataFrame(rows, columns=columns)
+
+                return df, total
+            finally:
+                await cursor.close()
+                await conn.close()
+        except Exception as e:
+            logger.error(f"Error retrieving MR review logs: {e}")
+            return pd.DataFrame(), 0
+
+    async def insert_push_review_log(self, entity) -> None:
+        """插入 Push 审查记录"""
+        try:
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
+
+            try:
+                await cursor.execute(
+                    """
+                    INSERT INTO push_review_log
+                    (project_name, author, branch, updated_at, commit_messages,
+                     score, review_result, additions, deletions, url)
+                     VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                """,
+                    (
+                        entity.project_name,
+                        entity.author,
+                        entity.branch,
+                        entity.updated_at,
+                        entity.commit_messages,
+                        entity.score,
+                        entity.review_result,
+                        entity.additions,
+                        entity.deletions,
+                        entity.url,
+                    ),
+                )
+                await conn.commit()
+            finally:
+                await cursor.close()
+                await conn.close()
+        except Exception as e:
+            logger.error(f"Error inserting push review log: {e}")
+            raise
+
+    async def get_push_review_logs(
+        self,
+        authors: list[str] | None = None,
+        project_names: list[str] | None = None,
+        status: str | None = None,
+        updated_at_gte: int | None = None,
+        updated_at_lte: int | None = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> tuple[pd.DataFrame, int]:
+        """查询 Push 审查记录（支持分页）"""
+        try:
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
+
+            try:
+                # 构建查询条件
+                where_clause = "WHERE 1=1"
+                params = []
+
+                if authors:
+                    placeholders = ",".join(["%s"] * len(authors))
+                    where_clause += f" AND author IN ({placeholders})"
+                    params.extend(authors)
+
+                if project_names:
+                    placeholders = ",".join(["%s"] * len(project_names))
+                    where_clause += f" AND project_name IN ({placeholders})"
+                    params.extend(project_names)
+
+                if status:
+                    where_clause += " AND status = %s"
+                    params.append(status)
+
+                if updated_at_gte is not None:
+                    where_clause += " AND updated_at >= %s"
+                    params.append(updated_at_gte)
+
+                if updated_at_lte is not None:
+                    where_clause += " AND updated_at <= %s"
+                    params.append(updated_at_lte)
+
+                # 查询总数
+                count_query = f"SELECT COUNT(*) FROM push_review_log {where_clause}"
+                await cursor.execute(count_query, params)
+                total = (await cursor.fetchone())[0]
+
+                # 查询数据
+                query = f"""
+                    SELECT project_name, author, branch, updated_at, commit_messages,
+                           score, url, review_result, additions, deletions,
+                           status, processed_by, processed_at, process_note
+                    FROM push_review_log
+                    {where_clause}
+                    ORDER BY updated_at DESC
+                    LIMIT %s OFFSET %s
+                """
+                params.extend([limit, offset])
+                await cursor.execute(query, params)
+                rows = await cursor.fetchall()
+                columns = [desc[0] for desc in cursor.description]
+                df = pd.DataFrame(rows, columns=columns)
+
+                return df, total
+            finally:
+                await cursor.close()
+                await conn.close()
+        except Exception as e:
+            logger.error(f"Error retrieving push review logs: {e}")
+            return pd.DataFrame(), 0
+
+    async def test_connection(self) -> bool:
+        """测试数据库连接"""
+        try:
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
+
+            try:
+                await cursor.execute("SELECT 1")
+                await cursor.fetchone()
+                return True
+            finally:
+                await cursor.close()
+                await conn.close()
+        except Exception as e:
+            logger.error(f"MySQL connection test failed: {e}")
+            return False
+
+    # ==================== 项目管理方法 ====================
+
+    async def insert_project(self, project) -> int:
+        """插入或更新项目信息"""
+        try:
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
+
+            try:
+                await cursor.execute(
+                    """
+                    INSERT INTO projects
+                    (name, url, description, avatar_url, namespace, created_at, updated_at,
+                     last_activity_at, repository_url, default_branch, developers, stats, language, architecture)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    ON DUPLICATE KEY UPDATE
+                        url = VALUES(url),
+                        description = VALUES(description),
+                        avatar_url = VALUES(avatar_url),
+                        namespace = VALUES(namespace),
+                        updated_at = VALUES(updated_at),
+                        last_activity_at = VALUES(last_activity_at),
+                        repository_url = VALUES(repository_url),
+                        default_branch = VALUES(default_branch),
+                        developers = VALUES(developers),
+                        stats = VALUES(stats),
+                        language = VALUES(language),
+                        architecture = VALUES(architecture)
+                """,
+                    (
+                        project.name,
+                        project.url,
+                        project.description,
+                        project.avatar_url,
+                        project.namespace,
+                        project.created_at,
+                        project.updated_at,
+                        project.last_activity_at,
+                        project.repository_url,
+                        project.default_branch,
+                        json.dumps(project.developers, ensure_ascii=False),
+                        json.dumps(project.stats, ensure_ascii=False),
+                        project.language,
+                        project.architecture,
+                    ),
+                )
+                await conn.commit()
+                # 获取插入/更新的项目 ID
+                await cursor.execute("SELECT id FROM projects WHERE name = %s", (project.name,))
+                result = await cursor.fetchone()
+                return result[0] if result else 0
+            finally:
+                await cursor.close()
+                await conn.close()
+        except Exception as e:
+            logger.error(f"Error inserting project: {e}")
+            raise
+
+    async def get_project(self, project_id: int):
+        """根据 ID 获取项目"""
+        try:
+            from src.entity.project_entity import ProjectEntity
+
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
+
+            try:
+                await cursor.execute(
+                    """
+                    SELECT id, name, url, description, avatar_url, namespace,
+                           created_at, updated_at, last_activity_at,
+                           repository_url, default_branch, developers, stats, language, architecture
+                    FROM projects
+                    WHERE id = %s
+                """,
+                    (project_id,),
+                )
+                row = await cursor.fetchone()
+                if row:
+                    return ProjectEntity(
+                        id=row[0],
+                        name=row[1],
+                        url=row[2],
+                        description=row[3],
+                        avatar_url=row[4],
+                        namespace=row[5],
+                        created_at=row[6],
+                        updated_at=row[7],
+                        last_activity_at=row[8],
+                        repository_url=row[9],
+                        default_branch=row[10],
+                        developers=json.loads(row[11]) if row[11] else [],
+                        stats=json.loads(row[12]) if row[12] else {},
+                        language=row[13],
+                        architecture=row[14],
+                    )
+                return None
+            finally:
+                await cursor.close()
+                await conn.close()
+        except Exception as e:
+            logger.error(f"Error getting project: {e}")
+            return None
+
+    async def get_project_by_name(self, name: str):
+        """根据名称获取项目"""
+        try:
+            from src.entity.project_entity import ProjectEntity
+
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
+
+            try:
+                await cursor.execute(
+                    """
+                    SELECT id, name, url, description, avatar_url, namespace,
+                           created_at, updated_at, last_activity_at,
+                           repository_url, default_branch, developers, stats, language, architecture
+                    FROM projects
+                    WHERE name = %s
+                """,
+                    (name,),
+                )
+                row = await cursor.fetchone()
+                if row:
+                    return ProjectEntity(
+                        id=row[0],
+                        name=row[1],
+                        url=row[2],
+                        description=row[3],
+                        avatar_url=row[4],
+                        namespace=row[5],
+                        created_at=row[6],
+                        updated_at=row[7],
+                        last_activity_at=row[8],
+                        repository_url=row[9],
+                        default_branch=row[10],
+                        developers=json.loads(row[11]) if row[11] else [],
+                        stats=json.loads(row[12]) if row[12] else {},
+                        language=row[13],
+                        architecture=row[14],
+                    )
+                return None
+            finally:
+                await cursor.close()
+                await conn.close()
+        except Exception as e:
+            logger.error(f"Error getting project by name: {e}")
+            return None
+
+    async def list_projects(self, limit: int = 50, offset: int = 0, search: str | None = None) -> tuple[pd.DataFrame, int]:
+        """获取项目列表"""
+        try:
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
+
+            try:
+                # 查询总数
+                count_query = "SELECT COUNT(*) FROM projects"
+                count_params = []
+
+                if search:
+                    count_query += " WHERE name LIKE %s"
+                    count_params.append(f"%{search}%")
+
+                await cursor.execute(count_query, count_params)
+                total = (await cursor.fetchone())[0]
+
+                # 查询数据
+                query = """
+                    SELECT id, name, url, description, avatar_url, namespace,
+                           created_at, updated_at, last_activity_at,
+                           repository_url, default_branch, developers, stats, language, architecture
+                    FROM projects
+                """
+                params = []
+
+                if search:
+                    query += " WHERE name LIKE %s"
+                    params.append(f"%{search}%")
+
+                query += " ORDER BY updated_at DESC LIMIT %s OFFSET %s"
+                params.extend([limit, offset])
+
+                await cursor.execute(query, params)
+                rows = await cursor.fetchall()
+                columns = [desc[0] for desc in cursor.description]
+                df = pd.DataFrame(rows, columns=columns)
+
+                return df, total
+            finally:
+                await cursor.close()
+                await conn.close()
+        except Exception as e:
+            logger.error(f"Error listing projects: {e}")
+            return pd.DataFrame(), 0
+
+    async def update_project(self, project) -> bool:
+        """更新项目信息"""
+        try:
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
+
+            try:
+                await cursor.execute(
+                    """
+                    UPDATE projects
+                    SET url = %s, description = %s, avatar_url = %s, namespace = %s,
+                        updated_at = %s, last_activity_at = %s, repository_url = %s,
+                        default_branch = %s, developers = %s, stats = %s, language = %s, architecture = %s
+                    WHERE id = %s
+                """,
+                    (
+                        project.url,
+                        project.description,
+                        project.avatar_url,
+                        project.namespace,
+                        project.updated_at,
+                        project.last_activity_at,
+                        project.repository_url,
+                        project.default_branch,
+                        json.dumps(project.developers, ensure_ascii=False),
+                        json.dumps(project.stats, ensure_ascii=False),
+                        project.language,
+                        project.architecture,
+                        project.id,
+                    ),
+                )
+                await conn.commit()
+                return cursor.rowcount > 0
+            finally:
+                await cursor.close()
+                await conn.close()
+        except Exception as e:
+            logger.error(f"Error updating project: {e}")
+            return False
+
+    async def get_project_stats(self, project_id: int) -> dict:
+        """获取项目统计信息"""
+        try:
+            from src.entity.project_entity import ProjectEntity
+
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
+
+            try:
+                # 获取项目基本信息
+                project = await self.get_project(project_id)
+                if not project:
+                    return {}
+
+                # 从 MR 审查记录统计
+                await cursor.execute(
+                    """
+                    SELECT
+                        COUNT(*) as review_count,
+                        COALESCE(AVG(score), 0) as average_score,
+                        COALESCE(SUM(additions), 0) as total_additions,
+                        COALESCE(SUM(deletions), 0) as total_deletions,
+                        COUNT(DISTINCT author) as author_count
+                    FROM mr_review_log
+                    WHERE project_name = %s
+                """,
+                    (project.name,),
+                )
+                mr_stats = await cursor.fetchone()
+
+                # 从 Push 审查记录统计
+                await cursor.execute(
+                    """
+                    SELECT
+                        COUNT(*) as review_count,
+                        COALESCE(AVG(score), 0) as average_score,
+                        COALESCE(SUM(additions), 0) as total_additions,
+                        COALESCE(SUM(deletions), 0) as total_deletions,
+                        COUNT(DISTINCT author) as author_count
+                    FROM push_review_log
+                    WHERE project_name = %s
+                """,
+                    (project.name,),
+                )
+                push_stats = await cursor.fetchone()
+
+                # 合并统计
+                total_reviews = (mr_stats[0] or 0) + (push_stats[0] or 0)
+                weighted_avg = 0
+                if total_reviews > 0:
+                    mr_avg = mr_stats[1] or 0
+                    push_avg = push_stats[1] or 0
+                    mr_count = mr_stats[0] or 0
+                    push_count = push_stats[0] or 0
+                    weighted_avg = (mr_avg * mr_count + push_avg * push_count) / total_reviews
+
+                return {
+                    "review_count": total_reviews,
+                    "average_score": round(weighted_avg, 2) if weighted_avg else 0,
+                    "total_additions": (mr_stats[2] or 0) + (push_stats[2] or 0),
+                    "total_deletions": (mr_stats[3] or 0) + (push_stats[3] or 0),
+                    "total_lines": (mr_stats[2] or 0)
+                    + (push_stats[2] or 0)
+                    + (mr_stats[3] or 0)
+                    + (push_stats[3] or 0),
+                    "author_count": max(mr_stats[4] or 0, push_stats[4] or 0),
+                    "mr_review_count": mr_stats[0] or 0,
+                    "push_review_count": push_stats[0] or 0,
+                }
+            finally:
+                await cursor.close()
+                await conn.close()
+        except Exception as e:
+            logger.error(f"Error getting project stats: {e}")
+            return {}
+
+    async def batch_get_project_stats(self, project_ids: list[int]) -> dict[int, dict]:
+        """批量获取项目统计信息（优化 N+1 查询）"""
+        try:
+            if not project_ids:
+                return {}
+
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
+
+            try:
+                # 首先获取项目名称映射
+                project_name_map = {}
+                placeholders = ",".join(["%s"] * len(project_ids))
+                await cursor.execute(
+                    f"""
+                    SELECT id, name FROM projects WHERE id IN ({placeholders})
+                """,
+                    tuple(project_ids),
+                )
+
+                for row in await cursor.fetchall():
+                    project_name_map[row[0]] = row[1]
+
+                if not project_name_map:
+                    return {}
+
+                # 批量查询 MR 审查统计
+                mr_query = f"""
+                    SELECT
+                        project_name,
+                        COUNT(*) as review_count,
+                        COALESCE(AVG(score), 0) as average_score,
+                        COALESCE(SUM(additions), 0) as total_additions,
+                        COALESCE(SUM(deletions), 0) as total_deletions,
+                        COUNT(DISTINCT author) as author_count
+                    FROM mr_review_log
+                    WHERE project_name IN ({','.join(['%s'] * len(project_name_map.values()))})
+                    GROUP BY project_name
+                """
+                await cursor.execute(mr_query, list(project_name_map.values()))
+                mr_stats_map = {row[0]: row for row in await cursor.fetchall()}
+
+                # 批量查询 Push 审查统计
+                push_query = f"""
+                    SELECT
+                        project_name,
+                        COUNT(*) as review_count,
+                        COALESCE(AVG(score), 0) as average_score,
+                        COALESCE(SUM(additions), 0) as total_additions,
+                        COALESCE(SUM(deletions), 0) as total_deletions,
+                        COUNT(DISTINCT author) as author_count
+                    FROM push_review_log
+                    WHERE project_name IN ({','.join(['%s'] * len(project_name_map.values()))})
+                    GROUP BY project_name
+                """
+                await cursor.execute(push_query, list(project_name_map.values()))
+                push_stats_map = {row[0]: row for row in await cursor.fetchall()}
+
+                # 组合结果
+                result = {}
+                for project_id, project_name in project_name_map.items():
+                    mr_stats = mr_stats_map.get(project_name, [0, 0, 0, 0, 0, 0])
+                    push_stats = push_stats_map.get(project_name, [0, 0, 0, 0, 0, 0])
+
+                    total_reviews = (mr_stats[1] or 0) + (push_stats[1] or 0)
+                    weighted_avg = 0
+                    if total_reviews > 0:
+                        mr_avg = mr_stats[2] or 0
+                        push_avg = push_stats[2] or 0
+                        mr_count = mr_stats[1] or 0
+                        push_count = push_stats[1] or 0
+                        weighted_avg = (mr_avg * mr_count + push_avg * push_count) / total_reviews
+
+                    result[project_id] = {
+                        "review_count": total_reviews,
+                        "average_score": round(weighted_avg, 2) if weighted_avg else 0,
+                        "total_additions": (mr_stats[3] or 0) + (push_stats[3] or 0),
+                        "total_deletions": (mr_stats[4] or 0) + (push_stats[4] or 0),
+                        "total_lines": (mr_stats[3] or 0)
+                        + (push_stats[3] or 0)
+                        + (mr_stats[4] or 0)
+                        + (push_stats[4] or 0),
+                        "author_count": max(mr_stats[5] or 0, push_stats[5] or 0),
+                        "mr_review_count": mr_stats[1] or 0,
+                        "push_review_count": push_stats[1] or 0,
+                    }
+
+                return result
+            finally:
+                await cursor.close()
+                await conn.close()
+        except Exception as e:
+            logger.error(f"Error batch getting project stats: {e}")
+            return {}
+
+    # ==================== 文件审查和问题管理方法 ====================
+
+    async def get_review_log_detail(self, review_type: str, log_id: int) -> dict | None:
+        """获取审查记录详情"""
+        try:
+            conn = await self._get_connection()
+            cursor = await conn.cursor(aiomysql.DictCursor)
+
+            try:
+                if review_type == "mr":
+                    query = "SELECT * FROM mr_review_log WHERE id = %s"
+                elif review_type == "push":
+                    query = "SELECT * FROM push_review_log WHERE id = %s"
+                elif review_type == "file":
+                    query = "SELECT * FROM file_review_log WHERE id = %s"
+                else:
+                    return None
+
+                await cursor.execute(query, (log_id,))
+                row = await cursor.fetchone()
+
+                if not row:
+                    return None
+
+                # 解析 JSON 字段
+                detail = dict(row)
+                if review_type == "file" and "file_paths" in detail:
+                    try:
+                        detail["file_paths"] = json.loads(detail["file_paths"])
+                    except (json.JSONDecodeError, TypeError, KeyError):
+                        detail["file_paths"] = []
+
+                # 对于文件审查，将 user_id 映射为 author（保持与其他类型一致）
+                if review_type == "file" and "user_id" in detail:
+                    detail["author"] = detail["user_id"]
+
+                return detail
+            finally:
+                await cursor.close()
+                await conn.close()
+        except Exception as e:
+            logger.error(f"Error getting review log detail: {e}")
+            return None
+
+    async def insert_file_review_log(
+        self,
+        project_id: int,
+        project_name: str,
+        user_id: str,
+        branch: str,
+        file_paths: list[str],
+        review_result: str,
+        score: float,
+        additions: int = 0,
+        deletions: int = 0,
+        created_at: int | None = None,
+    ) -> int:
+        """插入文件审查记录"""
+        try:
+            from datetime import datetime, timezone
+
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
+
+            try:
+                if created_at is None:
+                    created_at = int(datetime.now(timezone.utc).timestamp())
+
+                file_paths_json = json.dumps(file_paths) if isinstance(file_paths, (list, dict)) else str(file_paths)
+
+                await cursor.execute(
+                    """
+                    INSERT INTO file_review_log
+                    (project_id, project_name, user_id, branch, file_paths,
+                     review_result, score, file_count, additions, deletions, created_at)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                """,
+                    (
+                        project_id,
+                        project_name,
+                        user_id,
+                        branch,
+                        file_paths_json,
+                        review_result,
+                        score,
+                        len(file_paths) if isinstance(file_paths, (list, tuple)) else 0,
+                        additions,
+                        deletions,
+                        created_at,
+                    ),
+                )
+                await conn.commit()
+                return cursor.lastrowid
+            finally:
+                await cursor.close()
+                await conn.close()
+        except Exception as e:
+            logger.error(f"Error inserting file review log: {e}")
+            logger.error(f"Params: project_id={project_id}, user_id={user_id}, file_paths={file_paths}")
+            raise
+
+    async def get_file_review_logs(
+        self,
+        project_id: int | None = None,
+        user_id: str | None = None,
+        branch: str | None = None,
+        status: str | None = None,
+        project_names: list[str] | None = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> tuple[pd.DataFrame, int]:
+        """获取文件审查记录（支持分页）"""
+        try:
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
+
+            try:
+                # 构建查询条件
+                where_clause = "WHERE 1=1"
+                params = []
+
+                if project_id is not None:
+                    where_clause += " AND project_id = %s"
+                    params.append(project_id)
+
+                if user_id:
+                    where_clause += " AND user_id = %s"
+                    params.append(user_id)
+
+                if branch:
+                    where_clause += " AND branch = %s"
+                    params.append(branch)
+
+                if status:
+                    where_clause += " AND status = %s"
+                    params.append(status)
+
+                if project_names:
+                    placeholders = ",".join(["%s"] * len(project_names))
+                    where_clause += f" AND project_name IN ({placeholders})"
+                    params.extend(project_names)
+
+                # 查询总数
+                count_query = f"SELECT COUNT(*) FROM file_review_log {where_clause}"
+                await cursor.execute(count_query, params)
+                total = (await cursor.fetchone())[0]
+
+                # 查询数据
+                query = f"""
+                    SELECT id, project_id, project_name, user_id AS author, branch, file_paths,
+                           review_result, score, file_count, additions, deletions, created_at,
+                           status, processed_by, processed_at, process_note
+                    FROM file_review_log
+                    {where_clause}
+                    ORDER BY created_at DESC
+                    LIMIT %s OFFSET %s
+                """
+                params.extend([limit, offset])
+
+                await cursor.execute(query, params)
+                rows = await cursor.fetchall()
+                columns = [desc[0] for desc in cursor.description]
+                df = pd.DataFrame(rows, columns=columns)
+
+                # 解析 JSON 字段
+                if "file_paths" in df.columns:
+                    df["file_paths"] = df["file_paths"].apply(lambda x: json.loads(x) if x else [])
+
+                return df, total
+            finally:
+                await cursor.close()
+                await conn.close()
+        except Exception as e:
+            logger.error(f"Error getting file review logs: {e}")
+            return pd.DataFrame(), 0
+
+    async def update_review_log_status(
+        self, review_type: str, log_id: int, status: str, processed_by: str, process_note: str | None = None
+    ) -> bool:
+        """更新审查日志的处理状态"""
+        try:
+            from datetime import datetime, timezone
+
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
+
+            try:
+                # 确定表名
+                if review_type == "mr":
+                    table = "mr_review_log"
+                elif review_type == "push":
+                    table = "push_review_log"
+                elif review_type == "file":
+                    table = "file_review_log"
+                else:
+                    logger.error(f"Invalid review type: {review_type}")
+                    return False
+
+                # 获取当前时间戳
+                processed_at = int(datetime.now(timezone.utc).timestamp())
+
+                # 更新记录
+                await cursor.execute(
+                    f"""
+                    UPDATE {table}
+                    SET status = %s, processed_by = %s, processed_at = %s, process_note = %s
+                    WHERE id = %s
+                """,
+                    (status, processed_by, processed_at, process_note, log_id),
+                )
+
+                await conn.commit()
+
+                if cursor.rowcount > 0:
+                    logger.info(f"Updated {table} record {log_id} status to {status} by {processed_by}")
+                    return True
+                else:
+                    logger.warning(f"No {table} record found with id {log_id}")
+                    return False
+            finally:
+                await cursor.close()
+                await conn.close()
+        except Exception as e:
+            logger.error(f"Error updating review log status: {e}")
+            return False
+
+    async def insert_review_issues(self, issues: list) -> None:
+        """批量插入审查问题"""
+        try:
+            from src.entity.issue_entity import IssueEntity
+
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
+
+            try:
+                for issue in issues:
+                    if not isinstance(issue, IssueEntity):
+                        logger.warning(f"Skipping non-IssueEntity object: {type(issue)}")
+                        continue
+
+                    await cursor.execute(
+                        """
+                        INSERT INTO review_issues (
+                            review_log_id, issue_type, severity, rule_id,
+                            title, description, file_path, line_number,
+                            suggestion, confidence, is_false_positive,
+                            created_at, updated_at
+                        ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    """,
+                        (
+                            issue.review_log_id,
+                            issue.issue_type,
+                            issue.severity,
+                            issue.rule_id,
+                            issue.title,
+                            issue.description,
+                            issue.file_path,
+                            issue.line_number,
+                            issue.suggestion,
+                            issue.confidence,
+                            1 if issue.is_false_positive else 0,
+                            issue.created_at,
+                            issue.updated_at,
+                        ),
+                    )
+
+                await conn.commit()
+                logger.info(f"Inserted {len(issues)} review issues")
+            finally:
+                await cursor.close()
+                await conn.close()
+        except Exception as e:
+            logger.error(f"Error inserting review issues: {e}")
+            raise
+
+    async def get_review_issues(
+        self,
+        review_log_id: int | None = None,
+        issue_type: str | None = None,
+        severity: str | None = None,
+        is_false_positive: bool | None = None,
+        limit: int = 100,
+        offset: int = 0,
+    ) -> tuple[pd.DataFrame, int]:
+        """查询审查问题"""
+        try:
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
+
+            try:
+                query = "SELECT * FROM review_issues WHERE 1=1"
+                params = []
+
+                if review_log_id is not None:
+                    query += " AND review_log_id = %s"
+                    params.append(review_log_id)
+
+                if issue_type is not None:
+                    query += " AND issue_type = %s"
+                    params.append(issue_type)
+
+                if severity is not None:
+                    query += " AND severity = %s"
+                    params.append(severity)
+
+                if is_false_positive is not None:
+                    query += " AND is_false_positive = %s"
+                    params.append(1 if is_false_positive else 0)
+
+                # 获取总数
+                count_query = query.replace("SELECT *", "SELECT COUNT(*)")
+                await cursor.execute(count_query, params)
+                total = (await cursor.fetchone())[0]
+
+                # 分页查询
+                query += " ORDER BY created_at DESC LIMIT %s OFFSET %s"
+                params.extend([limit, offset])
+
+                await cursor.execute(query, params)
+                rows = await cursor.fetchall()
+                columns = [desc[0] for desc in cursor.description]
+                df = pd.DataFrame(rows, columns=columns)
+
+                return df, total
+            finally:
+                await cursor.close()
+                await conn.close()
+        except Exception as e:
+            logger.error(f"Error getting review issues: {e}")
+            return pd.DataFrame(), 0
+
+    async def mark_false_positive(self, issue_id: int, is_false_positive: bool) -> None:
+        """标记误报"""
+        try:
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
+
+            try:
+                await cursor.execute(
+                    """
+                    UPDATE review_issues
+                    SET is_false_positive = %s, updated_at = %s
+                    WHERE id = %s
+                """,
+                    (1 if is_false_positive else 0, int(time.time()), issue_id),
+                )
+                await conn.commit()
+                logger.info(f"Marked issue {issue_id} as false_positive={is_false_positive}")
+            finally:
+                await cursor.close()
+                await conn.close()
+        except Exception as e:
+            logger.error(f"Error marking false positive: {e}")
+            raise
+
+    async def insert_false_positive_rule(self, rule) -> int:
+        """插入误报规则"""
+        try:
+            from src.entity.issue_entity import FalsePositiveRuleEntity
+
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
+
+            try:
+                await cursor.execute(
+                    """
+                    INSERT INTO false_positive_rules (
+                        project_id, rule_id, file_pattern,
+                        line_pattern, created_by, created_at
+                    ) VALUES (%s, %s, %s, %s, %s, %s)
+                """,
+                    (
+                        rule.project_id,
+                        rule.rule_id,
+                        rule.file_pattern,
+                        rule.line_pattern,
+                        rule.created_by,
+                        rule.created_at,
+                    ),
+                )
+
+                await conn.commit()
+                rule_id = cursor.lastrowid
+                logger.info(f"Inserted false positive rule {rule_id}")
+                return rule_id
+            finally:
+                await cursor.close()
+                await conn.close()
+        except Exception as e:
+            logger.error(f"Error inserting false positive rule: {e}")
+            raise
+
+    async def get_false_positive_rules(self, project_id: int | None = None, rule_id: str | None = None) -> pd.DataFrame:
+        """查询误报规则"""
+        try:
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
+
+            try:
+                query = "SELECT * FROM false_positive_rules WHERE 1=1"
+                params = []
+
+                if project_id is not None:
+                    query += " AND project_id = %s"
+                    params.append(project_id)
+
+                if rule_id is not None:
+                    query += " AND rule_id = %s"
+                    params.append(rule_id)
+
+                await cursor.execute(query, params)
+                rows = await cursor.fetchall()
+                columns = [desc[0] for desc in cursor.description]
+                return pd.DataFrame(rows, columns=columns)
+            finally:
+                await cursor.close()
+                await conn.close()
+        except Exception as e:
+            logger.error(f"Error getting false positive rules: {e}")
+            return pd.DataFrame()
+
+    # ==================== 报告记录相关方法 ====================
+
+    async def insert_report_record(self, entity) -> int:
+        """插入报告记录"""
+        try:
+            from src.entity.report_entity import ReportEntity
+
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
+
+            try:
+                await cursor.execute(
+                    """
+                    INSERT INTO report_records
+                    (report_type, report_title, report_content, start_time, end_time, generated_at, summary, file_path, status)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                """,
+                    (
+                        entity.report_type,
+                        entity.report_title,
+                        entity.report_content,
+                        entity.start_time,
+                        entity.end_time,
+                        entity.generated_at,
+                        entity.summary,
+                        entity.file_path,
+                        entity.status,
+                    ),
+                )
+                await conn.commit()
+                return cursor.lastrowid
+            finally:
+                await cursor.close()
+                await conn.close()
+        except Exception as e:
+            logger.error(f"Error inserting report record: {e}")
+            raise
+
+    async def get_report_record(self, report_id: int) -> dict | None:
+        """根据 ID 获取报告记录"""
+        try:
+            conn = await self._get_connection()
+            cursor = await conn.cursor(aiomysql.DictCursor)
+
+            try:
+                await cursor.execute("SELECT * FROM report_records WHERE id = %s", (report_id,))
+                row = await cursor.fetchone()
+
+                if row:
+                    return dict(row)
+                return None
+            finally:
+                await cursor.close()
+                await conn.close()
+        except Exception as e:
+            logger.error(f"Error getting report record: {e}")
+            return None
+
+    async def get_report_records(
+        self,
+        report_type: str | None = None,
+        start_time_gte: int | None = None,
+        start_time_lte: int | None = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> tuple[pd.DataFrame, int]:
+        """查询报告记录列表（支持分页）"""
+        try:
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
+
+            try:
+                # 构建查询条件
+                where_clause = "WHERE 1=1"
+                params = []
+
+                if report_type:
+                    where_clause += " AND report_type = %s"
+                    params.append(report_type)
+
+                if start_time_gte:
+                    where_clause += " AND generated_at >= %s"
+                    params.append(start_time_gte)
+
+                if start_time_lte:
+                    where_clause += " AND generated_at <= %s"
+                    params.append(start_time_lte)
+
+                # 查询总数
+                count_query = f"SELECT COUNT(*) FROM report_records {where_clause}"
+                await cursor.execute(count_query, params)
+                total = (await cursor.fetchone())[0]
+
+                # 查询数据
+                data_query = f"""
+                    SELECT * FROM report_records
+                    {where_clause}
+                    ORDER BY generated_at DESC
+                    LIMIT %s OFFSET %s
+                """
+                params.extend([limit, offset])
+
+                await cursor.execute(data_query, params)
+                rows = await cursor.fetchall()
+                columns = [desc[0] for desc in cursor.description]
+                df = pd.DataFrame(rows, columns=columns)
+
+                return df, total
+            finally:
+                await cursor.close()
+                await conn.close()
+        except Exception as e:
+            logger.error(f"Error getting report records: {e}")
+            return pd.DataFrame(), 0
+
+    async def get_latest_report(self, report_type: str) -> dict | None:
+        """获取指定类型的最新报告"""
+        try:
+            conn = await self._get_connection()
+            cursor = await conn.cursor(aiomysql.DictCursor)
+
+            try:
+                await cursor.execute(
+                    """
+                    SELECT * FROM report_records
+                    WHERE report_type = %s
+                    ORDER BY generated_at DESC
+                    LIMIT 1
+                """,
+                    (report_type,),
+                )
+                row = await cursor.fetchone()
+
+                if row:
+                    return dict(row)
+                return None
+            finally:
+                await cursor.close()
+                await conn.close()
+        except Exception as e:
+            logger.error(f"Error getting latest report: {e}")
+            return None
+
+    async def get_all_tags(self, project_id: int, user_id: str) -> list[str]:
+        """获取用户在项目中的所有标签"""
+        try:
+            sessions = await self.get_chat_sessions(project_id=project_id, user_id=user_id, limit=1000)
+
+            all_tags = set()
+            for session in sessions:
+                tags = session.get("tags", [])
+                all_tags.update(tags)
+
+            return sorted(list(all_tags))
+        except Exception as e:
+            logger.error(f"Error getting all tags: {e}")
             return []
 
     async def close(self) -> None:
