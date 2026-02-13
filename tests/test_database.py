@@ -10,7 +10,7 @@ from unittest.mock import Mock, patch
 import pytest
 
 from src.database.factory import DatabaseFactory
-from src.database.mysql_impl import MySQLDatabase
+from src.database.mysql_impl import AsyncMySQLDatabase
 from src.database.sqlite_impl import SQLiteDatabase
 
 
@@ -40,7 +40,7 @@ class TestDatabaseFactory:
         db = DatabaseFactory.create_database()
 
         assert db is not None
-        assert isinstance(db, MySQLDatabase)
+        assert isinstance(db, AsyncMySQLDatabase)
 
     @patch.dict(os.environ, {'DB_TYPE': 'sqlite', 'DB_PATH': ':memory:'})
     def test_database_singleton(self):
@@ -387,8 +387,8 @@ class TestSQLiteDatabase:
         assert conn is not None
 
 
-class TestMySQLDatabase:
-    """MySQLDatabase 测试"""
+class TestAsyncMySQLDatabase:
+    """AsyncMySQLDatabase 测试"""
 
     @patch('src.database.mysql_impl.pymysql')
     def test_mysql_init(self, mock_pymysql):
@@ -396,7 +396,7 @@ class TestMySQLDatabase:
         mock_connection = Mock()
         mock_pymysql.connect.return_value = mock_connection
 
-        db = MySQLDatabase(
+        db = AsyncMySQLDatabase(
             host="localhost",
             port=3306,
             user="root",
@@ -415,7 +415,7 @@ class TestMySQLDatabase:
         mock_connection = Mock()
         mock_pymysql.connect.return_value = mock_connection
 
-        db = MySQLDatabase(
+        db = AsyncMySQLDatabase(
             host="localhost",
             port=3306,
             user="root",
@@ -433,7 +433,7 @@ class TestMySQLDatabase:
         """测试 MySQL 连接错误"""
         mock_pymysql.connect.side_effect = Exception("Connection failed")
 
-        db = MySQLDatabase(
+        db = AsyncMySQLDatabase(
             host="localhost",
             port=3306,
             user="root",
@@ -453,7 +453,7 @@ class TestMySQLDatabase:
         mock_connection.cursor.return_value = mock_cursor
         mock_pymysql.connect.return_value = mock_connection
 
-        db = MySQLDatabase(
+        db = AsyncMySQLDatabase(
             host="localhost",
             port=3306,
             user="root",
@@ -476,7 +476,7 @@ class TestMySQLDatabase:
         mock_connection.insert_id = 1
         mock_pymysql.connect.return_value = mock_connection
 
-        db = MySQLDatabase(
+        db = AsyncMySQLDatabase(
             host="localhost",
             port=3306,
             user="root",
@@ -500,7 +500,7 @@ class TestMySQLDatabase:
         mock_connection = Mock()
         mock_pymysql.connect.return_value = mock_connection
 
-        db = MySQLDatabase(
+        db = AsyncMySQLDatabase(
             host="localhost",
             port=3306,
             user="root",
@@ -545,7 +545,7 @@ class TestDatabaseMigrations:
         mock_connection.cursor.return_value = mock_cursor
         mock_pymysql.connect.return_value = mock_connection
 
-        db = MySQLDatabase(
+        db = AsyncMySQLDatabase(
             host="localhost",
             port=3306,
             user="root",
