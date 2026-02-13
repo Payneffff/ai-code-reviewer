@@ -71,7 +71,7 @@ async def get_review_logs(
     updated_at_gte: int | None = Query(default=None, description="更新时间起始（时间戳）"),
     updated_at_lte: int | None = Query(default=None, description="更新时间结束（时间戳）"),
     current_user: dict[str, Any] = Depends(get_current_user_async),
-) -> AppResponseModel:
+):
     """
     获取审查日志数据（支持分页）
 
@@ -228,7 +228,7 @@ async def get_review_log_detail(
     log_id: int,
     type: str = Query(default="mr", description="审查类型 (mr/push/file)"),
     current_user: dict[str, Any] = Depends(get_current_user_async),
-) -> AppResponseModel:
+):
     """
     获取审查记录详情
 
@@ -297,7 +297,7 @@ async def update_review_log_status(
     log_id: int,
     request_data: UpdateReviewLogStatusRequest,
     current_user: dict[str, Any] = Depends(get_current_user_async),
-) -> AppResponseModel:
+):
     """
     更新审查日志的处理状态
 
@@ -382,7 +382,7 @@ async def get_review_stats(
     updated_at_gte: int | None = Query(default=None, description="更新时间起始"),
     updated_at_lte: int | None = Query(default=None, description="更新时间结束"),
     current_user: dict[str, Any] = Depends(get_current_user_async),
-) -> AppResponseModel:
+):
     """
     获取统计数据用于图表
 
@@ -487,7 +487,7 @@ async def get_review_trends(
     days: int = Query(default=DEFAULT_DAYS, ge=MIN_DAYS, le=MAX_DAYS, description="天数"),
     interval: str = Query(default="daily", description="时间间隔 (daily/weekly)"),
     current_user: dict[str, Any] = Depends(get_current_user_async),
-) -> AppResponseModel:
+):
     """
     获取审查趋势分析数据
 
@@ -539,7 +539,7 @@ async def get_project_quality_summary(
     project_name: str,
     days: int = Query(default=30, ge=1, description="天数"),
     current_user: dict[str, Any] = Depends(get_current_user_async),
-) -> AppResponseModel:
+):
     """
     获取项目质量摘要
 
@@ -583,7 +583,7 @@ async def get_author_performance(
     author: str,
     days: int = Query(default=30, ge=1, description="天数"),
     current_user: dict[str, Any] = Depends(get_current_user_async),
-) -> AppResponseModel:
+):
     """
     获取作者绩效统计
 
@@ -622,7 +622,7 @@ async def get_author_performance(
 async def get_filter_options(
     type: str = Query(default="push", description="审查类型 (push/mr/file)"),
     current_user: dict[str, Any] = Depends(get_current_user_async),
-) -> AppResponseModel:
+):
     """
     获取所有可用的筛选选项（用户名和项目名）
 
@@ -677,7 +677,7 @@ async def get_statistics(
     limit: int = Query(default=DEFAULT_LIMIT, ge=MIN_PAGE_SIZE, le=MAX_LIMIT, description="限制数量"),
     interval: str = Query(default="daily", description="时间间隔 (daily/weekly)"),
     current_user: dict[str, Any] = Depends(get_current_user_async),
-) -> AppResponseModel:
+):
     """
     获取多维度统计分析数据
 
