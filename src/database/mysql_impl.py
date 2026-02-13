@@ -14,6 +14,7 @@ from sqlalchemy.orm import sessionmaker
 
 from src.database.base import BaseDatabase
 from src.database.mysql_user_async_impl import AsyncMySQLUserMixin
+from src.entity.project_entity import ProjectEntity
 from src.utils.log import logger
 
 
