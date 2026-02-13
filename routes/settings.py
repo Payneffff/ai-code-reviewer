@@ -1,9 +1,9 @@
 """
-from typing import Any
 设置相关路由
 """
 
 import os
+from typing import Any
 
 from api_exception import APIException
 from fastapi import APIRouter, Depends, HTTPException

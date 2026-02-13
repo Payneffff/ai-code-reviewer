@@ -1,8 +1,9 @@
 """
-from typing import Any
 用户管理相关路由
 User management routes
 """
+
+from typing import Any
 
 from api_exception import APIException
 from fastapi import APIRouter, Depends

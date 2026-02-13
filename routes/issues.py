@@ -1,8 +1,9 @@
 """
-from typing import Any
 问题管理 API
 Phase 1 - 智能问题分类与分级系统
 """
+
+from typing import Any
 
 from api_exception import APIException
 from fastapi import APIRouter, Depends
