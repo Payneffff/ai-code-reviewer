@@ -170,7 +170,9 @@ class TestSQLiteDatabase:
 
     def test_sqlite_insert_review_log(self):
         """测试插入审查日志"""
-        db = SQLiteDatabase(":memory:")
+        db = with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
+            db_path = tmp.name
+)
         db.init_db()
 
         log_id = db.insert_review_log(
@@ -186,7 +188,9 @@ class TestSQLiteDatabase:
 
     def test_sqlite_get_review_log(self):
         """测试获取审查日志"""
-        db = SQLiteDatabase(":memory:")
+        db = with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
+            db_path = tmp.name
+)
         db.init_db()
 
         # 插入日志
@@ -208,7 +212,9 @@ class TestSQLiteDatabase:
 
     def test_sqlite_get_review_logs_by_project(self):
         """测试获取项目的审查日志"""
-        db = SQLiteDatabase(":memory:")
+        db = with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
+            db_path = tmp.name
+)
         db.init_db()
 
         # 插入多条日志
@@ -225,7 +231,9 @@ class TestSQLiteDatabase:
 
     def test_sqlite_insert_project(self):
         """测试插入项目"""
-        db = SQLiteDatabase(":memory:")
+        db = with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
+            db_path = tmp.name
+)
         db.init_db()
 
         project_id = db.insert_project(
@@ -240,7 +248,9 @@ class TestSQLiteDatabase:
 
     def test_sqlite_get_project(self):
         """测试获取项目"""
-        db = SQLiteDatabase(":memory:")
+        db = with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
+            db_path = tmp.name
+)
         db.init_db()
 
         # 插入项目
@@ -259,7 +269,9 @@ class TestSQLiteDatabase:
 
     def test_sqlite_get_project_by_name(self):
         """测试按名称获取项目"""
-        db = SQLiteDatabase(":memory:")
+        db = with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
+            db_path = tmp.name
+)
         db.init_db()
 
         # 插入项目
@@ -270,14 +282,16 @@ class TestSQLiteDatabase:
         )
 
         # 按名称获取项目
-        project = db.get_project_by_name("test-project")
+        project = db.get_project_by_name(project_name)
 
         assert project is not None
         assert project["name"] == "test-project"
 
     def test_sqlite_update_project(self):
         """测试更新项目"""
-        db = SQLiteDatabase(":memory:")
+        db = with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
+            db_path = tmp.name
+)
         db.init_db()
 
         # 插入项目
@@ -303,7 +317,9 @@ class TestSQLiteDatabase:
 
     def test_sqlite_delete_project(self):
         """测试删除项目"""
-        db = SQLiteDatabase(":memory:")
+        db = with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
+            db_path = tmp.name
+)
         db.init_db()
 
         # 插入项目
@@ -324,7 +340,9 @@ class TestSQLiteDatabase:
 
     def test_sqlite_list_projects(self):
         """测试列出项目"""
-        db = SQLiteDatabase(":memory:")
+        db = with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
+            db_path = tmp.name
+)
         db.init_db()
 
         # 插入多个项目
@@ -344,7 +362,9 @@ class TestSQLiteDatabase:
         """测试插入审查问题"""
         from src.entity.issue_entity import IssueEntity
 
-        db = SQLiteDatabase(":memory:")
+        db = with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
+            db_path = tmp.name
+)
         db.init_db()
 
         # 插入审查日志
@@ -384,7 +404,9 @@ class TestSQLiteDatabase:
         """测试获取审查问题"""
         from src.entity.issue_entity import IssueEntity
 
-        db = SQLiteDatabase(":memory:")
+        db = with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
+            db_path = tmp.name
+)
         db.init_db()
 
         # 插入审查日志
@@ -412,7 +434,9 @@ class TestSQLiteDatabase:
 
     def test_sqlite_get_review_statistics(self):
         """测试获取审查统计"""
-        db = SQLiteDatabase(":memory:")
+        db = with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
+            db_path = tmp.name
+)
         db.init_db()
 
         # 插入多条审查日志
@@ -428,7 +452,9 @@ class TestSQLiteDatabase:
 
     def test_sqlite_close(self):
         """测试关闭连接"""
-        db = SQLiteDatabase(":memory:")
+        db = with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
+            db_path = tmp.name
+)
 
         # 打开连接
         conn = db.connect()
@@ -577,7 +603,9 @@ class TestDatabaseMigrations:
 
     def test_sqlite_migrations(self):
         """测试 SQLite 迁移"""
-        db = SQLiteDatabase(":memory:")
+        db = with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
+            db_path = tmp.name
+)
 
         # 运行迁移
         from src.database.sqlite_migrations import run_migrations

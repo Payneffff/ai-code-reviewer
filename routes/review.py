@@ -406,14 +406,14 @@ async def get_review_stats(
         updated_at_lte = int(updated_at_lte) if updated_at_lte else None
 
         if type == "push":
-            df, _ = ReviewService().get_push_review_logs(
+            df, _ = await ReviewService().get_push_review_logs(
                 authors=authors,
                 project_names=project_names,
                 updated_at_gte=updated_at_gte,
                 updated_at_lte=updated_at_lte,
             )
         else:
-            df, _ = ReviewService().get_mr_review_logs(
+            df, _ = await ReviewService().get_mr_review_logs(
                 authors=authors,
                 project_names=project_names,
                 updated_at_gte=updated_at_gte,
@@ -514,7 +514,7 @@ async def get_review_trends(
             )
 
         trend_service = TrendService()
-        data = trend_service.get_review_trends(project_names=project_names, days=days, interval=interval)
+        data = await trend_service.get_review_trends(project_names=project_names, days=days, interval=interval)
 
         return AppResponseModel.success(data, "查询成功")
 
@@ -556,7 +556,7 @@ async def get_project_quality_summary(
     """
     try:
         trend_service = TrendService()
-        data = trend_service.get_project_quality_summary(project_name=project_name, days=days)
+        data = await trend_service.get_project_quality_summary(project_name=project_name, days=days)
 
         return AppResponseModel.success(data, "查询成功")
 
@@ -600,7 +600,7 @@ async def get_author_performance(
     """
     try:
         trend_service = TrendService()
-        data = trend_service.get_author_performance(author=author, days=days)
+        data = await trend_service.get_author_performance(author=author, days=days)
 
         return AppResponseModel.success(data, "查询成功")
 
@@ -707,21 +707,21 @@ async def get_statistics(
         trend_service = TrendService()
 
         if dimension == "overview":
-            data = trend_service.get_statistics_overview(days=days)
+            data = await trend_service.get_statistics_overview(days=days)
         elif dimension == "score_distribution":
-            data = trend_service.get_score_distribution(days=days)
+            data = await trend_service.get_score_distribution(days=days)
         elif dimension == "review_types":
-            data = trend_service.get_review_types_stats(days=days)
+            data = await trend_service.get_review_types_stats(days=days)
         elif dimension == "projects":
-            data = trend_service.get_project_rankings(days=days, limit=limit)
+            data = await trend_service.get_project_rankings(days=days, limit=limit)
         elif dimension == "developers":
-            data = trend_service.get_developer_rankings(days=days, limit=limit)
+            data = await trend_service.get_developer_rankings(days=days, limit=limit)
         elif dimension == "branches":
-            data = trend_service.get_branch_stats(days=days, limit=limit)
+            data = await trend_service.get_branch_stats(days=days, limit=limit)
         elif dimension == "time":
-            data = trend_service.get_time_analysis(days=days)
+            data = await trend_service.get_time_analysis(days=days)
         elif dimension == "code_trends":
-            data = trend_service.get_code_trends(days=days, interval=interval)
+            data = await trend_service.get_code_trends(days=days, interval=interval)
         else:
             raise APIException(
                 error_code=InvalidRequest(),

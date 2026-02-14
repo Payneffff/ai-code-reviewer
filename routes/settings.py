@@ -66,7 +66,7 @@ class TimezoneConfigResponse(BaseModel):
 @router.get("/api/settings/notification", summary="获取通知配置")
 async def get_notification_settings(
     current_user: dict[str, Any] = Depends(get_current_user_async),
-) -> NotificationSettingsResponse:
+):
     """
     获取通知配置
 

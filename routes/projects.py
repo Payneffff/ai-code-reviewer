@@ -68,7 +68,7 @@ async def get_projects(
         accessible_project_ids = await get_accessible_projects_filter(current_user)
 
         service = ProjectService()
-        result = service.list_projects(page=page, page_size=page_size, search=search)
+        result = await service.list_projects(page=page, page_size=page_size, search=search)
 
         # 权限过滤：如果不是管理员，过滤无权访问的项目
         if accessible_project_ids is not None:
@@ -78,7 +78,7 @@ async def get_projects(
 
         # 批量获取项目统计信息（优化 N+1 查询）
         project_ids = [p["id"] for p in result["data"]]
-        stats_map = service.batch_get_project_statistics(project_ids)
+        stats_map = await service.batch_get_project_statistics(project_ids)
 
         # 为每个项目添加统计信息（确保值可 JSON 序列化）
         for project in result["data"]:
@@ -143,7 +143,7 @@ async def get_project_detail(project_id: int, current_user: dict[str, Any] = Dep
             raise APIException(error_code=ProjectNotFound.PROJECT_NOT_FOUND, http_status_code=404)
 
         # 添加统计信息
-        stats = service.get_project_statistics(project_id)
+        stats = await service.get_project_statistics(project_id)
         project["stats"] = stats
 
         return AppResponseModel.success(project, "查询成功")

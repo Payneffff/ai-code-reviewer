@@ -18,7 +18,7 @@ class BaseDatabase(ABC):
     """数据库抽象基类"""
 
     @abstractmethod
-    def init_db(self) -> None:
+    async def init_db(self) -> None:
         """
         初始化数据库表结构
         Initialize database tables
@@ -26,7 +26,7 @@ class BaseDatabase(ABC):
         pass
 
     @abstractmethod
-    def insert_mr_review_log(self, entity: MergeRequestReviewEntity) -> None:
+    async def insert_mr_review_log(self, entity: MergeRequestReviewEntity) -> None:
         """
         插入 MR 审查记录
         Insert merge request review log
@@ -37,7 +37,7 @@ class BaseDatabase(ABC):
         pass
 
     @abstractmethod
-    def get_mr_review_logs(
+    async def get_mr_review_logs(
         self,
         authors: list[str] | None = None,
         project_names: list[str] | None = None,
@@ -66,7 +66,7 @@ class BaseDatabase(ABC):
         pass
 
     @abstractmethod
-    def insert_push_review_log(self, entity: PushReviewEntity) -> None:
+    async def insert_push_review_log(self, entity: PushReviewEntity) -> None:
         """
         插入 Push 审查记录
         Insert push review log
@@ -77,7 +77,7 @@ class BaseDatabase(ABC):
         pass
 
     @abstractmethod
-    def get_push_review_logs(
+    async def get_push_review_logs(
         self,
         authors: list[str] | None = None,
         project_names: list[str] | None = None,
@@ -106,7 +106,7 @@ class BaseDatabase(ABC):
         pass
 
     @abstractmethod
-    def test_connection(self) -> bool:
+    async def test_connection(self) -> bool:
         """
         测试数据库连接
         Test database connection
@@ -119,7 +119,7 @@ class BaseDatabase(ABC):
     # ==================== 项目相关方法 ====================
 
     @abstractmethod
-    def insert_project(self, project: ProjectEntity) -> int:
+    async def insert_project(self, project: ProjectEntity) -> int:
         """
         插入或更新项目信息
         Insert or update project
@@ -133,7 +133,7 @@ class BaseDatabase(ABC):
         pass
 
     @abstractmethod
-    def get_project(self, project_id: int) -> ProjectEntity | None:
+    async def get_project(self, project_id: int) -> ProjectEntity | None:
         """
         根据 ID 获取项目
         Get project by ID
@@ -147,7 +147,7 @@ class BaseDatabase(ABC):
         pass
 
     @abstractmethod
-    def get_project_by_name(self, name: str) -> ProjectEntity | None:
+    async def get_project_by_name(self, name: str) -> ProjectEntity | None:
         """
         根据名称获取项目
         Get project by name
@@ -161,7 +161,7 @@ class BaseDatabase(ABC):
         pass
 
     @abstractmethod
-    def list_projects(self, limit: int = 50, offset: int = 0, search: str | None = None) -> tuple[pd.DataFrame, int]:
+    async def list_projects(self, limit: int = 50, offset: int = 0, search: str | None = None) -> tuple[pd.DataFrame, int]:
         """
         获取项目列表
         List projects with pagination
@@ -177,7 +177,7 @@ class BaseDatabase(ABC):
         pass
 
     @abstractmethod
-    def update_project(self, project: ProjectEntity) -> bool:
+    async def update_project(self, project: ProjectEntity) -> bool:
         """
         更新项目信息
         Update project
@@ -191,7 +191,7 @@ class BaseDatabase(ABC):
         pass
 
     @abstractmethod
-    def get_project_stats(self, project_id: int) -> dict:
+    async def get_project_stats(self, project_id: int) -> dict:
         """
         获取项目统计信息
         Get project statistics
@@ -205,7 +205,7 @@ class BaseDatabase(ABC):
         pass
 
     @abstractmethod
-    def batch_get_project_stats(self, project_ids: list[int]) -> dict[int, dict]:
+    async def batch_get_project_stats(self, project_ids: list[int]) -> dict[int, dict]:
         """
         批量获取项目统计信息（优化 N+1 查询）
         Batch get project statistics

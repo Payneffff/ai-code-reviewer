@@ -538,7 +538,7 @@ async def get_file_review_logs(
     try:
         service = ReviewService()
 
-        df, total = service.get_file_review_logs(project_id=project_id, branch=branch, limit=limit)
+        df, total = await service.get_file_review_logs(project_id=project_id, branch=branch, limit=limit)
 
         # 转换数据格式
         if df.empty:

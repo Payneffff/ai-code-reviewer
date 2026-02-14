@@ -202,7 +202,7 @@ class ProjectService:
             logger.error(f"Error getting project detail: {e}")
             return None
 
-    def list_projects(self, page: int = 1, page_size: int = 20, search: str | None = None) -> dict:
+    async def list_projects(self, page: int = 1, page_size: int = 20, search: str | None = None) -> dict:
         """
         获取项目列表
         List projects with pagination
@@ -217,7 +217,7 @@ class ProjectService:
         """
         try:
             offset = (page - 1) * page_size
-            df, total = self.db.list_projects(limit=page_size, offset=offset, search=search)
+            df, total = await self.db.list_projects(limit=page_size, offset=offset, search=search)
 
             # 为每个项目添加统计信息
             result_list = []
@@ -262,7 +262,7 @@ class ProjectService:
             logger.error(f"Error listing projects: {e}")
             return {"data": [], "total": 0, "page": page, "page_size": page_size}
 
-    def get_project_statistics(self, project_id: int) -> dict:
+    async def get_project_statistics(self, project_id: int) -> dict:
         """
         获取项目统计信息
         Get project statistics
@@ -274,13 +274,13 @@ class ProjectService:
             dict: 统计信息
         """
         try:
-            stats = self.db.get_project_stats(project_id)
+            stats = await self.db.get_project_stats(project_id)
             return stats
         except Exception as e:
             logger.error(f"Error getting project statistics: {e}")
             return {}
 
-    def batch_get_project_statistics(self, project_ids: list[int]) -> dict[int, dict]:
+    async def batch_get_project_statistics(self, project_ids: list[int]) -> dict[int, dict]:
         """
         批量获取项目统计信息（优化 N+1 查询）
         Batch get project statistics
@@ -292,7 +292,7 @@ class ProjectService:
             Dict[int, Dict]: 项目 ID 到统计信息的映射
         """
         try:
-            return self.db.batch_get_project_stats(project_ids)
+            return await self.db.batch_get_project_stats(project_ids)
         except Exception as e:
             logger.error(f"Error batch getting project statistics: {e}")
             return {}

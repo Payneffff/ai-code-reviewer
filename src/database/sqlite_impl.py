@@ -3,6 +3,7 @@ SQLite database implementation
 SQLite 数据库实现，封装现有的 SQLite 逻辑
 """
 
+import asyncio
 import json
 import os
 import sqlite3
@@ -18,6 +19,20 @@ from src.entity.review_entity import MergeRequestReviewEntity, PushReviewEntity
 from src.utils.log import logger
 
 
+def _sync_to_async(func):
+    """装饰器：将同步方法转换为异步方法"""
+
+    async def wrapper(self, *args, **kwargs):
+        # 在事件循环中运行同步函数
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, functools.partial(func, self, *args, **kwargs))
+
+    return wrapper
+
+
+import functools
+
+
 class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
     """SQLite 数据库实现"""
 
@@ -30,10 +45,15 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
         """
         self.db_path = db_path
         # 确保数据目录存在
-        os.makedirs(os.path.dirname(db_path), exist_ok=True)
+        if db_path != ":memory:":
+            os.makedirs(os.path.dirname(db_path), exist_ok=True)
 
-    def init_db(self) -> None:
-        """初始化数据库表结构"""
+    async def init_db(self) -> None:
+        """初始化数据库表结构（异步包装）"""
+        return self._sync_init_db()
+
+    def _sync_init_db(self) -> None:
+        """初始化数据库表结构（同步实现）"""
         try:
             with sqlite3.connect(self.db_path) as conn:
                 cursor = conn.cursor()
@@ -326,6 +346,7 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
             logger.error(f"Database initialization failed: {e}")
             raise
 
+    @_sync_to_async
     def insert_mr_review_log(self, entity: MergeRequestReviewEntity) -> None:
         """插入 MR 审查记录"""
         try:
@@ -357,6 +378,7 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
             logger.error(f"Error inserting MR review log: {e}")
             raise
 
+    @_sync_to_async
     def get_mr_review_logs(
         self,
         authors: list[str] | None = None,
@@ -420,6 +442,7 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
             logger.error(f"Error retrieving MR review logs: {e}")
             return pd.DataFrame(), 0
 
+    @_sync_to_async
     def insert_push_review_log(self, entity: PushReviewEntity) -> None:
         """插入 Push 审查记录"""
         try:
@@ -450,6 +473,7 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
             logger.error(f"Error inserting push review log: {e}")
             raise
 
+    @_sync_to_async
     def get_push_review_logs(
         self,
         authors: list[str] | None = None,
@@ -578,6 +602,7 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
             logger.error(f"Error inserting project: {e}")
             raise
 
+    @_sync_to_async
     def get_project(self, project_id: int) -> ProjectEntity | None:
         """根据 ID 获取项目"""
         try:
@@ -694,6 +719,7 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
             logger.error(f"Error listing projects: {e}")
             return pd.DataFrame(), 0
 
+    @_sync_to_async
     def update_project(self, project: ProjectEntity) -> bool:
         """更新项目信息"""
         try:
@@ -729,6 +755,7 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
             logger.error(f"Error updating project: {e}")
             return False
 
+    @_sync_to_async
     def get_project_stats(self, project_id: int) -> dict:
         """获取项目统计信息"""
         try:
@@ -798,6 +825,7 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
             logger.error(f"Error getting project stats: {e}")
             return {}
 
+    @_sync_to_async
     def batch_get_project_stats(self, project_ids: list[int]) -> dict[int, dict]:
         """
         批量获取项目统计信息（优化 N+1 查询）
@@ -1309,6 +1337,7 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
 
     # ==================== 文件审查记录相关方法 ====================
 
+    @_sync_to_async
     def get_review_log_detail(self, review_type: str, log_id: int) -> dict | None:
         """获取审查记录详情"""
         try:
@@ -1421,6 +1450,7 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
             logger.error(f"Params: project_id={project_id}, user_id={user_id}, file_paths={file_paths}")
             raise
 
+    @_sync_to_async
     def get_file_review_logs(
         self,
         project_id: int | None = None,
@@ -1490,6 +1520,7 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
             logger.error(f"Error getting file review logs: {e}")
             return pd.DataFrame(), 0
 
+    @_sync_to_async
     def update_review_log_status(
         self, review_type: str, log_id: int, status: str, processed_by: str, process_note: str | None = None
     ) -> bool:
