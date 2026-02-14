@@ -14,14 +14,6 @@ from src.database.mysql_impl import AsyncMySQLDatabase
 from src.database.sqlite_impl import SQLiteDatabase
 
 
-def _create_temp_sqlite_db():
-    """创建临时SQLite数据库，避免 :memory: 路径问题"""
-    tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
-    db_path = tmp.name
-    db = SQLiteDatabase(db_path)
-    return db, db_path, tmp
-
-
 class TestDatabaseFactory:
     """DatabaseFactory 测试"""
 
@@ -124,55 +116,37 @@ class TestSQLiteDatabase:
 
     def test_sqlite_connect(self):
         """测试 SQLite 连接"""
-        # 使用临时文件路径，避免 :memory: 路径问题
-        with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
-            db_path = tmp.name
+        db = SQLiteDatabase(":memory:")
+        conn = db.connect()
 
-            try:
-                db = SQLiteDatabase(db_path)
-                conn = db.connect()
-
-                assert conn is not None
-                assert hasattr(conn, 'db_path')
-            finally:
-                if os.path.exists(db_path):
-                    os.remove(db_path)
+        assert conn is not None
+        assert hasattr(conn, 'cursor')
 
     def test_sqlite_execute_query(self):
         """测试执行查询"""
-        # 使用临时文件路径
-        with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
-            db_path = tmp.name
+        db = SQLiteDatabase(":memory:")
 
-            try:
-                db = SQLiteDatabase(db_path)
+        # 创建测试表
+        db.execute("""
+            CREATE TABLE test_table (
+                id INTEGER PRIMARY KEY,
+                name TEXT NOT NULL
+            )
+        """)
 
-                # 创建测试表
-                db.execute("""
-                    CREATE TABLE test_table (
-                            id INTEGER PRIMARY KEY,
-                            name TEXT NOT NULL
-                        )
-                """)
+        # 插入数据
+        db.execute("INSERT INTO test_table (name) VALUES (?)", ("test",))
 
-                # 插入数据
-                db.execute("INSERT INTO test_table (name) VALUES (?)", ("test",))
+        # 查询数据
+        result = db.execute("SELECT * FROM test_table")
+        rows = result.fetchall()
 
-                # 查询数据
-                result = db.execute("SELECT * FROM test_table")
-                rows = result.fetchall()
-
-                assert len(rows) == 1
-                assert rows[0][1] == "test"
-            finally:
-                if os.path.exists(db_path):
-                    os.remove(db_path)
+        assert len(rows) == 1
+        assert rows[0][1] == "test"
 
     def test_sqlite_insert_review_log(self):
         """测试插入审查日志"""
-        db = with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
-            db_path = tmp.name
-)
+        db = SQLiteDatabase(":memory:")
         db.init_db()
 
         log_id = db.insert_review_log(
@@ -188,9 +162,7 @@ class TestSQLiteDatabase:
 
     def test_sqlite_get_review_log(self):
         """测试获取审查日志"""
-        db = with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
-            db_path = tmp.name
-)
+        db = SQLiteDatabase(":memory:")
         db.init_db()
 
         # 插入日志
@@ -212,9 +184,7 @@ class TestSQLiteDatabase:
 
     def test_sqlite_get_review_logs_by_project(self):
         """测试获取项目的审查日志"""
-        db = with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
-            db_path = tmp.name
-)
+        db = SQLiteDatabase(":memory:")
         db.init_db()
 
         # 插入多条日志
@@ -231,9 +201,7 @@ class TestSQLiteDatabase:
 
     def test_sqlite_insert_project(self):
         """测试插入项目"""
-        db = with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
-            db_path = tmp.name
-)
+        db = SQLiteDatabase(":memory:")
         db.init_db()
 
         project_id = db.insert_project(
@@ -248,9 +216,7 @@ class TestSQLiteDatabase:
 
     def test_sqlite_get_project(self):
         """测试获取项目"""
-        db = with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
-            db_path = tmp.name
-)
+        db = SQLiteDatabase(":memory:")
         db.init_db()
 
         # 插入项目
@@ -269,9 +235,7 @@ class TestSQLiteDatabase:
 
     def test_sqlite_get_project_by_name(self):
         """测试按名称获取项目"""
-        db = with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
-            db_path = tmp.name
-)
+        db = SQLiteDatabase(":memory:")
         db.init_db()
 
         # 插入项目
@@ -282,16 +246,14 @@ class TestSQLiteDatabase:
         )
 
         # 按名称获取项目
-        project = db.get_project_by_name(project_name)
+        project = db.get_project_by_name("test-project")
 
         assert project is not None
         assert project["name"] == "test-project"
 
     def test_sqlite_update_project(self):
         """测试更新项目"""
-        db = with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
-            db_path = tmp.name
-)
+        db = SQLiteDatabase(":memory:")
         db.init_db()
 
         # 插入项目
@@ -317,9 +279,7 @@ class TestSQLiteDatabase:
 
     def test_sqlite_delete_project(self):
         """测试删除项目"""
-        db = with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
-            db_path = tmp.name
-)
+        db = SQLiteDatabase(":memory:")
         db.init_db()
 
         # 插入项目
@@ -340,9 +300,7 @@ class TestSQLiteDatabase:
 
     def test_sqlite_list_projects(self):
         """测试列出项目"""
-        db = with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
-            db_path = tmp.name
-)
+        db = SQLiteDatabase(":memory:")
         db.init_db()
 
         # 插入多个项目
@@ -362,9 +320,7 @@ class TestSQLiteDatabase:
         """测试插入审查问题"""
         from src.entity.issue_entity import IssueEntity
 
-        db = with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
-            db_path = tmp.name
-)
+        db = SQLiteDatabase(":memory:")
         db.init_db()
 
         # 插入审查日志
@@ -404,9 +360,7 @@ class TestSQLiteDatabase:
         """测试获取审查问题"""
         from src.entity.issue_entity import IssueEntity
 
-        db = with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
-            db_path = tmp.name
-)
+        db = SQLiteDatabase(":memory:")
         db.init_db()
 
         # 插入审查日志
@@ -434,9 +388,7 @@ class TestSQLiteDatabase:
 
     def test_sqlite_get_review_statistics(self):
         """测试获取审查统计"""
-        db = with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
-            db_path = tmp.name
-)
+        db = SQLiteDatabase(":memory:")
         db.init_db()
 
         # 插入多条审查日志
@@ -452,9 +404,7 @@ class TestSQLiteDatabase:
 
     def test_sqlite_close(self):
         """测试关闭连接"""
-        db = with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
-            db_path = tmp.name
-)
+        db = SQLiteDatabase(":memory:")
 
         # 打开连接
         conn = db.connect()
@@ -471,16 +421,16 @@ class TestSQLiteDatabase:
 class TestAsyncMySQLDatabase:
     """AsyncMySQLDatabase 测试"""
 
-    @patch('src.database.mysql_impl.aiomysql')
-    def test_mysql_init(self, mock_aiomysql):
+    @patch('src.database.mysql_impl.pymysql')
+    def test_mysql_init(self, mock_pymysql):
         """测试 MySQL 初始化"""
         mock_connection = Mock()
-        mock_aiomysql.connect.return_value = mock_connection
+        mock_pymysql.connect.return_value = mock_connection
 
         db = AsyncMySQLDatabase(
             host="localhost",
             port=3306,
-            username="root",
+            user="root",
             password="password",
             database="test"
         )
@@ -488,18 +438,18 @@ class TestAsyncMySQLDatabase:
         assert db is not None
         assert db.host == "localhost"
         assert db.port == 3306
-        assert db.username == "root"
+        assert db.user == "root"
 
     @patch('src.database.mysql_impl.pymysql')
-    def test_mysql_connect(self, mock_aiomysql):
+    def test_mysql_connect(self, mock_pymysql):
         """测试 MySQL 连接"""
         mock_connection = Mock()
-        mock_aiomysql.connect.return_value = mock_connection
+        mock_pymysql.connect.return_value = mock_connection
 
         db = AsyncMySQLDatabase(
             host="localhost",
             port=3306,
-            username="root",
+            user="root",
             password="password",
             database="test"
         )
@@ -507,17 +457,17 @@ class TestAsyncMySQLDatabase:
         conn = db.connect()
 
         assert conn is not None
-        mock_aiomysql.connect.assert_called_once()
+        mock_pymysql.connect.assert_called_once()
 
     @patch('src.database.mysql_impl.pymysql')
-    def test_mysql_connect_error(self, mock_aiomysql):
+    def test_mysql_connect_error(self, mock_pymysql):
         """测试 MySQL 连接错误"""
-        mock_aiomysql.connect.side_effect = Exception("Connection failed")
+        mock_pymysql.connect.side_effect = Exception("Connection failed")
 
         db = AsyncMySQLDatabase(
             host="localhost",
             port=3306,
-            username="root",
+            user="root",
             password="password",
             database="test"
         )
@@ -526,18 +476,18 @@ class TestAsyncMySQLDatabase:
             db.connect()
 
     @patch('src.database.mysql_impl.pymysql')
-    def test_mysql_execute_query(self, mock_aiomysql):
+    def test_mysql_execute_query(self, mock_pymysql):
         """测试 MySQL 执行查询"""
         mock_connection = Mock()
         mock_cursor = Mock()
         mock_cursor.fetchall.return_value = [(1, "test")]
         mock_connection.cursor.return_value = mock_cursor
-        mock_aiomysql.connect.return_value = mock_connection
+        mock_pymysql.connect.return_value = mock_connection
 
         db = AsyncMySQLDatabase(
             host="localhost",
             port=3306,
-            username="root",
+            user="root",
             password="password",
             database="test"
         )
@@ -548,19 +498,19 @@ class TestAsyncMySQLDatabase:
         mock_cursor.execute.assert_called_once()
 
     @patch('src.database.mysql_impl.pymysql')
-    def test_mysql_insert_review_log(self, mock_aiomysql):
+    def test_mysql_insert_review_log(self, mock_pymysql):
         """测试 MySQL 插入审查日志"""
         mock_connection = Mock()
         mock_cursor = Mock()
         mock_cursor.lastrowid = 1
         mock_connection.cursor.return_value = mock_cursor
         mock_connection.insert_id = 1
-        mock_aiomysql.connect.return_value = mock_connection
+        mock_pymysql.connect.return_value = mock_connection
 
         db = AsyncMySQLDatabase(
             host="localhost",
             port=3306,
-            username="root",
+            user="root",
             password="password",
             database="test"
         )
@@ -576,15 +526,15 @@ class TestAsyncMySQLDatabase:
         assert log_id is not None
 
     @patch('src.database.mysql_impl.pymysql')
-    def test_mysql_close(self, mock_aiomysql):
+    def test_mysql_close(self, mock_pymysql):
         """测试 MySQL 关闭连接"""
         mock_connection = Mock()
-        mock_aiomysql.connect.return_value = mock_connection
+        mock_pymysql.connect.return_value = mock_connection
 
         db = AsyncMySQLDatabase(
             host="localhost",
             port=3306,
-            username="root",
+            user="root",
             password="password",
             database="test"
         )
@@ -603,9 +553,7 @@ class TestDatabaseMigrations:
 
     def test_sqlite_migrations(self):
         """测试 SQLite 迁移"""
-        db = with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
-            db_path = tmp.name
-)
+        db = SQLiteDatabase(":memory:")
 
         # 运行迁移
         from src.database.sqlite_migrations import run_migrations
@@ -621,17 +569,17 @@ class TestDatabaseMigrations:
         assert "review_issues" in tables
 
     @patch('src.database.mysql_impl.pymysql')
-    def test_mysql_migrations(self, mock_aiomysql):
+    def test_mysql_migrations(self, mock_pymysql):
         """测试 MySQL 迁移"""
         mock_connection = Mock()
         mock_cursor = Mock()
         mock_connection.cursor.return_value = mock_cursor
-        mock_aiomysql.connect.return_value = mock_connection
+        mock_pymysql.connect.return_value = mock_connection
 
         db = AsyncMySQLDatabase(
             host="localhost",
             port=3306,
-            username="root",
+            user="root",
             password="password",
             database="test"
         )
