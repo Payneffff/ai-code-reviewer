@@ -297,3 +297,20 @@ class Calculator:
         self.value += num
         return self.value
 '''
+
+
+def pytest_collection_modifyitems(config, items):
+    """pytest 集合修改 hook - 动态跳过 MySQL 测试"""
+    import os
+
+    # 当没有 MySQL 环境变量时，跳过所有 MySQL 测试
+    skip_mysql = os.environ.get('MYSQL_HOST') is None
+    if skip_mysql:
+        for item in items:
+            # 跳过 TestAsyncMySQLDatabase 类中的所有测试
+            if item.parent and item.parent.name == 'TestAsyncMySQLDatabase':
+                item.add_marker(
+                    pytest.mark.skip(
+                        reason="未设置 MYSQL_HOST 环境变量，跳过 MySQL 测试"
+                    )
+                )
