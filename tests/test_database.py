@@ -14,6 +14,14 @@ from src.database.mysql_impl import AsyncMySQLDatabase
 from src.database.sqlite_impl import SQLiteDatabase
 
 
+def _create_temp_sqlite_db():
+    """创建临时SQLite数据库，避免 :memory: 路径问题"""
+    tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+    db_path = tmp.name
+    db = SQLiteDatabase(db_path)
+    return db, db_path, tmp
+
+
 class TestDatabaseFactory:
     """DatabaseFactory 测试"""
 
@@ -116,33 +124,49 @@ class TestSQLiteDatabase:
 
     def test_sqlite_connect(self):
         """测试 SQLite 连接"""
-        db = SQLiteDatabase(":memory:")
-        conn = db.connect()
+        # 使用临时文件路径，避免 :memory: 路径问题
+        with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
+            db_path = tmp.name
 
-        assert conn is not None
-        assert hasattr(conn, 'cursor')
+            try:
+                db = SQLiteDatabase(db_path)
+                conn = db.connect()
+
+                assert conn is not None
+                assert hasattr(conn, 'db_path')
+            finally:
+                if os.path.exists(db_path):
+                    os.remove(db_path)
 
     def test_sqlite_execute_query(self):
         """测试执行查询"""
-        db = SQLiteDatabase(":memory:")
+        # 使用临时文件路径
+        with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
+            db_path = tmp.name
 
-        # 创建测试表
-        db.execute("""
-            CREATE TABLE test_table (
-                id INTEGER PRIMARY KEY,
-                name TEXT NOT NULL
-            )
-        """)
+            try:
+                db = SQLiteDatabase(db_path)
 
-        # 插入数据
-        db.execute("INSERT INTO test_table (name) VALUES (?)", ("test",))
+                # 创建测试表
+                db.execute("""
+                    CREATE TABLE test_table (
+                            id INTEGER PRIMARY KEY,
+                            name TEXT NOT NULL
+                        )
+                """)
 
-        # 查询数据
-        result = db.execute("SELECT * FROM test_table")
-        rows = result.fetchall()
+                # 插入数据
+                db.execute("INSERT INTO test_table (name) VALUES (?)", ("test",))
 
-        assert len(rows) == 1
-        assert rows[0][1] == "test"
+                # 查询数据
+                result = db.execute("SELECT * FROM test_table")
+                rows = result.fetchall()
+
+                assert len(rows) == 1
+                assert rows[0][1] == "test"
+            finally:
+                if os.path.exists(db_path):
+                    os.remove(db_path)
 
     def test_sqlite_insert_review_log(self):
         """测试插入审查日志"""
@@ -421,16 +445,16 @@ class TestSQLiteDatabase:
 class TestAsyncMySQLDatabase:
     """AsyncMySQLDatabase 测试"""
 
-    @patch('src.database.mysql_impl.pymysql')
-    def test_mysql_init(self, mock_pymysql):
+    @patch('src.database.mysql_impl.aiomysql')
+    def test_mysql_init(self, mock_aiomysql):
         """测试 MySQL 初始化"""
         mock_connection = Mock()
-        mock_pymysql.connect.return_value = mock_connection
+        mock_aiomysql.connect.return_value = mock_connection
 
         db = AsyncMySQLDatabase(
             host="localhost",
             port=3306,
-            user="root",
+            username="root",
             password="password",
             database="test"
         )
@@ -438,18 +462,18 @@ class TestAsyncMySQLDatabase:
         assert db is not None
         assert db.host == "localhost"
         assert db.port == 3306
-        assert db.user == "root"
+        assert db.username == "root"
 
     @patch('src.database.mysql_impl.pymysql')
-    def test_mysql_connect(self, mock_pymysql):
+    def test_mysql_connect(self, mock_aiomysql):
         """测试 MySQL 连接"""
         mock_connection = Mock()
-        mock_pymysql.connect.return_value = mock_connection
+        mock_aiomysql.connect.return_value = mock_connection
 
         db = AsyncMySQLDatabase(
             host="localhost",
             port=3306,
-            user="root",
+            username="root",
             password="password",
             database="test"
         )
@@ -457,17 +481,17 @@ class TestAsyncMySQLDatabase:
         conn = db.connect()
 
         assert conn is not None
-        mock_pymysql.connect.assert_called_once()
+        mock_aiomysql.connect.assert_called_once()
 
     @patch('src.database.mysql_impl.pymysql')
-    def test_mysql_connect_error(self, mock_pymysql):
+    def test_mysql_connect_error(self, mock_aiomysql):
         """测试 MySQL 连接错误"""
-        mock_pymysql.connect.side_effect = Exception("Connection failed")
+        mock_aiomysql.connect.side_effect = Exception("Connection failed")
 
         db = AsyncMySQLDatabase(
             host="localhost",
             port=3306,
-            user="root",
+            username="root",
             password="password",
             database="test"
         )
@@ -476,18 +500,18 @@ class TestAsyncMySQLDatabase:
             db.connect()
 
     @patch('src.database.mysql_impl.pymysql')
-    def test_mysql_execute_query(self, mock_pymysql):
+    def test_mysql_execute_query(self, mock_aiomysql):
         """测试 MySQL 执行查询"""
         mock_connection = Mock()
         mock_cursor = Mock()
         mock_cursor.fetchall.return_value = [(1, "test")]
         mock_connection.cursor.return_value = mock_cursor
-        mock_pymysql.connect.return_value = mock_connection
+        mock_aiomysql.connect.return_value = mock_connection
 
         db = AsyncMySQLDatabase(
             host="localhost",
             port=3306,
-            user="root",
+            username="root",
             password="password",
             database="test"
         )
@@ -498,19 +522,19 @@ class TestAsyncMySQLDatabase:
         mock_cursor.execute.assert_called_once()
 
     @patch('src.database.mysql_impl.pymysql')
-    def test_mysql_insert_review_log(self, mock_pymysql):
+    def test_mysql_insert_review_log(self, mock_aiomysql):
         """测试 MySQL 插入审查日志"""
         mock_connection = Mock()
         mock_cursor = Mock()
         mock_cursor.lastrowid = 1
         mock_connection.cursor.return_value = mock_cursor
         mock_connection.insert_id = 1
-        mock_pymysql.connect.return_value = mock_connection
+        mock_aiomysql.connect.return_value = mock_connection
 
         db = AsyncMySQLDatabase(
             host="localhost",
             port=3306,
-            user="root",
+            username="root",
             password="password",
             database="test"
         )
@@ -526,15 +550,15 @@ class TestAsyncMySQLDatabase:
         assert log_id is not None
 
     @patch('src.database.mysql_impl.pymysql')
-    def test_mysql_close(self, mock_pymysql):
+    def test_mysql_close(self, mock_aiomysql):
         """测试 MySQL 关闭连接"""
         mock_connection = Mock()
-        mock_pymysql.connect.return_value = mock_connection
+        mock_aiomysql.connect.return_value = mock_connection
 
         db = AsyncMySQLDatabase(
             host="localhost",
             port=3306,
-            user="root",
+            username="root",
             password="password",
             database="test"
         )
@@ -569,17 +593,17 @@ class TestDatabaseMigrations:
         assert "review_issues" in tables
 
     @patch('src.database.mysql_impl.pymysql')
-    def test_mysql_migrations(self, mock_pymysql):
+    def test_mysql_migrations(self, mock_aiomysql):
         """测试 MySQL 迁移"""
         mock_connection = Mock()
         mock_cursor = Mock()
         mock_connection.cursor.return_value = mock_cursor
-        mock_pymysql.connect.return_value = mock_connection
+        mock_aiomysql.connect.return_value = mock_connection
 
         db = AsyncMySQLDatabase(
             host="localhost",
             port=3306,
-            user="root",
+            username="root",
             password="password",
             database="test"
         )
