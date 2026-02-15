@@ -752,3 +752,77 @@ async def get_statistics(
     except Exception as e:
         logger.error(f"Failed to get statistics: {e}")
         raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500, message="获取统计分析失败")
+
+
+# ==================== Phase 1: 高级筛选 API ====================
+
+@router.get("/api/reviews/filter", summary="高级筛选审查记录")
+async def filter_review_logs(
+    # 现有筛选条件
+    type: str = Query(default="merge", description="审查类型"),
+    status: str | None = Query(default=None, description="状态"),
+    project_id: int | None = Query(default=None, description="项目ID"),
+    author: str | None = Query(default=None, description="作者"),
+    
+    # 新增高级筛选条件
+    start_date: str | None = Query(default=None, description="开始日期 (YYYY-MM-DD)"),
+    end_date: str | None = Query(default=None, description="结束日期 (YYYY-MM-DD)"),
+    issue_type: str | None = Query(default=None, description="问题类型"),
+    severity: str | None = Query(default=None, description="严重程度"),
+    has_critical: bool | None = Query(default=None, description="是否包含严重问题"),
+    
+    # 搜索条件
+    search_keyword: str | None = Query(default=None, description="搜索关键词"),
+    
+    # 排序条件
+    sort_by: str = Query(default="created_at", description="排序字段"),
+    sort_order: str = Query(default="desc", description="排序方向"),
+    
+    # 分页
+    page: int = Query(default=1, ge=1, description="页码"),
+    page_size: int = Query(default=DEFAULT_PAGE_SIZE, ge=MIN_PAGE_SIZE, le=MAX_PAGE_SIZE, description="每页大小"),
+    
+    current_user: dict[str, Any] = Depends(get_current_user_async),
+):
+    """高级筛选审查记录 - Phase 1 Task 3
+    
+    支持多维度筛选：日期范围、问题类型、严重程度、关键词搜索等
+    
+    Args:
+        type: 审查类型
+        status: 状态
+        project_id: 项目ID
+        author: 作者
+        start_date: 开始日期
+        end_date: 结束日期
+        issue_type: 问题类型
+        severity: 严重程度
+        has_critical: 是否包含严重问题
+        search_keyword: 搜索关键词
+        sort_by: 排序字段
+        sort_order: 排序方向
+        page: 页码
+        page_size: 每页大小
+        current_user: 当前用户
+    
+    Returns:
+        筛选结果 {data: [], total: 0, page: 1, page_size: 20}
+    
+    Raises:
+        HTTPException: 当筛选参数无效时抛出 400 错误
+    """
+    try:
+        # TODO: 实现高级筛选逻辑
+        # 当前返回空结果，待实现
+        return AppResponseModel.success(
+            data={
+                "data": [],
+                "total": 0,
+                "page": page,
+                "page_size": page_size
+            },
+            message="高级筛选功能开发中"
+        )
+    except Exception as e:
+        logger.error(f"高级筛选失败: {e}")
+        raise

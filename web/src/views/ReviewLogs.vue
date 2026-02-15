@@ -35,6 +35,34 @@
           @update:value="fetchLogs"
         />
         <n-button @click="resetFilters"> 重置 </n-button>
+        <!-- Phase 1: 快速筛选 - 日期预设 -->
+        <n-divider vertical />
+        <n-space>
+          <n-text depth="3">快速筛选:</n-text>
+          <n-button-group size="small">
+            <n-button
+              v-for="preset in datePresets"
+              :key="preset.key"
+              @click="applyDatePreset(preset)"
+              :type="activeDatePreset === preset.key ? 'primary' : 'default'"
+            >
+              {{ preset.label }}
+            </n-button>
+          </n-button-group>
+        </n-space>
+        <!-- Phase 1: 日期范围选择器 -->
+        <n-divider vertical />
+        <n-space>
+          <n-text depth="3">日期范围:</n-text>
+          <n-date-picker
+            v-model:value="dateRange"
+            type="daterange"
+            clearable
+            size="small"
+            style="width: 280px"
+            @update:value="handleDateChange"
+          />
+        </n-space>
       </n-space>
     </n-card>
 
@@ -97,8 +125,41 @@ const filters = ref({
   type: 'push',
   status: null,
   author: null,
-  project: null
+  project: null,
+  // Phase 1: 添加日期范围筛选
+  dateRange: null,
 })
+
+// Phase 1: 日期预设
+const datePresets = ref([
+  { key: 'today', label: '今天', start_date: new Date(), end_date: new Date() },
+  { key: 'week', label: '本周', start_date: getWeekStart(), end_date: new Date() },
+  { key: 'month', label: '本月', start_date: getMonthStart(), end_date: new Date() },
+  { key: 'quarter', label: '本季度', start_date: getQuarterStart(), end_date: new Date() },
+])
+
+const activeDatePreset = ref(null)
+const dateRange = ref(null)
+
+// 辅助函数：获取时间范围
+function getWeekStart() {
+  const now = new Date()
+  const day = now.getDay()
+  const diff = now.getDate() - day
+  return new Date(now.setDate(diff))
+}
+
+function getMonthStart() {
+  const now = new Date()
+  return new Date(now.getFullYear(), now.getMonth(), 1)
+}
+
+function getQuarterStart() {
+  const now = new Date()
+  const month = now.getMonth()
+  const quarter = Math.floor(month / 3)
+  return new Date(now.getFullYear(), quarter * 3, 1)
+}
 
 const statusOptions = [
   { label: '未处理', value: 'pending' },
@@ -245,8 +306,26 @@ const handleTypeChange = () => {
 }
 
 const resetFilters = () => {
-  filters.value = { type: 'push', status: null, author: null, project: null }
+  filters.value = { type: 'push', status: null, author: null, project: null, dateRange: null }
+  activeDatePreset.value = null
+  dateRange.value = null
   pagination.value.page = 1
+  fetchLogs()
+}
+
+// Phase 1: 日期预设处理
+const applyDatePreset = (preset) => {
+  activeDatePreset.value = preset.key
+  dateRange.value = { start: preset.start_date, end: preset.end_date }
+  fetchLogs()
+}
+
+const handleDateChange = (value) => {
+  if (!value || value.length === 0) {
+    filters.value.dateRange = null
+  } else {
+    filters.value.dateRange = { start: value[0], end: value[1] }
+  }
   fetchLogs()
 }
 

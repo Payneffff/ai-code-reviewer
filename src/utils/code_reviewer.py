@@ -41,6 +41,24 @@ class BaseReviewer(abc.ABC):
             logger.warning(f"⚠️ 缓存系统初始化失败: {e}")
             self.cache = None
 
+        # Phase 2: 新增 - 初始化规则服务
+        try:
+            from src.service.rule_service import RuleService
+            self.rule_service = RuleService()
+            logger.info("✅ 规则服务初始化成功")
+        except Exception as e:
+            logger.warning(f"⚠️ 规则服务初始化失败: {e}")
+            self.rule_service = None
+
+        # Phase 2: 新增 - 初始化策略引擎
+        try:
+            from src.service.strategy_engine import StrategyEngine
+            self.strategy_engine = StrategyEngine()
+            logger.info("✅ 策略引擎初始化成功")
+        except Exception as e:
+            logger.warning(f"⚠️ 策略引擎初始化失败: {e}")
+            self.strategy_engine = None
+
     def _load_prompts(self, prompt_key: str, style="professional") -> dict[str, Any]:
         """加载提示词配置"""
         prompt_templates_file = "config/prompt_templates.yml"
@@ -64,9 +82,54 @@ class BaseReviewer(abc.ABC):
             logger.error(f"加载提示词配置失败: {e}")
             raise Exception(f"提示词配置加载失败: {e}")
 
-    def call_llm(self, messages: list[dict[str, Any]]) -> str:
-        """调用 LLM 进行代码审核"""
+    def call_llm(self, messages: list[dict[str, Any]], project_id: int = None, file_path: str = None) -> str:
+        """
+        调用 LLM 进行代码审核（支持自定义规则）
+
+        Args:
+            messages: 消息列表
+            project_id: 项目ID（用于自定义规则）
+            file_path: 文件路径（用于规则匹配）
+
+        Returns:
+            审查结果
+        """
         logger.info(f"向 AI 发送代码 Review 请求, messages: {messages}")
+
+        # Phase 2: 如果有规则服务，尝试添加自定义规则
+        if self.rule_service and project_id and file_path:
+            try:
+                import asyncio
+
+                # 获取活动规则
+                rules = asyncio.run(self.rule_service.get_active_rules(project_id, file_path))
+
+                if rules:
+                    logger.info(f"找到 {len(rules)} 条自定义规则")
+
+                    # 准备上下文
+                    context = {
+                        "file_path": file_path,
+                        "diffs_text": messages[-1].get("content", "") if messages else "",
+                    }
+
+                    # 匹配关键词触发的规则
+                    matched_rules = asyncio.run(self.rule_service.match_keywords_triggers(rules, context))
+
+                    if matched_rules:
+                        # 渲染自定义提示词
+                        custom_prompts = asyncio.run(
+                            self.rule_service.render_custom_prompts(matched_rules, context)
+                        )
+
+                        # 追加到用户消息
+                        if custom_prompts:
+                            messages[-1]["content"] += f"\n\n=== 自定义审查规则 ===\n{custom_prompts}"
+                            logger.info(f"已添加 {len(matched_rules)} 条自定义规则到提示词")
+
+            except Exception as e:
+                logger.warning(f"应用自定义规则失败: {e}")
+
         review_result = self.client.completions(messages=messages)
         logger.info(f"收到 AI 返回结果: {review_result}")
 

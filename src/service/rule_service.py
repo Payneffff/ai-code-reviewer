@@ -1,0 +1,154 @@
+"""
+自定义审查规则管理服务
+Custom Review Rule Management Service
+"""
+
+import fnmatch
+import json
+from typing import Any
+
+from jinja2 import Template
+
+from src.database.factory import DatabaseFactory
+from src.utils.log import logger
+
+
+class RuleService:
+    """自定义审查规则管理服务"""
+
+    def __init__(self):
+        self.db = DatabaseFactory.create_database()
+
+    async def get_active_rules(self, project_id: int | None = None, file_path: str = '') -> list[dict]:
+        """
+        获取适用于特定项目和文件的活动规则
+
+        Args:
+            project_id: 项目ID（None表示获取全局规则）
+            file_path: 文件路径（如 src/auth/login.py）
+
+        Returns:
+            按优先级排序的规则列表
+        """
+        try:
+            # 1. 获取全局规则（同步调用）
+            global_rules = self.db.get_review_rules(
+                project_id=None,
+                enabled=True
+            )
+
+            # 2. 获取项目特定规则
+            project_rules = []
+            if project_id is not None:
+                project_rules = self.db.get_review_rules(
+                    project_id=project_id,
+                    enabled=True
+                )
+
+            # 3. 合并规则
+            all_rules = global_rules + project_rules
+
+            # 4. 根据文件路径过滤
+            matched_rules = []
+            for rule in all_rules:
+                file_patterns = self.db.get_rule_file_patterns(rule['id'])
+
+                # 如果没有指定文件模式，默认匹配所有文件
+                if not file_patterns:
+                    matched_rules.append(rule)
+                    continue
+
+                # 检查文件路径是否匹配任何模式
+                for pattern in file_patterns:
+                    if fnmatch.fnmatch(file_path, pattern) or fnmatch.fnmatch(file_path, '*' + pattern):
+                        matched_rules.append(rule)
+                        break
+
+            # 5. 按优先级排序（数字越大优先级越高）
+            matched_rules.sort(key=lambda r: r.get('priority', 0), reverse=True)
+
+            return matched_rules
+
+        except Exception as e:
+            logger.error(f"获取活动规则失败: {e}")
+            return []
+
+    async def render_custom_prompts(self, rules: list[dict], context: dict) -> str:
+        """
+        渲染自定义规则提示词
+
+        Args:
+            rules: 规则列表
+            context: 上下文（diffs_text, commits_text, file_path等）
+
+        Returns:
+            合并后的提示词文本
+        """
+        try:
+            if not rules:
+                return ""
+
+            # 使用 Jinja2 渲染每个规则的提示词
+            rendered_prompts = []
+            for rule in rules:
+                try:
+                    template = Template(rule['prompt_template'])
+                    rendered = template.render(**context)
+                    rendered_prompts.append(f"**{rule['name']}**\n{rendered}")
+                except Exception as e:
+                    logger.warning(f"渲染规则 {rule['name']} 失败: {e}")
+                    continue
+
+            # 合并所有规则
+            return "\n\n".join(rendered_prompts)
+
+        except Exception as e:
+            logger.error(f"渲染自定义规则失败: {e}")
+            return ""
+
+    async def match_keywords_triggers(self, rules: list[dict], context: dict) -> list[dict]:
+        """
+        根据关键词匹配触发规则
+
+        Args:
+            rules: 规则列表
+            context: 上下文（包含diffs_text, commits_text等）
+
+        Returns:
+            匹配的规则列表（包含关键词匹配的规则）
+        """
+        try:
+            matched_rules = []
+
+            # 合并所有文本内容用于关键词匹配
+            all_text = ""
+            if 'diffs_text' in context:
+                all_text += context['diffs_text'] + " "
+            if 'commits_text' in context:
+                all_text += context['commits_text']
+            if 'file_path' in context:
+                all_text += " " + context['file_path']
+
+            all_text_lower = all_text.lower()
+
+            for rule in rules:
+                # 检查关键词
+                keywords_json = rule.get('keywords', '[]')
+                keywords = json.loads(keywords_json) if isinstance(keywords_json, str) else keywords_json
+
+                if not keywords:
+                    # 没有关键词，默认匹配
+                    matched_rules.append(rule)
+                    continue
+
+                # 检查是否有任何关键词在文本中
+                for keyword in keywords:
+                    if keyword.lower() in all_text_lower:
+                        matched_rules.append(rule)
+                        break
+
+            return matched_rules
+
+        except Exception as e:
+            logger.error(f"关键词匹配失败: {e}")
+            return []
