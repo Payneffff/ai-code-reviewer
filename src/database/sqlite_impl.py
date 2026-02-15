@@ -340,6 +340,58 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
                     "CREATE INDEX IF NOT EXISTS idx_report_generated_at ON report_records(generated_at DESC)"
                 )
 
+                # ===== Phase 2: 自定义审查规则表 =====
+                cursor.execute("""
+                    CREATE TABLE IF NOT EXISTS review_rules (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        name VARCHAR(255) NOT NULL,
+                        project_id INTEGER,
+                        rule_type VARCHAR(20) NOT NULL,
+                        keywords TEXT,
+                        prompt_template TEXT NOT NULL,
+                        priority INTEGER DEFAULT 0,
+                        enabled BOOLEAN DEFAULT 1,
+                        created_at INTEGER DEFAULT (strftime('%s', 'now')),
+                        FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+                    )
+                """)
+                cursor.execute("CREATE INDEX IF NOT EXISTS idx_review_rules_project ON review_rules(project_id)")
+                cursor.execute("CREATE INDEX IF NOT EXISTS idx_review_rules_type ON review_rules(rule_type)")
+                cursor.execute("CREATE INDEX IF NOT EXISTS idx_review_rules_priority ON review_rules(priority)")
+
+                # ===== Phase 2: 规则文件模式关联表 =====
+                cursor.execute("""
+                    CREATE TABLE IF NOT EXISTS rule_file_patterns (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        rule_id INTEGER NOT NULL,
+                        file_pattern VARCHAR(255) NOT NULL,
+                        FOREIGN KEY (rule_id) REFERENCES review_rules(id) ON DELETE CASCADE
+                    )
+                """)
+                cursor.execute("CREATE INDEX IF NOT EXISTS idx_rule_patterns_rule ON rule_file_patterns(rule_id)")
+
+                # ===== Phase 2: 审查策略表 =====
+                cursor.execute("""
+                    CREATE TABLE IF NOT EXISTS review_strategies (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        name VARCHAR(255) NOT NULL,
+                        description TEXT,
+                        trigger_conditions TEXT,
+                        review_depth VARCHAR(20) DEFAULT 'standard',
+                        focus_areas TEXT,
+                        strictness INTEGER DEFAULT 5,
+                        project_id INTEGER,
+                        branch_pattern VARCHAR(255),
+                        developer_level VARCHAR(20),
+                        enabled BOOLEAN DEFAULT 1,
+                        created_at INTEGER DEFAULT (strftime('%s', 'now')),
+                        FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+                    )
+                """)
+                cursor.execute("CREATE INDEX IF NOT EXISTS idx_review_strategies_project ON review_strategies(project_id)")
+                cursor.execute("CREATE INDEX IF NOT EXISTS idx_review_strategies_branch ON review_strategies(branch_pattern)")
+                cursor.execute("CREATE INDEX IF NOT EXISTS idx_review_strategies_enabled ON review_strategies(enabled)")
+
                 conn.commit()
                 logger.info(f"SQLite 数据库初始化成功: {self.db_path}")
         except sqlite3.DatabaseError as e:

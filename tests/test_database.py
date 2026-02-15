@@ -681,6 +681,139 @@ class TestReviewIssuesTable:
                     pass  # Windows 临时文件锁定问题
 
 
+class TestPhase2Tables:
+    """Phase 2 新增表测试 - 自定义审查规则和策略"""
+
+    def test_review_rules_table_exists(self):
+        """测试 review_rules 表是否存在"""
+        import sqlite3
+        import asyncio
+        import tempfile
+        import os
+
+        # 使用临时文件数据库
+        with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
+            db_path = tmp.name
+
+        try:
+            db = SQLiteDatabase(db_path)
+            asyncio.run(db.init_db())
+
+            # 直接使用 sqlite3 连接检查表结构
+            conn = sqlite3.connect(db_path)
+            cursor = conn.cursor()
+
+            # 检查表是否被创建
+            cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='review_rules'")
+            table_exists = cursor.fetchone()
+
+            assert table_exists is not None, "review_rules 表应该被创建"
+
+            # 检查列
+            cursor.execute("PRAGMA table_info(review_rules)")
+            columns = [col[1] for col in cursor.fetchall()]
+
+            required_columns = [
+                'id', 'name', 'project_id', 'rule_type', 'keywords',
+                'prompt_template', 'priority', 'enabled', 'created_at'
+            ]
+            for col in required_columns:
+                assert col in columns, f"review_rules 表缺少必要的列: {col}"
+
+            conn.close()
+        finally:
+            if os.path.exists(db_path):
+                try:
+                    os.remove(db_path)
+                except PermissionError:
+                    pass
+
+    def test_rule_file_patterns_table_exists(self):
+        """测试 rule_file_patterns 表是否存在"""
+        import sqlite3
+        import asyncio
+        import tempfile
+        import os
+
+        with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
+            db_path = tmp.name
+
+        try:
+            db = SQLiteDatabase(db_path)
+            asyncio.run(db.init_db())
+
+            # 直接使用 sqlite3 连接检查表结构
+            conn = sqlite3.connect(db_path)
+            cursor = conn.cursor()
+
+            # 检查表是否被创建
+            cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='rule_file_patterns'")
+            table_exists = cursor.fetchone()
+
+            assert table_exists is not None, "rule_file_patterns 表应该被创建"
+
+            # 检查列
+            cursor.execute("PRAGMA table_info(rule_file_patterns)")
+            columns = [col[1] for col in cursor.fetchall()]
+
+            required_columns = ['id', 'rule_id', 'file_pattern']
+            for col in required_columns:
+                assert col in columns, f"rule_file_patterns 表缺少必要的列: {col}"
+
+            conn.close()
+        finally:
+            if os.path.exists(db_path):
+                try:
+                    os.remove(db_path)
+                except PermissionError:
+                    pass
+
+    def test_review_strategies_table_exists(self):
+        """测试 review_strategies 表是否存在"""
+        import sqlite3
+        import asyncio
+        import tempfile
+        import os
+
+        with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
+            db_path = tmp.name
+
+        try:
+            db = SQLiteDatabase(db_path)
+            asyncio.run(db.init_db())
+
+            # 直接使用 sqlite3 连接检查表结构
+            conn = sqlite3.connect(db_path)
+            cursor = conn.cursor()
+
+            # 检查表是否被创建
+            cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='review_strategies'")
+            table_exists = cursor.fetchone()
+
+            assert table_exists is not None, "review_strategies 表应该被创建"
+
+            # 检查列
+            cursor.execute("PRAGMA table_info(review_strategies)")
+            columns = [col[1] for col in cursor.fetchall()]
+
+            required_columns = [
+                'id', 'name', 'description', 'trigger_conditions',
+                'review_depth', 'focus_areas', 'strictness',
+                'project_id', 'branch_pattern', 'developer_level',
+                'enabled', 'created_at'
+            ]
+            for col in required_columns:
+                assert col in columns, f"review_strategies 表缺少必要的列: {col}"
+
+            conn.close()
+        finally:
+            if os.path.exists(db_path):
+                try:
+                    os.remove(db_path)
+                except PermissionError:
+                    pass
+
+
 class TestDatabaseMigrations:
     """数据库迁移测试"""
 

@@ -200,6 +200,60 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
             # 创建对话审查相关表
             await self.init_chat_review_db(cursor)
 
+            # ===== Phase 2: 自定义审查规则表 =====
+            await cursor.execute("""
+                CREATE TABLE IF NOT EXISTS review_rules (
+                    id INT AUTO_INCREMENT PRIMARY KEY COMMENT '自增主键',
+                    name VARCHAR(255) NOT NULL COMMENT '规则名称',
+                    project_id INT COMMENT '项目ID（NULL表示全局规则）',
+                    rule_type VARCHAR(20) NOT NULL COMMENT '规则类型',
+                    keywords TEXT COMMENT '触发关键词（JSON数组）',
+                    prompt_template TEXT NOT NULL COMMENT '自定义提示词模板（Jinja2格式）',
+                    priority INT DEFAULT 0 COMMENT '优先级（数字越大优先级越高）',
+                    enabled TINYINT(1) DEFAULT 1 COMMENT '是否启用',
+                    created_at BIGINT DEFAULT (UNIX_TIMESTAMP()) COMMENT '创建时间',
+                    INDEX idx_project_id (project_id),
+                    INDEX idx_rule_type (rule_type),
+                    INDEX idx_priority (priority),
+                    INDEX idx_enabled (enabled),
+                    FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='自定义审查规则表'
+            """)
+
+            # ===== Phase 2: 规则文件模式关联表 =====
+            await cursor.execute("""
+                CREATE TABLE IF NOT EXISTS rule_file_patterns (
+                    id INT AUTO_INCREMENT PRIMARY KEY COMMENT '自增主键',
+                    rule_id INT NOT NULL COMMENT '规则ID',
+                    file_pattern VARCHAR(255) NOT NULL COMMENT '文件匹配模式（如 *.py, src/**/*.vue）',
+                    INDEX idx_rule_id (rule_id),
+                    INDEX idx_file_pattern (file_pattern),
+                    FOREIGN KEY (rule_id) REFERENCES review_rules(id) ON DELETE CASCADE
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='规则文件模式关联表'
+            """)
+
+            # ===== Phase 2: 审查策略表 =====
+            await cursor.execute("""
+                CREATE TABLE IF NOT EXISTS review_strategies (
+                    id INT AUTO_INCREMENT PRIMARY KEY COMMENT '自增主键',
+                    name VARCHAR(255) NOT NULL COMMENT '策略名称',
+                    description TEXT COMMENT '策略描述',
+                    trigger_conditions TEXT COMMENT '触发条件（JSON：mr_types, branch_patterns, max_files, max_lines等）',
+                    review_depth VARCHAR(20) DEFAULT 'standard' COMMENT '审查深度',
+                    focus_areas TEXT COMMENT '重点关注领域（JSON数组）',
+                    strictness INT DEFAULT 5 COMMENT '严格程度（1-10）',
+                    project_id INT COMMENT '项目ID（NULL表示全局）',
+                    branch_pattern VARCHAR(255) COMMENT '分支匹配模式（如 feature/*, hotfix/*）',
+                    developer_level VARCHAR(20) COMMENT '开发者级别',
+                    enabled TINYINT(1) DEFAULT 1 COMMENT '是否启用',
+                    created_at BIGINT DEFAULT (UNIX_TIMESTAMP()) COMMENT '创建时间',
+                    INDEX idx_project_id (project_id),
+                    INDEX idx_branch_pattern (branch_pattern),
+                    INDEX idx_enabled (enabled),
+                    FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='智能审查策略表'
+            """)
+
             await conn.commit()
             await cursor.close()
             await conn.close()
