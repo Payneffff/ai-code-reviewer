@@ -21,6 +21,14 @@
   - [时间处理规范](standards/backend-time-standard.md) - UTC 时间戳、前后端格式化
   - [安全配置指南](standards/security-guide.md) - 密钥管理、XSS/SQL 注入防护
 
+### 🚀 功能指南
+
+- **[Phase 2 功能指南](guides/phase2-features.md)** - 智能策略与自定义规则系统
+  - 自定义审查规则（文件模式、关键词触发）
+  - 智能审查策略引擎（MR 类型检测）
+  - 审查反馈闭环（准确率统计）
+- **[性能优化指南](guides/performance-guide.md)** - 异步架构、数据库连接池、性能优化
+
 ### 🧪 测试文档
 
 - **[单元测试总结](../tests/TEST_SUMMARY.md)** - 测试覆盖率、测试用例、测试计划
@@ -55,10 +63,11 @@
 | 时间处理规范 | [`standards/backend-time-standard.md`](standards/backend-time-standard.md) | 统一使用 UTC Unix 时间戳存储，系统时区格式化显示 |
 | 安全配置指南 | [`standards/security-guide.md`](standards/security-guide.md) | 密钥管理、XSS 防护、SQL 注入防护、认证授权、Webhook 验证 |
 
-### 3. 技术指南
+### 3. 功能指南
 
 | 文档 | 位置 | 说明 |
 |------|------|------|
+| Phase 2 功能指南 | [`guides/phase2-features.md`](guides/phase2-features.md) | 智能策略引擎、自定义规则、审查反馈闭环 |
 | 性能与异步优化 | [`guides/performance-guide.md`](guides/performance-guide.md) | 异步架构实现、数据库连接池、性能基准测试 |
 | UV 包管理器 | [`UV_GUIDE.md`](UV_GUIDE.md) | uv 安装、依赖管理、常用命令、IDE 集成 |
 | Swagger API 测试 | [`SWAGGER_API_TEST_GUIDE.md`](SWAGGER_API_TEST_GUIDE.md) | API 测试方法、认证流程、自动化测试 |
@@ -143,14 +152,21 @@
 ├── CLAUDE.md                    # AI 开发指导
 ├── docs/                        # 文档目录
 │   ├── README.md                # 文档索引（本文件）
-│   ├── guides/                 # 技术指南
-│   │   └── performance-guide.md
-│   └── standards/               # 开发规范
-│       ├── README.md            # 规范索引
-│       ├── backend-time-standard.md
-│       └── security-guide.md
+│   ├── guides/                 # 功能和指南文档
+│   │   ├── phase2-features.md   # Phase 2 功能指南
+│   │   └── performance-guide.md # 性能优化指南
+│   ├── standards/               # 开发规范
+│   │   ├── README.md            # 规范索引
+│   │   ├── backend-time-standard.md
+│   │   └── security-guide.md
+│   ├── TEST_GUIDE.md            # 测试指南
+│   ├── SWAGGER_API_TEST_GUIDE.md
+│   └── UV_GUIDE.md              # UV 包管理器指南
 ├── tests/                       # 测试目录
 │   ├── TEST_SUMMARY.md          # 测试总结
+│   ├── test_rule_service.py     # Phase 2 规则服务测试
+│   ├── test_strategy_engine.py  # Phase 2 策略引擎测试
+│   ├── test_e2e_phase2.py       # Phase 2 端到端测试
 │   └── reports/                 # 测试报告
 │       └── API_UNIFICATION_TEST_REPORT.md
 ├── scripts/                     # 工具脚本

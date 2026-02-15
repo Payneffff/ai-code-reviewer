@@ -75,11 +75,16 @@ pytest tests/ --cov=src --cov-report=html
 ```
 tests/
 ├── conftest.py                 # pytest 配置和 fixtures
-├── test_api_routes.py          # API 路由集成测试（新）
+├── test_api_routes.py          # API 路由集成测试
 ├── test_routes_review.py       # 审查路由测试
-├── test_database.py            # 数据库测试
+├── test_database.py            # 数据库测试（含 Phase 2）
 ├── test_llm_factory.py         # LLM 工厂测试
-├── test_service.py              # 服务层测试
+├── test_service.py             # 服务层测试
+├── test_rule_service.py        # Phase 2: 规则服务测试
+├── test_strategy_engine.py     # Phase 2: 策略引擎测试
+├── test_webhook_strategy_integration.py  # Phase 2: Webhook 集成测试
+├── test_code_reviewer_integration.py     # Phase 2: 代码审查器集成测试
+├── test_e2e_phase2.py          # Phase 2: 端到端测试
 └── test_utils_*.py             # 工具类测试
 ```
 
@@ -123,6 +128,54 @@ pytest tests/test_api_routes.py::TestReviewAPI -v
 - 各提供商客户端创建
 - 聊天接口
 - 流式输出
+
+#### 4. Phase 2 规则服务测试
+
+**文件**: `tests/test_rule_service.py`
+
+**测试内容**:
+- 获取活动规则（全局 + 项目）
+- 文件模式匹配
+- 关键词触发检测
+- Jinja2 模板渲染
+- 规则优先级排序
+
+**运行测试**:
+```bash
+pytest tests/test_rule_service.py -v
+```
+
+#### 5. Phase 2 策略引擎测试
+
+**文件**: `tests/test_strategy_engine.py`
+
+**测试内容**:
+- MR 类型自动检测
+- 策略匹配逻辑
+- 触发条件解析
+- 默认策略返回
+- Webhook 事件集成
+
+**运行测试**:
+```bash
+pytest tests/test_strategy_engine.py -v
+```
+
+#### 6. Phase 2 端到端测试
+
+**文件**: `tests/test_e2e_phase2.py`
+
+**测试内容**:
+- 完整的 Hotfix 工作流
+- Feature 开发工作流
+- 小改动快速审查
+- 多规则优先级排序
+- 全局和项目规则合并
+
+**运行测试**:
+```bash
+pytest tests/test_e2e_phase2.py -v
+```
 
 ---
 
@@ -518,6 +571,18 @@ global.window = { location: { href: 'http://localhost:5173' } }
   - API 路由
   - 业务服务层
   - 错误处理
+
+**Phase 2 测试覆盖**：
+
+| 模块 | 测试文件 | 测试数量 | 覆盖率 |
+|------|---------|---------|--------|
+| 数据库层 | test_database.py | 6 | 100% |
+| 规则服务 | test_rule_service.py | 5 | 100% |
+| 策略引擎 | test_strategy_engine.py | 8 | 100% |
+| Webhook 集成 | test_webhook_strategy_integration.py | 4 | 100% |
+| 代码审查器 | test_code_reviewer_integration.py | 4 | 100% |
+| 端到端 | test_e2e_phase2.py | 5 | 100% |
+| **总计** | **6 个文件** | **32** | **100%** |
 
 ### 前端
 

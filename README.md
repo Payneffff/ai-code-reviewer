@@ -34,13 +34,32 @@ AI Code Reviewer 是一个基于大模型的自动化代码审查工具，通过
 - **置信度评分**: 0-1 分评估问题可靠性
 - **误报学习**: 支持标记和过滤误报
 
-### ⚡ 性能优化与审查加速（Phase 2）
+### ⚡ 智能审查策略与自定义规则（Phase 2）
 
-- **增量审查引擎**: 仅分析变更代码块，50%+ 速度提升
-- **三级缓存系统**: 内存 → Redis → 数据库，80%+ 命中率
-- **优先级队列**: Hotfix > Main > Release > Feature 自动排序
-- **自适应并发**: 根据队列负载动态调整 worker 数量（2-10）
-- **成本降低**: 缓存和增量审查减少 40%+ API 调用
+- **自定义审查规则**:
+  - 文件模式匹配 (*.py, *.js, *.go 等)
+  - 关键词触发检测 (password, token, secret 等)
+  - 项目级规则 + 全局规则
+  - 优先级自动排序
+  - Jinja2 模板渲染自定义提示词
+
+- **智能审查策略引擎**:
+  - 自动检测 MR 类型: hotfix/feature/refactor/test/docs
+  - 根据分支名称和提交信息智能匹配
+  - 审查深度: quick/standard/thorough
+  - 严格程度: 1-10 可配置
+  - 重点关注领域自动调整 (安全/性能/可维护性等)
+
+- **审查反馈闭环**:
+  - 反馈提交接口 (accepted/rejected/false_positive)
+  - 准确率统计与追踪
+  - 误报分析与过滤
+  - 持续优化建议
+
+- **Webhook 智能集成**:
+  - 自动应用匹配的审查策略
+  - 规则自动匹配与渲染
+  - 完整的端到端工作流
 
 ### 📈 数据洞察与质量分析（Phase 3）
 
@@ -261,16 +280,39 @@ flowchart LR
 ```
 src/
 ├── database/        # 数据库抽象层（SQLite/MySQL）
+│   ├── base.py              # BaseDatabase 抽象基类
+│   ├── factory.py           # DatabaseFactory 工厂类
+│   ├── sqlite_impl.py       # SQLite 实现
+│   └── mysql_impl.py        # MySQL 实现
+│
 ├── entity/          # 数据实体定义
-├── event/           # 事件管理器
+│   ├── project_entity.py    # 项目实体
+│   ├── review_entity.py     # 审查记录实体
+│   ├── user_entity.py       # 用户实体
+│   └── issue_entity.py      # 问题实体（Phase 1）
+│
+├── service/         # 业务服务层
+│   ├── review_service.py    # 审查记录 CRUD
+│   ├── rule_service.py      # 自定义规则服务（Phase 2）
+│   ├── strategy_engine.py   # 智能策略引擎（Phase 2）
+│   ├── chat_review_service.py # 对话审查
+│   ├── trend_service.py     # 趋势分析
+│   └── quality_analytics_service.py # 质量分析
+│
+├── llm/             # LLM 客户端工厂
+│   ├── factory.py           # LLM 工厂
+│   └── client/              # 各 LLM 提供商实现
+│
+├── utils/           # 工具类
+│   ├── code_reviewer.py     # 核心审查逻辑
+│   ├── incremental_reviewer.py # 增量审查引擎
+│   ├── issue_classifier.py  # 问题分类器
+│   └── messaging/           # IM 推送
+│
 ├── gitlab/          # GitLab Webhook 处理
 ├── github/          # GitHub Webhook 处理
 ├── gitea/           # Gitea Webhook 处理
-├── llm/             # LLM 客户端工厂
-├── queue/           # 异步队列 worker
-├── service/         # 业务服务层
-├── utils/           # 工具类
-└── cmd/             # 命令行工具（已废弃）
+└── queue/           # 异步队列 worker
 
 routes/              # FastAPI 路由模块
 ├── auth.py          # JWT 认证
@@ -279,11 +321,17 @@ routes/              # FastAPI 路由模块
 ├── file_review.py   # 文件审查 API
 ├── chat_review.py   # 对话审查 API
 ├── webhook.py       # Webhook 接收
+├── feedback.py      # 审查反馈 API（Phase 2）
+├── batch.py         # 批量操作 API（Phase 1）
 ├── daily_report.py  # 日报和定时任务
 └── frontend.py      # 前端页面路由
 
 web/                 # Vue 3 前端
 ├── src/             # 源代码
+│   ├── views/       # 页面组件
+│   │   ├── ReviewLogs.vue          # 审查日志（Phase 1 增强）
+│   │   └── ReviewQualityStats.vue  # 质量统计（Phase 1）
+│   └── ...
 ├── dist/            # 构建产物
 └── package.json     # 前端依赖
 ```
@@ -349,7 +397,28 @@ PUSH_REVIEW_ENABLED=1
 ENABLE_DAILY_REPORT=1
 ```
 
-详细配置请参考 [配置指南](docs/CONFIGURATION_GUIDE.md)
+详细配置请参考 [完整配置文档](config/.env.dist)
+
+### Phase 2 配置
+
+```bash
+# 自定义审查规则（数据库配置，通过 API 管理）
+# 无需额外环境变量，通过 Web UI 或 API 配置
+
+# 审查策略（数据库配置）
+# 无需额外环境变量，通过 Web UI 或 API 配置
+```
+
+**Phase 2 管理接口**:
+
+- `POST /api/rules` - 创建自定义规则
+- `GET /api/rules` - 查询规则列表
+- `PUT /api/rules/{id}` - 更新规则
+- `DELETE /api/rules/{id}` - 删除规则
+- `POST /api/strategies` - 创建审查策略
+- `GET /api/strategies` - 查询策略列表
+- `POST /api/feedback/submit` - 提交审查反馈
+- `GET /api/feedback/accuracy` - 查看准确率统计
 
 ## 🎨 代码规范
 
@@ -472,6 +541,20 @@ npm run lint:fix
 ### 配置文件
 
 - **[config/.env.dist](config/.env.dist)** - 环境变量配置模板（包含所有配置项说明）
+- **[config/prompt_templates.yml](config/prompt_templates.yml)** - 审查提示词模板
+
+### 核心文档
+
+- **[项目主 README](README.md)** - 项目介绍、快速开始、配置说明
+- **[文档中心](docs/README.md)** - 完整文档索引
+- **[开发规范](docs/standards/README.md)** - 时间处理、安全配置等规范
+
+### 功能指南
+
+- **[Phase 2 功能指南](docs/guides/phase2-features.md)** - 智能策略与自定义规则系统
+- **[测试指南](docs/TEST_GUIDE.md)** - 后端测试、前端测试、Swagger API 测试
+- **[性能优化指南](docs/guides/performance-guide.md)** - 异步架构、数据库连接池
+- **[UV 包管理器指南](docs/UV_GUIDE.md)** - uv 安装、依赖管理、常用命令
 
 ### 脚本工具
 
