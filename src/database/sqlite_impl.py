@@ -298,6 +298,11 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
                         is_false_positive BOOLEAN DEFAULT 0,
                         created_at INTEGER DEFAULT 0,
                         updated_at INTEGER DEFAULT 0,
+                        -- Phase 2: 反馈相关字段
+                        feedback_status VARCHAR(20),
+                        feedback_note TEXT,
+                        feedback_author VARCHAR(100),
+                        feedback_time INTEGER DEFAULT 0,
                         FOREIGN KEY (review_log_id) REFERENCES mr_review_log(id)
                     )
                 """)
