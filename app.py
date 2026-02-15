@@ -230,6 +230,7 @@ def create_app():
 
     # 注册路由（必须在静态文件服务之前注册）
     from routes import (
+        batch,  # Phase 1: 批量操作
         chat_review,
         daily_report,
         file_review,
@@ -259,6 +260,9 @@ def create_app():
 
     # Phase 1: 问题管理路由
     app.include_router(issues.router, prefix="/api/issues", tags=["问题管理"])
+
+    # Phase 1: 批量操作路由
+    app.include_router(batch.router, prefix="/api/batch", tags=["批量操作"])
 
     # Phase 2: 队列管理和增量审查路由
     app.include_router(queue.router, prefix="/api/queue", tags=["队列管理"])
