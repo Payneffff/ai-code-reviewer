@@ -1991,3 +1991,160 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
         except Exception as e:
             logger.error(f"Error getting latest report: {e}")
             return None
+
+    # ==================== Phase 2: 自定义审查规则相关方法实现 ====================
+
+    def save_review_rule(self, rule_data: dict) -> int:
+        """保存自定义审查规则"""
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+                cursor.execute(
+                    """
+                    INSERT INTO review_rules (
+                        name, project_id, rule_type, keywords, prompt_template,
+                        priority, enabled
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        rule_data.get('name'),
+                        rule_data.get('project_id'),
+                        rule_data.get('rule_type'),
+                        rule_data.get('keywords'),
+                        rule_data.get('prompt_template'),
+                        rule_data.get('priority', 0),
+                        rule_data.get('enabled', True)
+                    )
+                )
+                conn.commit()
+                rule_id = cursor.lastrowid
+                logger.info(f"Saved review rule: {rule_id}")
+                return rule_id
+        except Exception as e:
+            logger.error(f"Error saving review rule: {e}")
+            raise
+
+    def get_review_rules(
+        self, project_id: int | None = None, enabled: bool | None = None
+    ) -> list[dict]:
+        """获取自定义审查规则列表"""
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+
+                query = "SELECT * FROM review_rules WHERE 1=1"
+                params = []
+
+                if project_id is not None:
+                    query += " AND (project_id = ? OR project_id IS NULL)"
+                    params.append(project_id)
+
+                if enabled is not None:
+                    query += " AND enabled = ?"
+                    params.append(1 if enabled else 0)
+
+                query += " ORDER BY priority DESC"
+
+                cursor.execute(query, params)
+                rows = cursor.fetchall()
+
+                columns = [desc[0] for desc in cursor.description]
+                return [dict(zip(columns, row)) for row in rows]
+        except Exception as e:
+            logger.error(f"Error getting review rules: {e}")
+            return []
+
+    def save_rule_file_pattern(self, rule_id: int, file_pattern: str) -> int:
+        """保存规则文件模式关联"""
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+                cursor.execute(
+                    "INSERT INTO rule_file_patterns (rule_id, file_pattern) VALUES (?, ?)",
+                    (rule_id, file_pattern)
+                )
+                conn.commit()
+                pattern_id = cursor.lastrowid
+                logger.info(f"Saved rule file pattern: {pattern_id}")
+                return pattern_id
+        except Exception as e:
+            logger.error(f"Error saving rule file pattern: {e}")
+            raise
+
+    def get_rule_file_patterns(self, rule_id: int) -> list[str]:
+        """获取规则的文件模式列表"""
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+                cursor.execute(
+                    "SELECT file_pattern FROM rule_file_patterns WHERE rule_id = ?",
+                    (rule_id,)
+                )
+                rows = cursor.fetchall()
+                return [row[0] for row in rows]
+        except Exception as e:
+            logger.error(f"Error getting rule file patterns: {e}")
+            return []
+
+    def save_review_strategy(self, strategy_data: dict) -> int:
+        """保存审查策略"""
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+                cursor.execute(
+                    """
+                    INSERT INTO review_strategies (
+                        name, description, trigger_conditions, review_depth,
+                        focus_areas, strictness, project_id, branch_pattern,
+                        developer_level, enabled
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        strategy_data.get('name'),
+                        strategy_data.get('description'),
+                        strategy_data.get('trigger_conditions'),
+                        strategy_data.get('review_depth', 'standard'),
+                        strategy_data.get('focus_areas'),
+                        strategy_data.get('strictness', 5),
+                        strategy_data.get('project_id'),
+                        strategy_data.get('branch_pattern'),
+                        strategy_data.get('developer_level'),
+                        strategy_data.get('enabled', True)
+                    )
+                )
+                conn.commit()
+                strategy_id = cursor.lastrowid
+                logger.info(f"Saved review strategy: {strategy_id}")
+                return strategy_id
+        except Exception as e:
+            logger.error(f"Error saving review strategy: {e}")
+            raise
+
+    def get_review_strategies(
+        self, project_id: int | None = None, enabled: bool | None = None
+    ) -> list[dict]:
+        """获取审查策略列表"""
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+
+                query = "SELECT * FROM review_strategies WHERE 1=1"
+                params = []
+
+                if project_id is not None:
+                    query += " AND (project_id = ? OR project_id IS NULL)"
+                    params.append(project_id)
+
+                if enabled is not None:
+                    query += " AND enabled = ?"
+                    params.append(1 if enabled else 0)
+
+                cursor.execute(query, params)
+                rows = cursor.fetchall()
+
+                columns = [desc[0] for desc in cursor.description]
+                return [dict(zip(columns, row)) for row in rows]
+        except Exception as e:
+            logger.error(f"Error getting review strategies: {e}")
+            return []
+

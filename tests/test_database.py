@@ -814,6 +814,134 @@ class TestPhase2Tables:
                     pass
 
 
+class TestPhase2DatabaseMethods:
+    """Phase 2 数据库方法测试 - CRUD 操作"""
+
+    def test_save_and_get_review_rule(self):
+        """测试保存和获取审查规则"""
+        import tempfile
+        import os
+        import asyncio
+
+        with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
+            db_path = tmp.name
+
+        try:
+            db = SQLiteDatabase(db_path)
+            asyncio.run(db.init_db())
+
+            # 保存规则
+            rule_id = db.save_review_rule({
+                'name': '测试规则',
+                'project_id': None,
+                'rule_type': 'security',
+                'keywords': '["password", "token"]',
+                'prompt_template': '请检查敏感信息',
+                'priority': 10,
+                'enabled': True
+            })
+
+            assert rule_id is not None
+            assert rule_id > 0
+
+            # 获取规则
+            rules = db.get_review_rules()
+            assert len(rules) > 0
+            assert rules[0]['name'] == '测试规则'
+            assert rules[0]['rule_type'] == 'security'
+
+        finally:
+            if os.path.exists(db_path):
+                try:
+                    os.remove(db_path)
+                except PermissionError:
+                    pass
+
+    def test_save_and_get_rule_file_patterns(self):
+        """测试保存和获取规则文件模式"""
+        import tempfile
+        import os
+        import asyncio
+
+        with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
+            db_path = tmp.name
+
+        try:
+            db = SQLiteDatabase(db_path)
+            asyncio.run(db.init_db())
+
+            # 保存规则
+            rule_id = db.save_review_rule({
+                'name': '测试规则',
+                'rule_type': 'security',
+                'keywords': '[]',
+                'prompt_template': '测试提示词'
+            })
+
+            # 保存文件模式
+            pattern_id1 = db.save_rule_file_pattern(rule_id, '*.py')
+            pattern_id2 = db.save_rule_file_pattern(rule_id, 'config/*.yml')
+
+            assert pattern_id1 is not None
+            assert pattern_id2 is not None
+
+            # 获取文件模式
+            patterns = db.get_rule_file_patterns(rule_id)
+            assert len(patterns) == 2
+            assert '*.py' in patterns
+            assert 'config/*.yml' in patterns
+
+        finally:
+            if os.path.exists(db_path):
+                try:
+                    os.remove(db_path)
+                except PermissionError:
+                    pass
+
+    def test_save_and_get_review_strategy(self):
+        """测试保存和获取审查策略"""
+        import tempfile
+        import os
+        import asyncio
+
+        with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
+            db_path = tmp.name
+
+        try:
+            db = SQLiteDatabase(db_path)
+            asyncio.run(db.init_db())
+
+            # 保存策略
+            strategy_id = db.save_review_strategy({
+                'name': 'Hotfix 快速审查',
+                'description': '针对热修复分支的深度审查',
+                'trigger_conditions': '{"mr_types": ["hotfix"]}',
+                'review_depth': 'thorough',
+                'focus_areas': '["security", "logic"]',
+                'strictness': 9,
+                'project_id': None,
+                'branch_pattern': 'hotfix/*',
+                'developer_level': None,
+                'enabled': True
+            })
+
+            assert strategy_id is not None
+            assert strategy_id > 0
+
+            # 获取策略
+            strategies = db.get_review_strategies()
+            assert len(strategies) > 0
+            assert strategies[0]['name'] == 'Hotfix 快速审查'
+            assert strategies[0]['review_depth'] == 'thorough'
+
+        finally:
+            if os.path.exists(db_path):
+                try:
+                    os.remove(db_path)
+                except PermissionError:
+                    pass
+
+
 class TestDatabaseMigrations:
     """数据库迁移测试"""
 

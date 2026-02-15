@@ -1916,6 +1916,188 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
             logger.error(f"Error getting latest report: {e}")
             return None
 
+    # ==================== Phase 2: 自定义审查规则相关方法实现 ====================
+
+    async def save_review_rule(self, rule_data: dict) -> int:
+        """保存自定义审查规则"""
+        try:
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
+
+            try:
+                await cursor.execute(
+                    """
+                    INSERT INTO review_rules (
+                        name, project_id, rule_type, keywords, prompt_template,
+                        priority, enabled
+                    ) VALUES (%s, %s, %s, %s, %s, %s, %s)
+                    """,
+                    (
+                        rule_data.get('name'),
+                        rule_data.get('project_id'),
+                        rule_data.get('rule_type'),
+                        rule_data.get('keywords'),
+                        rule_data.get('prompt_template'),
+                        rule_data.get('priority', 0),
+                        rule_data.get('enabled', True)
+                    )
+                )
+                await conn.commit()
+                rule_id = cursor.lastrowid
+                logger.info(f"Saved review rule: {rule_id}")
+                return rule_id
+            finally:
+                await cursor.close()
+                await conn.close()
+        except Exception as e:
+            logger.error(f"Error saving review rule: {e}")
+            raise
+
+    async def get_review_rules(
+        self, project_id: int | None = None, enabled: bool | None = None
+    ) -> list[dict]:
+        """获取自定义审查规则列表"""
+        try:
+            conn = await self._get_connection()
+            cursor = await conn.cursor(aiomysql.DictCursor)
+
+            try:
+                query = "SELECT * FROM review_rules WHERE 1=1"
+                params = []
+
+                if project_id is not None:
+                    query += " AND (project_id = %s OR project_id IS NULL)"
+                    params.append(project_id)
+
+                if enabled is not None:
+                    query += " AND enabled = %s"
+                    params.append(enabled)
+
+                query += " ORDER BY priority DESC"
+
+                await cursor.execute(query, params)
+                rows = await cursor.fetchall()
+
+                return [dict(row) for row in rows]
+            finally:
+                await cursor.close()
+                await conn.close()
+        except Exception as e:
+            logger.error(f"Error getting review rules: {e}")
+            return []
+
+    async def save_rule_file_pattern(self, rule_id: int, file_pattern: str) -> int:
+        """保存规则文件模式关联"""
+        try:
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
+
+            try:
+                await cursor.execute(
+                    "INSERT INTO rule_file_patterns (rule_id, file_pattern) VALUES (%s, %s)",
+                    (rule_id, file_pattern)
+                )
+                await conn.commit()
+                pattern_id = cursor.lastrowid
+                logger.info(f"Saved rule file pattern: {pattern_id}")
+                return pattern_id
+            finally:
+                await cursor.close()
+                await conn.close()
+        except Exception as e:
+            logger.error(f"Error saving rule file pattern: {e}")
+            raise
+
+    async def get_rule_file_patterns(self, rule_id: int) -> list[str]:
+        """获取规则的文件模式列表"""
+        try:
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
+
+            try:
+                await cursor.execute(
+                    "SELECT file_pattern FROM rule_file_patterns WHERE rule_id = %s",
+                    (rule_id,)
+                )
+                rows = await cursor.fetchall()
+                return [row[0] for row in rows]
+            finally:
+                await cursor.close()
+                await conn.close()
+        except Exception as e:
+            logger.error(f"Error getting rule file patterns: {e}")
+            return []
+
+    async def save_review_strategy(self, strategy_data: dict) -> int:
+        """保存审查策略"""
+        try:
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
+
+            try:
+                await cursor.execute(
+                    """
+                    INSERT INTO review_strategies (
+                        name, description, trigger_conditions, review_depth,
+                        focus_areas, strictness, project_id, branch_pattern,
+                        developer_level, enabled
+                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    """,
+                    (
+                        strategy_data.get('name'),
+                        strategy_data.get('description'),
+                        strategy_data.get('trigger_conditions'),
+                        strategy_data.get('review_depth', 'standard'),
+                        strategy_data.get('focus_areas'),
+                        strategy_data.get('strictness', 5),
+                        strategy_data.get('project_id'),
+                        strategy_data.get('branch_pattern'),
+                        strategy_data.get('developer_level'),
+                        strategy_data.get('enabled', True)
+                    )
+                )
+                await conn.commit()
+                strategy_id = cursor.lastrowid
+                logger.info(f"Saved review strategy: {strategy_id}")
+                return strategy_id
+            finally:
+                await cursor.close()
+                await conn.close()
+        except Exception as e:
+            logger.error(f"Error saving review strategy: {e}")
+            raise
+
+    async def get_review_strategies(
+        self, project_id: int | None = None, enabled: bool | None = None
+    ) -> list[dict]:
+        """获取审查策略列表"""
+        try:
+            conn = await self._get_connection()
+            cursor = await conn.cursor(aiomysql.DictCursor)
+
+            try:
+                query = "SELECT * FROM review_strategies WHERE 1=1"
+                params = []
+
+                if project_id is not None:
+                    query += " AND (project_id = %s OR project_id IS NULL)"
+                    params.append(project_id)
+
+                if enabled is not None:
+                    query += " AND enabled = %s"
+                    params.append(enabled)
+
+                await cursor.execute(query, params)
+                rows = await cursor.fetchall()
+
+                return [dict(row) for row in rows]
+            finally:
+                await cursor.close()
+                await conn.close()
+        except Exception as e:
+            logger.error(f"Error getting review strategies: {e}")
+            return []
+
     async def get_all_tags(self, project_id: int, user_id: str) -> list[str]:
         """获取用户在项目中的所有标签"""
         try:

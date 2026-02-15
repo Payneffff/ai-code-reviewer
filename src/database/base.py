@@ -857,3 +857,114 @@ class BaseDatabase(ABC):
             Optional[Dict]: 最新报告记录，不存在返回 None
         """
         pass
+
+    # ==================== Phase 2: 自定义审查规则相关方法 ====================
+
+    @abstractmethod
+    def save_review_rule(self, rule_data: dict) -> int:
+        """
+        保存自定义审查规则
+        Save custom review rule
+
+        Args:
+            rule_data: 规则数据字典
+                - name: 规则名称
+                - project_id: 项目ID（NULL表示全局规则）
+                - rule_type: 规则类型 (security/quality/performance/custom)
+                - keywords: 触发关键词（JSON字符串）
+                - prompt_template: 自定义提示词模板
+                - priority: 优先级（数字越大优先级越高）
+                - enabled: 是否启用
+
+        Returns:
+            int: 新规则的 ID
+        """
+        pass
+
+    @abstractmethod
+    def get_review_rules(
+        self, project_id: int | None = None, enabled: bool | None = None
+    ) -> list[dict]:
+        """
+        获取自定义审查规则列表
+        Get custom review rules
+
+        Args:
+            project_id: 项目ID过滤（NULL表示获取所有规则包括全局规则）
+            enabled: 是否启用过滤
+
+        Returns:
+            List[Dict]: 规则列表
+        """
+        pass
+
+    @abstractmethod
+    def save_rule_file_pattern(self, rule_id: int, file_pattern: str) -> int:
+        """
+        保存规则文件模式关联
+        Save rule file pattern association
+
+        Args:
+            rule_id: 规则ID
+            file_pattern: 文件匹配模式（如 *.py, src/**/*.vue）
+
+        Returns:
+            int: 新记录的 ID
+        """
+        pass
+
+    @abstractmethod
+    def get_rule_file_patterns(self, rule_id: int) -> list[str]:
+        """
+        获取规则的文件模式列表
+        Get rule file patterns
+
+        Args:
+            rule_id: 规则ID
+
+        Returns:
+            List[str]: 文件模式列表
+        """
+        pass
+
+    @abstractmethod
+    def save_review_strategy(self, strategy_data: dict) -> int:
+        """
+        保存审查策略
+        Save review strategy
+
+        Args:
+            strategy_data: 策略数据字典
+                - name: 策略名称
+                - description: 策略描述
+                - trigger_conditions: 触发条件（JSON字符串）
+                - review_depth: 审查深度 (quick/standard/thorough)
+                - focus_areas: 重点关注领域（JSON字符串）
+                - strictness: 严格程度（1-10）
+                - project_id: 项目ID（NULL表示全局）
+                - branch_pattern: 分支匹配模式
+                - developer_level: 开发者级别
+                - enabled: 是否启用
+
+        Returns:
+            int: 新策略的 ID
+        """
+        pass
+
+    @abstractmethod
+    def get_review_strategies(
+        self, project_id: int | None = None, enabled: bool | None = None
+    ) -> list[dict]:
+        """
+        获取审查策略列表
+        Get review strategies
+
+        Args:
+            project_id: 项目ID过滤
+            enabled: 是否启用过滤
+
+        Returns:
+            List[Dict]: 策略列表
+        """
+        pass
+
