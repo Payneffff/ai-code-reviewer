@@ -233,6 +233,7 @@ def create_app():
         batch,  # Phase 1: 批量操作
         chat_review,
         daily_report,
+        feedback,  # Phase 2: 审查反馈
         file_review,
         frontend,
         issues,  # Phase 1: 问题管理
@@ -266,6 +267,9 @@ def create_app():
 
     # Phase 2: 队列管理和增量审查路由
     app.include_router(queue.router, prefix="/api/queue", tags=["队列管理"])
+
+    # Phase 2: 审查反馈路由
+    app.include_router(feedback.router, tags=["审查反馈"])
 
     # Phase 3: 质量分析和趋势预测路由
     app.include_router(quality.router, prefix="/api/quality", tags=["质量分析"])
