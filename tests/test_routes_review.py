@@ -213,3 +213,111 @@ class TestReviewAPIResponseFormat:
         if response.status_code in [400, 404, 422]:
             data = response.json()
             assert "detail" in data or "message" in data or "error" in data
+
+
+class TestReviewFilterAPI:
+    """高级筛选 API 测试 - Phase 1 Task 3"""
+
+    @pytest.fixture
+    def client(self):
+        """创建测试客户端"""
+        app = create_app()
+        return TestClient(app)
+
+    @pytest.fixture
+    def mock_user(self, client):
+        """模拟登录用户"""
+        response = client.post("/api/users/login", json={
+            "username": "admin",
+            "password": "admin123"
+        })
+        if response.status_code == 200:
+            data = response.json()
+            return {
+                "username": "admin",
+                "user_id": data.get("data", {}).get("user_id", 1),
+                "token": data.get("data", {}).get("token", "")
+            }
+        return {"username": "admin", "user_id": 1}
+
+    def test_advanced_filter_requires_auth(self, client):
+        """测试高级筛选需要认证"""
+        response = client.get("/api/reviews/filter")
+        assert response.status_code == 401
+
+    def test_advanced_filter_basic(self, client, mock_user):
+        """测试高级筛选基本功能"""
+        token = mock_user.get("token", "")
+        headers = {"Authorization": f"Bearer {token}"}
+
+        response = client.get("/api/reviews/filter", headers=headers, params={
+            "type": "merge",
+            "start_date": "2024-01-01",
+            "end_date": "2024-12-31",
+            "sort_by": "created_at",
+            "sort_order": "desc",
+            "page": 1,
+            "page_size": 20
+        })
+
+        assert response.status_code in [200, 404]
+        if response.status_code == 200:
+            data = response.json()["data"]
+            assert "data" in data
+            assert "total" in data
+
+
+class TestBatchOperationsAPI:
+    """批量操作 API 测试 - Phase 1 Task 4"""
+
+    @pytest.fixture
+    def client(self):
+        """创建测试客户端"""
+        app = create_app()
+        return TestClient(app)
+
+    @pytest.fixture
+    def mock_user(self, client):
+        """模拟登录用户"""
+        response = client.post("/api/users/login", json={
+            "username": "admin",
+            "password": "admin123"
+        })
+        if response.status_code == 200:
+            data = response.json()
+            return {
+                "username": "admin",
+                "user_id": data.get("data", {}).get("user_id", 1),
+                "token": data.get("data", {}).get("token", "")
+            }
+        return {"username": "admin", "user_id": 1}
+
+    def test_batch_recheck_requires_auth(self, client):
+        """测试批量重新审查需要认证"""
+        response = client.post("/api/batch/recheck", json={
+            "review_ids": [1, 2, 3]
+        })
+        assert response.status_code == 401
+
+    def test_batch_export_requires_auth(self, client):
+        """测试批量导出需要认证"""
+        response = client.post("/api/batch/export", json={
+            "review_ids": [1, 2],
+            "format": "markdown"
+        })
+        assert response.status_code == 401
+
+    def test_batch_recheck_basic(self, client, mock_user):
+        """测试批量重新审查基本功能"""
+        token = mock_user.get("token", "")
+        headers = {"Authorization": f"Bearer {token}"}
+
+        response = client.post("/api/batch/recheck", headers=headers, json={
+            "review_ids": [1, 2, 3]
+        })
+
+        assert response.status_code in [200, 404]
+        if response.status_code == 200:
+            data = response.json()["data"]
+            assert "success" in data
+            assert "failed" in data
