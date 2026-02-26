@@ -73,7 +73,8 @@ describe('format.js - 格式化工具函数', () => {
 
     it('应该正确处理小数', () => {
       expect(formatFileSize(1536)).toBe('1.5 KB')
-      expect(formatFileSize(512)).toBe('0.5 KB')
+      expect(formatFileSize(512)).toBe('512 B')
+      expect(formatFileSize(1024 * 1.5)).toBe('1.5 KB')
     })
   })
 

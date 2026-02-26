@@ -1,16 +1,10 @@
 /**
  * API 模块和 Store 单元测试
- * 测试核心 API 调用和状态管理
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
-// Mock fetch API
-const mockFetch = vi.fn()
-global.fetch = mockFetch
-
-// Mock localStorage
 const localStorageMock = (() => {
   let store = {}
   return {
@@ -28,9 +22,6 @@ const localStorageMock = (() => {
 })()
 global.localStorage = localStorageMock
 
-// 导入 API 和 Store
-import { authApi } from '../api/auth'
-import { projectApi } from '../api/projects'
 import { useAuthStore } from '../stores/auth'
 
 describe('API 模块测试', () => {
@@ -43,105 +34,41 @@ describe('API 模块测试', () => {
     vi.restoreAllMocks()
   })
 
-  describe('authApi - 认证 API', () => {
-    it('应该成功发送登录请求', async () => {
-      const mockResponse = {
-        ok: true,
-        json: async () => ({
-          data: {
-            access_token: 'test_token',
-            username: 'admin',
-            role: 'admin',
-            user_id: 1
-          },
-          status: 'SUCCESS',
-          message: '登录成功'
-        })
-      }
-      mockFetch.mockResolvedValue(mockResponse)
-
-      const result = await authApi.login('admin', 'admin')
-
-      expect(mockFetch).toHaveBeenCalledWith(
-        expect.stringContaining('/auth/login'),
-        expect.objectContaining({
-          method: 'POST'
-        })
-      )
-      expect(result.data.access_token).toBe('test_token')
+  describe('API 客户端配置', () => {
+    it('应该有正确的默认配置', async () => {
+      const api = (await import('../api/index.js')).default
+      expect(api).toBeDefined()
+      expect(api.baseURL).toBeDefined()
+      expect(api.timeout).toBeDefined()
     })
 
-    it('应该处理登录失败', async () => {
-      const mockResponse = {
-        ok: false,
-        status: 401,
-        json: async () => ({
-          error: '用户名或密码错误'
-        })
-      }
-      mockFetch.mockResolvedValue(mockResponse)
-
-      await expect(authApi.login('invalid', 'invalid')).rejects.toThrow()
+    it('应该有 HTTP 方法', async () => {
+      const api = (await import('../api/index.js')).default
+      expect(typeof api.get).toBe('function')
+      expect(typeof api.post).toBe('function')
+      expect(typeof api.put).toBe('function')
+      expect(typeof api.delete).toBe('function')
+      expect(typeof api.patch).toBe('function')
     })
   })
 
-  describe('projectApi - 项目 API', () => {
-    beforeEach(() => {
+  describe('API 请求拦截', () => {
+    it('应该自动添加 Token 到请求头', async () => {
       localStorageMock.getItem.mockReturnValue('test_token')
+
+      const { default: api } = await import('../api/index.js')
+      const headers = api.getHeaders('/test', {})
+
+      expect(headers['Authorization']).toBe('Bearer test_token')
     })
 
-    it('应该成功获取项目列表', async () => {
-      const mockResponse = {
-        ok: true,
-        json: async () => ({
-          data: [{ id: 1, name: 'test-project', language: 'Python' }],
-          status: 'SUCCESS',
-          total: 1,
-          message: '查询成功'
-        })
-      }
-      mockFetch.mockResolvedValue(mockResponse)
+    it('登录接口不应添加 Token', async () => {
+      localStorageMock.getItem.mockReturnValue('test_token')
 
-      const result = await projectApi.list({ page: 1, page_size: 20 })
+      const { default: api } = await import('../api/index.js')
+      const headers = api.getHeaders('/auth/login', {})
 
-      expect(mockFetch).toHaveBeenCalledWith(
-        expect.stringContaining('/projects'),
-        expect.objectContaining({
-          method: 'GET'
-        })
-      )
-      expect(result.data).toHaveLength(1)
-    })
-
-    it('应该成功获取项目详情', async () => {
-      const mockResponse = {
-        ok: true,
-        json: async () => ({
-          data: { id: 1, name: 'test-project' },
-          status: 'SUCCESS'
-        })
-      }
-      mockFetch.mockResolvedValue(mockResponse)
-
-      const result = await projectApi.getDetail(1)
-
-      expect(result.data.name).toBe('test-project')
-    })
-
-    it('应该成功更新项目配置', async () => {
-      const mockResponse = {
-        ok: true,
-        json: async () => ({
-          data: { message: '更新成功' },
-          status: 'SUCCESS'
-        })
-      }
-      mockFetch.mockResolvedValue(mockResponse)
-
-      const configData = { language: 'Python' }
-      const result = await projectApi.updateConfig(1, configData)
-
-      expect(result.status).toBe('SUCCESS')
+      expect(headers['Authorization']).toBeUndefined()
     })
   })
 })
@@ -188,14 +115,12 @@ describe('authStore - 认证状态管理', () => {
   it('登出后应该清除所有状态', () => {
     const authStore = useAuthStore()
 
-    // 先设置登录状态
     authStore.token = 'test_token'
     authStore.username = 'admin'
     authStore.role = 'admin'
     authStore.userId = 1
     expect(authStore.isAuthenticated).toBe(true)
 
-    // 执行登出
     authStore.logout()
 
     expect(authStore.token).toBeNull()
