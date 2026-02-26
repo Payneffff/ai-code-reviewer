@@ -8,7 +8,6 @@ import time
 
 import pytest
 
-from src.database.base import BaseDatabase
 from src.database.factory import DatabaseFactory
 from src.database.unified_impl import UnifiedDatabase
 
@@ -21,48 +20,62 @@ class TestDatabaseFactory:
         assert hasattr(DatabaseFactory, "create_database")
         assert callable(DatabaseFactory.create_database)
 
-    def test_create_database_with_invalid_type(self):
-        """测试无效的数据库类型"""
-        with pytest.MonkeyPatch.context() as m:
-            m.setenv("DATABASE_TYPE", "invalid")
+    def test_factory_has_get_instance_method(self):
+        """测试工厂有 get_instance 方法"""
+        assert hasattr(DatabaseFactory, "get_instance")
+        assert callable(DatabaseFactory.get_instance)
 
-            with pytest.raises(ValueError) as exc_info:
-                DatabaseFactory.create_database()
+    def test_factory_has_connect_method(self):
+        """测试工厂有 connect 方法"""
+        assert hasattr(DatabaseFactory, "connect")
+        assert callable(DatabaseFactory.connect)
 
-            assert "不支持的数据库类型" in str(exc_info.value)
+    def test_factory_has_disconnect_method(self):
+        """测试工厂有 disconnect 方法"""
+        assert hasattr(DatabaseFactory, "disconnect")
+        assert callable(DatabaseFactory.disconnect)
 
     def test_create_mysql_with_incomplete_config(self):
         """测试 MySQL 配置不完整"""
+        DatabaseFactory.reset()
         with pytest.MonkeyPatch.context() as m:
-            m.setenv("DATABASE_TYPE", "mysql")
             m.setenv("MYSQL_HOST", "")
             m.setenv("MYSQL_USERNAME", "test")
+            m.setenv("MYSQL_PASSWORD", "")
+            m.setenv("MYSQL_DATABASE", "")
+            m.setenv("MYSQL_PORT", "")
 
             with pytest.raises(ValueError) as exc_info:
                 DatabaseFactory.create_database()
 
-            assert "缺少必需的环境变量" in str(exc_info.value)
+            assert "MySQL 配置缺少必需的环境变量" in str(exc_info.value)
 
 
-class TestBaseDatabase:
-    """测试数据库基类"""
+class TestUnifiedDatabase:
+    """测试 UnifiedDatabase 类"""
 
-    def test_base_database_is_abstract(self):
-        """测试基类是抽象的"""
-        with pytest.raises(TypeError):
-            BaseDatabase()
-
-    def test_base_database_defines_interface(self):
-        """测试基类定义接口"""
-        abstract_methods = BaseDatabase.__abstractmethods__
-
+    def test_unified_database_has_required_methods(self):
+        """测试 UnifiedDatabase 有必需的方法"""
         required_methods = {
             "init_db",
             "get_mr_review_logs",
             "insert_mr_review_log",
             "get_push_review_logs",
             "insert_push_review_log",
-            "test_connection",
+            "connect",
+            "disconnect",
         }
 
-        assert required_methods.issubset(abstract_methods)
+        for method in required_methods:
+            assert hasattr(UnifiedDatabase, method), f"UnifiedDatabase 缺少方法: {method}"
+
+    def test_safe_pagination_method(self):
+        """测试分页参数处理方法"""
+        db = UnifiedDatabase.__new__(UnifiedDatabase)
+        safe_limit, safe_offset = db._safe_pagination(100, 0)
+        assert safe_limit == 100
+        assert safe_offset == 0
+
+        safe_limit, safe_offset = db._safe_pagination(2000, -10)
+        assert safe_limit == 1000
+        assert safe_offset == 0

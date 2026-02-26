@@ -127,7 +127,7 @@ async def lifespan(app: FastAPI):
     try:
         default_username = os.environ.get("DASHBOARD_USER", "admin")
         default_password = os.environ.get("DASHBOARD_PASSWORD", "admin")
-        logger.info(f"配置文件管理员: {default_username} / {default_password}")
+        logger.info(f"配置文件管理员: {default_username}")
         logger.info("提示：如需使用数据库用户管理功能，请在 Web 界面中创建")
     except Exception as e:
         logger.error(f"读取管理员配置失败: {e}")

@@ -7,6 +7,7 @@ import yaml
 from jinja2 import Template
 
 from src.database.factory import DatabaseFactory
+from src.database.unified_impl import IssueEntity
 from src.llm.client import get_llm_client
 from src.utils.issue_classifier import IssueClassifier
 from src.utils.language_detector import get_language_detector

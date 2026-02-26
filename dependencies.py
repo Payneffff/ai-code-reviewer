@@ -94,6 +94,23 @@ def verify_token(credentials: HTTPAuthorizationCredentials = Depends(security)) 
         raise credentials_exception
 
 
+def get_current_user_id(token: str) -> int | None:
+    """从 token 中获取用户 ID（用于日志中间件）
+
+    Args:
+        token: JWT 令牌字符串
+
+    Returns:
+        用户 ID，如果解析失败则返回 None
+    """
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        user_id: int = payload.get("user_id", 0)
+        return user_id
+    except JWTError:
+        return None
+
+
 def get_current_user(user_info: dict = Depends(verify_token)) -> str:
     """获取当前登录用户（仅返回用户名，兼容旧代码）
 

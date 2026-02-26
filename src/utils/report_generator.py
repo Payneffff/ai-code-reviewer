@@ -4,6 +4,7 @@
 
 import json
 
+from src.database.unified_impl import ReportConfig
 from src.llm.client import get_llm_client
 from src.utils.log import logger
 from src.utils.time_formatter import format_date_range, format_timestamp
