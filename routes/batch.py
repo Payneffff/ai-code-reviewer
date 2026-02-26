@@ -79,7 +79,7 @@ async def batch_recheck_reviews(
                 results["errors"].append(f"review_id={review_id}, error={str(e)}")
                 logger.error(f"批量重新审查失败: review_id={review_id}, error={e}")
 
-        return AppResponseModel(success=True, data=results)
+        return AppResponseModel.success(results, "批量重新审查完成")
 
     except Exception as e:
         logger.error(f"批量重新审查失败: {e}")
@@ -176,7 +176,9 @@ async def batch_export_reviews(
             media_type = "text/markdown"
             filename = f"review_report_{timestamp}.md"
 
-        return AppResponseModel(success=True, data={"report": report, "media_type": media_type, "filename": filename})
+        return AppResponseModel.success(
+            {"report": report, "media_type": media_type, "filename": filename}, "导出成功"
+        )
 
     except Exception as e:
         logger.error(f"批量导出失败: {e}")
@@ -214,7 +216,7 @@ async def batch_mark_processed(
                 results["failed"] += 1
                 logger.error(f"批量标记失败: review_id={review_id}, error={e}")
 
-        return AppResponseModel(success=True, data=results)
+        return AppResponseModel.success(results, "批量标记完成")
 
     except Exception as e:
         logger.error(f"批量标记失败: {e}")

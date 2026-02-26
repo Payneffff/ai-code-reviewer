@@ -271,7 +271,7 @@ const loadBranches = async () => {
       branches.value = branchCache.value[cacheKey]
     } else {
       const resp = await fileReviewApi.getBranches(pid)
-      branches.value = resp.data.branches || []
+      branches.value = resp.data || []
       branchCache.value[cacheKey] = branches.value
     }
     if (!project.value) project.value = projectStore.currentProject
@@ -295,7 +295,7 @@ const handleLoad = async node => {
           branch: selectedBranch.value,
           path: node.key
         })
-        items = resp.data.file_tree || []
+        items = resp.data || []
         fileTreeCache.value[cacheKey] = items
       }
       node.children = items.map(i => ({
@@ -321,7 +321,7 @@ const loadRootFileTree = async () => {
         branch: selectedBranch.value,
         path: ''
       })
-      items = resp.data.file_tree || []
+      items = resp.data || []
       fileTreeCache.value[cacheKey] = items
     }
     fileTreeData.value = items.map(i => ({

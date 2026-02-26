@@ -87,8 +87,7 @@ async def get_project_branches(project_id: int, current_user: dict[str, Any] = D
         platform = GitLabPlatform(project)
         branches = platform.get_branches()
 
-        # 统一格式：使用 AppResponseModel
-        return AppResponseModel.success({"branches": branches}, "获取成功")
+        return AppResponseModel.success(branches, "获取成功")
 
     except HTTPException:
         raise
@@ -143,8 +142,7 @@ async def get_project_filetree(
         platform = GitLabPlatform(project)
         file_tree = platform.get_file_tree(branch, path)
 
-        # 统一格式：使用 AppResponseModel
-        return AppResponseModel.success({"file_tree": file_tree}, "获取成功")
+        return AppResponseModel.success(file_tree, "获取成功")
 
     except HTTPException:
         raise

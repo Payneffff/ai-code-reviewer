@@ -153,7 +153,6 @@ async def generate_report(report_type: str) -> dict:
         logger.info(f"{report_type} 报告生成成功，ID: {report_id}")
 
         return {
-            "success": True,
             "report_id": report_id,
             "report_type": report_type,
             "title": title,
@@ -170,13 +169,13 @@ async def generate_report(report_type: str) -> dict:
         FileOperationError,
     ) as e:
         logger.error(f"报告生成失败: {e.message}")
-        return {"success": False, "report_type": report_type, "error": e.message}
+        raise
     except Exception as e:
         logger.error(f"生成 {report_type} 报告失败: {e}")
         import traceback
 
         logger.error(traceback.format_exc())
-        return {"success": False, "report_type": report_type, "error": str(e)}
+        raise
 
 
 def _export_report_to_file(report_entity: ReportEntity) -> str | None:
@@ -221,12 +220,8 @@ async def daily_report() -> dict:
 
     注意：此端点保留以保持向后兼容，建议使用 /api/reports/generate
     """
-    result = generate_report(ReportConfig.TYPE_DAILY)
-
-    if result["success"]:
-        return AppResponseModel.success(None, result["message"])
-    else:
-        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
+    result = await generate_report(ReportConfig.TYPE_DAILY)
+    return AppResponseModel.success(result, result["message"])
 
 
 def setup_scheduler():

@@ -45,10 +45,10 @@ class MergeRequestReviewData(BaseModel):
     source_branch: str
     target_branch: str
     updated_at: int
-    commit_messages: str = ""
+    commit_messages: str | None = ""
     score: int = 0
-    url: str = ""
-    review_result: str = ""
+    url: str | None = ""
+    review_result: str | None = ""
     additions: int = 0
     deletions: int = 0
 
@@ -59,40 +59,40 @@ class PushReviewData(BaseModel):
     author: str
     branch: str
     updated_at: int
-    commit_messages: str = ""
+    commit_messages: str | None = ""
     score: int = 0
-    review_result: str = ""
+    review_result: str | None = ""
     additions: int = 0
     deletions: int = 0
-    url: str = ""
+    url: str | None = ""
 
 
 class ProjectData(BaseModel):
     model_config = {"extra": "allow"}
     name: str
-    url: str = ""
-    description: str = ""
-    avatar_url: str = ""
-    namespace: str = ""
+    url: str | None = ""
+    description: str | None = ""
+    avatar_url: str | None = ""
+    namespace: str | None = ""
     created_at: int = 0
     updated_at: int = 0
     last_activity_at: int = 0
-    repository_url: str = ""
-    default_branch: str = "main"
+    repository_url: str | None = ""
+    default_branch: str | None = "main"
     developers: list[str] = []
     stats: dict = {}
     gitlab_project_id: int | None = None
-    language: str = ""
-    architecture: str = ""
+    language: str | None = ""
+    architecture: str | None = ""
 
 
 class UserData(BaseModel):
     model_config = {"extra": "allow"}
     username: str
     password_hash: str
-    full_name: str = ""
-    email: str = ""
-    avatar_url: str = ""
+    full_name: str | None = ""
+    email: str | None = ""
+    avatar_url: str | None = ""
     role: str = "user"
     is_active: bool = True
     created_at: int = 0
@@ -114,12 +114,12 @@ class IssueData(BaseModel):
     review_log_id: int
     issue_type: str
     severity: str
-    rule_id: str = ""
-    title: str = ""
-    description: str = ""
-    file_path: str = ""
+    rule_id: str | None = ""
+    title: str | None = ""
+    description: str | None = ""
+    file_path: str | None = ""
     line_number: int | None = None
-    suggestion: str = ""
+    suggestion: str | None = ""
     confidence: float = 0.0
     is_false_positive: bool = False
     created_at: int = 0
@@ -130,8 +130,8 @@ class FalsePositiveRuleData(BaseModel):
     model_config = {"extra": "allow"}
     project_id: int | None = None
     rule_id: str
-    file_pattern: str = ""
-    line_pattern: str = ""
+    file_pattern: str | None = ""
+    line_pattern: str | None = ""
     created_by: int | None = None
     created_at: int = 0
 
@@ -144,8 +144,8 @@ class ReportData(BaseModel):
     start_time: int
     end_time: int
     generated_at: int = 0
-    summary: str = ""
-    file_path: str = ""
+    summary: str | None = ""
+    file_path: str | None = ""
     status: str = "completed"
 
 

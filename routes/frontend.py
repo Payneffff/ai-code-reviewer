@@ -8,13 +8,13 @@
 import os
 
 from fastapi import APIRouter
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 
+from src.utils.api_response import AppResponseModel
 from src.utils.log import logger
 
 router = APIRouter()
 
-# 获取项目根目录和前端目录
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB_DIR = os.path.join(BASE_DIR, "web", "dist")
 
@@ -31,4 +31,9 @@ async def serve_index():
         return FileResponse(index_path)
     else:
         logger.warning(f"前端构建目录不存在: {WEB_DIR}")
-        return {"error": "前端构建不存在，请先运行 'cd web && npm install && npm run build'"}
+        return JSONResponse(
+            status_code=404,
+            content=AppResponseModel.success(
+                None, "前端构建不存在，请先运行 'cd web && npm install && npm run build'"
+            ),
+        )

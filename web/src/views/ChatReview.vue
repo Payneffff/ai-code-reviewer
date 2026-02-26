@@ -319,7 +319,7 @@ const loadBranches = async () => {
   try {
     const response = await fileReviewApi.getBranches(projectId)
     if (response.status === 'SUCCESS') {
-      branches.value = response.data?.branches || []
+      branches.value = response.data || []
     }
   } catch (error) {
     console.error('加载分支失败')
