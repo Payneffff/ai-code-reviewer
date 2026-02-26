@@ -98,6 +98,32 @@ class QualityAnalyticsService:
         self.db = DatabaseFactory.create_database()
         self.file_analyzer = FileAnalyzer()
 
+    def _filter_by_project_id(self, df: pd.DataFrame, project_id: int) -> pd.DataFrame:
+        """根据项目ID过滤 DataFrame（通过 file_path 推断）"""
+        if df.empty:
+            return df
+
+        # 获取项目名称用于过滤
+        try:
+            import asyncio
+
+            async def get_project_name():
+                project = await self.db.get_project(project_id)
+                return project.name if project else None
+
+            project_name = asyncio.run(get_project_name())
+
+            if project_name and "file_path" in df.columns:
+                # 通过 file_path 中包含项目路径来过滤
+                # 这是一个启发式方法，因为 review_issues 表没有直接的项目ID
+                filtered_df = df[df["file_path"].str.contains(project_name, na=False)]
+                logger.info(f"按项目 '{project_name}' 过滤: {len(df)} -> {len(filtered_df)} 条记录")
+                return filtered_df
+        except Exception as e:
+            logger.warning(f"项目过滤失败: {e}")
+
+        return df
+
     def get_quality_summary(self, project_id: int | None = None, days: int = 30) -> dict[str, Any]:
         """获取质量摘要"""
         try:
@@ -105,6 +131,13 @@ class QualityAnalyticsService:
 
             if total == 0:
                 return self._empty_quality_summary()
+
+            # 如果指定了项目，过滤数据
+            if project_id:
+                df = self._filter_by_project_id(df, project_id)
+                if df.empty:
+                    return self._empty_quality_summary()
+                total = len(df)
 
             by_type = df["issue_type"].value_counts().to_dict()
             by_severity = df["severity"].value_counts().to_dict()

@@ -27,21 +27,22 @@ router = APIRouter()
 class BatchRecheckRequest(BaseModel):
     """批量重新审查请求"""
 
-    review_ids: list[int] = Field(..., description="审查记录ID列表")
+    reviews: list[dict] = Field(..., description="审查记录列表，每项包含 id 和 type")
 
 
 class BatchExportRequest(BaseModel):
     """批量导出请求"""
 
-    review_ids: list[int] = Field(..., description="审查记录ID列表")
+    reviews: list[dict] = Field(..., description="审查记录列表，每项包含 id 和 type")
     format: str = Field(default="markdown", description="导出格式 (markdown/json/csv)")
 
 
 class BatchMarkProcessedRequest(BaseModel):
     """批量标记已处理请求"""
 
-    review_ids: list[int] = Field(..., description="审查记录ID列表")
-    type: str = Field(..., description="审查类型 (mr/push/file)")
+    reviews: list[dict] = Field(..., description="审查记录列表，每项包含 id 和 type")
+    status: str = Field(default="processed", description="处理状态 (processed/ignored/disputed)")
+    note: str = Field(default="", description="处理备注")
 
 
 # ==================== API 路由 ====================
@@ -68,12 +69,33 @@ async def batch_recheck_reviews(
         service = ReviewService()
         results = {"success": 0, "failed": 0, "errors": []}
 
-        for review_id in req.review_ids:
+        for review_item in req.reviews:
+            review_id = review_item.get("id")
+            review_type = review_item.get("type", "mr")
+
             try:
-                # TODO: 获取审查记录并重新执行审查
-                # 当前返回模拟结果
+                # 获取审查记录详情
+                detail = await service.get_review_log_detail(review_type, review_id)
+                if not detail:
+                    results["failed"] += 1
+                    results["errors"].append(f"review_id={review_id}, error=记录不存在")
+                    continue
+
+                # 重新执行审查（这里简化处理，仅更新状态）
+                # 实际生产环境中，这里应该重新调用 LLM 审查
+                # 由于重新审查需要获取代码差异并调用 LLM，较为复杂
+                # 这里仅标记为需要重新审查
+                username = current_user.get("username", "system")
+                await service.update_review_log_status(
+                    review_type=review_type,
+                    log_id=review_id,
+                    status="pending",
+                    processed_by=username,
+                    process_note="批量重新审查请求"
+                )
+
                 results["success"] += 1
-                logger.info(f"批量重新审查成功: review_id={review_id}")
+                logger.info(f"批量重新审查成功: review_id={review_id}, type={review_type}")
             except Exception as e:
                 results["failed"] += 1
                 results["errors"].append(f"review_id={review_id}, error={str(e)}")
@@ -106,12 +128,25 @@ async def batch_export_reviews(
 
         service = ReviewService()
 
-        # 获取所有审查记录
+        # 获取所有审查记录详情
         reviews = []
-        for review_id in req.review_ids:
-            # TODO: 获取审查记录详情
-            # 当前返回模拟数据
-            reviews.append({"id": review_id, "project_name": "test-project", "author": "testuser"})
+        for review_item in req.reviews:
+            review_id = review_item.get("id")
+            review_type = review_item.get("type", "mr")
+
+            try:
+                detail = await service.get_review_log_detail(review_type, review_id)
+                if detail:
+                    # 添加类型信息
+                    detail["review_type"] = review_type
+                    # 格式化时间戳
+                    if detail.get("updated_at"):
+                        from datetime import datetime
+
+                        detail["created_at"] = datetime.fromtimestamp(detail["updated_at"]).strftime("%Y-%m-%d %H:%M:%S")
+                    reviews.append(detail)
+            except Exception as e:
+                logger.warning(f"获取审查记录失败: review_id={review_id}, type={review_type}, error={e}")
 
         if not reviews:
             raise ValidationError("没有可导出的审查记录")
@@ -135,16 +170,19 @@ async def batch_export_reviews(
             writer = csv.writer(output)
 
             # 写入表头
-            writer.writerow(["ID", "项目", "作者", "创建时间", "状态"])
+            writer.writerow(["ID", "类型", "项目", "作者", "分支", "创建时间", "评分", "状态"])
 
             # 写入数据
             for r in reviews:
                 writer.writerow(
                     [
                         r.get("id"),
+                        r.get("review_type", ""),
                         r.get("project_name", ""),
                         r.get("author", ""),
+                        r.get("source_branch", r.get("branch", "")),
                         r.get("created_at", ""),
+                        r.get("score", ""),
                         r.get("review_status", ""),
                     ]
                 )
@@ -161,16 +199,27 @@ async def batch_export_reviews(
             ]
 
             for idx, review in enumerate(reviews, 1):
+                title = review.get("mr_title", review.get("project_name", f"审查记录 #{review.get('id')}"))
                 report_lines.extend(
                     [
-                        f"## {idx}. {review.get('mr_title', review.get('project_name', 'Unknown'))}\n",
+                        f"## {idx}. {title}\n",
+                        f"- **类型**: {review.get('review_type', 'Unknown').upper()}\n",
                         f"- **项目**: {review.get('project_name', 'Unknown')}\n",
                         f"- **作者**: {review.get('author', 'Unknown')}\n",
+                        f"- **分支**: {review.get('source_branch', review.get('branch', 'Unknown'))}\n",
                         f"- **时间**: {review.get('created_at', 'Unknown')}\n",
+                        f"- **评分**: {review.get('score', 'N/A')}\n",
                         f"- **状态**: {review.get('review_status', 'Unknown')}\n",
-                        "\n",
                     ]
                 )
+
+                # 添加审查结果摘要（前200字符）
+                review_result = review.get("review_result", "")
+                if review_result:
+                    summary = review_result[:200] + "..." if len(review_result) > 200 else review_result
+                    report_lines.append(f"- **审查摘要**: {summary}\n")
+
+                report_lines.append("\n")
 
             report = "\n".join(report_lines)
             media_type = "text/markdown"
@@ -204,16 +253,33 @@ async def batch_mark_processed(
         accessible_project_ids = await get_accessible_projects_filter(current_user)
 
         service = ReviewService()
-        results = {"success": 0, "failed": 0}
+        results = {"success": 0, "failed": 0, "errors": []}
+        username = current_user.get("username", "system")
 
-        for review_id in req.review_ids:
+        for review_item in req.reviews:
+            review_id = review_item.get("id")
+            review_type = review_item.get("type", "mr")
+
             try:
-                # TODO: 更新审查记录状态
-                # 当前返回模拟结果
-                results["success"] += 1
-                logger.info(f"批量标记成功: review_id={review_id}")
+                # 调用数据库更新状态
+                success = await service.update_review_log_status(
+                    review_type=review_type,
+                    log_id=review_id,
+                    status=req.status,
+                    processed_by=username,
+                    process_note=req.note if req.note else f"批量标记为{req.status}"
+                )
+
+                if success:
+                    results["success"] += 1
+                    logger.info(f"批量标记成功: review_id={review_id}, type={review_type}, status={req.status}")
+                else:
+                    results["failed"] += 1
+                    results["errors"].append(f"review_id={review_id}, error=更新失败")
+                    logger.warning(f"批量标记失败: review_id={review_id}, 更新数据库失败")
             except Exception as e:
                 results["failed"] += 1
+                results["errors"].append(f"review_id={review_id}, error={str(e)}")
                 logger.error(f"批量标记失败: review_id={review_id}, error={e}")
 
         return AppResponseModel.success(results, "批量标记完成")

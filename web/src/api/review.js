@@ -49,5 +49,29 @@ export const reviewApi = {
   // 获取多维度统计数据
   getStatistics(params) {
     return api.get('/review/statistics', { params })
+  },
+
+  // ==================== 批量操作 API ====================
+
+  // 批量重新审查
+  batchRecheck(data) {
+    return api.post('/batch/recheck', data)
+  },
+
+  // 批量导出
+  batchExport(data) {
+    return api.post('/batch/export', data)
+  },
+
+  // 批量标记已处理
+  batchMarkProcessed(data) {
+    return api.post('/batch/mark-processed', data)
+  },
+
+  // ==================== 高级筛选 API ====================
+
+  // 高级筛选审查记录
+  filterReviewLogs(params) {
+    return api.get('/review/filter', { params })
   }
 }

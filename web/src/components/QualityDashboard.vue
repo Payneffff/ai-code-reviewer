@@ -6,6 +6,34 @@
 <template>
   <div class="quality-dashboard">
     <n-spin :show="internalLoading || loading" description="加载中...">
+      <!-- 项目筛选和时间范围选择器 -->
+      <n-card class="mb-3" :bordered="false">
+        <n-space :size="12" align="center">
+          <n-text depth="3">项目:</n-text>
+          <n-select
+            v-model:value="selectedProjectId"
+            clearable
+            placeholder="全部项目"
+            style="width: 200px"
+            :options="projectOptions"
+            :loading="projectsLoading"
+            @update:value="handleProjectChange"
+          />
+          <n-divider vertical />
+          <n-text depth="3">时间范围:</n-text>
+          <n-button-group size="small">
+            <n-button
+              v-for="range in timeRangeOptions"
+              :key="range.value"
+              :type="selectedTimeRange === range.value ? 'primary' : 'default'"
+              @click="handleTimeRangeChange(range.value)"
+            >
+              {{ range.label }}
+            </n-button>
+          </n-button-group>
+        </n-space>
+      </n-card>
+
       <!-- 关键指标卡片 -->
       <n-grid :cols="24" :x-gap="16" class="mb-4">
         <n-gi :span="6">
@@ -224,12 +252,13 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, h, watch, onUnmounted } from 'vue'
+import { ref, reactive, computed, h, watch, onUnmounted, onMounted } from 'vue'
 import { useMessage } from 'naive-ui'
 import { NTag, NProgress } from 'naive-ui'
 import Chart from 'chart.js/auto'
 import { TrendingUpOutline, DocumentOutline, CheckmarkCircleOutline } from '@vicons/ionicons5'
 import { qualityApi } from '@/api/quality'
+import { projectApi } from '@/api/projects'
 
 const props = defineProps({
   dateRange: {
@@ -247,8 +276,27 @@ const message = useMessage()
 // 内部loading状态
 const internalLoading = ref(false)
 
+// 项目筛选
+const selectedProjectId = ref(null)
+const projects = ref([])
+const projectsLoading = ref(false)
+
+const projectOptions = computed(() => [
+  { label: '全部项目', value: null },
+  ...projects.value.map(p => ({ label: p.name, value: p.id }))
+])
+
+// 时间范围选择
+const selectedTimeRange = ref(30)
+
+const timeRangeOptions = [
+  { label: '近7天', value: 7 },
+  { label: '近30天', value: 30 },
+  { label: '近90天', value: 90 }
+]
+
 // 响应式数据
-const timeRange = computed(() => String(props.dateRange))
+const timeRange = computed(() => String(selectedTimeRange.value))
 
 const qualityScore = ref(0)
 const qualityTrend = ref(0)
@@ -657,7 +705,14 @@ onUnmounted(() => {
 const loadQualitySummary = async () => {
   try {
     const days = parseInt(timeRange.value)
-    const response = await qualityApi.getSummary({ days })
+    const params = { days }
+
+    // 如果选择了项目，添加项目ID参数
+    if (selectedProjectId.value) {
+      params.project_id = selectedProjectId.value
+    }
+
+    const response = await qualityApi.getSummary(params)
 
     // 统一格式：检查 status 而不是 success
     if (response.status === 'SUCCESS') {
@@ -675,6 +730,33 @@ const loadQualitySummary = async () => {
   } catch (error) {
     console.error('Failed to load quality summary:', error)
   }
+}
+
+// 加载项目列表
+const loadProjects = async () => {
+  projectsLoading.value = true
+  try {
+    const response = await projectApi.list({ page: 1, page_size: 100 })
+    if (response.data) {
+      projects.value = response.data || []
+    }
+  } catch (error) {
+    console.error('Failed to load projects:', error)
+    message.error('加载项目列表失败')
+  } finally {
+    projectsLoading.value = false
+  }
+}
+
+// 处理项目变更
+const handleProjectChange = () => {
+  loadAllData()
+}
+
+// 处理时间范围变更
+const handleTimeRangeChange = (range) => {
+  selectedTimeRange.value = range
+  loadAllData()
 }
 
 // 加载团队效能数据
@@ -802,11 +884,20 @@ watch(
   },
   { immediate: true }
 )
+
+// 组件挂载时加载项目列表
+onMounted(() => {
+  loadProjects()
+})
 </script>
 
 <style scoped>
 .quality-dashboard {
   padding: 20px;
+}
+
+.mb-3 {
+  margin-bottom: 12px;
 }
 
 .title-section h3 {

@@ -92,12 +92,7 @@ async def get_quality_summary(days: int = 30, project_id: int | None = None):
         HTTPException: 当获取质量概览失败时抛出 500 错误
     """
     try:
-        summary = quality_service.get_quality_summary(days=days)
-
-        # 如果指定了项目，过滤数据
-        if project_id:
-            # TODO: 添加项目过滤逻辑
-            pass
+        summary = quality_service.get_quality_summary(project_id=project_id, days=days)
 
         return AppResponseModel.success(summary, "获取成功")
     except (DatabaseError, ValidationError) as e:
