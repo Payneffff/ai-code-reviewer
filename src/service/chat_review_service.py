@@ -6,8 +6,7 @@ Chat Review Service - Manages chat review sessions and messages (Async Version)
 import uuid
 from datetime import datetime, timezone
 
-from src.database.base import BaseDatabase
-from src.database.factory import DatabaseFactory
+from src.database import DatabaseFactory, UnifiedDatabase
 from src.utils.log import logger
 from src.utils.time_formatter import format_timestamp, get_current_timestamp
 
@@ -44,7 +43,7 @@ class ChatReviewService:
 
     def __init__(self):
         """初始化 ChatReviewService"""
-        self.db: BaseDatabase = DatabaseFactory.create_database()
+        self.db: UnifiedDatabase = DatabaseFactory.create_database()
 
     @staticmethod
     async def init_db():
