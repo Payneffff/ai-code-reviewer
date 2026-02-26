@@ -9,7 +9,7 @@ import tempfile
 
 import pytest
 
-from src.database.sqlite_impl import SQLiteDatabase
+from src.database.unified_impl import UnifiedDatabase
 from src.entity.project_entity import ProjectEntity
 from src.service.strategy_engine import StrategyEngine
 
@@ -23,7 +23,9 @@ def temp_db():
     os.environ["DATABASE_TYPE"] = "sqlite"
     os.environ["SQLITE_DB_PATH"] = db_path
 
-    db = SQLiteDatabase(db_path)
+    db_url = f"sqlite+aiosqlite:///{db_path}"
+    db = UnifiedDatabase(db_url)
+    asyncio.run(db.connect())
     asyncio.run(db.init_db())
 
     yield db

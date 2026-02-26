@@ -46,7 +46,9 @@ class ChangePasswordRequest(BaseModel):
     """修改密码请求"""
 
     old_password: str = Field(..., min_length=1, description="旧密码")
-    new_password: str = Field(..., min_length=6, max_length=100, description="新密码（至少6位）")
+    new_password: str = Field(
+        ..., min_length=6, max_length=100, description="新密码（至少6位）"
+    )
 
 
 # ==================== 认证相关接口 ====================
@@ -62,13 +64,17 @@ async def login(credentials: LoginRequest):
     try:
         user_service = get_user_service()
 
-        # 尝试数据库用户验证
-        user = await user_service.authenticate_user(credentials.username, credentials.password)
+        user = await user_service.authenticate_user(
+            credentials.username, credentials.password
+        )
 
         if user:
-            # 数据库用户登录成功
-            access_token = create_access_token(username=user["username"], role=user["role"], user_id=user["id"])
+            access_token = create_access_token(
+                username=user["username"], role=user["role"], user_id=user["id"]
+            )
             logger.info(f"Database user logged in: {user['username']}")
+
+            need_change_password = user.get("password_changed_at") is None
 
             return AppResponseModel.success(
                 {
@@ -76,33 +82,43 @@ async def login(credentials: LoginRequest):
                     "username": user["username"],
                     "role": user["role"],
                     "user_id": user["id"],
+                    "need_change_password": need_change_password,
                 },
                 "登录成功",
             )
 
-        # 回退到配置文件用户（兼容旧版本）
         import os
 
         config_username = os.environ.get("DASHBOARD_USER", "admin")
-        config_password = os.environ.get("DASHBOARD_PASSWORD", "admin")
+        config_password = os.environ.get("DASHBOARD_PASSWORD", "1234QWer!")
 
-        if credentials.username == config_username and credentials.password == config_password:
-            # 配置文件用户登录成功（默认为 admin）
+        if (
+            credentials.username == config_username
+            and credentials.password == config_password
+        ):
             access_token = create_access_token(
                 username=config_username,
                 role="admin",
-                user_id=0,  # 配置文件用户的 ID 为 0
+                user_id=0,
             )
             logger.info(f"Config user logged in: {config_username}")
 
             return AppResponseModel.success(
-                {"access_token": access_token, "username": config_username, "role": "admin", "user_id": 0}, "登录成功"
+                {
+                    "access_token": access_token,
+                    "username": config_username,
+                    "role": "admin",
+                    "user_id": 0,
+                    "need_change_password": False,
+                },
+                "登录成功",
             )
 
-        # 登录失败
         logger.warning(f"Login failed for user: {credentials.username}")
         raise APIException(
-            error_code=InvalidCredentials.INVALID_CREDENTIALS, http_status_code=401, message="用户名或密码错误"
+            error_code=InvalidCredentials.INVALID_CREDENTIALS,
+            http_status_code=401,
+            message="用户名或密码错误",
         )
 
     except APIException:
@@ -115,14 +131,18 @@ async def login(credentials: LoginRequest):
         ReviewError,
         ConfigurationError,
     ) as e:
-        raise handle_exception(e, "用户登录")
+        raise handle_exception(e, "用户登录") from e
     except Exception as e:
         logger.error(f"Login error: {e}")
-        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
+        raise APIException(
+            error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500
+        ) from e
 
 
 @router.get("/api/auth/me", summary="获取当前用户信息")
-async def get_current_user(current_user: dict[str, Any] = Depends(get_current_user_async)):
+async def get_current_user(
+    current_user: dict[str, Any] = Depends(get_current_user_async),
+):
     """获取当前登录用户的信息"""
     try:
         user_service = get_user_service()
@@ -148,17 +168,28 @@ async def get_current_user(current_user: dict[str, Any] = Depends(get_current_us
         # 数据库用户
         user = await user_service.db.get_user_by_id(user_id)
         if not user:
-            raise APIException(error_code=UserNotFound.USER_NOT_FOUND, http_status_code=404)
+            raise APIException(
+                error_code=UserNotFound.USER_NOT_FOUND, http_status_code=404
+            )
 
         return AppResponseModel.success(user, "获取成功")
 
     except APIException:
         raise
-    except (DatabaseError, ValidationError, AuthenticationError, GitPlatformError, ReviewError, ConfigurationError):
+    except (
+        DatabaseError,
+        ValidationError,
+        AuthenticationError,
+        GitPlatformError,
+        ReviewError,
+        ConfigurationError,
+    ):
         raise
     except Exception as e:
         logger.error(f"Error getting current user: {e}")
-        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
+        raise APIException(
+            error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500
+        ) from e
 
 
 # ==================== 用户管理接口（管理员） ====================
@@ -181,7 +212,9 @@ async def get_users(
     try:
         # 权限检查
         if current_user.get("role") != "admin":
-            raise APIException(error_code=PermissionDenied.PERMISSION_DENIED, http_status_code=403)
+            raise APIException(
+                error_code=PermissionDenied.PERMISSION_DENIED, http_status_code=403
+            )
 
         user_service = get_user_service()
         offset = (page - 1) * page_size
@@ -196,15 +229,26 @@ async def get_users(
 
     except APIException:
         raise
-    except (DatabaseError, ValidationError, AuthenticationError, GitPlatformError, ReviewError, ConfigurationError):
+    except (
+        DatabaseError,
+        ValidationError,
+        AuthenticationError,
+        GitPlatformError,
+        ReviewError,
+        ConfigurationError,
+    ):
         raise
     except Exception as e:
         logger.error(f"Error getting users: {e}")
-        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
+        raise APIException(
+            error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500
+        ) from e
 
 
 @router.put("/api/users/{user_id}/disable", summary="禁用用户")
-async def disable_user(user_id: int, current_user: dict[str, Any] = Depends(get_current_user_async)):
+async def disable_user(
+    user_id: int, current_user: dict[str, Any] = Depends(get_current_user_async)
+):
     """
     禁用用户（仅管理员）
 
@@ -212,79 +256,124 @@ async def disable_user(user_id: int, current_user: dict[str, Any] = Depends(get_
     """
     try:
         if current_user.get("role") != "admin":
-            raise APIException(error_code=PermissionDenied.PERMISSION_DENIED, http_status_code=403)
+            raise APIException(
+                error_code=PermissionDenied.PERMISSION_DENIED, http_status_code=403
+            )
 
         # 不允许禁用自己
         if user_id == current_user.get("user_id"):
-            raise APIException(error_code=InvalidRequest.INVALID_REQUEST, http_status_code=400)
+            raise APIException(
+                error_code=InvalidRequest.INVALID_REQUEST, http_status_code=400
+            )
 
         user_service = get_user_service()
         success, message = await user_service.toggle_user_active(user_id, False)
 
         if not success:
-            raise APIException(error_code=InvalidRequest.INVALID_REQUEST, http_status_code=400)
+            raise APIException(
+                error_code=InvalidRequest.INVALID_REQUEST, http_status_code=400
+            )
 
         return AppResponseModel.success(None, message)
 
     except APIException:
         raise
-    except (DatabaseError, ValidationError, AuthenticationError, GitPlatformError, ReviewError, ConfigurationError):
+    except (
+        DatabaseError,
+        ValidationError,
+        AuthenticationError,
+        GitPlatformError,
+        ReviewError,
+        ConfigurationError,
+    ):
         raise
     except Exception as e:
         logger.error(f"Error disabling user: {e}")
-        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
+        raise APIException(
+            error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500
+        ) from e
 
 
 @router.put("/api/users/{user_id}/enable", summary="启用用户")
-async def enable_user(user_id: int, current_user: dict[str, Any] = Depends(get_current_user_async)):
+async def enable_user(
+    user_id: int, current_user: dict[str, Any] = Depends(get_current_user_async)
+):
     """
     启用用户（仅管理员）
     """
     try:
         if current_user.get("role") != "admin":
-            raise APIException(error_code=PermissionDenied.PERMISSION_DENIED, http_status_code=403)
+            raise APIException(
+                error_code=PermissionDenied.PERMISSION_DENIED, http_status_code=403
+            )
 
         user_service = get_user_service()
         success, message = await user_service.toggle_user_active(user_id, True)
 
         if not success:
-            raise APIException(error_code=InvalidRequest.INVALID_REQUEST, http_status_code=400)
+            raise APIException(
+                error_code=InvalidRequest.INVALID_REQUEST, http_status_code=400
+            )
 
         return AppResponseModel.success(None, message)
 
     except APIException:
         raise
-    except (DatabaseError, ValidationError, AuthenticationError, GitPlatformError, ReviewError, ConfigurationError):
+    except (
+        DatabaseError,
+        ValidationError,
+        AuthenticationError,
+        GitPlatformError,
+        ReviewError,
+        ConfigurationError,
+    ):
         raise
     except Exception as e:
         logger.error(f"Error enabling user: {e}")
-        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
+        raise APIException(
+            error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500
+        ) from e
 
 
 @router.put("/api/users/{user_id}/reset-password", summary="重置用户密码")
-async def reset_user_password(user_id: int, current_user: dict[str, Any] = Depends(get_current_user_async)):
+async def reset_user_password(
+    user_id: int, current_user: dict[str, Any] = Depends(get_current_user_async)
+):
     """
     重置用户密码为默认密码 123456（仅管理员）
     """
     try:
         if current_user.get("role") != "admin":
-            raise APIException(error_code=PermissionDenied.PERMISSION_DENIED, http_status_code=403)
+            raise APIException(
+                error_code=PermissionDenied.PERMISSION_DENIED, http_status_code=403
+            )
 
         user_service = get_user_service()
         success, message = await user_service.reset_password(user_id)
 
         if not success:
-            raise APIException(error_code=InvalidRequest.INVALID_REQUEST, http_status_code=400)
+            raise APIException(
+                error_code=InvalidRequest.INVALID_REQUEST, http_status_code=400
+            )
 
         return AppResponseModel.success(None, message)
 
     except APIException:
         raise
-    except (DatabaseError, ValidationError, AuthenticationError, GitPlatformError, ReviewError, ConfigurationError):
+    except (
+        DatabaseError,
+        ValidationError,
+        AuthenticationError,
+        GitPlatformError,
+        ReviewError,
+        ConfigurationError,
+    ):
         raise
     except Exception as e:
         logger.error(f"Error resetting password: {e}")
-        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
+        raise APIException(
+            error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500
+        ) from e
 
 
 # ==================== 用户个人接口 ====================
@@ -292,7 +381,8 @@ async def reset_user_password(user_id: int, current_user: dict[str, Any] = Depen
 
 @router.put("/api/users/me/password", summary="修改自己的密码")
 async def change_my_password(
-    request: ChangePasswordRequest, current_user: dict[str, Any] = Depends(get_current_user_async)
+    request: ChangePasswordRequest,
+    current_user: dict[str, Any] = Depends(get_current_user_async),
 ):
     """
     修改当前用户的密码
@@ -305,27 +395,44 @@ async def change_my_password(
 
         # 配置文件用户无法修改密码
         if user_id == 0:
-            raise APIException(error_code=InvalidRequest.INVALID_REQUEST, http_status_code=400)
+            raise APIException(
+                error_code=InvalidRequest.INVALID_REQUEST, http_status_code=400
+            )
 
         user_service = get_user_service()
-        success, message = await user_service.change_password(user_id, request.old_password, request.new_password)
+        success, message = await user_service.change_password(
+            user_id, request.old_password, request.new_password
+        )
 
         if not success:
-            raise APIException(error_code=InvalidRequest.INVALID_REQUEST, http_status_code=400)
+            raise APIException(
+                error_code=InvalidRequest.INVALID_REQUEST, http_status_code=400
+            )
 
         return AppResponseModel.success(None, message)
 
     except APIException:
         raise
-    except (DatabaseError, ValidationError, AuthenticationError, GitPlatformError, ReviewError, ConfigurationError):
+    except (
+        DatabaseError,
+        ValidationError,
+        AuthenticationError,
+        GitPlatformError,
+        ReviewError,
+        ConfigurationError,
+    ):
         raise
     except Exception as e:
         logger.error(f"Error changing password: {e}")
-        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
+        raise APIException(
+            error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500
+        ) from e
 
 
 @router.get("/api/users/me/projects", summary="获取我的项目列表")
-async def get_my_projects(current_user: dict[str, Any] = Depends(get_current_user_async)):
+async def get_my_projects(
+    current_user: dict[str, Any] = Depends(get_current_user_async),
+):
     """
     获取当前用户可访问的项目列表
 
@@ -338,10 +445,21 @@ async def get_my_projects(current_user: dict[str, Any] = Depends(get_current_use
 
         projects = user_service.get_accessible_projects(user_id, role)
 
-        return AppResponseModel.success({"data": projects, "total": len(projects)}, "查询成功")
+        return AppResponseModel.success(
+            {"data": projects, "total": len(projects)}, "查询成功"
+        )
 
-    except (DatabaseError, ValidationError, AuthenticationError, GitPlatformError, ReviewError, ConfigurationError):
+    except (
+        DatabaseError,
+        ValidationError,
+        AuthenticationError,
+        GitPlatformError,
+        ReviewError,
+        ConfigurationError,
+    ):
         raise
     except Exception as e:
         logger.error(f"Error getting user projects: {e}")
-        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
+        raise APIException(
+            error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500
+        ) from e

@@ -50,7 +50,7 @@ class ProjectService:
         """
         self.db: BaseDatabase = DatabaseFactory.create_database()
 
-    def create_or_update_project(self, webhook_data: dict, platform: str = "gitlab") -> int:
+    async def create_or_update_project(self, webhook_data: dict, platform: str = "gitlab") -> int:
         """
         从 Webhook 数据创建或更新项目
         Create or update project from webhook data
@@ -64,7 +64,7 @@ class ProjectService:
         """
         try:
             project_entity = self.extract_project_from_webhook(webhook_data, platform)
-            project_id = self.db.insert_project(project_entity)
+            project_id = await self.db.insert_project(project_entity)
             logger.info(f"Project {project_entity.name} saved/updated with ID {project_id}")
             return project_id
         except Exception as e:
@@ -297,7 +297,7 @@ class ProjectService:
             logger.error(f"Error batch getting project statistics: {e}")
             return {}
 
-    def update_project_developers(self, project_name: str, new_developer: str) -> bool:
+    async def update_project_developers(self, project_name: str, new_developer: str) -> bool:
         """
         更新项目的开发者列表
         Update project developers list
@@ -310,11 +310,11 @@ class ProjectService:
             bool: 更新成功返回 True
         """
         try:
-            project = self.db.get_project_by_name(project_name)
+            project = await self.db.get_project_by_name(project_name)
             if project and new_developer not in project.developers:
                 project.developers.append(new_developer)
                 project.updated_at = int(time.time())
-                return self.db.update_project(project)
+                return await self.db.update_project(project)
             return False
         except Exception as e:
             logger.error(f"Error updating project developers: {e}")

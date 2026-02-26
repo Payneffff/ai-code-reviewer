@@ -20,6 +20,7 @@ class UserEntity:
     created_at: int = 0  # 创建时间戳
     updated_at: int = 0  # 更新时间戳
     last_login_at: int | None = None  # 最后登录时间
+    password_changed_at: int | None = None  # 密码修改时间戳（用于强制首次修改密码）
     id: int | None = None  # 数据库 ID（插入后生成）
 
 

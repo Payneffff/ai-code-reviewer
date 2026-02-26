@@ -16,7 +16,6 @@ declare module 'vue' {
     DataTable: typeof import('./components/data-table/DataTable.vue')['default']
     ErrorHandler: typeof import('./components/ErrorHandler.vue')['default']
     FilterBar: typeof import('./components/filters/FilterBar.vue')['default']
-    HelloWorld: typeof import('./components/HelloWorld.vue')['default']
     IssueCard: typeof import('./components/IssueCard.vue')['default']
     IssueList: typeof import('./components/IssueList.vue')['default']
     MarkdownRenderer: typeof import('./components/common/MarkdownRenderer.vue')['default']

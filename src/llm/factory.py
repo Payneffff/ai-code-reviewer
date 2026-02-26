@@ -9,7 +9,7 @@ from src.llm.client.qwen import QwenClient
 
 class Factory:
     @staticmethod
-    def getClient(provider: str = None) -> BaseClient:
+    def get_client(provider: str = None) -> BaseClient:
         provider = provider or os.getenv("LLM_PROVIDER", "openai")
         chat_model_providers = {
             "openai": lambda: OpenAIClient(),
@@ -23,3 +23,7 @@ class Factory:
             return provider_func()
         else:
             raise Exception(f"Unknown chat model provider: {provider}")
+
+    @staticmethod
+    def getClient(provider: str = None) -> BaseClient:
+        return Factory.get_client(provider)

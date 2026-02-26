@@ -69,7 +69,7 @@ async def get_reports(
     支持按报告类型、时间范围筛选和分页
     """
     try:
-        db = DatabaseFactory.create_database()
+        db = DatabaseFactory.get_instance()
 
         # 解析时间范围
         start_time_gte = None

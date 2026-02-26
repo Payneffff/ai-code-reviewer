@@ -9,7 +9,7 @@ import tempfile
 
 import pytest
 
-from src.database.sqlite_impl import SQLiteDatabase
+from src.database.unified_impl import UnifiedDatabase
 
 
 @pytest.fixture
@@ -18,7 +18,9 @@ def temp_db():
     with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
         db_path = tmp.name
 
-    db = SQLiteDatabase(db_path)
+    db_url = f"sqlite+aiosqlite:///{db_path}"
+    db = UnifiedDatabase(db_url)
+    asyncio.run(db.connect())
     asyncio.run(db.init_db())
 
     yield db

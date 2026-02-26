@@ -46,7 +46,7 @@ def require_project_access(func):
             role = current_user.get("role", "user")
 
             # 检查项目访问权限
-            has_access = user_service.check_project_access(user_id=user_id, project_id=project_id, role=role)
+            has_access = await user_service.check_project_access(user_id=user_id, project_id=project_id, role=role)
 
             if not has_access:
                 logger.warning(f"User {user_id} ({role}) denied access to project {project_id}")

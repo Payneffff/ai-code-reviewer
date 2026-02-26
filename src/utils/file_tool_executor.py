@@ -3,8 +3,6 @@
 File Tool Executor - Execute file retrieval tools for LLM function calling
 """
 
-from functools import lru_cache
-
 from src.database.factory import DatabaseFactory
 from src.service.git_service import GitLabPlatform
 from src.utils.log import logger
@@ -13,10 +11,9 @@ from src.utils.log import logger
 class FileToolExecutor:
     """文件内容获取工具执行器"""
 
-    # 文件大小限制（100KB）
     MAX_FILE_SIZE = 100 * 1024
-    # 文件行数限制
     MAX_FILE_LINES = 1000
+    MAX_CACHE_SIZE = 100
 
     def __init__(self, project_id: int, branch: str):
         """
@@ -34,7 +31,6 @@ class FileToolExecutor:
         if not self.project:
             raise ValueError(f"项目不存在: project_id={project_id}")
 
-        # 创建 GitLab 平台实例
         self.gitlab = GitLabPlatform(
             self.project.__dict__
             if hasattr(self.project, "__dict__")
@@ -45,6 +41,9 @@ class FileToolExecutor:
                 "gitlab_project_id": getattr(self.project, "gitlab_project_id", None),
             }
         )
+
+        self._file_cache: dict[str, str] = {}
+        self._cache_order: list[str] = []
 
     def execute(self, file_path: str, ref: str = None) -> dict:
         """
@@ -97,10 +96,9 @@ class FileToolExecutor:
             logger.error(f"获取文件失败: {e}")
             return {"success": False, "error": f"获取文件失败: {str(e)}"}
 
-    @lru_cache(maxsize=100)
     def get_file_cached(self, file_path: str, ref: str = None) -> str:
         """
-        获取文件内容（带缓存）
+        获取文件内容（带实例级缓存）
 
         Args:
             file_path: 文件路径
@@ -110,7 +108,21 @@ class FileToolExecutor:
             str: 文件内容
         """
         branch = ref or self.branch
-        return self.gitlab.get_file_content(branch, file_path)
+        cache_key = f"{branch}:{file_path}"
+
+        if cache_key in self._file_cache:
+            return self._file_cache[cache_key]
+
+        content = self.gitlab.get_file_content(branch, file_path)
+
+        if len(self._cache_order) >= self.MAX_CACHE_SIZE:
+            oldest_key = self._cache_order.pop(0)
+            self._file_cache.pop(oldest_key, None)
+
+        self._file_cache[cache_key] = content
+        self._cache_order.append(cache_key)
+
+        return content
 
     def format_file_context(self, file_path: str, content: str) -> str:
         """

@@ -13,7 +13,6 @@ from typing import Any
 
 import pandas as pd
 from databases import Database
-from sqlalchemy import text
 
 from src.database.base import BaseDatabase
 from src.entity.issue_entity import FalsePositiveRuleEntity, IssueEntity
@@ -67,6 +66,16 @@ class SQLDialect(ABC):
         """获取布尔类型"""
         pass
 
+    @abstractmethod
+    def get_create_index_sql(self, index_name: str, table_name: str, columns: str) -> str:
+        """获取创建索引的 SQL 语句"""
+        pass
+
+    @abstractmethod
+    def get_index_check_sql(self, index_name: str, table_name: str) -> str | None:
+        """获取检查索引是否存在的 SQL 语句，返回 None 表示使用 IF NOT EXISTS 语法"""
+        pass
+
 
 class MySQLDialect(SQLDialect):
     """MySQL 方言"""
@@ -111,6 +120,12 @@ class MySQLDialect(SQLDialect):
     def get_tinyint_type(self) -> str:
         return "TINYINT(1)"
 
+    def get_create_index_sql(self, index_name: str, table_name: str, columns: str) -> str:
+        return f"CREATE INDEX {index_name} ON {table_name}({columns})"
+
+    def get_index_check_sql(self, index_name: str, table_name: str) -> str | None:
+        return f"SELECT 1 FROM information_schema.statistics WHERE table_name = '{table_name}' AND index_name = '{index_name}'"
+
 
 class SQLiteDialect(SQLDialect):
     """SQLite 方言"""
@@ -149,6 +164,12 @@ class SQLiteDialect(SQLDialect):
 
     def get_tinyint_type(self) -> str:
         return "BOOLEAN"
+
+    def get_create_index_sql(self, index_name: str, table_name: str, columns: str) -> str:
+        return f"CREATE INDEX IF NOT EXISTS {index_name} ON {table_name}({columns})"
+
+    def get_index_check_sql(self, index_name: str, table_name: str) -> str | None:
+        return None
 
 
 class UnifiedDatabase(BaseDatabase):
@@ -206,17 +227,27 @@ class UnifiedDatabase(BaseDatabase):
     async def _execute(self, query: str, values: dict | None = None) -> Any:
         """执行 SQL 查询"""
         formatted_query = self.dialect.format_query(query)
-        return await self.database.execute(text(formatted_query), values)
+        return await self.database.execute(query=formatted_query, values=values)
 
     async def _fetch_all(self, query: str, values: dict | None = None) -> list:
         """获取所有结果"""
         formatted_query = self.dialect.format_query(query)
-        return await self.database.fetch_all(text(formatted_query), values)
+        return await self.database.fetch_all(query=formatted_query, values=values)
 
     async def _fetch_one(self, query: str, values: dict | None = None) -> Any:
         """获取单个结果"""
         formatted_query = self.dialect.format_query(query)
-        return await self.database.fetch_one(text(formatted_query), values)
+        return await self.database.fetch_one(query=formatted_query, values=values)
+
+    async def _create_index_if_not_exists(self, index_name: str, table_name: str, columns: str) -> None:
+        """安全创建索引（兼容 MySQL 和 SQLite）"""
+        check_sql = self.dialect.get_index_check_sql(index_name, table_name)
+        if check_sql:
+            result = await self._fetch_one(check_sql)
+            if result:
+                return
+        create_sql = self.dialect.get_create_index_sql(index_name, table_name, columns)
+        await self._execute(create_sql)
 
     async def _create_mr_review_log_table(self) -> None:
         pk_auto = self.dialect.get_primary_key_auto()
@@ -242,7 +273,7 @@ class UnifiedDatabase(BaseDatabase):
             ) {suffix}
         """
         await self._execute(query)
-        await self._execute("CREATE INDEX IF NOT EXISTS idx_mr_updated ON mr_review_log(updated_at DESC)")
+        await self._create_index_if_not_exists("idx_mr_updated", "mr_review_log", "updated_at DESC")
 
     async def _create_push_review_log_table(self) -> None:
         pk_auto = self.dialect.get_primary_key_auto()
@@ -267,7 +298,7 @@ class UnifiedDatabase(BaseDatabase):
             ) {suffix}
         """
         await self._execute(query)
-        await self._execute("CREATE INDEX IF NOT EXISTS idx_push_updated ON push_review_log(updated_at DESC)")
+        await self._create_index_if_not_exists("idx_push_updated", "push_review_log", "updated_at DESC")
 
     async def _create_projects_table(self) -> None:
         pk_auto = self.dialect.get_primary_key_auto()
@@ -297,7 +328,7 @@ class UnifiedDatabase(BaseDatabase):
             ) {suffix}
         """
         await self._execute(query)
-        await self._execute("CREATE INDEX IF NOT EXISTS idx_projects_name ON projects(name)")
+        await self._create_index_if_not_exists("idx_projects_name", "projects", "name")
 
     async def _create_file_review_log_table(self) -> None:
         pk_auto = self.dialect.get_primary_key_auto()
@@ -323,7 +354,7 @@ class UnifiedDatabase(BaseDatabase):
             ) {suffix}
         """
         await self._execute(query)
-        await self._execute("CREATE INDEX IF NOT EXISTS idx_file_review_project ON file_review_log(project_id)")
+        await self._create_index_if_not_exists("idx_file_review_project", "file_review_log", "project_id")
 
     async def _create_users_table(self) -> None:
         pk_auto = self.dialect.get_primary_key_auto()
@@ -341,11 +372,12 @@ class UnifiedDatabase(BaseDatabase):
                 is_active {tinyint_type} DEFAULT 1,
                 created_at BIGINT,
                 updated_at BIGINT,
-                last_login_at BIGINT
+                last_login_at BIGINT,
+                password_changed_at BIGINT
             ) {suffix}
         """
         await self._execute(query)
-        await self._execute("CREATE INDEX IF NOT EXISTS idx_users_username ON users(username)")
+        await self._create_index_if_not_exists("idx_users_username", "users", "username")
 
     async def _create_project_members_table(self) -> None:
         pk_auto = self.dialect.get_primary_key_auto()
@@ -363,7 +395,7 @@ class UnifiedDatabase(BaseDatabase):
             ) {suffix}
         """
         await self._execute(query)
-        await self._execute("CREATE INDEX IF NOT EXISTS idx_project_members_project ON project_members(project_id)")
+        await self._create_index_if_not_exists("idx_project_members_project", "project_members", "project_id")
 
     async def _create_chat_tables(self) -> None:
         pk_auto = self.dialect.get_primary_key_auto()
@@ -396,8 +428,8 @@ class UnifiedDatabase(BaseDatabase):
             ) {suffix}
         """)
 
-        await self._execute("CREATE INDEX IF NOT EXISTS idx_chat_sessions_project ON chat_review_sessions(project_id)")
-        await self._execute("CREATE INDEX IF NOT EXISTS idx_chat_messages_session ON chat_review_messages(session_id)")
+        await self._create_index_if_not_exists("idx_chat_sessions_project", "chat_review_sessions", "project_id")
+        await self._create_index_if_not_exists("idx_chat_messages_session", "chat_review_messages", "session_id")
 
     async def _create_review_issues_table(self) -> None:
         pk_auto = self.dialect.get_primary_key_auto()
@@ -422,7 +454,7 @@ class UnifiedDatabase(BaseDatabase):
             ) {suffix}
         """
         await self._execute(query)
-        await self._execute("CREATE INDEX IF NOT EXISTS idx_review_log ON review_issues(review_log_id)")
+        await self._create_index_if_not_exists("idx_review_log", "review_issues", "review_log_id")
 
     async def _create_false_positive_rules_table(self) -> None:
         pk_auto = self.dialect.get_primary_key_auto()
@@ -458,7 +490,7 @@ class UnifiedDatabase(BaseDatabase):
             ) {suffix}
         """
         await self._execute(query)
-        await self._execute("CREATE INDEX IF NOT EXISTS idx_report_type ON report_records(report_type)")
+        await self._create_index_if_not_exists("idx_report_type", "report_records", "report_type")
 
     async def _create_review_rules_table(self) -> None:
         pk_auto = self.dialect.get_primary_key_auto()
@@ -478,7 +510,7 @@ class UnifiedDatabase(BaseDatabase):
             ) {suffix}
         """
         await self._execute(query)
-        await self._execute("CREATE INDEX IF NOT EXISTS idx_review_rules_project ON review_rules(project_id)")
+        await self._create_index_if_not_exists("idx_review_rules_project", "review_rules", "project_id")
 
     async def _create_review_strategies_table(self) -> None:
         pk_auto = self.dialect.get_primary_key_auto()
@@ -990,14 +1022,8 @@ class UnifiedDatabase(BaseDatabase):
             {"session_id": session_id},
         )
 
-    def delete_chat_session(self, session_id: str) -> None:
-        """删除对话会话 - 同步方法，需要异步包装"""
-        import asyncio
-
-        asyncio.get_event_loop().run_until_complete(self._delete_chat_session_async(session_id))
-
-    async def _delete_chat_session_async(self, session_id: str) -> None:
-        """异步删除对话会话"""
+    async def delete_chat_session(self, session_id: str) -> None:
+        """删除对话会话"""
         await self._execute(
             "UPDATE chat_review_sessions SET is_deleted = 1 WHERE session_id = :session_id", {"session_id": session_id}
         )
@@ -1102,14 +1128,8 @@ class UnifiedDatabase(BaseDatabase):
             all_tags.update(tags)
         return sorted(all_tags)
 
-    def get_review_log_detail(self, review_type: str, log_id: int) -> dict | None:
+    async def get_review_log_detail(self, review_type: str, log_id: int) -> dict | None:
         """获取审查记录详情"""
-        import asyncio
-
-        return asyncio.get_event_loop().run_until_complete(self._get_review_log_detail_async(review_type, log_id))
-
-    async def _get_review_log_detail_async(self, review_type: str, log_id: int) -> dict | None:
-        """异步获取审查记录详情"""
         table_map = {"mr": "mr_review_log", "push": "push_review_log", "file": "file_review_log"}
         table = table_map.get(review_type)
         if not table:
@@ -1132,7 +1152,7 @@ class UnifiedDatabase(BaseDatabase):
 
         return detail
 
-    def insert_file_review_log(
+    async def insert_file_review_log(
         self,
         project_id: int,
         project_name: str,
@@ -1146,37 +1166,6 @@ class UnifiedDatabase(BaseDatabase):
         created_at: int | None = None,
     ) -> int:
         """插入文件审查记录"""
-        import asyncio
-
-        return asyncio.get_event_loop().run_until_complete(
-            self._insert_file_review_log_async(
-                project_id,
-                project_name,
-                user_id,
-                branch,
-                file_paths,
-                review_result,
-                score,
-                additions,
-                deletions,
-                created_at,
-            )
-        )
-
-    async def _insert_file_review_log_async(
-        self,
-        project_id: int,
-        project_name: str,
-        user_id: str,
-        branch: str,
-        file_paths: list[str],
-        review_result: str,
-        score: float,
-        additions: int = 0,
-        deletions: int = 0,
-        created_at: int | None = None,
-    ) -> int:
-        """异步插入文件审查记录"""
         query = """
             INSERT INTO file_review_log
             (project_id, project_name, user_id, branch, file_paths,
@@ -1283,14 +1272,8 @@ class UnifiedDatabase(BaseDatabase):
         await self._execute(query, values)
         return True
 
-    def create_user(self, user: UserEntity) -> int:
+    async def create_user(self, user: UserEntity) -> int:
         """创建用户"""
-        import asyncio
-
-        return asyncio.get_event_loop().run_until_complete(self._create_user_async(user))
-
-    async def _create_user_async(self, user: UserEntity) -> int:
-        """异步创建用户"""
         current_time = int(time.time())
         query = """
             INSERT INTO users
@@ -1317,30 +1300,18 @@ class UnifiedDatabase(BaseDatabase):
             )
             return existing["id"] if existing else 0
 
-    def get_user_by_username(self, username: str) -> dict | None:
+    async def get_user_by_username(self, username: str) -> dict | None:
         """根据用户名获取用户"""
-        import asyncio
-
-        return asyncio.get_event_loop().run_until_complete(self._get_user_by_username_async(username))
-
-    async def _get_user_by_username_async(self, username: str) -> dict | None:
-        """异步根据用户名获取用户"""
         query = """
             SELECT id, username, password_hash, full_name, email, avatar_url,
-                   role, is_active, created_at, updated_at, last_login_at
+                   role, is_active, created_at, updated_at, last_login_at, password_changed_at
             FROM users WHERE username = :username
         """
         row = await self._fetch_one(query, {"username": username})
         return dict(row) if row else None
 
-    def get_user_by_id(self, user_id: int) -> dict | None:
+    async def get_user_by_id(self, user_id: int) -> dict | None:
         """根据 ID 获取用户"""
-        import asyncio
-
-        return asyncio.get_event_loop().run_until_complete(self._get_user_by_id_async(user_id))
-
-    async def _get_user_by_id_async(self, user_id: int) -> dict | None:
-        """异步根据 ID 获取用户"""
         query = """
             SELECT id, username, password_hash, full_name, email, avatar_url,
                    role, is_active, created_at, updated_at, last_login_at
@@ -1349,16 +1320,10 @@ class UnifiedDatabase(BaseDatabase):
         row = await self._fetch_one(query, {"user_id": user_id})
         return dict(row) if row else None
 
-    def get_all_users(
+    async def get_all_users(
         self, limit: int = 50, offset: int = 0, include_inactive: bool = False
     ) -> tuple[pd.DataFrame, int]:
         """获取所有用户列表"""
-        import asyncio
-
-        return asyncio.get_event_loop().run_until_complete(self._get_all_users_async(limit, offset, include_inactive))
-
-    async def _get_all_users_async(self, limit: int, offset: int, include_inactive: bool) -> tuple[pd.DataFrame, int]:
-        """异步获取所有用户列表"""
         where_clause = "" if include_inactive else "WHERE is_active = 1"
         values = {"limit": limit, "offset": offset}
 
@@ -1382,53 +1347,34 @@ class UnifiedDatabase(BaseDatabase):
             return pd.DataFrame([dict(row) for row in rows]), total
         return pd.DataFrame(), total
 
-    def update_user_password(self, user_id: int, password_hash: str) -> bool:
+    async def update_user_password(self, user_id: int, password_hash: str, set_password_changed: bool = False) -> bool:
         """更新用户密码"""
-        import asyncio
-
-        return asyncio.get_event_loop().run_until_complete(self._update_user_password_async(user_id, password_hash))
-
-    async def _update_user_password_async(self, user_id: int, password_hash: str) -> bool:
-        """异步更新用户密码"""
-        query = "UPDATE users SET password_hash = :password_hash, updated_at = :updated_at WHERE id = :user_id"
-        values = {"password_hash": password_hash, "updated_at": int(time.time()), "user_id": user_id}
+        current_time = int(time.time())
+        if set_password_changed:
+            query = "UPDATE users SET password_hash = :password_hash, updated_at = :updated_at, password_changed_at = :password_changed_at WHERE id = :user_id"
+            values = {"password_hash": password_hash, "updated_at": current_time, "password_changed_at": current_time, "user_id": user_id}
+        else:
+            query = "UPDATE users SET password_hash = :password_hash, updated_at = :updated_at WHERE id = :user_id"
+            values = {"password_hash": password_hash, "updated_at": current_time, "user_id": user_id}
         await self._execute(query, values)
         return True
 
-    def update_user_login_time(self, user_id: int) -> bool:
+    async def update_user_login_time(self, user_id: int) -> bool:
         """更新用户最后登录时间"""
-        import asyncio
-
-        return asyncio.get_event_loop().run_until_complete(self._update_user_login_time_async(user_id))
-
-    async def _update_user_login_time_async(self, user_id: int) -> bool:
-        """异步更新用户最后登录时间"""
         query = "UPDATE users SET last_login_at = :last_login_at WHERE id = :user_id"
         values = {"last_login_at": int(time.time()), "user_id": user_id}
         await self._execute(query, values)
         return True
 
-    def toggle_user_active(self, user_id: int, is_active: bool) -> bool:
+    async def toggle_user_active(self, user_id: int, is_active: bool) -> bool:
         """切换用户启用状态"""
-        import asyncio
-
-        return asyncio.get_event_loop().run_until_complete(self._toggle_user_active_async(user_id, is_active))
-
-    async def _toggle_user_active_async(self, user_id: int, is_active: bool) -> bool:
-        """异步切换用户启用状态"""
         query = "UPDATE users SET is_active = :is_active, updated_at = :updated_at WHERE id = :user_id"
         values = {"is_active": 1 if is_active else 0, "updated_at": int(time.time()), "user_id": user_id}
         await self._execute(query, values)
         return True
 
-    def add_project_member(self, member: ProjectMemberEntity) -> bool:
+    async def add_project_member(self, member: ProjectMemberEntity) -> bool:
         """添加项目成员"""
-        import asyncio
-
-        return asyncio.get_event_loop().run_until_complete(self._add_project_member_async(member))
-
-    async def _add_project_member_async(self, member: ProjectMemberEntity) -> bool:
-        """异步添加项目成员"""
         if self.db_type == DatabaseType.MYSQL:
             query = """
                 INSERT INTO project_members
@@ -1456,14 +1402,8 @@ class UnifiedDatabase(BaseDatabase):
         await self._execute(query, values)
         return True
 
-    def get_user_projects(self, user_id: int) -> list[dict]:
+    async def get_user_projects(self, user_id: int) -> list[dict]:
         """获取用户关联的项目列表"""
-        import asyncio
-
-        return asyncio.get_event_loop().run_until_complete(self._get_user_projects_async(user_id))
-
-    async def _get_user_projects_async(self, user_id: int) -> list[dict]:
-        """异步获取用户关联的项目列表"""
         query = """
             SELECT p.id, p.name, p.url, p.description, p.avatar_url,
                    p.namespace, p.created_at, p.updated_at,
@@ -1476,14 +1416,8 @@ class UnifiedDatabase(BaseDatabase):
         rows = await self._fetch_all(query, {"user_id": user_id})
         return [dict(row) for row in rows]
 
-    def get_project_members(self, project_id: int) -> list[dict]:
+    async def get_project_members(self, project_id: int) -> list[dict]:
         """获取项目的成员列表"""
-        import asyncio
-
-        return asyncio.get_event_loop().run_until_complete(self._get_project_members_async(project_id))
-
-    async def _get_project_members_async(self, project_id: int) -> list[dict]:
-        """异步获取项目的成员列表"""
         query = """
             SELECT pm.id, pm.project_id, pm.user_id, pm.username,
                    pm.access_level, pm.source, pm.synced_at,
@@ -1496,28 +1430,14 @@ class UnifiedDatabase(BaseDatabase):
         rows = await self._fetch_all(query, {"project_id": project_id})
         return [dict(row) for row in rows]
 
-    def check_project_membership(self, user_id: int, project_id: int) -> bool:
+    async def check_project_membership(self, user_id: int, project_id: int) -> bool:
         """检查用户是否是项目成员"""
-        import asyncio
-
-        return asyncio.get_event_loop().run_until_complete(self._check_project_membership_async(user_id, project_id))
-
-    async def _check_project_membership_async(self, user_id: int, project_id: int) -> bool:
-        """异步检查用户是否是项目成员"""
         query = "SELECT COUNT(*) as cnt FROM project_members WHERE project_id = :project_id AND user_id = :user_id"
         result = await self._fetch_one(query, {"project_id": project_id, "user_id": user_id})
         return (result["cnt"] if result else 0) > 0
 
-    def update_project_member_access(self, project_id: int, user_id: int, access_level: int) -> bool:
+    async def update_project_member_access(self, project_id: int, user_id: int, access_level: int) -> bool:
         """更新项目成员权限级别"""
-        import asyncio
-
-        return asyncio.get_event_loop().run_until_complete(
-            self._update_project_member_access_async(project_id, user_id, access_level)
-        )
-
-    async def _update_project_member_access_async(self, project_id: int, user_id: int, access_level: int) -> bool:
-        """异步更新项目成员权限级别"""
         query = """
             UPDATE project_members
             SET access_level = :access_level, synced_at = :synced_at
@@ -1532,14 +1452,8 @@ class UnifiedDatabase(BaseDatabase):
         await self._execute(query, values)
         return True
 
-    def get_accessible_project_ids(self, user_id: int, role: str) -> list[int]:
+    async def get_accessible_project_ids(self, user_id: int, role: str) -> list[int]:
         """获取用户可访问的项目 ID 列表"""
-        import asyncio
-
-        return asyncio.get_event_loop().run_until_complete(self._get_accessible_project_ids_async(user_id, role))
-
-    async def _get_accessible_project_ids_async(self, user_id: int, role: str) -> list[int]:
-        """异步获取用户可访问的项目 ID 列表"""
         if role == "admin":
             query = "SELECT id FROM projects"
             rows = await self._fetch_all(query, {})
@@ -1548,14 +1462,8 @@ class UnifiedDatabase(BaseDatabase):
             rows = await self._fetch_all(query, {"user_id": user_id})
         return [row["id"] if "id" in row else row["project_id"] for row in rows]
 
-    def insert_review_issues(self, issues: list[IssueEntity]) -> None:
+    async def insert_review_issues(self, issues: list[IssueEntity]) -> None:
         """批量插入审查问题"""
-        import asyncio
-
-        asyncio.get_event_loop().run_until_complete(self._insert_review_issues_async(issues))
-
-    async def _insert_review_issues_async(self, issues: list[IssueEntity]) -> None:
-        """异步批量插入审查问题"""
         query = """
             INSERT INTO review_issues (
                 review_log_id, issue_type, severity, rule_id,
@@ -1585,7 +1493,7 @@ class UnifiedDatabase(BaseDatabase):
             }
             await self._execute(query, values)
 
-    def get_review_issues(
+    async def get_review_issues(
         self,
         review_log_id: int | None = None,
         issue_type: str | None = None,
@@ -1595,22 +1503,6 @@ class UnifiedDatabase(BaseDatabase):
         offset: int = 0,
     ) -> tuple[pd.DataFrame, int]:
         """查询审查问题"""
-        import asyncio
-
-        return asyncio.get_event_loop().run_until_complete(
-            self._get_review_issues_async(review_log_id, issue_type, severity, is_false_positive, limit, offset)
-        )
-
-    async def _get_review_issues_async(
-        self,
-        review_log_id: int | None,
-        issue_type: str | None,
-        severity: str | None,
-        is_false_positive: bool | None,
-        limit: int,
-        offset: int,
-    ) -> tuple[pd.DataFrame, int]:
-        """异步查询审查问题"""
         where_clause = "WHERE 1=1"
         values = {"limit": limit, "offset": offset}
 
@@ -1640,14 +1532,8 @@ class UnifiedDatabase(BaseDatabase):
             return pd.DataFrame([dict(row) for row in rows]), total
         return pd.DataFrame(), total
 
-    def mark_false_positive(self, issue_id: int, is_false_positive: bool) -> None:
+    async def mark_false_positive(self, issue_id: int, is_false_positive: bool) -> None:
         """标记误报"""
-        import asyncio
-
-        asyncio.get_event_loop().run_until_complete(self._mark_false_positive_async(issue_id, is_false_positive))
-
-    async def _mark_false_positive_async(self, issue_id: int, is_false_positive: bool) -> None:
-        """异步标记误报"""
         query = "UPDATE review_issues SET is_false_positive = :is_false_positive, updated_at = :updated_at WHERE id = :issue_id"
         values = {
             "is_false_positive": 1 if is_false_positive else 0,
@@ -1656,14 +1542,8 @@ class UnifiedDatabase(BaseDatabase):
         }
         await self._execute(query, values)
 
-    def insert_false_positive_rule(self, rule: FalsePositiveRuleEntity) -> int:
+    async def insert_false_positive_rule(self, rule: FalsePositiveRuleEntity) -> int:
         """插入误报规则"""
-        import asyncio
-
-        return asyncio.get_event_loop().run_until_complete(self._insert_false_positive_rule_async(rule))
-
-    async def _insert_false_positive_rule_async(self, rule: FalsePositiveRuleEntity) -> int:
-        """异步插入误报规则"""
         query = """
             INSERT INTO false_positive_rules (
                 project_id, rule_id, file_pattern, line_pattern, created_by, created_at
@@ -1680,14 +1560,8 @@ class UnifiedDatabase(BaseDatabase):
         result = await self._execute(query, values)
         return result.lastrowid if hasattr(result, "lastrowid") else 0
 
-    def get_false_positive_rules(self, project_id: int | None = None, rule_id: str | None = None) -> pd.DataFrame:
+    async def get_false_positive_rules(self, project_id: int | None = None, rule_id: str | None = None) -> pd.DataFrame:
         """查询误报规则"""
-        import asyncio
-
-        return asyncio.get_event_loop().run_until_complete(self._get_false_positive_rules_async(project_id, rule_id))
-
-    async def _get_false_positive_rules_async(self, project_id: int | None, rule_id: str | None) -> pd.DataFrame:
-        """异步查询误报规则"""
         where_clause = "WHERE 1=1"
         values = {}
 
@@ -1705,14 +1579,8 @@ class UnifiedDatabase(BaseDatabase):
             return pd.DataFrame([dict(row) for row in rows])
         return pd.DataFrame()
 
-    def insert_report_record(self, entity: ReportEntity) -> int:
+    async def insert_report_record(self, entity: ReportEntity) -> int:
         """插入报告记录"""
-        import asyncio
-
-        return asyncio.get_event_loop().run_until_complete(self._insert_report_record_async(entity))
-
-    async def _insert_report_record_async(self, entity: ReportEntity) -> int:
-        """异步插入报告记录"""
         query = """
             INSERT INTO report_records
             (report_type, report_title, report_content, start_time, end_time, generated_at, summary, file_path, status)
@@ -1732,19 +1600,13 @@ class UnifiedDatabase(BaseDatabase):
         result = await self._execute(query, values)
         return result.lastrowid if hasattr(result, "lastrowid") else 0
 
-    def get_report_record(self, report_id: int) -> dict | None:
+    async def get_report_record(self, report_id: int) -> dict | None:
         """根据 ID 获取报告记录"""
-        import asyncio
-
-        return asyncio.get_event_loop().run_until_complete(self._get_report_record_async(report_id))
-
-    async def _get_report_record_async(self, report_id: int) -> dict | None:
-        """异步根据 ID 获取报告记录"""
         query = "SELECT * FROM report_records WHERE id = :report_id"
         row = await self._fetch_one(query, {"report_id": report_id})
         return dict(row) if row else None
 
-    def get_report_records(
+    async def get_report_records(
         self,
         report_type: str | None = None,
         start_time_gte: int | None = None,
@@ -1753,21 +1615,6 @@ class UnifiedDatabase(BaseDatabase):
         offset: int = 0,
     ) -> tuple[pd.DataFrame, int]:
         """查询报告记录列表"""
-        import asyncio
-
-        return asyncio.get_event_loop().run_until_complete(
-            self._get_report_records_async(report_type, start_time_gte, start_time_lte, limit, offset)
-        )
-
-    async def _get_report_records_async(
-        self,
-        report_type: str | None,
-        start_time_gte: int | None,
-        start_time_lte: int | None,
-        limit: int,
-        offset: int,
-    ) -> tuple[pd.DataFrame, int]:
-        """异步查询报告记录列表"""
         where_clause = "WHERE 1=1"
         values = {"limit": limit, "offset": offset}
 
@@ -1808,14 +1655,8 @@ class UnifiedDatabase(BaseDatabase):
         row = await self._fetch_one(query, {"report_type": report_type})
         return dict(row) if row else None
 
-    def save_review_rule(self, rule_data: dict) -> int:
+    async def save_review_rule(self, rule_data: dict) -> int:
         """保存自定义审查规则"""
-        import asyncio
-
-        return asyncio.get_event_loop().run_until_complete(self._save_review_rule_async(rule_data))
-
-    async def _save_review_rule_async(self, rule_data: dict) -> int:
-        """异步保存自定义审查规则"""
         query = """
             INSERT INTO review_rules (
                 name, project_id, rule_type, keywords, prompt_template, priority, enabled
@@ -1833,14 +1674,8 @@ class UnifiedDatabase(BaseDatabase):
         result = await self._execute(query, values)
         return result.lastrowid if hasattr(result, "lastrowid") else 0
 
-    def get_review_rules(self, project_id: int | None = None, enabled: bool | None = None) -> list[dict]:
+    async def get_review_rules(self, project_id: int | None = None, enabled: bool | None = None) -> list[dict]:
         """获取自定义审查规则列表"""
-        import asyncio
-
-        return asyncio.get_event_loop().run_until_complete(self._get_review_rules_async(project_id, enabled))
-
-    async def _get_review_rules_async(self, project_id: int | None, enabled: bool | None) -> list[dict]:
-        """异步获取自定义审查规则列表"""
         where_clause = "WHERE 1=1"
         values = {}
 
@@ -1856,38 +1691,20 @@ class UnifiedDatabase(BaseDatabase):
         rows = await self._fetch_all(query, values)
         return [dict(row) for row in rows]
 
-    def save_rule_file_pattern(self, rule_id: int, file_pattern: str) -> int:
+    async def save_rule_file_pattern(self, rule_id: int, file_pattern: str) -> int:
         """保存规则文件模式关联"""
-        import asyncio
-
-        return asyncio.get_event_loop().run_until_complete(self._save_rule_file_pattern_async(rule_id, file_pattern))
-
-    async def _save_rule_file_pattern_async(self, rule_id: int, file_pattern: str) -> int:
-        """异步保存规则文件模式关联"""
         query = "INSERT INTO rule_file_patterns (rule_id, file_pattern) VALUES (:rule_id, :file_pattern)"
         result = await self._execute(query, {"rule_id": rule_id, "file_pattern": file_pattern})
         return result.lastrowid if hasattr(result, "lastrowid") else 0
 
-    def get_rule_file_patterns(self, rule_id: int) -> list[str]:
+    async def get_rule_file_patterns(self, rule_id: int) -> list[str]:
         """获取规则的文件模式列表"""
-        import asyncio
-
-        return asyncio.get_event_loop().run_until_complete(self._get_rule_file_patterns_async(rule_id))
-
-    async def _get_rule_file_patterns_async(self, rule_id: int) -> list[str]:
-        """异步获取规则的文件模式列表"""
         query = "SELECT file_pattern FROM rule_file_patterns WHERE rule_id = :rule_id"
         rows = await self._fetch_all(query, {"rule_id": rule_id})
         return [row["file_pattern"] for row in rows]
 
-    def save_review_strategy(self, strategy_data: dict) -> int:
+    async def save_review_strategy(self, strategy_data: dict) -> int:
         """保存审查策略"""
-        import asyncio
-
-        return asyncio.get_event_loop().run_until_complete(self._save_review_strategy_async(strategy_data))
-
-    async def _save_review_strategy_async(self, strategy_data: dict) -> int:
-        """异步保存审查策略"""
         query = """
             INSERT INTO review_strategies (
                 name, description, trigger_conditions, review_depth,
@@ -1912,14 +1729,8 @@ class UnifiedDatabase(BaseDatabase):
         result = await self._execute(query, values)
         return result.lastrowid if hasattr(result, "lastrowid") else 0
 
-    def get_review_strategies(self, project_id: int | None = None, enabled: bool | None = None) -> list[dict]:
+    async def get_review_strategies(self, project_id: int | None = None, enabled: bool | None = None) -> list[dict]:
         """获取审查策略列表"""
-        import asyncio
-
-        return asyncio.get_event_loop().run_until_complete(self._get_review_strategies_async(project_id, enabled))
-
-    async def _get_review_strategies_async(self, project_id: int | None, enabled: bool | None) -> list[dict]:
-        """异步获取审查策略列表"""
         where_clause = "WHERE 1=1"
         values = {}
 

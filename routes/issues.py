@@ -209,7 +209,7 @@ async def mark_false_positive(
     try:
         db = DatabaseFactory.create_database()
 
-        db.mark_false_positive(issue_id, request.is_false_positive)
+        await db.mark_false_positive(issue_id, request.is_false_positive)
 
         logger.info(f"用户 {current_user} 标记问题 {issue_id} 为误报={request.is_false_positive}")
 

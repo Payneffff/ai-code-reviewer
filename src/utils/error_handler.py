@@ -106,4 +106,4 @@ def safe_execute(func, *args, context: str = "", **kwargs):
     except HTTPException:
         raise
     except Exception as e:
-        raise handle_exception(e, context)
+        raise handle_exception(e, context) from e

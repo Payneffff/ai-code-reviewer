@@ -20,7 +20,7 @@ export const ErrorTypes = {
  */
 const StatusCodeMap = {
   400: { type: ErrorTypes.VALIDATION_ERROR, message: '请求参数错误' },
-  401: { type: ErrorTypes.AUTH_ERROR, message: '未授权，请重新登录' },
+  401: { type: ErrorTypes.AUTH_ERROR, message: '登录已过期，请重新登录' },
   403: { type: ErrorTypes.AUTH_ERROR, message: '无权访问' },
   404: { type: ErrorTypes.NOT_FOUND_ERROR, message: '资源不存在' },
   500: { type: ErrorTypes.SERVER_ERROR, message: '服务器错误' },

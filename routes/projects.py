@@ -131,7 +131,7 @@ async def get_project_detail(project_id: int, current_user: dict[str, Any] = Dep
         user_id = current_user.get("user_id", 0)
         role = current_user.get("role", "user")
 
-        has_access = user_service.check_project_access(user_id=user_id, project_id=project_id, role=role)
+        has_access = await user_service.check_project_access(user_id=user_id, project_id=project_id, role=role)
 
         if not has_access:
             raise APIException(error_code=PermissionDenied.PERMISSION_DENIED, http_status_code=403)

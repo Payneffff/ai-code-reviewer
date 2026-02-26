@@ -78,13 +78,12 @@ async def lifespan(app: FastAPI):
     # 启动时执行
     logger.info("FastAPI 应用启动中...")
 
-    # 初始化数据库连接
+    # 初始化数据库连接（使用单例）
     try:
         from src.database.factory import DatabaseFactory
 
-        db = DatabaseFactory.create_database()
-        if hasattr(db, "connect"):
-            await db.connect()
+        await DatabaseFactory.connect()
+        db = DatabaseFactory.get_instance()
         await db.init_db()
         logger.info("数据库初始化完成")
     except Exception as e:
@@ -150,9 +149,7 @@ async def lifespan(app: FastAPI):
     try:
         from src.database.factory import DatabaseFactory
 
-        db = DatabaseFactory.create_database()
-        if hasattr(db, "disconnect"):
-            await db.disconnect()
+        await DatabaseFactory.disconnect()
         logger.info("数据库连接已关闭")
     except Exception as e:
         logger.warning(f"关闭数据库连接失败: {e}")
@@ -222,9 +219,13 @@ def create_app():
     # 注册 CORS 中间件（如果需要）
     from fastapi.middleware.cors import CORSMiddleware
 
+    cors_origins = os.environ.get("CORS_ORIGINS", "*")
+    if cors_origins != "*":
+        cors_origins = [origin.strip() for origin in cors_origins.split(",")]
+
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],  # 生产环境应该设置具体的域名
+        allow_origins=cors_origins,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],

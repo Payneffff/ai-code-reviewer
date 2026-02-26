@@ -117,15 +117,29 @@ class ApiClient {
 
       // 处理 401 错误
       if (response.status === 401) {
-        this.handle401Error()
-        throw new Error('Unauthorized')
+        // 尝试获取后端返回的错误消息
+        let errorMessage = '登录已过期，请重新登录'
+        try {
+          const errorData = await response.json()
+          if (errorData.message) {
+            errorMessage = errorData.message
+          }
+        } catch {
+          // 忽略解析错误
+        }
+        
+        // 如果不是登录接口，清除 token 并跳转
+        if (!url.includes('/auth/login')) {
+          this.handle401Error()
+        }
+        throw new Error(errorMessage)
       }
 
       // 处理其他 HTTP 错误
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({ error: response.statusText }))
         console.error('[API Response Error]', errorData)
-        throw new Error(errorData.error || errorData.message || 'Request failed')
+        throw new Error(errorData.error || errorData.message || '请求失败')
       }
 
       // 解析响应数据

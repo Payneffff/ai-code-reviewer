@@ -82,7 +82,7 @@ class BaseReviewer(abc.ABC):
                 }
         except (FileNotFoundError, KeyError, yaml.YAMLError) as e:
             logger.error(f"加载提示词配置失败: {e}")
-            raise Exception(f"提示词配置加载失败: {e}")
+            raise Exception(f"提示词配置加载失败: {e}") from e
 
     def call_llm(self, messages: list[dict[str, Any]], project_id: int = None, file_path: str = None) -> str:
         """
@@ -441,7 +441,7 @@ class CodeReviewer(BaseReviewer):
                 }
         except (FileNotFoundError, KeyError, yaml.YAMLError) as e:
             logger.error(f"加载通用提示词配置失败: {e}")
-            raise Exception(f"提示词配置加载失败: {e}")
+            raise Exception(f"提示词配置加载失败: {e}") from e
 
     def _convert_changes_to_diff_format(self, changes: list) -> str:
         """将changes列表转换为标准的diff格式"""

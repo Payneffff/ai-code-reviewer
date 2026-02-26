@@ -17,10 +17,8 @@ from src.utils.log import logger
 class UserService:
     """用户服务 / User Service"""
 
-    # 默认密码（用于自动注册）
-    DEFAULT_PASSWORD = "123456"
+    DEFAULT_PASSWORD = "1234QWer!"
 
-    # 密码策略配置
     MIN_PASSWORD_LENGTH = 8
     MAX_PASSWORD_LENGTH = 128
     RESET_PASSWORD_LENGTH = 12
@@ -149,7 +147,7 @@ class UserService:
         except Exception:
             return False
 
-    def auto_register_from_commit(
+    async def auto_register_from_commit(
         self, commit_data: dict, project_id: int, gitlab_url: str | None = None
     ) -> int | None:
         """
@@ -174,7 +172,7 @@ class UserService:
                 return None
 
             # 检查用户是否存在
-            user = self.db.get_user_by_username(username)
+            user = await self.db.get_user_by_username(username)
 
             if user:
                 user_id = user["id"]
@@ -189,7 +187,7 @@ class UserService:
                     role="user",
                     is_active=True,
                 )
-                user_id = self.db.create_user(user_entity)
+                user_id = await self.db.create_user(user_entity)
                 logger.info(f"Auto-registered new user: {username} (ID: {user_id})")
 
             # 关联项目
@@ -200,7 +198,7 @@ class UserService:
                 access_level=30,  # 默认 Developer 权限
                 source="commit",
             )
-            self.db.add_project_member(member)
+            await self.db.add_project_member(member)
 
             # 如果提供了 GitLab URL，异步同步真实权限
             if gitlab_url and self._get_gitlab_token():
@@ -271,13 +269,12 @@ class UserService:
             if not self.verify_password(old_password, user["password_hash"]):
                 return False, "旧密码错误"
 
-            # 验证新密码强度
             is_valid, message = self.validate_password_strength(new_password)
             if not is_valid:
                 return False, message
 
             new_password_hash = self.hash_password(new_password)
-            success = await self.db.update_user_password(user_id, new_password_hash)
+            success = await self.db.update_user_password(user_id, new_password_hash, set_password_changed=True)
 
             if success:
                 logger.info(f"Password changed for user ID: {user_id}")
@@ -342,7 +339,7 @@ class UserService:
             logger.error(f"Error toggling user active status: {e}")
             return False, "操作失败"
 
-    def get_accessible_projects(self, user_id: int, role: str) -> list[dict]:
+    async def get_accessible_projects(self, user_id: int, role: str) -> list[dict]:
         """
         获取用户可访问的项目列表
         Get accessible projects for user
@@ -355,12 +352,12 @@ class UserService:
             List[Dict]: 项目列表
         """
         try:
-            return self.db.get_user_projects(user_id)
+            return await self.db.get_user_projects(user_id)
         except Exception as e:
             logger.error(f"Error getting accessible projects: {e}")
             return []
 
-    def check_project_access(self, user_id: int, project_id: int, role: str) -> bool:
+    async def check_project_access(self, user_id: int, project_id: int, role: str) -> bool:
         """
         检查用户是否有权限访问项目
         Check if user has access to project
@@ -379,7 +376,7 @@ class UserService:
                 return True
 
             # 普通用户检查项目成员关系
-            return self.db.check_project_membership(user_id, project_id)
+            return await self.db.check_project_membership(user_id, project_id)
 
         except Exception as e:
             logger.error(f"Error checking project access: {e}")

@@ -96,12 +96,12 @@ async def handle_webhook(request: Request) -> dict[str, str]:
                 raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid JSON or empty data")
     except json.JSONDecodeError as e:
         logger.error(f"JSON 解析失败: {str(e)}")
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Invalid JSON format: {str(e)}")
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Invalid JSON format: {str(e)}") from e
     except (AuthenticationError, GitPlatformError) as e:
-        raise handle_exception(e, "处理 Webhook")
+        raise handle_exception(e, "处理 Webhook") from e
     except Exception as e:
         logger.error(f"解析请求数据失败: {str(e)}")
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid request data")
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid request data") from e
 
     if not data:
         logger.error("请求数据为空")
@@ -223,7 +223,7 @@ async def handle_gitlab_webhook(data: dict, request: Request) -> dict[str, str]:
             logger.error(f"解析 GitLab URL 失败: {e}")
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST, detail=f"Failed to parse homepage URL: {str(e)}"
-            )
+            ) from e
 
     # 验证 Token
     token = request.headers.get("X-Gitlab-Token")
@@ -311,7 +311,7 @@ async def handle_gitea_webhook(event_type: str, data: dict, request: Request) ->
                 except (ValueError, Exception) as e:
                     error_msg = f"Failed to parse repository URL: {str(e)}"
                     logger.error(error_msg)
-                    raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error_msg)
+                    raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error_msg) from e
         if not gitea_url:
             error_msg = "Missing Gitea URL. Please set GITEA_URL environment variable."
             logger.error(error_msg)
