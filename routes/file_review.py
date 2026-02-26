@@ -81,11 +81,12 @@ async def get_project_branches(project_id: int, current_user: dict[str, Any] = D
         if not project:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="项目不存在")
 
-        # 创建 GitLab 平台客户端
         from src.service.git_service import GitLabPlatform
 
         platform = GitLabPlatform(project)
-        branches = platform.get_branches()
+
+        loop = asyncio.get_running_loop()
+        branches = await loop.run_in_executor(get_global_executor(), platform.get_branches)
 
         return AppResponseModel.success(branches, "获取成功")
 
@@ -136,11 +137,12 @@ async def get_project_filetree(
         if not project:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="项目不存在")
 
-        # 创建 GitLab 平台客户端
         from src.service.git_service import GitLabPlatform
 
         platform = GitLabPlatform(project)
-        file_tree = platform.get_file_tree(branch, path)
+
+        loop = asyncio.get_running_loop()
+        file_tree = await loop.run_in_executor(get_global_executor(), platform.get_file_tree, branch, path)
 
         return AppResponseModel.success(file_tree, "获取成功")
 
