@@ -1,4 +1,9 @@
-import abc
+"""
+代码审查模块
+
+提供代码差异级别的审查功能，支持多语言和自定义规则。
+"""
+
 import os
 import re
 from typing import Any
@@ -14,178 +19,590 @@ from src.utils.language_detector import get_language_detector
 from src.utils.log import logger
 from src.utils.token_util import count_tokens, truncate_text_by_tokens
 
+DEFAULT_REVIEW_MAX_TOKENS = 10000
+DEFAULT_REVIEW_STYLE = "professional"
+PROMPT_TEMPLATES_FILE = "config/prompt_templates.yml"
 
-class BaseReviewer(abc.ABC):
-    """代码审查基类"""
+LANGUAGE_PROMPTS_MAPPING = {
+    "python": "python_review_prompt",
+    "javascript": "javascript_review_prompt",
+    "typescript": "javascript_review_prompt",
+    "java": "java_review_prompt",
+    "springboot": "springboot_review_prompt",
+    "go": "go_review_prompt",
+    "php": "php_review_prompt",
+    "cpp": "cpp_review_prompt",
+    "c": "cpp_review_prompt",
+    "js": "javascript_review_prompt",
+    "ts": "javascript_review_prompt",
+    "py": "python_review_prompt",
+    "vue_vue2_js": "vue2_review_prompt",
+    "vue_vue2_ts": "vue2_typescript_review_prompt",
+    "vue_vue3_js": "vue3_review_prompt",
+    "vue_vue3_ts": "vue3_typescript_review_prompt",
+}
 
-    def __init__(self, prompt_key: str):
-        self.client = get_llm_client()
-        self.prompts = self._load_prompts(prompt_key, os.getenv("REVIEW_STYLE", "professional"))
+LANGUAGE_PRIORITY = [
+    "java",
+    "python",
+    "javascript",
+    "typescript",
+    "go",
+    "rust",
+    "cpp",
+    "c",
+    "php",
+    "ruby",
+    "swift",
+    "kotlin",
+    "scala",
+    "dart",
+    "c#",
+]
+
+LANGUAGE_TO_PROMPT_KEY = {
+    "python": "python",
+    "javascript": "javascript",
+    "typescript": "javascript",
+    "java": "java",
+    "go": "go",
+    "rust": "rust",
+    "php": "php",
+    "cpp": "cpp",
+    "c": "c",
+    "ruby": "ruby",
+    "swift": "swift",
+    "kotlin": "kotlin",
+    "scala": "scala",
+    "dart": "dart",
+    "c#": "cpp",
+}
+
+
+class PromptLoader:
+    """提示词加载器"""
+
+    def __init__(self, templates_file: str = PROMPT_TEMPLATES_FILE):
+        self.templates_file = templates_file
+        self._cache: dict[str, dict] = {}
+
+    def load(
+        self, prompt_key: str, style: str = DEFAULT_REVIEW_STYLE
+    ) -> dict[str, Any]:
+        """加载并渲染提示词模板"""
+        cache_key = f"{prompt_key}:{style}"
+        if cache_key in self._cache:
+            return self._cache[cache_key]
 
         try:
-            self.classifier = IssueClassifier()
-            self.db = DatabaseFactory.create_database()
-            logger.info("✅ 分类器和数据库初始化成功")
-        except Exception as e:
-            logger.warning(f"⚠️ 分类器初始化失败: {e}")
-            self.classifier = None
-            self.db = None
-
-        try:
-            from src.service.rule_service import RuleService
-
-            self.rule_service = RuleService()
-            logger.info("✅ 规则服务初始化成功")
-        except Exception as e:
-            logger.warning(f"⚠️ 规则服务初始化失败: {e}")
-            self.rule_service = None
-
-        # 智能策略系统: 新增 - 初始化策略引擎
-        try:
-            from src.service.strategy_engine import StrategyEngine
-
-            self.strategy_engine = StrategyEngine()
-            logger.info("✅ 策略引擎初始化成功")
-        except Exception as e:
-            logger.warning(f"⚠️ 策略引擎初始化失败: {e}")
-            self.strategy_engine = None
-
-    def _load_prompts(self, prompt_key: str, style="professional") -> dict[str, Any]:
-        """加载提示词配置"""
-        prompt_templates_file = "config/prompt_templates.yml"
-        try:
-            # 在打开 YAML 文件时显式指定编码为 UTF-8，避免使用系统默认的 GBK 编码。
-            with open(prompt_templates_file, encoding="utf-8") as file:
+            with open(self.templates_file, encoding="utf-8") as file:
                 prompts = yaml.safe_load(file).get(prompt_key, {})
 
-                # 使用Jinja2渲染模板
-                def render_template(template_str: str) -> str:
-                    return Template(template_str).render(style=style)
+                system_prompt = self._render_template(
+                    prompts.get("system_prompt", ""), style
+                )
+                user_prompt = self._render_template(
+                    prompts.get("user_prompt", ""), style
+                )
 
-                system_prompt = render_template(prompts["system_prompt"])
-                user_prompt = render_template(prompts["user_prompt"])
-
-                return {
+                result = {
                     "system_message": {"role": "system", "content": system_prompt},
                     "user_message": {"role": "user", "content": user_prompt},
                 }
+                self._cache[cache_key] = result
+                return result
         except (FileNotFoundError, KeyError, yaml.YAMLError) as e:
             logger.error(f"加载提示词配置失败: {e}")
             raise Exception(f"提示词配置加载失败: {e}") from e
 
-    def call_llm(self, messages: list[dict[str, Any]], project_id: int = None, file_path: str = None) -> str:
-        """
-        调用 LLM 进行代码审核（支持自定义规则）
+    def _render_template(self, template_str: str, style: str) -> str:
+        """使用 Jinja2 渲染模板"""
+        if not template_str:
+            return ""
+        return Template(template_str).render(style=style)
 
-        Args:
-            messages: 消息列表
-            project_id: 项目ID（用于自定义规则）
-            file_path: 文件路径（用于规则匹配）
+    def load_with_fallback(
+        self, prompt_key: str, style: str = DEFAULT_REVIEW_STYLE
+    ) -> dict[str, Any]:
+        """加载提示词，失败时回退到通用提示词"""
+        try:
+            return self.load(prompt_key, style)
+        except Exception as e:
+            logger.warning(f"加载提示词 {prompt_key} 失败，回退到通用提示词: {e}")
+            return self.load("code_review_prompt", style)
 
-        Returns:
-            审查结果
-        """
+
+class LanguageMapper:
+    """语言配置映射器"""
+
+    def __init__(self):
+        self.language_prompts = LANGUAGE_PROMPTS_MAPPING
+        self.language_priority = LANGUAGE_PRIORITY
+        self.language_to_prompt_key = LANGUAGE_TO_PROMPT_KEY
+
+    def map_config_to_prompt_key(
+        self, project_config: dict[str, Any] | None
+    ) -> str | None:
+        """将项目配置映射到提示词 key"""
+        if not project_config:
+            return None
+
+        languages, frameworks = self._parse_config_lists(project_config)
+
+        if not languages and not frameworks:
+            return None
+
+        logger.info(f"项目配置 - 语言: {languages}, 框架: {frameworks}")
+
+        languages_lower = [lang.lower() for lang in languages]
+        frameworks_lower = [fw.lower() for fw in frameworks]
+
+        prompt_key = self._check_special_combinations(languages_lower, frameworks_lower)
+        if prompt_key:
+            return prompt_key
+
+        prompt_key = self._check_vue_combinations(languages_lower, frameworks_lower)
+        if prompt_key:
+            return prompt_key
+
+        return self._check_single_language(languages_lower)
+
+    def _parse_config_lists(self, config: dict) -> tuple[list, list]:
+        """解析配置中的语言和框架列表"""
+        import json
+
+        languages_str = config.get("language", "")
+        if isinstance(languages_str, str):
+            try:
+                languages = json.loads(languages_str) if languages_str else []
+            except (json.JSONDecodeError, ValueError):
+                languages = [
+                    s.strip().lower() for s in languages_str.split(",") if s.strip()
+                ]
+        else:
+            languages = languages_str if languages_str else []
+
+        frameworks_str = config.get("architecture", "")
+        if isinstance(frameworks_str, str):
+            try:
+                frameworks = json.loads(frameworks_str) if frameworks_str else []
+            except (json.JSONDecodeError, ValueError):
+                frameworks = [
+                    s.strip().lower() for s in frameworks_str.split(",") if s.strip()
+                ]
+        else:
+            frameworks = frameworks_str if frameworks_str else []
+
+        return languages, frameworks
+
+    def _check_special_combinations(
+        self, languages: list, frameworks: list
+    ) -> str | None:
+        """检查特殊组合：Java + Spring Boot"""
+        if "java" in languages and any("spring boot" in fw for fw in frameworks):
+            logger.info("✅ 使用项目配置: Java + Spring Boot")
+            return "springboot"
+        return None
+
+    def _check_vue_combinations(self, languages: list, frameworks: list) -> str | None:
+        """检查 Vue 组合"""
+        vue_version = None
+        if "vue2" in frameworks:
+            vue_version = "vue2"
+        elif "vue3" in frameworks:
+            vue_version = "vue3"
+        elif "vue2" in languages:
+            vue_version = "vue2"
+        elif "vue3" in languages:
+            vue_version = "vue3"
+
+        if not vue_version:
+            return None
+
+        has_typescript = (
+            any("typescript" in fw or "ts" in fw for fw in frameworks)
+            or "typescript" in languages
+        )
+        script_type = "ts" if has_typescript else "js"
+
+        prompt_key = f"vue_{vue_version}_{script_type}"
+        logger.info(f"✅ 使用项目配置: {prompt_key}")
+        return prompt_key
+
+    def _check_single_language(self, languages: list) -> str | None:
+        """检查单一语言映射"""
+        for lang in self.language_priority:
+            if lang in languages:
+                prompt_key = self.language_to_prompt_key.get(lang)
+                if prompt_key:
+                    logger.info(f"✅ 使用项目配置语言: {prompt_key}")
+                    return prompt_key
+        return None
+
+    def get_prompt_key_for_language(self, detected_lang: str) -> str:
+        """根据检测到的语言获取提示词 key"""
+        return self.language_prompts.get(detected_lang, "code_review_prompt")
+
+
+class CodeReviewer:
+    """代码 Diff 级别的审查"""
+
+    def __init__(self):
+        self.client = get_llm_client()
+        self.language_detector = get_language_detector()
+        self.prompt_loader = PromptLoader()
+        self.language_mapper = LanguageMapper()
+        self.classifier = self._init_classifier()
+        self.db = self._init_database()
+        self.rule_service = self._init_rule_service()
+        self.strategy_engine = self._init_strategy_engine()
+        self.cache = self._init_cache()
+
+    def _init_classifier(self) -> IssueClassifier | None:
+        try:
+            classifier = IssueClassifier()
+            logger.info("✅ 分类器初始化成功")
+            return classifier
+        except Exception as e:
+            logger.warning(f"⚠️ 分类器初始化失败: {e}")
+            return None
+
+    def _init_database(self):
+        try:
+            db = DatabaseFactory.create_database()
+            logger.info("✅ 数据库初始化成功")
+            return db
+        except Exception as e:
+            logger.warning(f"⚠️ 数据库初始化失败: {e}")
+            return None
+
+    def _init_rule_service(self):
+        try:
+            from src.service.rule_service import RuleService
+
+            service = RuleService()
+            logger.info("✅ 规则服务初始化成功")
+            return service
+        except Exception as e:
+            logger.warning(f"⚠️ 规则服务初始化失败: {e}")
+            return None
+
+    def _init_strategy_engine(self):
+        try:
+            from src.service.strategy_engine import StrategyEngine
+
+            engine = StrategyEngine()
+            logger.info("✅ 策略引擎初始化成功")
+            return engine
+        except Exception as e:
+            logger.warning(f"⚠️ 策略引擎初始化失败: {e}")
+            return None
+
+    def _init_cache(self):
+        try:
+            from src.utils.cache import ReviewCache
+
+            cache = ReviewCache()
+            logger.info("✅ 缓存初始化成功")
+            return cache
+        except Exception as e:
+            logger.warning(f"⚠️ 缓存初始化失败: {e}")
+            return None
+
+    def review_and_strip_code(
+        self,
+        changes_text: str,
+        commits_text: str = "",
+        changes_data: list = None,
+        project_config: dict = None,
+    ) -> str:
+        """审查代码并去除 markdown 格式"""
+        if isinstance(changes_text, list):
+            changes_text = self._convert_changes_to_diff_format(changes_text)
+        elif hasattr(changes_text, "__iter__") and not isinstance(changes_text, str):
+            changes_text = self._convert_changes_to_diff_format(list(changes_text))
+
+        if not changes_text:
+            logger.info("代码为空")
+            return "代码为空"
+
+        detected_language = self._detect_language(changes_text, changes_data)
+        changes_text, final_language = self._truncate_if_needed(
+            changes_text, detected_language
+        )
+
+        review_result = self.review_code(
+            changes_text, commits_text, final_language, changes_data, project_config
+        ).strip()
+
+        return self._strip_markdown(review_result)
+
+    def _detect_language(self, diffs_text: str, changes_data: list = None) -> str:
+        """检测代码语言"""
+        detected = self.language_detector.detect_from_diff(diffs_text)
+        logger.info(f"检测到的语言: {detected}")
+
+        if detected == "default" and changes_data:
+            detected = self.language_detector.detect_from_changes(changes_data)
+            logger.info(f"从 changes 数据检测到的语言: {detected}")
+
+        return detected
+
+    def _truncate_if_needed(
+        self, diffs_text: str, detected_language: str
+    ) -> tuple[str, str]:
+        """如果需要则截断文本"""
+        max_tokens = int(os.getenv("REVIEW_MAX_TOKENS", DEFAULT_REVIEW_MAX_TOKENS))
+        tokens_count = count_tokens(diffs_text)
+
+        if tokens_count <= max_tokens:
+            return diffs_text, detected_language
+
+        logger.info(f"代码过长，从 {tokens_count} tokens 截断到 {max_tokens} tokens")
+        truncated_text = truncate_text_by_tokens(diffs_text, max_tokens)
+
+        truncated_language = self.language_detector.detect_from_diff(truncated_text)
+        if truncated_language == "default" and detected_language != "default":
+            final_language = detected_language
+        else:
+            final_language = truncated_language
+
+        return truncated_text, final_language
+
+    def _strip_markdown(self, text: str) -> str:
+        """去除 markdown 格式标记"""
+        if text.startswith("```markdown") and text.endswith("```"):
+            return text[11:-3].strip()
+        return text
+
+    def review_code(
+        self,
+        diffs_text: str,
+        commits_text: str = "",
+        pre_detected_language: str = None,
+        changes_data: list = None,
+        project_config: dict = None,
+    ) -> str:
+        """审查代码并返回结果"""
+        if project_config and project_config.get("use_custom_prompt"):
+            return self._review_with_custom_prompt(
+                diffs_text, commits_text, project_config
+            )
+
+        detected_lang = self._determine_language(
+            project_config, pre_detected_language, diffs_text, changes_data
+        )
+
+        prompt_key = self.language_mapper.get_prompt_key_for_language(detected_lang)
+        style = os.getenv("REVIEW_STYLE", DEFAULT_REVIEW_STYLE)
+
+        cached_result = self._get_cached_result(diffs_text, prompt_key)
+        if cached_result:
+            return cached_result
+
+        prompts = self.prompt_loader.load_with_fallback(prompt_key, style)
+        messages = self._build_messages(prompts, diffs_text, commits_text)
+
+        result = self.call_llm(messages)
+
+        self._cache_result(diffs_text, result, prompt_key)
+        return result
+
+    def _review_with_custom_prompt(
+        self, diffs_text: str, commits_text: str, project_config: dict
+    ) -> str:
+        """使用自定义提示词审查"""
+        logger.info("✅ 使用项目自定义提示词")
+        style = os.getenv("REVIEW_STYLE", DEFAULT_REVIEW_STYLE)
+
+        custom_system = project_config.get("custom_system_prompt", "").strip()
+        custom_user = project_config.get("custom_user_prompt", "").strip()
+
+        fallback_prompts = self.prompt_loader.load_with_fallback(
+            "code_review_prompt", style
+        )
+
+        system_prompt = custom_system or fallback_prompts["system_message"]["content"]
+        user_prompt = self._build_user_prompt(
+            custom_user, fallback_prompts, diffs_text, commits_text
+        )
+
+        messages = [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ]
+        return self.call_llm(messages)
+
+    def _build_user_prompt(
+        self,
+        custom_user: str,
+        fallback_prompts: dict,
+        diffs_text: str,
+        commits_text: str,
+    ) -> str:
+        """构建用户提示词"""
+        if custom_user:
+            try:
+                return custom_user.format(
+                    diffs_text=diffs_text, commits_text=commits_text
+                )
+            except KeyError as e:
+                logger.warning(f"自定义 user_prompt 缺少变量 {e}，使用通用模板")
+
+        return fallback_prompts["user_message"]["content"].format(
+            diffs_text=diffs_text, commits_text=commits_text
+        )
+
+    def _determine_language(
+        self,
+        project_config: dict | None,
+        pre_detected_language: str | None,
+        diffs_text: str,
+        changes_data: list | None,
+    ) -> str:
+        """确定使用的语言"""
+        if project_config:
+            detected = self.language_mapper.map_config_to_prompt_key(project_config)
+            if detected:
+                logger.info(f"✅ 使用项目配置选择的提示词: {detected}")
+                return detected
+
+        if pre_detected_language and pre_detected_language != "default":
+            logger.info(f"使用预先检测到的语言: {pre_detected_language}")
+            return pre_detected_language
+
+        detected = self.language_detector.detect_from_diff(diffs_text)
+        if detected == "default" and changes_data:
+            detected = self.language_detector.detect_from_changes(changes_data)
+            logger.info(f"从 changes 数据检测到的语言: {detected}")
+
+        return detected
+
+    def _get_cached_result(self, diffs_text: str, prompt_key: str) -> str | None:
+        """获取缓存结果"""
+        if not self.cache:
+            return None
+        try:
+            cached = self.cache.get("", diffs_text, prompt_key)
+            if cached:
+                logger.info("✅ 缓存命中，跳过 LLM 调用")
+                return cached
+        except Exception as e:
+            logger.warning(f"缓存读取失败: {e}")
+        return None
+
+    def _cache_result(self, diffs_text: str, result: str, prompt_key: str) -> None:
+        """缓存结果"""
+        if not self.cache or not result:
+            return
+        try:
+            self.cache.set("", diffs_text, result, prompt_key)
+            logger.info("✅ 结果已存储到缓存")
+        except Exception as e:
+            logger.warning(f"缓存存储失败: {e}")
+
+    def _build_messages(
+        self, prompts: dict, diffs_text: str, commits_text: str
+    ) -> list[dict]:
+        """构建消息列表"""
+        return [
+            prompts["system_message"],
+            {
+                "role": "user",
+                "content": prompts["user_message"]["content"].format(
+                    diffs_text=diffs_text, commits_text=commits_text
+                ),
+            },
+        ]
+
+    def call_llm(
+        self,
+        messages: list[dict[str, Any]],
+        project_id: int = None,
+        file_path: str = None,
+    ) -> str:
+        """调用 LLM 进行代码审核"""
         logger.info(f"向 AI 发送代码 Review 请求, messages: {messages}")
 
-        # 智能策略系统: 如果有规则服务，尝试添加自定义规则
         if self.rule_service and project_id and file_path:
-            try:
-                import asyncio
-
-                # 获取活动规则
-                rules = asyncio.run(self.rule_service.get_active_rules(project_id, file_path))
-
-                if rules:
-                    logger.info(f"找到 {len(rules)} 条自定义规则")
-
-                    # 准备上下文
-                    context = {
-                        "file_path": file_path,
-                        "diffs_text": messages[-1].get("content", "") if messages else "",
-                    }
-
-                    # 匹配关键词触发的规则
-                    matched_rules = asyncio.run(self.rule_service.match_keywords_triggers(rules, context))
-
-                    if matched_rules:
-                        # 渲染自定义提示词
-                        custom_prompts = asyncio.run(self.rule_service.render_custom_prompts(matched_rules, context))
-
-                        # 追加到用户消息
-                        if custom_prompts:
-                            messages[-1]["content"] += f"\n\n=== 自定义审查规则 ===\n{custom_prompts}"
-                            logger.info(f"已添加 {len(matched_rules)} 条自定义规则到提示词")
-
-            except Exception as e:
-                logger.warning(f"应用自定义规则失败: {e}")
+            messages = self._apply_custom_rules(messages, project_id, file_path)
 
         review_result = self.client.completions(messages=messages)
         logger.info(f"收到 AI 返回结果: {review_result}")
 
-        # 问题分类系统: 新增 - 自动分类和存储（返回原始结果保持向后兼容）
         self._classify_and_store_background(review_result)
-
         return review_result
 
-    def _classify_and_store_background(self, raw_review: str) -> None:
-        """
-        分类并存储审查结果（后台处理，不影响主流程）
+    def _apply_custom_rules(
+        self, messages: list, project_id: int, file_path: str
+    ) -> list:
+        """应用自定义规则"""
+        try:
+            import asyncio
 
-        Args:
-            raw_review: 原始审查文本
-        """
+            async def apply_rules():
+                rules = await self.rule_service.get_active_rules(project_id, file_path)
+                if not rules:
+                    return None
+
+                logger.info(f"找到 {len(rules)} 条自定义规则")
+
+                context = {
+                    "file_path": file_path,
+                    "diffs_text": messages[-1].get("content", "") if messages else "",
+                }
+
+                matched_rules = await self.rule_service.match_keywords_triggers(
+                    rules, context
+                )
+                if matched_rules:
+                    return await self.rule_service.render_custom_prompts(
+                        matched_rules, context
+                    )
+                return None
+
+            custom_prompts = asyncio.run(apply_rules())
+            if custom_prompts:
+                messages[-1][
+                    "content"
+                ] += f"\n\n=== 自定义审查规则 ===\n{custom_prompts}"
+                logger.info("已添加自定义规则到提示词")
+
+        except Exception as e:
+            logger.warning(f"应用自定义规则失败: {e}")
+
+        return messages
+
+    def _classify_and_store_background(self, raw_review: str) -> None:
+        """分类并存储审查结果（后台处理）"""
         if not self.classifier or not self.db:
-            logger.debug("分类器或数据库未初始化，跳过分类存储")
             return
 
         try:
-            # 尝试从审查结果中提取文件路径
-            import re
-
             file_match = re.search(r'[`"\'/]([/\w\-_.]+\.\w+)', raw_review[:500])
             file_path = file_match.group(1) if file_match else ""
 
-            # 分类问题
             issues = self.classifier.classify(raw_review, file_path)
-
             if issues:
                 logger.info(f"✅ 分类成功: 识别到 {len(issues)} 个问题")
-
-                # 注意: 这里无法获取review_log_id，实际集成时需要从外部传入
-                # 当前版本仅记录日志，不实际存储
-                # 后续在Webhook等具体场景中会传入review_log_id进行存储
-                logger.debug(f"分类结果: {issues[:2]}")  # 只记录前2个避免日志过长
-
+                logger.debug(f"分类结果: {issues[:2]}")
         except Exception as e:
             logger.error(f"❌ 分类存储失败: {e}")
 
     def classify_and_store(
         self, raw_review: str, file_path: str, review_log_id: int | None = None
     ) -> list[dict[str, Any]]:
-        """
-        分类并存储审查结果（供外部调用的公共方法）
-
-        Args:
-            raw_review: 原始审查文本
-            file_path: 文件路径
-            review_log_id: 审查记录ID（用于数据库存储）
-
-        Returns:
-            分类后的问题列表
-        """
+        """分类并存储审查结果（公共方法）"""
         if not self.classifier:
             logger.warning("分类器未初始化")
             return []
 
         try:
-            # 分类问题
             issues = self.classifier.classify(raw_review, file_path)
 
-            # 如果有review_log_id，存储到数据库
             if review_log_id and self.db and issues:
-                entities = []
-                for issue_data in issues:
-                    entity = IssueEntity(
+                entities = [
+                    IssueEntity(
                         review_log_id=review_log_id,
                         issue_type=issue_data.get("issue_type", "best_practice"),
                         severity=issue_data.get("severity", "info"),
@@ -197,471 +614,50 @@ class BaseReviewer(abc.ABC):
                         suggestion=issue_data.get("suggestion"),
                         confidence=issue_data.get("confidence"),
                     )
-                    entities.append(entity)
-
-                # 批量存储
+                    for issue_data in issues
+                ]
                 self.db.insert_review_issues(entities)
                 logger.info(f"✅ 已存储 {len(entities)} 个分类问题到数据库")
 
             return issues
-
         except Exception as e:
             logger.error(f"❌ 分类存储失败: {e}")
             return []
 
-    @abc.abstractmethod
-    def review_code(self, *args, **kwargs) -> str:
-        """抽象方法，子类必须实现"""
-        pass
-
-
-class CodeReviewer(BaseReviewer):
-    """代码 Diff 级别的审查"""
-
-    def __init__(self):
-        # 调用父类初始化以设置 classifier 和 db
-        super().__init__(prompt_key="code_review_prompt")
-        # 重新设置 client（父类也会设置，但这里需要保持兼容性）
-        self.client = get_llm_client()
-        # 初始化语言检测器
-        self.language_detector = get_language_detector()
-        # 语言到提示词映射
-        self.language_prompts = {
-            # 基础语言
-            "python": "python_review_prompt",
-            "javascript": "javascript_review_prompt",
-            "typescript": "javascript_review_prompt",
-            "java": "java_review_prompt",
-            "springboot": "springboot_review_prompt",  # SpringBoot
-            "go": "go_review_prompt",
-            "php": "php_review_prompt",
-            "cpp": "cpp_review_prompt",
-            "c": "cpp_review_prompt",
-            "js": "javascript_review_prompt",
-            "ts": "javascript_review_prompt",
-            "py": "python_review_prompt",
-            # Vue 组合
-            "vue_vue2_js": "vue2_review_prompt",
-            "vue_vue2_ts": "vue2_typescript_review_prompt",
-            "vue_vue3_js": "vue3_review_prompt",
-            "vue_vue3_ts": "vue3_typescript_review_prompt",
-        }
-
-    def _map_project_config_to_prompt_key(self, project_config: dict[str, Any] | None) -> str | None:
-        """
-        将项目配置（语言和框架）映射到提示词 key
-
-        支持多语言和多框架配置，优先级匹配：
-        1. 特殊组合：Java + Spring Boot
-        2. Vue组合：Vue2/Vue3 + TypeScript/JavaScript
-        3. 单语言映射
-
-        Args:
-            project_config: 项目配置，包含 language (JSON数组) 和 architecture (JSON数组)
-
-        Returns:
-            str | None: 提示词 key，如果无法映射则返回 None
-        """
-        if not project_config:
-            return None
-
-        import json
-
-        # 解析语言列表（支持JSON数组或逗号分隔字符串）
-        languages_str = project_config.get("language", "")
-        if isinstance(languages_str, str):
-            try:
-                languages = json.loads(languages_str) if languages_str else []
-            except (json.JSONDecodeError, ValueError):
-                languages = [s.strip().lower() for s in languages_str.split(",") if s.strip()]
-        else:
-            languages = languages_str if languages_str else []
-
-        # 解析框架列表（支持JSON数组或逗号分隔字符串）
-        frameworks_str = project_config.get("architecture", "")
-        if isinstance(frameworks_str, str):
-            try:
-                frameworks = json.loads(frameworks_str) if frameworks_str else []
-            except (json.JSONDecodeError, ValueError):
-                frameworks = [s.strip().lower() for s in frameworks_str.split(",") if s.strip()]
-        else:
-            frameworks = frameworks_str if frameworks_str else []
-
-        if not languages and not frameworks:
-            return None
-
-        logger.info(f"项目配置 - 语言: {languages}, 框架: {frameworks}")
-
-        # 转换为小写以便匹配
-        languages_lower = [lang.lower() for lang in languages]
-        frameworks_lower = [fw.lower() for fw in frameworks]
-
-        # 1. 优先检查特殊组合：Java + Spring Boot
-        if "java" in languages_lower and any("spring boot" in fw for fw in frameworks_lower):
-            logger.info("✅ 使用项目配置: Java + Spring Boot")
-            return "springboot"
-
-        # 2. 检查 Vue 组合（框架中有 Vue2 或 Vue3）
-        vue_version = None
-        if "vue2" in frameworks_lower:
-            vue_version = "vue2"
-        elif "vue3" in frameworks_lower:
-            vue_version = "vue3"
-        elif "vue2" in languages_lower:
-            vue_version = "vue2"
-        elif "vue3" in languages_lower:
-            vue_version = "vue3"
-
-        if vue_version:
-            # 检查脚本类型（TypeScript 或 JavaScript）
-            if any("typescript" in fw or "ts" in fw for fw in frameworks_lower):
-                script_type = "ts"
-            elif any("javascript" in fw or "js" in fw for fw in frameworks_lower):
-                script_type = "js"
-            elif "typescript" in languages_lower:
-                script_type = "ts"
-            elif "javascript" in languages_lower:
-                script_type = "js"
-            else:
-                # 默认使用 js
-                script_type = "js"
-
-            prompt_key = f"vue_{vue_version}_{script_type}"
-            logger.info(f"✅ 使用项目配置: {prompt_key}")
-            return prompt_key
-
-        # 3. 其他语言映射（按优先级排序）
-        language_priority = [
-            "java",
-            "python",
-            "javascript",
-            "typescript",
-            "go",
-            "rust",
-            "cpp",
-            "c",
-            "php",
-            "ruby",
-            "swift",
-            "kotlin",
-            "scala",
-            "dart",
-            "c#",
-        ]
-        language_mapping = {
-            "python": "python",
-            "javascript": "javascript",
-            "typescript": "javascript",
-            "java": "java",
-            "go": "go",
-            "rust": "rust",
-            "php": "php",
-            "cpp": "cpp",
-            "c": "c",
-            "ruby": "ruby",
-            "swift": "swift",
-            "kotlin": "kotlin",
-            "scala": "scala",
-            "dart": "dart",
-            "c#": "cpp",
-        }
-
-        # 按优先级查找第一个匹配的语言
-        for lang in language_priority:
-            if lang in languages_lower:
-                prompt_key = language_mapping.get(lang)
-                if prompt_key:
-                    logger.info(f"✅ 使用项目配置语言: {prompt_key}")
-                    return prompt_key
-
-        logger.info("项目配置无法映射到特定提示词，将使用自动检测")
-        return None
-
-    def _get_appropriate_prompt(self, diffs_text: str) -> str:
-        """根据代码内容选择合适的提示词"""
-        detected_lang = self.language_detector.detect_from_diff(diffs_text)
-        prompt_key = self.language_prompts.get(detected_lang, "code_review_prompt")
-
-        # 添加详细的调试日志
-        logger.info(f"语言检测结果: {detected_lang}")
-        logger.info(f"语言映射: {detected_lang} -> {prompt_key}")
-        logger.info(f"可用的语言映射: {self.language_prompts}")
-
-        return prompt_key
-
-    def _load_language_specific_prompts(self, prompt_key: str, style="professional") -> dict[str, Any]:
-        """加载语言特定的提示词配置"""
-        prompt_templates_file = "config/prompt_templates.yml"
-        try:
-            with open(prompt_templates_file, encoding="utf-8") as file:
-                prompts = yaml.safe_load(file).get(prompt_key, {})
-
-                def render_template(template_str: str) -> str:
-                    return Template(template_str).render(style=style)
-
-                system_prompt = render_template(prompts["system_prompt"])
-                user_prompt = render_template(prompts["user_prompt"])
-
-                return {
-                    "system_message": {"role": "system", "content": system_prompt},
-                    "user_message": {"role": "user", "content": user_prompt},
-                }
-        except (FileNotFoundError, KeyError, yaml.YAMLError) as e:
-            logger.error(f"加载语言特定提示词配置失败: {e}")
-            # 如果加载失败，回退到通用提示词
-            return self._load_fallback_prompts(style)
-
-    def _load_fallback_prompts(self, style="professional") -> dict[str, Any]:
-        """加载通用提示词作为回退"""
-        prompt_templates_file = "config/prompt_templates.yml"
-        try:
-            with open(prompt_templates_file, encoding="utf-8") as file:
-                prompts = yaml.safe_load(file).get("code_review_prompt", {})
-
-                def render_template(template_str: str) -> str:
-                    return Template(template_str).render(style=style)
-
-                system_prompt = render_template(prompts["system_prompt"])
-                user_prompt = render_template(prompts["user_prompt"])
-
-                return {
-                    "system_message": {"role": "system", "content": system_prompt},
-                    "user_message": {"role": "user", "content": user_prompt},
-                }
-        except (FileNotFoundError, KeyError, yaml.YAMLError) as e:
-            logger.error(f"加载通用提示词配置失败: {e}")
-            raise Exception(f"提示词配置加载失败: {e}") from e
-
     def _convert_changes_to_diff_format(self, changes: list) -> str:
-        """将changes列表转换为标准的diff格式"""
+        """将 changes 列表转换为标准 diff 格式"""
         if not changes:
             return ""
 
         diff_content = []
         for change in changes:
-            # 处理不同的change格式
             if isinstance(change, dict):
-                # GitLab API返回的格式
                 if "diff" in change:
                     diff_text = change["diff"]
-                    # 如果diff不包含文件路径信息，但有new_path，则添加标准diff头
                     if not diff_text.startswith("diff --git") and "new_path" in change:
-                        diff_text = f"diff --git a/{change['new_path']} b/{change['new_path']}\nindex 0000000..0000000 100644\n--- a/{change['new_path']}\n+++ b/{change['new_path']}\n{diff_text}"
+                        diff_text = (
+                            f"diff --git a/{change['new_path']} b/{change['new_path']}\n"
+                            f"index 0000000..0000000 100644\n"
+                            f"--- a/{change['new_path']}\n"
+                            f"+++ b/{change['new_path']}\n{diff_text}"
+                        )
                     diff_content.append(diff_text)
                 elif "new_path" in change and "old_path" in change:
-                    # 构建简单的diff格式
-                    diff_content.append(f"diff --git a/{change['old_path']} b/{change['new_path']}")
-                    if "new_file" in change and change["new_file"]:
+                    diff_content.append(
+                        f"diff --git a/{change['old_path']} b/{change['new_path']}"
+                    )
+                    if change.get("new_file"):
                         diff_content.append("new file mode 100644")
-                    elif "deleted_file" in change and change["deleted_file"]:
+                    elif change.get("deleted_file"):
                         diff_content.append("deleted file mode 100644")
                     diff_content.append(f"--- a/{change['old_path']}")
                     diff_content.append(f"+++ b/{change['new_path']}")
                     if "diff" in change:
                         diff_content.append(change["diff"])
             elif isinstance(change, str):
-                # 如果已经是字符串格式，直接添加
                 diff_content.append(change)
 
         return "\n".join(diff_content)
-
-    def review_and_strip_code(
-        self, changes_text: str, commits_text: str = "", changes_data: list = None, project_config: dict = None
-    ) -> str:
-        """
-        Review判断changes_text超出取前REVIEW_MAX_TOKENS个token，超出则截断changes_text，
-        调用review_code方法，返回review_result，如果review_result是markdown格式，则去掉头尾的```
-        :param changes_text: 可以是字符串或列表格式的changes
-        :param commits_text:
-        :param changes_data: 原始的changes数据，用于语言检测
-        :param project_config: 项目配置，包含 language 和 architecture
-        :return:
-        """
-        # 保存原始的changes数据用于语言检测
-        original_changes_data = changes_data
-
-        # 如果changes_text是列表格式，转换为diff格式
-        if isinstance(changes_text, list):
-            changes_text = self._convert_changes_to_diff_format(changes_text)
-        elif hasattr(changes_text, "__iter__") and not isinstance(changes_text, str):
-            # 处理其他可迭代对象
-            changes_text = self._convert_changes_to_diff_format(list(changes_text))
-
-        # 如果changes为空,打印日志
-        if not changes_text:
-            logger.info("代码为空, diffs_text = %", str(changes_text))
-            return "代码为空"
-
-        # 在截断之前先进行语言检测，确保能正确识别文件类型
-        detected_language = self.language_detector.detect_from_diff(changes_text)
-        logger.info(f"在截断前检测到的语言: {detected_language}")
-
-        # 如果从diff中检测失败，尝试从changes数据中检测
-        if detected_language == "default" and original_changes_data:
-            logger.info("从diff中检测语言失败，尝试从changes数据中检测")
-            detected_language = self.language_detector.detect_from_changes(original_changes_data)
-            logger.info(f"从changes数据中检测到的语言: {detected_language}")
-
-        # 如果超长，取前REVIEW_MAX_TOKENS个token
-        review_max_tokens = int(os.getenv("REVIEW_MAX_TOKENS", 10000))
-
-        # 计算tokens数量，如果超过REVIEW_MAX_TOKENS，截断changes_text
-        tokens_count = count_tokens(changes_text)
-        if tokens_count > review_max_tokens:
-            logger.info(f"代码过长，从 {tokens_count} tokens 截断到 {review_max_tokens} tokens")
-            changes_text = truncate_text_by_tokens(changes_text, review_max_tokens)
-            # 截断后再次检测语言，以防截断破坏了文件路径信息
-            truncated_language = self.language_detector.detect_from_diff(changes_text)
-            logger.info(f"截断后检测到的语言: {truncated_language}")
-            # 如果截断后检测不到语言，使用截断前的检测结果
-            if truncated_language == "default" and detected_language != "default":
-                logger.info(f"截断后语言检测失败，使用截断前的检测结果: {detected_language}")
-                final_language = detected_language
-            else:
-                final_language = truncated_language
-        else:
-            final_language = detected_language
-
-        review_result = self.review_code(
-            changes_text, commits_text, final_language, original_changes_data, project_config
-        ).strip()
-        if review_result.startswith("```markdown") and review_result.endswith("```"):
-            return review_result[11:-3].strip()
-        return review_result
-
-    def review_code(
-        self,
-        diffs_text: str,
-        commits_text: str = "",
-        pre_detected_language: str = None,
-        changes_data: list = None,
-        project_config: dict = None,
-    ) -> str:
-        """
-        Review 代码并返回结果
-
-        Args:
-            diffs_text: 代码差异文本
-            commits_text: 提交信息文本
-            pre_detected_language: 预先检测到的语言（已弃用，建议使用 project_config）
-            changes_data: 变更数据列表
-            project_config: 项目配置，包含 language、architecture 和自定义提示词信息
-
-        优先级：
-            1. 项目自定义提示词
-            2. 项目配置（language + architecture）匹配
-            3. 预检测语言
-            4. 自动检测语言
-        """
-        # 【优先级 1】检查项目自定义提示词
-        if project_config and project_config.get("use_custom_prompt"):
-            custom_system = project_config.get("custom_system_prompt", "").strip()
-            custom_user = project_config.get("custom_user_prompt", "").strip()
-
-            if custom_system or custom_user:
-                logger.info("✅ 使用项目自定义提示词")
-                style = os.getenv("REVIEW_STYLE", "professional")
-
-                # System prompt：优先使用自定义，否则使用通用模板
-                system_prompt = custom_system or self._load_fallback_prompts(style)["system_message"]["content"]
-
-                # User prompt：优先使用自定义，否则使用通用模板
-                if custom_user:
-                    try:
-                        user_prompt = custom_user.format(diffs_text=diffs_text, commits_text=commits_text)
-                    except KeyError as e:
-                        logger.warning(f"自定义 user_prompt 缺少变量 {e}，使用通用模板")
-                        user_prompt = self._load_fallback_prompts(style)["user_message"]["content"].format(
-                            diffs_text=diffs_text, commits_text=commits_text
-                        )
-                else:
-                    user_prompt = self._load_fallback_prompts(style)["user_message"]["content"].format(
-                        diffs_text=diffs_text, commits_text=commits_text
-                    )
-
-                messages = [
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_prompt},
-                ]
-                return self.call_llm(messages)
-
-        # 【优先级 2-4】智能选择提示词 - 项目配置 > 预检测语言 > 自动检测
-        detected_lang = None
-
-        # 1. 优先使用项目配置
-        if project_config:
-            detected_lang = self._map_project_config_to_prompt_key(project_config)
-            if detected_lang:
-                logger.info(f"✅ 使用项目配置选择的提示词: {detected_lang}")
-
-        # 2. 如果项目配置无效，使用预检测语言
-        if not detected_lang and pre_detected_language and pre_detected_language != "default":
-            detected_lang = pre_detected_language
-            logger.info(f"使用预先检测到的语言: {detected_lang}")
-
-        # 3. 如果都没有，自动检测
-        if not detected_lang:
-            detected_lang = self.language_detector.detect_from_diff(diffs_text)
-            logger.info(f"自动检测到的语言: {detected_lang}")
-
-            # 如果从diff中检测失败，尝试从changes数据中检测
-            if detected_lang == "default" and changes_data:
-                logger.info("从diff中检测语言失败，尝试从changes数据中检测")
-                detected_lang = self.language_detector.detect_from_changes(changes_data)
-                logger.info(f"从changes数据中检测到的语言: {detected_lang}")
-
-        prompt_key = self.language_prompts.get(detected_lang, "code_review_prompt")
-        style = os.getenv("REVIEW_STYLE", "professional")
-
-        logger.info(f"检测到的语言对应的提示词: {prompt_key}")
-        logger.info(f"当前审查风格: {style}")
-        logger.info(f"可用的语言提示词映射: {self.language_prompts}")
-
-        # 缓存检查：使用 diffs_text 和 prompt_key 生成缓存键
-        if self.cache:
-            try:
-                cached_result = self.cache.get("", diffs_text, prompt_key)
-                if cached_result:
-                    logger.info("✅ 缓存命中，跳过 LLM 调用")
-                    return cached_result
-            except Exception as e:
-                logger.warning(f"缓存读取失败: {e}")
-
-        # 加载对应的提示词
-        if prompt_key != "code_review_prompt":
-            logger.info(f"使用语言特定提示词: {prompt_key}")
-            try:
-                prompts = self._load_language_specific_prompts(prompt_key, style)
-                logger.info(f"成功加载语言特定提示词: {prompt_key}")
-            except Exception as e:
-                logger.error(f"加载语言特定提示词失败: {e}, 回退到通用提示词")
-                prompts = self._load_fallback_prompts(style)
-        else:
-            logger.info("使用通用提示词: code_review_prompt")
-            prompts = self._load_fallback_prompts(style)
-
-        # 记录实际使用的提示词内容（前100个字符）
-        system_content = prompts["system_message"]["content"]
-        logger.info(f"实际使用的system prompt前100字符: {system_content[:100]}...")
-
-        messages = [
-            prompts["system_message"],
-            {
-                "role": "user",
-                "content": prompts["user_message"]["content"].format(diffs_text=diffs_text, commits_text=commits_text),
-            },
-        ]
-        result = self.call_llm(messages)
-
-        # 缓存存储：将结果存入缓存
-        if self.cache and result:
-            try:
-                self.cache.set("", diffs_text, result, prompt_key)
-                logger.info("✅ 结果已存储到缓存")
-            except Exception as e:
-                logger.warning(f"缓存存储失败: {e}")
-
-        return result
 
     @staticmethod
     def parse_review_score(review_text: str) -> int:
