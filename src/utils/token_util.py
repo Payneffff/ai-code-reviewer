@@ -161,7 +161,7 @@ def calculate_cost(input_tokens: int, output_tokens: int, model: str = "gpt-4") 
 
     # 查找定价配置
     pricing = None
-    for key, limits in MODEL_TOKEN_LIMITS.items():
+    for key in MODEL_TOKEN_LIMITS:
         if key in model_lower or model_lower in key:
             pricing_key = (
                 "gpt-4-turbo" if "turbo" in model_lower else "gpt-4o" if "gpt-4o" in model_lower else key.split("-")[0]

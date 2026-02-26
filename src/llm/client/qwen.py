@@ -5,8 +5,6 @@ Qwen API 完全兼容 OpenAI API，因此使用 OpenAICompatibleClient 基类
 特殊处理：extra_body 参数和 dashscope.api_key 设置
 """
 
-import os
-
 import dashscope
 
 from src.llm.client.openai_compatible import OpenAICompatibleClient
@@ -50,8 +48,8 @@ class QwenClient(OpenAICompatibleClient):
             completion = self.client.chat.completions.create(**request_params)
 
             if not completion or not completion.choices:
-                logger.error(f"Empty response from Qwen API")
-                return f"AI服务返回为空，请稍后重试"
+                logger.error("Empty response from Qwen API")
+                return "AI服务返回为空，请稍后重试"
 
             return completion.choices[0].message.content
 

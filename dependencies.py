@@ -20,9 +20,7 @@ ACCESS_TOKEN_EXPIRE_MINUTES = 1440  # 24 小时
 # 安全检查：如果未配置 JWT 密钥，生成警告
 if not SECRET_KEY:
     logger.warning("⚠️  JWT_SECRET_KEY 未配置！使用临时密钥，生产环境请立即配置！")
-    logger.warning(
-        '⚠️  配置方法: python -c "import secrets; print(secrets.token_urlsafe(32))"'
-    )
+    logger.warning('⚠️  配置方法: python -c "import secrets; print(secrets.token_urlsafe(32))"')
     logger.warning("⚠️  然后在 config/.env 中设置: JWT_SECRET_KEY=<生成的密钥>")
     import secrets
 
@@ -33,10 +31,7 @@ security = HTTPBearer()
 
 
 def create_access_token(
-    username: str,
-    role: str = "user",
-    user_id: int = 0,
-    expires_delta: timedelta | None = None
+    username: str, role: str = "user", user_id: int = 0, expires_delta: timedelta | None = None
 ) -> str:
     """创建 JWT 访问令牌
 
@@ -54,12 +49,7 @@ def create_access_token(
     else:
         expire = datetime.utcnow() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
 
-    to_encode = {
-        "sub": username,
-        "role": role,
-        "user_id": user_id,
-        "exp": expire
-    }
+    to_encode = {"sub": username, "role": role, "user_id": user_id, "exp": expire}
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
 
     return encoded_jwt
@@ -97,11 +87,7 @@ def verify_token(credentials: HTTPAuthorizationCredentials = Depends(security)) 
         if username is None:
             raise credentials_exception
 
-        return {
-            "username": username,
-            "role": role,
-            "user_id": user_id
-        }
+        return {"username": username, "role": role, "user_id": user_id}
 
     except JWTError as e:
         logger.warning(f"JWT 验证失败: {e}")

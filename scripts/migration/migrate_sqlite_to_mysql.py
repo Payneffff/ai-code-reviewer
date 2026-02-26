@@ -32,11 +32,11 @@ def migrate_data():
     # 2. 连接目标数据库 (MySQL)
     logger.info("步骤 2/5: 连接目标数据库 (MySQL)...")
     mysql_db = MySQLDatabase(
-        host=os.getenv('MYSQL_HOST'),
-        port=int(os.getenv('MYSQL_PORT')),
-        username=os.getenv('MYSQL_USERNAME'),
-        password=os.getenv('MYSQL_PASSWORD'),
-        database=os.getenv('MYSQL_DATABASE')
+        host=os.getenv("MYSQL_HOST"),
+        port=int(os.getenv("MYSQL_PORT")),
+        username=os.getenv("MYSQL_USERNAME"),
+        password=os.getenv("MYSQL_PASSWORD"),
+        database=os.getenv("MYSQL_DATABASE"),
     )
     logger.info("✓ MySQL 数据库连接成功")
 
@@ -53,19 +53,19 @@ def migrate_data():
     if mr_count > 0:
         for idx, row in mr_df.iterrows():
             entity = MergeRequestReviewEntity(
-                project_name=row['project_name'],
-                author=row['author'],
-                source_branch=row['source_branch'],
-                target_branch=row['target_branch'],
-                updated_at=row['updated_at'],
+                project_name=row["project_name"],
+                author=row["author"],
+                source_branch=row["source_branch"],
+                target_branch=row["target_branch"],
+                updated_at=row["updated_at"],
                 commits=[],  # 迁移时无法还原 commits
-                score=row['score'],
-                url=row['url'],
-                review_result=row['review_result'],
-                url_slug='',
+                score=row["score"],
+                url=row["url"],
+                review_result=row["review_result"],
+                url_slug="",
                 webhook_data={},
-                additions=int(row['additions']) if 'additions' in row else 0,
-                deletions=int(row['deletions']) if 'deletions' in row else 0
+                additions=int(row["additions"]) if "additions" in row else 0,
+                deletions=int(row["deletions"]) if "deletions" in row else 0,
             )
             mysql_db.insert_mr_review_log(entity)
             if (idx + 1) % 100 == 0:
@@ -83,17 +83,17 @@ def migrate_data():
     if push_count > 0:
         for idx, row in push_df.iterrows():
             entity = PushReviewEntity(
-                project_name=row['project_name'],
-                author=row['author'],
-                branch=row['branch'],
-                updated_at=row['updated_at'],
+                project_name=row["project_name"],
+                author=row["author"],
+                branch=row["branch"],
+                updated_at=row["updated_at"],
                 commits=[],  # 迁移时无法还原 commits
-                score=row['score'],
-                review_result=row['review_result'],
-                url_slug='',
+                score=row["score"],
+                review_result=row["review_result"],
+                url_slug="",
                 webhook_data={},
-                additions=int(row['additions']) if 'additions' in row else 0,
-                deletions=int(row['deletions']) if 'deletions' in row else 0
+                additions=int(row["additions"]) if "additions" in row else 0,
+                deletions=int(row["deletions"]) if "deletions" in row else 0,
             )
             mysql_db.insert_push_review_log(entity)
             if (idx + 1) % 100 == 0:
@@ -114,11 +114,12 @@ def migrate_data():
     logger.info("3. 应用将使用 MySQL 数据库")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     try:
         migrate_data()
     except Exception as e:
         logger.error(f"数据迁移失败: {e}")
         import traceback
+
         traceback.print_exc()
         sys.exit(1)

@@ -101,6 +101,7 @@ class TestWebhookSignature:
 
         # 计算 HMAC-SHA256 签名
         import hmac
+
         signature = hmac.new(secret.encode(), payload, hashlib.sha256).hexdigest()
 
         is_valid = validate_webhook_signature(payload, signature, secret)
@@ -132,6 +133,7 @@ class TestWebhookSignature:
         payload = b'{"test": "data"}'
 
         import hmac
+
         signature = hmac.new(secret.encode(), payload, hashlib.sha1).hexdigest()
         signature_with_prefix = f"sha1={signature}"
 
@@ -231,6 +233,7 @@ class TestSecurityUtilsEdgeCases:
         payload = '{"test": "测试数据"}'.encode()
 
         import hmac
+
         signature = hmac.new(secret.encode(), payload, hashlib.sha256).hexdigest()
 
         is_valid = validate_webhook_signature(payload, signature, secret)

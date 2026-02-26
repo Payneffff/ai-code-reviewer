@@ -53,7 +53,7 @@ class TestMaskSensitiveData:
     def test_mask_custom_patterns(self):
         """测试自定义脱敏模式"""
         text = "Password: secret123"
-        masked = mask_sensitive_data(text, patterns=[r'Password:\s*\w+'])
+        masked = mask_sensitive_data(text, patterns=[r"Password:\s*\w+"])
         assert "secret123" not in masked
 
 

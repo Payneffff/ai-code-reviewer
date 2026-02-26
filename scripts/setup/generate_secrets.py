@@ -7,6 +7,7 @@
 - WEBHOOK_SECRET
 等
 """
+
 import secrets
 import sys
 
@@ -72,9 +73,9 @@ def main():
     # 如果命令行参数指定了类型，则只输出该类型的密钥
     if len(sys.argv) > 1:
         key_type = sys.argv[1].lower()
-        if key_type == 'jwt':
+        if key_type == "jwt":
             print(jwt_secret)
-        elif key_type == 'webhook':
+        elif key_type == "webhook":
             print(webhook_secret)
         else:
             print(f"未知类型: {key_type}")
@@ -82,5 +83,5 @@ def main():
             sys.exit(1)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

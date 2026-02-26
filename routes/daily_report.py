@@ -75,9 +75,7 @@ def _get_report_config(report_type: str) -> dict:
             crontab = "0 16 28-31 * *"  # 每月最后几天 16:00
 
     # 读取数据来源
-    data_sources_str = os.environ.get(
-        f"REPORT_{type_upper}_DATA_SOURCES", "mr,push,issues,quality"
-    )
+    data_sources_str = os.environ.get(f"REPORT_{type_upper}_DATA_SOURCES", "mr,push,issues,quality")
     data_sources = _parse_data_sources(data_sources_str)
 
     return {"enabled": enabled, "crontab": crontab, "data_sources": data_sources}
@@ -217,9 +215,7 @@ def _export_report_to_file(report_entity: ReportEntity) -> str | None:
 # ==================== API 路由 ====================
 
 
-@router.get(
-    "/review/daily_report", include_in_schema=False, summary="生成日报（已废弃）"
-)
+@router.get("/review/daily_report", include_in_schema=False, summary="生成日报（已废弃）")
 async def daily_report() -> dict:
     """
     生成并发送每日代码日报
@@ -282,9 +278,7 @@ def setup_scheduler():
             cron_parts = crontab_expression.split()
 
             if len(cron_parts) != 5:
-                logger.error(
-                    f"无效的 crontab 表达式 '{crontab_expression}'，期望 5 部分，实际 {len(cron_parts)}"
-                )
+                logger.error(f"无效的 crontab 表达式 '{crontab_expression}'，期望 5 部分，实际 {len(cron_parts)}")
                 continue
 
             cron_minute, cron_hour, cron_day, cron_month, cron_day_of_week = cron_parts

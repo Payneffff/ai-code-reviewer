@@ -5,7 +5,6 @@ Redis 客户端初始化模块
 """
 
 import os
-from typing import Optional
 
 import redis
 from redis import Redis
@@ -16,7 +15,7 @@ from src.utils.log import logger
 class RedisClientManager:
     """Redis 客户端管理器（单例模式）"""
 
-    _instance: Optional[Redis] = None
+    _instance: Redis | None = None
     _enabled: bool = False
 
     @classmethod
@@ -25,12 +24,12 @@ class RedisClientManager:
         return cls._enabled
 
     @classmethod
-    def get_client(cls) -> Optional[Redis]:
+    def get_client(cls) -> Redis | None:
         """获取 Redis 客户端实例"""
         return cls._instance
 
     @classmethod
-    def initialize(cls) -> Optional[Redis]:
+    def initialize(cls) -> Redis | None:
         """
         初始化 Redis 客户端
 
@@ -55,7 +54,6 @@ class RedisClientManager:
             password = os.environ.get("REDIS_CACHE_PASSWORD") or os.environ.get("REDIS_PASSWORD", "")
             db = int(os.environ.get("REDIS_CACHE_DB") or os.environ.get("REDIS_DB", "0"))
             timeout = int(os.environ.get("REDIS_CACHE_TIMEOUT") or os.environ.get("REDIS_TIMEOUT", "5"))
-            key_prefix = os.environ.get("REDIS_KEY_PREFIX", "ai_review:")
 
             # 创建连接池
             pool = redis.ConnectionPool(
@@ -103,7 +101,7 @@ class RedisClientManager:
                 cls._enabled = False
 
 
-def get_redis_client() -> Optional[Redis]:
+def get_redis_client() -> Redis | None:
     """
     获取 Redis 客户端（便捷函数）
 

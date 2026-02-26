@@ -67,7 +67,7 @@ class OpenAICompatibleClient(BaseClient):
 
             if not completion or not completion.choices:
                 logger.error(f"Empty response from {self.env_prefix} API")
-                return f"AI服务返回为空，请稍后重试"
+                return "AI服务返回为空，请稍后重试"
 
             return completion.choices[0].message.content
 

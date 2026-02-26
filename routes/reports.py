@@ -61,9 +61,7 @@ async def get_reports(
     start_date: str | None = Query(None, description="开始日期 (YYYY-MM-DD)"),
     end_date: str | None = Query(None, description="结束日期 (YYYY-MM-DD)"),
     page: int = Query(1, ge=1, description="页码"),
-    page_size: int = Query(
-        DEFAULT_PAGE_SIZE, ge=MIN_PAGE_SIZE, le=MAX_PAGE_SIZE, description="每页数量"
-    ),
+    page_size: int = Query(DEFAULT_PAGE_SIZE, ge=MIN_PAGE_SIZE, le=MAX_PAGE_SIZE, description="每页数量"),
 ):
     """
     获取报告列表
@@ -290,9 +288,7 @@ async def generate_report_api(request: GenerateReportRequest):
                 result["message"],
             )
         else:
-            raise APIException(
-                error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500
-            )
+            raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
 
     except APIException:
         raise
@@ -328,9 +324,7 @@ async def download_report(report_id: int):
         # 如果有导出的文件，直接返回
         if report.get("file_path") and os.path.exists(report["file_path"]):
             filename = os.path.basename(report["file_path"])
-            return FileResponse(
-                path=report["file_path"], filename=filename, media_type="text/markdown"
-            )
+            return FileResponse(path=report["file_path"], filename=filename, media_type="text/markdown")
 
         # 如果没有导出文件，临时生成并返回
         output_dir = os.environ.get("REPORT_OUTPUT_DIR", "reports")
@@ -344,9 +338,7 @@ async def download_report(report_id: int):
         with open(file_path, "w", encoding="utf-8") as f:
             f.write(report["report_content"])
 
-        return FileResponse(
-            path=file_path, filename=filename, media_type="text/markdown"
-        )
+        return FileResponse(path=file_path, filename=filename, media_type="text/markdown")
 
     except APIException:
         raise

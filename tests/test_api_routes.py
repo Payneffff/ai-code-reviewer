@@ -3,7 +3,6 @@ API路由集成测试
 测试所有主要API端点的功能性和响应格式
 """
 
-
 import pytest
 from fastapi.testclient import TestClient
 
@@ -21,10 +20,7 @@ class TestAuthAPI:
     def test_login_success(self, client):
         """测试成功登录"""
         # 使用配置文件中的默认账户
-        response = client.post("/api/auth/login", json={
-            "username": "admin",
-            "password": "admin"
-        })
+        response = client.post("/api/auth/login", json={"username": "admin", "password": "admin"})
 
         assert response.status_code == 200
         data = response.json()
@@ -35,10 +31,7 @@ class TestAuthAPI:
 
     def test_login_wrong_password(self, client):
         """测试错误密码登录"""
-        response = client.post("/api/auth/login", json={
-            "username": "admin",
-            "password": "wrong_password"
-        })
+        response = client.post("/api/auth/login", json={"username": "admin", "password": "wrong_password"})
 
         assert response.status_code == 401
         data = response.json()
@@ -47,18 +40,12 @@ class TestAuthAPI:
     def test_get_current_user(self, client):
         """测试获取当前用户信息"""
         # 先登录获取token
-        login_response = client.post("/api/auth/login", json={
-            "username": "admin",
-            "password": "admin"
-        })
+        login_response = client.post("/api/auth/login", json={"username": "admin", "password": "admin"})
 
         if login_response.status_code == 200:
             token = login_response.json()["data"]["access_token"]
 
-            response = client.get(
-                "/api/auth/me",
-                headers={"Authorization": f"Bearer {token}"}
-            )
+            response = client.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"})
 
             assert response.status_code == 200
             data = response.json()
@@ -77,10 +64,7 @@ class TestProjectsAPI:
     @pytest.fixture
     def auth_token(self, client):
         """获取认证token"""
-        response = client.post("/api/auth/login", json={
-            "username": "admin",
-            "password": "admin"
-        })
+        response = client.post("/api/auth/login", json={"username": "admin", "password": "admin"})
         if response.status_code == 200:
             return response.json()["data"]["access_token"]
         return None
@@ -90,10 +74,7 @@ class TestProjectsAPI:
         if not auth_token:
             pytest.skip("No auth token")
 
-        response = client.get(
-            "/api/projects",
-            headers={"Authorization": f"Bearer {auth_token}"}
-        )
+        response = client.get("/api/projects", headers={"Authorization": f"Bearer {auth_token}"})
 
         assert response.status_code == 200
         data = response.json()
@@ -107,10 +88,7 @@ class TestProjectsAPI:
         if not auth_token:
             pytest.skip("No auth token")
 
-        response = client.get(
-            "/api/projects?page=1&page_size=10",
-            headers={"Authorization": f"Bearer {auth_token}"}
-        )
+        response = client.get("/api/projects?page=1&page_size=10", headers={"Authorization": f"Bearer {auth_token}"})
 
         assert response.status_code == 200
         data = response.json()
@@ -125,10 +103,7 @@ class TestProjectsAPI:
         if not auth_token:
             pytest.skip("No auth token")
 
-        response = client.get(
-            "/api/projects/1",
-            headers={"Authorization": f"Bearer {auth_token}"}
-        )
+        response = client.get("/api/projects/1", headers={"Authorization": f"Bearer {auth_token}"})
 
         # 可能404如果项目不存在
         assert response.status_code in [200, 404]
@@ -140,11 +115,8 @@ class TestProjectsAPI:
 
         response = client.put(
             "/api/projects/1/config",
-            json={
-                "language": "Python",
-                "architecture": "Microservices"
-            },
-            headers={"Authorization": f"Bearer {auth_token}"}
+            json={"language": "Python", "architecture": "Microservices"},
+            headers={"Authorization": f"Bearer {auth_token}"},
         )
 
         # 可能404如果项目不存在
@@ -162,10 +134,7 @@ class TestReviewAPI:
     @pytest.fixture
     def auth_token(self, client):
         """获取认证token"""
-        response = client.post("/api/auth/login", json={
-            "username": "admin",
-            "password": "admin"
-        })
+        response = client.post("/api/auth/login", json={"username": "admin", "password": "admin"})
         if response.status_code == 200:
             return response.json()["data"]["access_token"]
         return None
@@ -176,8 +145,7 @@ class TestReviewAPI:
             pytest.skip("No auth token")
 
         response = client.get(
-            "/api/review/logs?type=push&page=1&page_size=10",
-            headers={"Authorization": f"Bearer {auth_token}"}
+            "/api/review/logs?type=push&page=1&page_size=10", headers={"Authorization": f"Bearer {auth_token}"}
         )
 
         assert response.status_code == 200
@@ -192,8 +160,7 @@ class TestReviewAPI:
             pytest.skip("No auth token")
 
         response = client.get(
-            "/api/review/logs?type=mr&page=1&page_size=10",
-            headers={"Authorization": f"Bearer {auth_token}"}
+            "/api/review/logs?type=mr&page=1&page_size=10", headers={"Authorization": f"Bearer {auth_token}"}
         )
 
         assert response.status_code == 200
@@ -206,8 +173,7 @@ class TestReviewAPI:
             pytest.skip("No auth token")
 
         response = client.get(
-            "/api/review/logs?type=push&authors=testuser&page=1",
-            headers={"Authorization": f"Bearer {auth_token}"}
+            "/api/review/logs?type=push&authors=testuser&page=1", headers={"Authorization": f"Bearer {auth_token}"}
         )
 
         assert response.status_code == 200
@@ -219,10 +185,7 @@ class TestReviewAPI:
         if not auth_token:
             pytest.skip("No auth token")
 
-        response = client.get(
-            "/api/review/stats?type=push",
-            headers={"Authorization": f"Bearer {auth_token}"}
-        )
+        response = client.get("/api/review/stats?type=push", headers={"Authorization": f"Bearer {auth_token}"})
 
         assert response.status_code == 200
         data = response.json()
@@ -234,8 +197,7 @@ class TestReviewAPI:
             pytest.skip("No auth token")
 
         response = client.get(
-            "/api/review/trends?days=30&interval=daily",
-            headers={"Authorization": f"Bearer {auth_token}"}
+            "/api/review/trends?days=30&interval=daily", headers={"Authorization": f"Bearer {auth_token}"}
         )
 
         assert response.status_code == 200
@@ -254,10 +216,7 @@ class TestFileReviewAPI:
     @pytest.fixture
     def auth_token(self, client):
         """获取认证token"""
-        response = client.post("/api/auth/login", json={
-            "username": "admin",
-            "password": "admin"
-        })
+        response = client.post("/api/auth/login", json={"username": "admin", "password": "admin"})
         if response.status_code == 200:
             return response.json()["data"]["access_token"]
         return None
@@ -268,10 +227,7 @@ class TestFileReviewAPI:
             pytest.skip("No auth token")
 
         # 假设项目ID为1存在
-        response = client.get(
-            "/api/projects/1/branches",
-            headers={"Authorization": f"Bearer {auth_token}"}
-        )
+        response = client.get("/api/projects/1/branches", headers={"Authorization": f"Bearer {auth_token}"})
 
         # 可能404如果项目不存在
         assert response.status_code in [200, 404]
@@ -281,10 +237,7 @@ class TestFileReviewAPI:
         if not auth_token:
             pytest.skip("No auth token")
 
-        response = client.get(
-            "/api/projects/1/filetree?branch=main",
-            headers={"Authorization": f"Bearer {auth_token}"}
-        )
+        response = client.get("/api/projects/1/filetree?branch=main", headers={"Authorization": f"Bearer {auth_token}"})
 
         # 可能404如果项目不存在
         assert response.status_code in [200, 404]
@@ -295,8 +248,7 @@ class TestFileReviewAPI:
             pytest.skip("No auth token")
 
         response = client.get(
-            "/api/projects/1/file-review/logs?limit=50",
-            headers={"Authorization": f"Bearer {auth_token}"}
+            "/api/projects/1/file-review/logs?limit=50", headers={"Authorization": f"Bearer {auth_token}"}
         )
 
         assert response.status_code == 200
@@ -316,10 +268,7 @@ class TestSettingsAPI:
     @pytest.fixture
     def auth_token(self, client):
         """获取认证token"""
-        response = client.post("/api/auth/login", json={
-            "username": "admin",
-            "password": "admin"
-        })
+        response = client.post("/api/auth/login", json={"username": "admin", "password": "admin"})
         if response.status_code == 200:
             return response.json()["data"]["access_token"]
         return None
@@ -329,10 +278,7 @@ class TestSettingsAPI:
         if not auth_token:
             pytest.skip("No auth token")
 
-        response = client.get(
-            "/api/settings/notification",
-            headers={"Authorization": f"Bearer {auth_token}"}
-        )
+        response = client.get("/api/settings/notification", headers={"Authorization": f"Bearer {auth_token}"})
 
         assert response.status_code == 200
         data = response.json()
@@ -363,10 +309,7 @@ class TestResponseFormat:
     @pytest.fixture
     def auth_token(self, client):
         """获取认证token"""
-        response = client.post("/api/auth/login", json={
-            "username": "admin",
-            "password": "admin"
-        })
+        response = client.post("/api/auth/login", json={"username": "admin", "password": "admin"})
         if response.status_code == 200:
             return response.json()["data"]["access_token"]
         return None
@@ -376,10 +319,7 @@ class TestResponseFormat:
         if not auth_token:
             pytest.skip("No auth token")
 
-        response = client.get(
-            "/api/projects",
-            headers={"Authorization": f"Bearer {auth_token}"}
-        )
+        response = client.get("/api/projects", headers={"Authorization": f"Bearer {auth_token}"})
 
         if response.status_code == 200:
             data = response.json()
@@ -404,8 +344,7 @@ class TestResponseFormat:
             pytest.skip("No auth token")
 
         response = client.get(
-            "/api/review/logs?type=push&page=1&page_size=10",
-            headers={"Authorization": f"Bearer {auth_token}"}
+            "/api/review/logs?type=push&page=1&page_size=10", headers={"Authorization": f"Bearer {auth_token}"}
         )
 
         if response.status_code == 200:

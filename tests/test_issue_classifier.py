@@ -17,8 +17,8 @@ class TestIssueClassifier:
         classifier = IssueClassifier()
         assert classifier is not None
         # client 可能为 None（如果 LLM 初始化失败）
-        assert hasattr(classifier, 'client')
-        assert hasattr(classifier, 'TYPE_KEYWORDS')
+        assert hasattr(classifier, "client")
+        assert hasattr(classifier, "TYPE_KEYWORDS")
 
     def test_type_keywords_mapping(self):
         """测试问题类型关键词映射"""
@@ -164,7 +164,7 @@ class TestIssueClassifier:
         classifier = IssueClassifier()
 
         # 测试 JSON 代码块格式
-        text = '''
+        text = """
         ```json
         {
           "issues": [
@@ -177,7 +177,7 @@ class TestIssueClassifier:
           ]
         }
         ```
-        '''
+        """
 
         issues = classifier._try_parse_json(text)
 
@@ -191,7 +191,7 @@ class TestIssueClassifier:
         """测试 JSON 解析 - 列表格式"""
         classifier = IssueClassifier()
 
-        text = '''
+        text = """
         ```json
         [
           {
@@ -208,7 +208,7 @@ class TestIssueClassifier:
           }
         ]
         ```
-        '''
+        """
 
         issues = classifier._try_parse_json(text)
 
@@ -238,10 +238,7 @@ class TestIssueClassifier:
         """测试完成问题对象构建"""
         classifier = IssueClassifier()
 
-        issue_data = {
-            "issue_type": "security",
-            "description": ["第10行存在SQL注入漏洞", "建议使用参数化查询"]
-        }
+        issue_data = {"issue_type": "security", "description": ["第10行存在SQL注入漏洞", "建议使用参数化查询"]}
 
         issue = classifier._finalize_issue(issue_data, "test.py")
 
@@ -256,10 +253,7 @@ class TestIssueClassifier:
         """测试没有行号的问题"""
         classifier = IssueClassifier()
 
-        issue_data = {
-            "issue_type": "best_practice",
-            "description": ["建议添加更多注释"]
-        }
+        issue_data = {"issue_type": "best_practice", "description": ["建议添加更多注释"]}
 
         issue = classifier._finalize_issue(issue_data, "test.py")
 
@@ -271,11 +265,7 @@ class TestIssueClassifier:
         classifier = IssueClassifier()
 
         # 安全问题 + 高置信度 = Critical
-        severity = classifier.calculate_severity(
-            issue_type="security",
-            confidence=0.9,
-            impact_score=0.8
-        )
+        severity = classifier.calculate_severity(issue_type="security", confidence=0.9, impact_score=0.8)
 
         assert severity == IssueSeverity.CRITICAL.value
 
@@ -284,11 +274,7 @@ class TestIssueClassifier:
         classifier = IssueClassifier()
 
         # 安全问题 + 中等置信度 = High
-        severity = classifier.calculate_severity(
-            issue_type="security",
-            confidence=0.6,
-            impact_score=0.5
-        )
+        severity = classifier.calculate_severity(issue_type="security", confidence=0.6, impact_score=0.5)
 
         assert severity == IssueSeverity.HIGH.value
 
@@ -297,11 +283,7 @@ class TestIssueClassifier:
         classifier = IssueClassifier()
 
         # Bug + 高影响 = High
-        severity = classifier.calculate_severity(
-            issue_type="bug",
-            confidence=0.7,
-            impact_score=0.8
-        )
+        severity = classifier.calculate_severity(issue_type="bug", confidence=0.7, impact_score=0.8)
 
         assert severity == IssueSeverity.HIGH.value
 
@@ -310,11 +292,7 @@ class TestIssueClassifier:
         classifier = IssueClassifier()
 
         # 性能问题 + 高影响 = High
-        severity = classifier.calculate_severity(
-            issue_type="performance",
-            confidence=0.7,
-            impact_score=0.7
-        )
+        severity = classifier.calculate_severity(issue_type="performance", confidence=0.7, impact_score=0.7)
 
         assert severity == IssueSeverity.HIGH.value
 
@@ -323,20 +301,12 @@ class TestIssueClassifier:
         classifier = IssueClassifier()
 
         # 代码异味 = Medium
-        severity = classifier.calculate_severity(
-            issue_type="code_smell",
-            confidence=0.7,
-            impact_score=0.5
-        )
+        severity = classifier.calculate_severity(issue_type="code_smell", confidence=0.7, impact_score=0.5)
 
         assert severity == IssueSeverity.MEDIUM.value
 
         # 最佳实践 = Medium
-        severity = classifier.calculate_severity(
-            issue_type="best_practice",
-            confidence=0.7,
-            impact_score=0.5
-        )
+        severity = classifier.calculate_severity(issue_type="best_practice", confidence=0.7, impact_score=0.5)
 
         assert severity == IssueSeverity.MEDIUM.value
 
@@ -345,11 +315,7 @@ class TestIssueClassifier:
         classifier = IssueClassifier()
 
         # 低置信度 = Low
-        severity = classifier.calculate_severity(
-            issue_type="bug",
-            confidence=0.7,
-            impact_score=0.5
-        )
+        severity = classifier.calculate_severity(issue_type="bug", confidence=0.7, impact_score=0.5)
 
         assert severity == IssueSeverity.LOW.value
 
@@ -363,7 +329,7 @@ class TestIssueClassifier:
         severity = classifier.calculate_severity(
             issue_type="bug",  # 改用 bug 类型
             confidence=0.4,  # 低置信度
-            impact_score=0.3
+            impact_score=0.3,
         )
 
         assert severity == IssueSeverity.INFO.value
@@ -403,7 +369,7 @@ class TestIssueClassifier:
         assert "security" in issue_types
         assert "bug" in issue_types
 
-    @patch('src.utils.issue_classifier.IssueClassifier._classify_with_llm')
+    @patch("src.utils.issue_classifier.IssueClassifier._classify_with_llm")
     def test_classify_with_llm_fallback(self, mock_llm_classify):
         """测试 LLM 分类失败回退到关键词"""
         classifier = IssueClassifier()
@@ -424,18 +390,12 @@ class TestIssueClassifier:
         classifier = IssueClassifier()
 
         # 中文格式
-        issue_data = {
-            "issue_type": "bug",
-            "description": ["第42行存在空指针异常"]
-        }
+        issue_data = {"issue_type": "bug", "description": ["第42行存在空指针异常"]}
         issue = classifier._finalize_issue(issue_data, "test.py")
         assert issue["line_number"] == 42
 
         # 英文格式
-        issue_data = {
-            "issue_type": "bug",
-            "description": ["line 100 存在越界访问"]
-        }
+        issue_data = {"issue_type": "bug", "description": ["line 100 存在越界访问"]}
         issue = classifier._finalize_issue(issue_data, "test.py")
         assert issue["line_number"] == 100
 
@@ -444,11 +404,10 @@ class TestIssueClassifier:
         classifier = IssueClassifier()
 
         # 创建一个超过50个字符的长描述（使用单字符串而非列表）
-        long_desc = "这是一个非常非常非常非常非常非常非常非常非常非常非常非常非常非常非常非常非常非常非常非常非常长的描述" * 2  # 确保超过50字符
-        issue_data = {
-            "issue_type": "best_practice",
-            "description": [long_desc]
-        }
+        long_desc = (
+            "这是一个非常非常非常非常非常非常非常非常非常非常非常非常非常非常非常非常非常非常非常非常非常长的描述" * 2
+        )  # 确保超过50字符
+        issue_data = {"issue_type": "best_practice", "description": [long_desc]}
         issue = classifier._finalize_issue(issue_data, "test.py")
 
         # 标题应该被截断到50个字符并加上...
@@ -461,10 +420,7 @@ class TestIssueClassifier:
         """测试默认置信度"""
         classifier = IssueClassifier()
 
-        issue_data = {
-            "issue_type": "bug",
-            "description": ["测试"]
-        }
+        issue_data = {"issue_type": "bug", "description": ["测试"]}
         issue = classifier._finalize_issue(issue_data, "test.py")
 
         assert issue["confidence"] == 0.7  # 关键词分类的默认置信度

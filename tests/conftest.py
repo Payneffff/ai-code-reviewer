@@ -16,9 +16,9 @@ project_root = Path(__file__).parent.parent
 sys.path.insert(0, str(project_root))
 
 # 设置测试环境变量
-os.environ.setdefault('DATABASE_TYPE', 'sqlite')
-os.environ.setdefault('LLM_PROVIDER', 'ollama')
-os.environ.setdefault('JWT_SECRET_KEY', 'test_secret_key_for_testing_only')
+os.environ.setdefault("DATABASE_TYPE", "sqlite")
+os.environ.setdefault("LLM_PROVIDER", "ollama")
+os.environ.setdefault("JWT_SECRET_KEY", "test_secret_key_for_testing_only")
 
 
 @pytest.fixture(scope="session")
@@ -32,7 +32,7 @@ def test_data_dir():
 @pytest.fixture(scope="function")
 def temp_db_file():
     """临时数据库文件"""
-    with tempfile.NamedTemporaryFile(suffix='.db', delete=False) as f:
+    with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as f:
         db_path = f.name
     yield db_path
     # 清理
@@ -72,17 +72,12 @@ def mock_webhook_payload():
     return {
         "object_kind": "merge_request",
         "event_type": "merge_request",
-        "user": {
-            "id": 1,
-            "name": "Test User",
-            "email": "test@example.com",
-            "username": "testuser"
-        },
+        "user": {"id": 1, "name": "Test User", "email": "test@example.com", "username": "testuser"},
         "project": {
             "id": 123,
             "name": "test-project",
             "web_url": "https://gitlab.example.com/test-project",
-            "path_with_namespace": "group/test-project"
+            "path_with_namespace": "group/test-project",
         },
         "object_attributes": {
             "id": 456,
@@ -91,17 +86,12 @@ def mock_webhook_payload():
             "description": "Test description",
             "source_branch": "feature",
             "target_branch": "main",
-            "author": {
-                "id": 1,
-                "name": "Test User"
-            },
+            "author": {"id": 1, "name": "Test User"},
             "action": "open",
             "state": "opened",
-            "merge_status": "can_be_merged"
+            "merge_status": "can_be_merged",
         },
-        "repository": {
-            "homepage": "https://gitlab.example.com/test-project"
-        }
+        "repository": {"homepage": "https://gitlab.example.com/test-project"},
     }
 
 
@@ -116,20 +106,14 @@ def mock_project():
         "gitlab_project_id": 123,
         "platform": "gitlab",
         "language": "Python",
-        "webhook_url": "https://example.com/webhook"
+        "webhook_url": "https://example.com/webhook",
     }
 
 
 @pytest.fixture(scope="function")
 def mock_user():
     """模拟用户数据"""
-    return {
-        "id": 1,
-        "username": "testuser",
-        "email": "test@example.com",
-        "is_admin": True,
-        "enabled": True
-    }
+    return {"id": 1, "username": "testuser", "email": "test@example.com", "is_admin": True, "enabled": True}
 
 
 @pytest.fixture(scope="function")
@@ -146,7 +130,7 @@ def mock_review_log():
         "model_name": "qwen2.5:14b",
         "total_tokens": 1000,
         "review_content": "Test review",
-        "created_at": 1704067200
+        "created_at": 1704067200,
     }
 
 
@@ -163,7 +147,7 @@ def mock_issue():
         "title": "Test issue",
         "description": "Test description",
         "suggestion": "Fix it",
-        "confidence": 0.9
+        "confidence": 0.9,
     }
 
 
@@ -223,9 +207,9 @@ class MockDatabase:
     def save_mr_review_log(self, log_data):
         """保存 MR 审查日志"""
         self.query_count += 1
-        log_data['id'] = len(self.review_logs) + 1
+        log_data["id"] = len(self.review_logs) + 1
         self.review_logs.append(log_data)
-        return log_data['id']
+        return log_data["id"]
 
     def get_all_users(self):
         """获取所有用户"""
@@ -235,9 +219,9 @@ class MockDatabase:
     def save_user(self, user_data):
         """保存用户"""
         self.query_count += 1
-        user_data['id'] = len(self.users) + 1
+        user_data["id"] = len(self.users) + 1
         self.users.append(user_data)
-        return user_data['id']
+        return user_data["id"]
 
 
 @pytest.fixture(scope="function")
@@ -249,7 +233,7 @@ def mock_database():
 @pytest.fixture(scope="function")
 def temp_config_file():
     """临时配置文件"""
-    with tempfile.NamedTemporaryFile(mode='w', suffix='.env', delete=False) as f:
+    with tempfile.NamedTemporaryFile(mode="w", suffix=".env", delete=False) as f:
         f.write("# Test config\n")
         f.write("DATABASE_TYPE=sqlite\n")
         f.write("LLM_PROVIDER=ollama\n")
@@ -304,13 +288,9 @@ def pytest_collection_modifyitems(config, items):
     import os
 
     # 当没有 MySQL 环境变量时，跳过所有 MySQL 测试
-    skip_mysql = os.environ.get('MYSQL_HOST') is None
+    skip_mysql = os.environ.get("MYSQL_HOST") is None
     if skip_mysql:
         for item in items:
             # 跳过 TestAsyncMySQLDatabase 类中的所有测试
-            if item.parent and item.parent.name == 'TestAsyncMySQLDatabase':
-                item.add_marker(
-                    pytest.mark.skip(
-                        reason="未设置 MYSQL_HOST 环境变量，跳过 MySQL 测试"
-                    )
-                )
+            if item.parent and item.parent.name == "TestAsyncMySQLDatabase":
+                item.add_marker(pytest.mark.skip(reason="未设置 MYSQL_HOST 环境变量，跳过 MySQL 测试"))

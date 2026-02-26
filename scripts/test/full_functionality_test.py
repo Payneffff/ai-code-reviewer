@@ -13,13 +13,14 @@ from pathlib import Path
 project_root = Path(__file__).parent.parent.parent
 sys.path.insert(0, str(project_root))
 
+
 # ANSI 颜色
 class Colors:
-    RED = '\033[0;31m'
-    GREEN = '\033[0;32m'
-    YELLOW = '\033[1;33m'
-    BLUE = '\033[0;34m'
-    NC = '\033[0m'
+    RED = "\033[0;31m"
+    GREEN = "\033[0;32m"
+    YELLOW = "\033[1;33m"
+    BLUE = "\033[0;34m"
+    NC = "\033[0m"
 
 
 def print_header(text: str):
@@ -67,12 +68,14 @@ def test_openai_sdk():
 
     try:
         from openai import OpenAI
+
         print_success("OpenAI SDK 导入成功")
 
         # 检查是否有旧的 API
         try:
             import openai as old_openai
-            if hasattr(old_openai, 'ChatCompletion'):
+
+            if hasattr(old_openai, "ChatCompletion"):
                 print_warning("检测到旧版 OpenAI API (ChatCompletion)")
                 print_info("本项目已使用新版 API，但旧版模块仍存在")
         except ImportError:
@@ -102,35 +105,29 @@ def test_pandas():
 
         # 测试基本功能
         print_info("测试 DataFrame 基本操作...")
-        df = pd.DataFrame({
-            'a': [1, 2, 3],
-            'b': [4, 5, 6],
-            'c': ['x', 'y', 'z']
-        })
+        df = pd.DataFrame({"a": [1, 2, 3], "b": [4, 5, 6], "c": ["x", "y", "z"]})
 
         # value_counts
-        df['a'].value_counts()
+        df["a"].value_counts()
         print_success("value_counts() 正常")
 
         # 筛选
-        df[df['a'] > 1]
+        df[df["a"] > 1]
         print_success("DataFrame 筛选正常")
 
         # NaN 处理
-        df_nan = pd.DataFrame({'a': [1, np.nan, 3]})
+        df_nan = pd.DataFrame({"a": [1, np.nan, 3]})
         df_nan.fillna(0)
         print_success("NaN 处理正常")
 
         # to_dict
-        df.to_dict(orient='records')
+        df.to_dict(orient="records")
         print_success("to_dict() 正常")
 
         # 测试 pandas_helper
         from src.utils.pandas_helper import clean_dataframe_for_json
-        test_df = pd.DataFrame({
-            'title': ['Test', None, 'Demo'],
-            'value': [1, 2, np.nan]
-        })
+
+        test_df = pd.DataFrame({"title": ["Test", None, "Demo"], "value": [1, 2, np.nan]})
         clean_dataframe_for_json(test_df)
         print_success("pandas_helper.clean_dataframe_for_json() 正常")
 
@@ -139,6 +136,7 @@ def test_pandas():
     except Exception as e:
         print_error(f"pandas 测试失败: {e}")
         import traceback
+
         traceback.print_exc()
         return False
 
@@ -194,6 +192,7 @@ def test_database():
 
     try:
         from src.database.factory import DatabaseFactory
+
         print_success("DatabaseFactory 导入成功")
 
         # 创建数据库实例
@@ -203,11 +202,7 @@ def test_database():
 
         # 测试基本查询（不实际执行）
         print_info("验证数据库方法...")
-        required_methods = [
-            'get_review_logs',
-            'get_review_stats',
-            'get_mr_review_logs'
-        ]
+        required_methods = ["get_review_logs", "get_review_stats", "get_mr_review_logs"]
 
         for method in required_methods:
             if hasattr(db, method):
@@ -221,6 +216,7 @@ def test_database():
     except Exception as e:
         print_error(f"数据库测试失败: {e}")
         import traceback
+
         traceback.print_exc()
         return False
 
@@ -232,10 +228,10 @@ def test_services():
     all_ok = True
 
     services = [
-        ('QualityAnalyticsService', 'src.service.quality_analytics_service'),
-        ('TrendService', 'src.service.trend_service'),
-        ('ReviewService', 'src.service.review_service'),
-        ('ReportService', 'src.service.report_service'),
+        ("QualityAnalyticsService", "src.service.quality_analytics_service"),
+        ("TrendService", "src.service.trend_service"),
+        ("ReviewService", "src.service.review_service"),
+        ("ReportService", "src.service.report_service"),
     ]
 
     for service_name, module_path in services:
@@ -257,12 +253,12 @@ def test_routes():
     all_ok = True
 
     routes = [
-        'routes.review',
-        'routes.projects',
-        'routes.quality',
-        'routes.reports',
-        'routes.users',
-        'routes.webhook',
+        "routes.review",
+        "routes.projects",
+        "routes.quality",
+        "routes.reports",
+        "routes.users",
+        "routes.webhook",
     ]
 
     for route in routes:
@@ -282,6 +278,7 @@ def test_quality_analytics():
 
     try:
         from src.service.quality_analytics_service import QualityAnalyticsService
+
         print_success("QualityAnalyticsService 导入成功")
 
         # 创建服务实例
@@ -293,8 +290,13 @@ def test_quality_analytics():
         summary = service._empty_quality_summary()
 
         required_keys = [
-            'total_issues', 'by_type', 'by_severity', 'quality_score',
-            'false_positive_rate', 'coverage_rate', 'trend_rate'
+            "total_issues",
+            "by_type",
+            "by_severity",
+            "quality_score",
+            "false_positive_rate",
+            "coverage_rate",
+            "trend_rate",
         ]
 
         for key in required_keys:
@@ -309,6 +311,7 @@ def test_quality_analytics():
     except Exception as e:
         print_error(f"质量分析服务测试失败: {e}")
         import traceback
+
         traceback.print_exc()
         return False
 
@@ -319,6 +322,7 @@ def test_fastapi():
 
     try:
         from fastapi import FastAPI
+
         print_success("FastAPI 导入成功")
 
         # 测试路由创建
@@ -344,14 +348,14 @@ def test_import_all():
     print_header("测试 10: 所有关键模块导入")
 
     critical_modules = {
-        'FastAPI': 'fastapi',
-        'OpenAI': 'openai',
-        'pandas': 'pandas',
-        'numpy': 'numpy',
-        'requests': 'requests',
-        'APScheduler': 'APScheduler',
-        'PyMySQL': 'pymysql',
-        'httpx': 'httpx',
+        "FastAPI": "fastapi",
+        "OpenAI": "openai",
+        "pandas": "pandas",
+        "numpy": "numpy",
+        "requests": "requests",
+        "APScheduler": "APScheduler",
+        "PyMySQL": "pymysql",
+        "httpx": "httpx",
     }
 
     all_ok = True
@@ -393,6 +397,7 @@ def main():
         except Exception as e:
             print_error(f"{name} 测试出错: {e}")
             import traceback
+
             traceback.print_exc()
             results.append((name, False))
 
@@ -428,5 +433,5 @@ def main():
         return 1
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     sys.exit(main())

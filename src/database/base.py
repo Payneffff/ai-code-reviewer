@@ -161,7 +161,9 @@ class BaseDatabase(ABC):
         pass
 
     @abstractmethod
-    async def list_projects(self, limit: int = 50, offset: int = 0, search: str | None = None) -> tuple[pd.DataFrame, int]:
+    async def list_projects(
+        self, limit: int = 50, offset: int = 0, search: str | None = None
+    ) -> tuple[pd.DataFrame, int]:
         """
         获取项目列表
         List projects with pagination
@@ -882,9 +884,7 @@ class BaseDatabase(ABC):
         pass
 
     @abstractmethod
-    def get_review_rules(
-        self, project_id: int | None = None, enabled: bool | None = None
-    ) -> list[dict]:
+    def get_review_rules(self, project_id: int | None = None, enabled: bool | None = None) -> list[dict]:
         """
         获取自定义审查规则列表
         Get custom review rules
@@ -952,9 +952,7 @@ class BaseDatabase(ABC):
         pass
 
     @abstractmethod
-    def get_review_strategies(
-        self, project_id: int | None = None, enabled: bool | None = None
-    ) -> list[dict]:
+    def get_review_strategies(self, project_id: int | None = None, enabled: bool | None = None) -> list[dict]:
         """
         获取审查策略列表
         Get review strategies
@@ -967,4 +965,3 @@ class BaseDatabase(ABC):
             List[Dict]: 策略列表
         """
         pass
-

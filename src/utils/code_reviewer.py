@@ -44,6 +44,7 @@ class BaseReviewer(abc.ABC):
         # Phase 2: 新增 - 初始化规则服务
         try:
             from src.service.rule_service import RuleService
+
             self.rule_service = RuleService()
             logger.info("✅ 规则服务初始化成功")
         except Exception as e:
@@ -53,6 +54,7 @@ class BaseReviewer(abc.ABC):
         # Phase 2: 新增 - 初始化策略引擎
         try:
             from src.service.strategy_engine import StrategyEngine
+
             self.strategy_engine = StrategyEngine()
             logger.info("✅ 策略引擎初始化成功")
         except Exception as e:
@@ -118,9 +120,7 @@ class BaseReviewer(abc.ABC):
 
                     if matched_rules:
                         # 渲染自定义提示词
-                        custom_prompts = asyncio.run(
-                            self.rule_service.render_custom_prompts(matched_rules, context)
-                        )
+                        custom_prompts = asyncio.run(self.rule_service.render_custom_prompts(matched_rules, context))
 
                         # 追加到用户消息
                         if custom_prompts:
@@ -170,7 +170,9 @@ class BaseReviewer(abc.ABC):
         except Exception as e:
             logger.error(f"❌ 分类存储失败: {e}")
 
-    def classify_and_store(self, raw_review: str, file_path: str, review_log_id: int | None = None) -> list[dict[str, Any]]:
+    def classify_and_store(
+        self, raw_review: str, file_path: str, review_log_id: int | None = None
+    ) -> list[dict[str, Any]]:
         """
         分类并存储审查结果（供外部调用的公共方法）
 
@@ -631,7 +633,7 @@ class CodeReviewer(BaseReviewer):
             try:
                 cached_result = self.cache.get("", diffs_text, prompt_key)
                 if cached_result:
-                    logger.info(f"✅ 缓存命中，跳过 LLM 调用")
+                    logger.info("✅ 缓存命中，跳过 LLM 调用")
                     return cached_result
             except Exception as e:
                 logger.warning(f"缓存读取失败: {e}")
@@ -666,7 +668,7 @@ class CodeReviewer(BaseReviewer):
         if self.cache and result:
             try:
                 self.cache.set("", diffs_text, result, prompt_key)
-                logger.info(f"✅ 结果已存储到缓存")
+                logger.info("✅ 结果已存储到缓存")
             except Exception as e:
                 logger.warning(f"缓存存储失败: {e}")
 

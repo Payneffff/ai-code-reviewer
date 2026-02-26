@@ -17,7 +17,7 @@ from src.database.sqlite_impl import SQLiteDatabase
 class TestDatabaseFactory:
     """测试数据库工厂"""
 
-    @patch.dict(os.environ, {'DATABASE_TYPE': 'sqlite'})
+    @patch.dict(os.environ, {"DATABASE_TYPE": "sqlite"})
     def test_create_sqlite_database(self):
         """测试创建 SQLite 数据库"""
         db = DatabaseFactory.create_database()
@@ -25,15 +25,18 @@ class TestDatabaseFactory:
         assert isinstance(db, SQLiteDatabase)
         assert isinstance(db, BaseDatabase)
 
-    @patch.dict(os.environ, {
-        'DATABASE_TYPE': 'mysql',
-        'MYSQL_HOST': 'localhost',
-        'MYSQL_PORT': '3306',
-        'MYSQL_USER': 'root',
-        'MYSQL_PASSWORD': 'password',
-        'MYSQL_DATABASE': 'test_db'
-    })
-    @patch('src.database.mysql_impl pymysql')
+    @patch.dict(
+        os.environ,
+        {
+            "DATABASE_TYPE": "mysql",
+            "MYSQL_HOST": "localhost",
+            "MYSQL_PORT": "3306",
+            "MYSQL_USER": "root",
+            "MYSQL_PASSWORD": "password",
+            "MYSQL_DATABASE": "test_db",
+        },
+    )
+    @patch("src.database.mysql_impl pymysql")
     def test_create_mysql_database(self, mock_pymysql):
         """测试创建 MySQL 数据库"""
         # Mock pymysql 连接
@@ -45,7 +48,7 @@ class TestDatabaseFactory:
         assert isinstance(db, AsyncMySQLDatabase)
         assert isinstance(db, BaseDatabase)
 
-    @patch.dict(os.environ, {'DATABASE_TYPE': 'sqlite'})
+    @patch.dict(os.environ, {"DATABASE_TYPE": "sqlite"})
     def test_create_database_singleton(self):
         """测试数据库单例"""
         db1 = DatabaseFactory.create_database()
@@ -61,26 +64,21 @@ class TestDatabaseFactory:
         db = DatabaseFactory.create_database()
         assert isinstance(db, SQLiteDatabase)
 
-    @patch.dict(os.environ, {'DATABASE_TYPE': 'invalid'})
+    @patch.dict(os.environ, {"DATABASE_TYPE": "invalid"})
     def test_create_database_with_invalid_type(self):
         """测试无效的数据库类型"""
         with pytest.raises(ValueError) as exc_info:
             DatabaseFactory.create_database()
 
-        assert "Invalid database type" in str(exc_info.value) or \
-               "Unsupported database" in str(exc_info.value)
+        assert "Invalid database type" in str(exc_info.value) or "Unsupported database" in str(exc_info.value)
 
-    @patch.dict(os.environ, {
-        'DATABASE_TYPE': 'mysql',
-        'MYSQL_HOST': '',
-        'MYSQL_USER': 'test'
-    })
+    @patch.dict(os.environ, {"DATABASE_TYPE": "mysql", "MYSQL_HOST": "", "MYSQL_USER": "test"})
     def test_create_mysql_with_incomplete_config(self):
         """测试 MySQL 配置不完整"""
         with pytest.raises(Exception):
             DatabaseFactory.create_database()
 
-    @patch.dict(os.environ, {'DATABASE_TYPE': 'sqlite'})
+    @patch.dict(os.environ, {"DATABASE_TYPE": "sqlite"})
     def test_database_factory_caching(self):
         """测试数据库工厂缓存"""
         # 创建多个实例
@@ -92,7 +90,7 @@ class TestDatabaseFactory:
     def test_database_factory_reset(self):
         """测试重置数据库工厂"""
         # 如果有 reset 方法
-        if hasattr(DatabaseFactory, 'reset'):
+        if hasattr(DatabaseFactory, "reset"):
             DatabaseFactory.reset()
             # 重新创建应该得到新实例
             db1 = DatabaseFactory.create_database()
@@ -116,11 +114,11 @@ class TestBaseDatabase:
         abstract_methods = BaseDatabase.__abstractmethods__
 
         required_methods = {
-            'init_db',
-            'get_mr_review_logs',
-            'save_mr_review_log',
-            'get_push_review_logs',
-            'save_push_review_log',
+            "init_db",
+            "get_mr_review_logs",
+            "save_mr_review_log",
+            "get_push_review_logs",
+            "save_push_review_log",
             # ... 其他必要方法
         }
 

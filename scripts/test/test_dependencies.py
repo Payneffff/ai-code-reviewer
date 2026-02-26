@@ -14,13 +14,14 @@ from pathlib import Path
 project_root = Path(__file__).parent.parent.parent
 sys.path.insert(0, str(project_root))
 
+
 # ANSI 颜色代码
 class Colors:
-    RED = '\033[0;31m'
-    GREEN = '\033[0;32m'
-    YELLOW = '\033[1;33m'
-    BLUE = '\033[0;34m'
-    NC = '\033[0m'  # No Color
+    RED = "\033[0;31m"
+    GREEN = "\033[0;32m"
+    YELLOW = "\033[1;33m"
+    BLUE = "\033[0;34m"
+    NC = "\033[0m"  # No Color
 
 
 def print_header(text: str):
@@ -75,21 +76,21 @@ def check_dependencies() -> tuple[bool, list[str]]:
 
     # 核心依赖列表（包名: 最小版本）
     core_deps = {
-        'fastapi': '0.128.0',
-        'uvicorn': '0.40.0',
-        'pydantic': '2.0.0',
-        'python_jose': '3.5.0',
-        'passlib': '1.7.4',
-        'APScheduler': '3.11.0',
-        'PyMySQL': '1.1.0',
-        'httpx': '0.28.0',
-        'requests': '2.32.0',
-        'openai': '2.0.0',
-        'tiktoken': '0.12.0',
-        'pandas': '3.0.0',
-        'python_gitlab': '8.0.0',
-        'yaml': None,  # PyYAML
-        'dotenv': None,  # python-dotenv
+        "fastapi": "0.128.0",
+        "uvicorn": "0.40.0",
+        "pydantic": "2.0.0",
+        "python_jose": "3.5.0",
+        "passlib": "1.7.4",
+        "APScheduler": "3.11.0",
+        "PyMySQL": "1.1.0",
+        "httpx": "0.28.0",
+        "requests": "2.32.0",
+        "openai": "2.0.0",
+        "tiktoken": "0.12.0",
+        "pandas": "3.0.0",
+        "python_gitlab": "8.0.0",
+        "yaml": None,  # PyYAML
+        "dotenv": None,  # python-dotenv
     }
 
     failed_packages = []
@@ -98,22 +99,23 @@ def check_dependencies() -> tuple[bool, list[str]]:
         try:
             # 特殊处理某些包的导入名称
             import_name = {
-                'python_jose': 'jose',
-                'python_gitlab': 'gitlab',
-                'yaml': 'yaml',
-                'dotenv': 'dotenv',
+                "python_jose": "jose",
+                "python_gitlab": "gitlab",
+                "yaml": "yaml",
+                "dotenv": "dotenv",
             }.get(package_name, package_name)
 
             module = importlib.import_module(import_name)
 
             # 获取版本
-            version = getattr(module, '__version__', 'unknown')
+            version = getattr(module, "__version__", "unknown")
 
             # 打印结果
             if min_version:
                 # 简单的版本比较
                 try:
                     from packaging import version as pkg_version
+
                     if pkg_version.parse(version) >= pkg_version.parse(min_version):
                         print_success(f"{package_name}: {version} (要求 >={min_version})")
                     else:
@@ -148,6 +150,7 @@ def check_basic_functionality() -> bool:
 
         # 3. JSON 处理
         import json
+
         test_data = {"test": "data"}
         json_str = json.dumps(test_data)
         assert json.loads(json_str) == test_data
@@ -161,7 +164,8 @@ def check_basic_functionality() -> bool:
 
         # 6. Pandas 基本操作
         import pandas as pd
-        df = pd.DataFrame({'a': [1, 2, 3]})
+
+        df = pd.DataFrame({"a": [1, 2, 3]})
         assert len(df) == 3
         print_success("Pandas 基本操作正常")
 
@@ -177,12 +181,12 @@ def check_imports() -> bool:
     print_header("检查项目模块导入")
 
     critical_modules = [
-        'src.database.factory',
-        'src.llm.factory',
-        'src.service.review_service',
-        'src.utils.code_reviewer',
-        'routes.review',
-        'routes.projects',
+        "src.database.factory",
+        "src.llm.factory",
+        "src.service.review_service",
+        "src.utils.code_reviewer",
+        "routes.review",
+        "routes.projects",
     ]
 
     failed_modules = []
@@ -240,5 +244,5 @@ def main():
         return 1
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     sys.exit(main())

@@ -10,7 +10,6 @@
 
 import os
 import re
-from typing import Any
 
 from src.utils.log import logger
 
@@ -269,7 +268,7 @@ class LanguageDetector:
             "defineemits(",
             "defineexpose(",
             "definemodel(",
-            '<script setup lang=',
+            "<script setup lang=",
             "createrapp",
             "vue.createapp",
             "<teleport>",

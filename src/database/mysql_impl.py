@@ -704,7 +704,7 @@ class AsyncMySQLDatabase(MySQLUserMixin, BaseDatabase):
                 tags = session.get("tags", [])
                 all_tags.update(tags)
 
-            return sorted(list(all_tags))
+            return sorted(all_tags)
         except Exception as e:
             logger.error(f"异步获取所有标签失败: {e}")
             return []
@@ -1091,7 +1091,9 @@ class AsyncMySQLDatabase(MySQLUserMixin, BaseDatabase):
             logger.error(f"Error getting project by name: {e}")
             return None
 
-    async def list_projects(self, limit: int = 50, offset: int = 0, search: str | None = None) -> tuple[pd.DataFrame, int]:
+    async def list_projects(
+        self, limit: int = 50, offset: int = 0, search: str | None = None
+    ) -> tuple[pd.DataFrame, int]:
         """获取项目列表"""
         try:
             conn = await self._get_connection()
@@ -1181,8 +1183,6 @@ class AsyncMySQLDatabase(MySQLUserMixin, BaseDatabase):
     async def get_project_stats(self, project_id: int) -> dict:
         """获取项目统计信息"""
         try:
-            from src.entity.project_entity import ProjectEntity
-
             conn = await self._get_connection()
             cursor = await conn.cursor()
 
@@ -1290,7 +1290,7 @@ class AsyncMySQLDatabase(MySQLUserMixin, BaseDatabase):
                         COALESCE(SUM(deletions), 0) as total_deletions,
                         COUNT(DISTINCT author) as author_count
                     FROM mr_review_log
-                    WHERE project_name IN ({','.join(['%s'] * len(project_name_map.values()))})
+                    WHERE project_name IN ({",".join(["%s"] * len(project_name_map.values()))})
                     GROUP BY project_name
                 """
                 await cursor.execute(mr_query, list(project_name_map.values()))
@@ -1306,7 +1306,7 @@ class AsyncMySQLDatabase(MySQLUserMixin, BaseDatabase):
                         COALESCE(SUM(deletions), 0) as total_deletions,
                         COUNT(DISTINCT author) as author_count
                     FROM push_review_log
-                    WHERE project_name IN ({','.join(['%s'] * len(project_name_map.values()))})
+                    WHERE project_name IN ({",".join(["%s"] * len(project_name_map.values()))})
                     GROUP BY project_name
                 """
                 await cursor.execute(push_query, list(project_name_map.values()))
@@ -1707,8 +1707,6 @@ class AsyncMySQLDatabase(MySQLUserMixin, BaseDatabase):
     async def insert_false_positive_rule(self, rule) -> int:
         """插入误报规则"""
         try:
-            from src.entity.issue_entity import FalsePositiveRuleEntity
-
             conn = await self._get_connection()
             cursor = await conn.cursor()
 
@@ -1775,8 +1773,6 @@ class AsyncMySQLDatabase(MySQLUserMixin, BaseDatabase):
     async def insert_report_record(self, entity) -> int:
         """插入报告记录"""
         try:
-            from src.entity.report_entity import ReportEntity
-
             conn = await self._get_connection()
             cursor = await conn.cursor()
 
@@ -1930,14 +1926,14 @@ class AsyncMySQLDatabase(MySQLUserMixin, BaseDatabase):
                     ) VALUES (%s, %s, %s, %s, %s, %s, %s)
                     """,
                     (
-                        rule_data.get('name'),
-                        rule_data.get('project_id'),
-                        rule_data.get('rule_type'),
-                        rule_data.get('keywords'),
-                        rule_data.get('prompt_template'),
-                        rule_data.get('priority', 0),
-                        rule_data.get('enabled', True)
-                    )
+                        rule_data.get("name"),
+                        rule_data.get("project_id"),
+                        rule_data.get("rule_type"),
+                        rule_data.get("keywords"),
+                        rule_data.get("prompt_template"),
+                        rule_data.get("priority", 0),
+                        rule_data.get("enabled", True),
+                    ),
                 )
                 await conn.commit()
                 rule_id = cursor.lastrowid
@@ -1950,9 +1946,7 @@ class AsyncMySQLDatabase(MySQLUserMixin, BaseDatabase):
             logger.error(f"Error saving review rule: {e}")
             raise
 
-    async def get_review_rules(
-        self, project_id: int | None = None, enabled: bool | None = None
-    ) -> list[dict]:
+    async def get_review_rules(self, project_id: int | None = None, enabled: bool | None = None) -> list[dict]:
         """获取自定义审查规则列表"""
         try:
             conn = await self._get_connection()
@@ -1991,8 +1985,7 @@ class AsyncMySQLDatabase(MySQLUserMixin, BaseDatabase):
 
             try:
                 await cursor.execute(
-                    "INSERT INTO rule_file_patterns (rule_id, file_pattern) VALUES (%s, %s)",
-                    (rule_id, file_pattern)
+                    "INSERT INTO rule_file_patterns (rule_id, file_pattern) VALUES (%s, %s)", (rule_id, file_pattern)
                 )
                 await conn.commit()
                 pattern_id = cursor.lastrowid
@@ -2012,10 +2005,7 @@ class AsyncMySQLDatabase(MySQLUserMixin, BaseDatabase):
             cursor = await conn.cursor()
 
             try:
-                await cursor.execute(
-                    "SELECT file_pattern FROM rule_file_patterns WHERE rule_id = %s",
-                    (rule_id,)
-                )
+                await cursor.execute("SELECT file_pattern FROM rule_file_patterns WHERE rule_id = %s", (rule_id,))
                 rows = await cursor.fetchall()
                 return [row[0] for row in rows]
             finally:
@@ -2041,17 +2031,17 @@ class AsyncMySQLDatabase(MySQLUserMixin, BaseDatabase):
                     ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                     """,
                     (
-                        strategy_data.get('name'),
-                        strategy_data.get('description'),
-                        strategy_data.get('trigger_conditions'),
-                        strategy_data.get('review_depth', 'standard'),
-                        strategy_data.get('focus_areas'),
-                        strategy_data.get('strictness', 5),
-                        strategy_data.get('project_id'),
-                        strategy_data.get('branch_pattern'),
-                        strategy_data.get('developer_level'),
-                        strategy_data.get('enabled', True)
-                    )
+                        strategy_data.get("name"),
+                        strategy_data.get("description"),
+                        strategy_data.get("trigger_conditions"),
+                        strategy_data.get("review_depth", "standard"),
+                        strategy_data.get("focus_areas"),
+                        strategy_data.get("strictness", 5),
+                        strategy_data.get("project_id"),
+                        strategy_data.get("branch_pattern"),
+                        strategy_data.get("developer_level"),
+                        strategy_data.get("enabled", True),
+                    ),
                 )
                 await conn.commit()
                 strategy_id = cursor.lastrowid
@@ -2064,9 +2054,7 @@ class AsyncMySQLDatabase(MySQLUserMixin, BaseDatabase):
             logger.error(f"Error saving review strategy: {e}")
             raise
 
-    async def get_review_strategies(
-        self, project_id: int | None = None, enabled: bool | None = None
-    ) -> list[dict]:
+    async def get_review_strategies(self, project_id: int | None = None, enabled: bool | None = None) -> list[dict]:
         """获取审查策略列表"""
         try:
             conn = await self._get_connection()
@@ -2093,21 +2081,6 @@ class AsyncMySQLDatabase(MySQLUserMixin, BaseDatabase):
                 conn.close()
         except Exception as e:
             logger.error(f"Error getting review strategies: {e}")
-            return []
-
-    async def get_all_tags(self, project_id: int, user_id: str) -> list[str]:
-        """获取用户在项目中的所有标签"""
-        try:
-            sessions = await self.get_chat_sessions(project_id=project_id, user_id=user_id, limit=1000)
-
-            all_tags = set()
-            for session in sessions:
-                tags = session.get("tags", [])
-                all_tags.update(tags)
-
-            return sorted(list(all_tags))
-        except Exception as e:
-            logger.error(f"Error getting all tags: {e}")
             return []
 
     async def close(self) -> None:

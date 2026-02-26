@@ -8,7 +8,6 @@
 - 质量指标
 """
 
-import asyncio
 from datetime import datetime, timedelta, timezone
 
 from routes.constants import UNLIMITED
@@ -24,7 +23,9 @@ class ReportService:
         """初始化报告服务"""
         self.db = DatabaseFactory.create_database()
 
-    async def collect_report_data(self, report_type: str, start_time: int, end_time: int, data_sources: list[str]) -> dict:
+    async def collect_report_data(
+        self, report_type: str, start_time: int, end_time: int, data_sources: list[str]
+    ) -> dict:
         """
         收集报告所需的数据
 
@@ -223,7 +224,9 @@ class ReportService:
         """
         try:
             # 合并 MR 和 Push 数据来计算质量指标
-            mr_df, _ = await self.db.get_mr_review_logs(updated_at_gte=start_time, updated_at_lte=end_time, limit=UNLIMITED)
+            mr_df, _ = await self.db.get_mr_review_logs(
+                updated_at_gte=start_time, updated_at_lte=end_time, limit=UNLIMITED
+            )
 
             push_df, _ = await self.db.get_push_review_logs(
                 updated_at_gte=start_time, updated_at_lte=end_time, limit=UNLIMITED

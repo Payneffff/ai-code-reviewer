@@ -3,7 +3,8 @@ Service 层测试
 测试审查服务、队列服务、项目服务等业务逻辑
 """
 
-from unittest.mock import Mock, AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
+
 import pytest
 
 from src.entity.review_entity import MergeRequestReviewEntity, PushReviewEntity
@@ -15,7 +16,7 @@ from src.service.review_service import ReviewService
 class TestReviewService:
     """ReviewService 测试"""
 
-    @patch('src.service.review_service.DatabaseFactory')
+    @patch("src.service.review_service.DatabaseFactory")
     def test_review_service_init(self, mock_db_factory):
         """测试 ReviewService 初始化"""
         mock_db = Mock()
@@ -24,9 +25,9 @@ class TestReviewService:
         service = ReviewService()
 
         assert service is not None
-        assert hasattr(service, 'db')
+        assert hasattr(service, "db")
 
-    @patch('src.service.review_service.DatabaseFactory')
+    @patch("src.service.review_service.DatabaseFactory")
     async def test_insert_mr_review_log(self, mock_db_factory):
         """测试插入 MR 审查日志"""
         mock_db = Mock()
@@ -49,7 +50,7 @@ class TestReviewService:
             url_slug="mr-1",
             webhook_data={},
             additions=100,
-            deletions=50
+            deletions=50,
         )
 
         # 执行插入
@@ -57,7 +58,7 @@ class TestReviewService:
 
         assert mock_db.insert_mr_review_log.called
 
-    @patch('src.service.review_service.DatabaseFactory')
+    @patch("src.service.review_service.DatabaseFactory")
     async def test_get_mr_review_logs(self, mock_db_factory):
         """测试获取 MR 审查日志"""
         import pandas as pd
@@ -69,15 +70,12 @@ class TestReviewService:
         service = ReviewService()
 
         # 执行查询
-        df, total = await service.get_mr_review_logs(
-            project_names=["test-project"],
-            limit=50
-        )
+        df, total = await service.get_mr_review_logs(project_names=["test-project"], limit=50)
 
         assert isinstance(df, pd.DataFrame)
         assert total == 0
 
-    @patch('src.service.review_service.DatabaseFactory')
+    @patch("src.service.review_service.DatabaseFactory")
     async def test_insert_push_review_log(self, mock_db_factory):
         """测试插入 Push 审查日志"""
         mock_db = Mock()
@@ -98,7 +96,7 @@ class TestReviewService:
             url_slug="push-1",
             webhook_data={},
             additions=100,
-            deletions=50
+            deletions=50,
         )
 
         # 执行插入
@@ -110,7 +108,7 @@ class TestReviewService:
 class TestChatReviewService:
     """ChatReviewService 测试"""
 
-    @patch('src.service.chat_review_service.DatabaseFactory')
+    @patch("src.service.chat_review_service.DatabaseFactory")
     def test_chat_review_service_init(self, mock_db_factory):
         """测试 ChatReviewService 初始化"""
         mock_db = Mock()
@@ -119,9 +117,9 @@ class TestChatReviewService:
         service = ChatReviewService()
 
         assert service is not None
-        assert hasattr(service, 'db')
+        assert hasattr(service, "db")
 
-    @patch('src.service.chat_review_service.DatabaseFactory')
+    @patch("src.service.chat_review_service.DatabaseFactory")
     async def test_create_session(self, mock_db_factory):
         """测试创建会话"""
         mock_db = Mock()
@@ -130,16 +128,12 @@ class TestChatReviewService:
         service = ChatReviewService()
 
         # 执行创建会话
-        session_id = await service.create_session(
-            project_id=1,
-            user_id="test-user",
-            branch="main"
-        )
+        session_id = await service.create_session(project_id=1, user_id="test-user", branch="main")
 
         assert session_id is not None
         assert isinstance(session_id, str)
 
-    @patch('src.service.chat_review_service.DatabaseFactory')
+    @patch("src.service.chat_review_service.DatabaseFactory")
     async def test_save_message(self, mock_db_factory):
         """测试保存消息"""
         mock_db = Mock()
@@ -151,17 +145,10 @@ class TestChatReviewService:
         service = ChatReviewService()
 
         # 先创建会话
-        session_id = await service.create_session(
-            project_id=1,
-            user_id="test-user"
-        )
+        session_id = await service.create_session(project_id=1, user_id="test-user")
 
         # 保存消息
-        result = await service.save_message(
-            session_id=session_id,
-            role="user",
-            content="测试消息"
-        )
+        result = await service.save_message(session_id=session_id, role="user", content="测试消息")
 
         assert result is True
 
@@ -169,7 +156,7 @@ class TestChatReviewService:
 class TestProjectService:
     """ProjectService 测试"""
 
-    @patch('src.service.project_service.DatabaseFactory')
+    @patch("src.service.project_service.DatabaseFactory")
     def test_project_service_init(self, mock_db_factory):
         """测试 ProjectService 初始化"""
         mock_db = Mock()
@@ -178,19 +165,16 @@ class TestProjectService:
         service = ProjectService()
 
         assert service is not None
-        assert hasattr(service, 'db')
+        assert hasattr(service, "db")
 
-    @patch('src.service.project_service.DatabaseFactory')
+    @patch("src.service.project_service.DatabaseFactory")
     def test_get_project_detail(self, mock_db_factory):
         """测试获取项目详情"""
         from src.entity.project_entity import ProjectEntity
 
         mock_db = Mock()
         mock_project = ProjectEntity(
-            name="test-project",
-            url="https://example.com/test",
-            created_at=1234567890,
-            updated_at=1234567890
+            name="test-project", url="https://example.com/test", created_at=1234567890, updated_at=1234567890
         )
         mock_db.get_project.return_value = mock_project
         mock_db_factory.create_database.return_value = mock_db
@@ -203,16 +187,13 @@ class TestProjectService:
         assert project["name"] == "test-project"
         mock_db.get_project.assert_called_once_with(1)
 
-    @patch('src.service.project_service.DatabaseFactory')
+    @patch("src.service.project_service.DatabaseFactory")
     def test_list_projects(self, mock_db_factory):
         """测试列出项目"""
         import pandas as pd
 
         mock_db = Mock()
-        df = pd.DataFrame([
-            {"id": 1, "name": "project1"},
-            {"id": 2, "name": "project2"}
-        ])
+        df = pd.DataFrame([{"id": 1, "name": "project1"}, {"id": 2, "name": "project2"}])
         mock_db.list_projects.return_value = (df, 2)
         mock_db_factory.create_database.return_value = mock_db
 
@@ -224,7 +205,7 @@ class TestProjectService:
         assert len(result["data"]) == 2
         assert result["total"] == 2
 
-    @patch('src.service.project_service.DatabaseFactory')
+    @patch("src.service.project_service.DatabaseFactory")
     def test_get_project_not_found(self, mock_db_factory):
         """测试获取不存在的项目"""
         mock_db = Mock()
@@ -237,14 +218,11 @@ class TestProjectService:
 
         assert project is None
 
-    @patch('src.service.project_service.DatabaseFactory')
+    @patch("src.service.project_service.DatabaseFactory")
     def test_get_project_statistics(self, mock_db_factory):
         """测试获取项目统计"""
         mock_db = Mock()
-        mock_db.get_project_stats.return_value = {
-            "total_reviews": 100,
-            "total_issues": 50
-        }
+        mock_db.get_project_stats.return_value = {"total_reviews": 100, "total_issues": 50}
         mock_db_factory.create_database.return_value = mock_db
 
         service = ProjectService()

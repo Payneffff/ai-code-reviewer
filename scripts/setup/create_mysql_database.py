@@ -20,15 +20,15 @@ def create_mysql_database():
     try:
         # 连接到 MySQL 服务器（不指定数据库）
         conn = pymysql.connect(
-            host=os.getenv('MYSQL_HOST'),
-            port=int(os.getenv('MYSQL_PORT')),
-            user=os.getenv('MYSQL_USERNAME'),
-            password=os.getenv('MYSQL_PASSWORD'),
-            charset='utf8mb4'
+            host=os.getenv("MYSQL_HOST"),
+            port=int(os.getenv("MYSQL_PORT")),
+            user=os.getenv("MYSQL_USERNAME"),
+            password=os.getenv("MYSQL_PASSWORD"),
+            charset="utf8mb4",
         )
         cursor = conn.cursor()
 
-        db_name = os.getenv('MYSQL_DATABASE')
+        db_name = os.getenv("MYSQL_DATABASE")
 
         # 检查数据库是否已存在
         cursor.execute(f"SHOW DATABASES LIKE '{db_name}'")
@@ -49,11 +49,11 @@ def create_mysql_database():
         return False
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     import sys
 
     # 检查必需的环境变量
-    required_vars = ['MYSQL_HOST', 'MYSQL_PORT', 'MYSQL_USERNAME', 'MYSQL_PASSWORD', 'MYSQL_DATABASE']
+    required_vars = ["MYSQL_HOST", "MYSQL_PORT", "MYSQL_USERNAME", "MYSQL_PASSWORD", "MYSQL_DATABASE"]
     missing = [var for var in required_vars if not os.getenv(var)]
 
     if missing:

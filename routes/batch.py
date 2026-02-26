@@ -5,19 +5,15 @@ Batch Operations Routes
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from dependencies import get_current_user_async
 from src.middleware.permission import get_accessible_projects_filter
 from src.service.review_service import ReviewService
 from src.utils.api_response import AppResponseModel
-from src.utils.error_codes import InvalidRequest, PermissionDenied, UnknownError
 from src.utils.error_handler import handle_exception
 from src.utils.exceptions import (
-    AuthenticationError,
-    DatabaseError,
-    ReviewError,
     ValidationError,
 )
 from src.utils.log import logger
@@ -27,24 +23,29 @@ router = APIRouter()
 
 # ==================== 请求模型 ====================
 
+
 class BatchRecheckRequest(BaseModel):
     """批量重新审查请求"""
+
     review_ids: list[int] = Field(..., description="审查记录ID列表")
 
 
 class BatchExportRequest(BaseModel):
     """批量导出请求"""
+
     review_ids: list[int] = Field(..., description="审查记录ID列表")
     format: str = Field(default="markdown", description="导出格式 (markdown/json/csv)")
 
 
 class BatchMarkProcessedRequest(BaseModel):
     """批量标记已处理请求"""
+
     review_ids: list[int] = Field(..., description="审查记录ID列表")
     type: str = Field(..., description="审查类型 (mr/push/file)")
 
 
 # ==================== API 路由 ====================
+
 
 @router.post("/api/batch/recheck", summary="批量重新审查")
 async def batch_recheck_reviews(
@@ -110,27 +111,26 @@ async def batch_export_reviews(
         for review_id in req.review_ids:
             # TODO: 获取审查记录详情
             # 当前返回模拟数据
-            reviews.append({
-                "id": review_id,
-                "project_name": "test-project",
-                "author": "testuser"
-            })
+            reviews.append({"id": review_id, "project_name": "test-project", "author": "testuser"})
 
         if not reviews:
             raise ValidationError("没有可导出的审查记录")
 
         # 生成报告
         from datetime import datetime
-        timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
 
         if req.format == "json":
             import json
+
             report = json.dumps(reviews, ensure_ascii=False, indent=2)
             media_type = "application/json"
             filename = f"review_report_{timestamp}.json"
         elif req.format == "csv":
             import csv
             from io import StringIO
+
             output = StringIO()
             writer = csv.writer(output)
 
@@ -139,13 +139,15 @@ async def batch_export_reviews(
 
             # 写入数据
             for r in reviews:
-                writer.writerow([
-                    r.get("id"),
-                    r.get("project_name", ""),
-                    r.get("author", ""),
-                    r.get("created_at", ""),
-                    r.get("review_status", "")
-                ])
+                writer.writerow(
+                    [
+                        r.get("id"),
+                        r.get("project_name", ""),
+                        r.get("author", ""),
+                        r.get("created_at", ""),
+                        r.get("review_status", ""),
+                    ]
+                )
 
             report = output.getvalue()
             media_type = "text/csv"
@@ -155,28 +157,26 @@ async def batch_export_reviews(
                 "# 代码审查报告\n",
                 f"**生成时间**: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n",
                 f"**审查数量**: {len(reviews)}\n",
-                "---\n"
+                "---\n",
             ]
 
             for idx, review in enumerate(reviews, 1):
-                report_lines.extend([
-                    f"## {idx}. {review.get('mr_title', review.get('project_name', 'Unknown'))}\n",
-                    f"- **项目**: {review.get('project_name', 'Unknown')}\n",
-                    f"- **作者**: {review.get('author', 'Unknown')}\n",
-                    f"- **时间**: {review.get('created_at', 'Unknown')}\n",
-                    f"- **状态**: {review.get('review_status', 'Unknown')}\n",
-                    "\n"
-                ])
+                report_lines.extend(
+                    [
+                        f"## {idx}. {review.get('mr_title', review.get('project_name', 'Unknown'))}\n",
+                        f"- **项目**: {review.get('project_name', 'Unknown')}\n",
+                        f"- **作者**: {review.get('author', 'Unknown')}\n",
+                        f"- **时间**: {review.get('created_at', 'Unknown')}\n",
+                        f"- **状态**: {review.get('review_status', 'Unknown')}\n",
+                        "\n",
+                    ]
+                )
 
             report = "\n".join(report_lines)
             media_type = "text/markdown"
             filename = f"review_report_{timestamp}.md"
 
-        return AppResponseModel(success=True, data={
-            "report": report,
-            "media_type": media_type,
-            "filename": filename
-        })
+        return AppResponseModel(success=True, data={"report": report, "media_type": media_type, "filename": filename})
 
     except Exception as e:
         logger.error(f"批量导出失败: {e}")

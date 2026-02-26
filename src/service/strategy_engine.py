@@ -5,7 +5,6 @@ Intelligent Review Strategy Engine
 
 import json
 import re
-from typing import Any
 
 from src.database.factory import DatabaseFactory
 from src.entity.project_entity import ProjectEntity
@@ -25,7 +24,7 @@ class StrategyEngine:
         commit_message: str,
         author: str,
         changed_files_count: int,
-        lines_changed: int
+        lines_changed: int,
     ) -> dict | None:
         """
         匹配最适合的审查策略
@@ -46,21 +45,21 @@ class StrategyEngine:
             mr_type = self._detect_mr_type(branch_name, commit_message)
 
             # 2. 查询匹配的策略（同步调用）
-            strategies = self.db.get_review_strategies(
-                project_id=project.id,
-                enabled=True
-            )
+            strategies = self.db.get_review_strategies(project_id=project.id, enabled=True)
 
             # 3. 匹配触发条件
             for strategy in strategies:
-                if self._matches_trigger_conditions(strategy, {
-                    "mr_type": mr_type,
-                    "branch_name": branch_name,
-                    "commit_message": commit_message,
-                    "author": author,
-                    "changed_files_count": changed_files_count,
-                    "lines_changed": lines_changed
-                }):
+                if self._matches_trigger_conditions(
+                    strategy,
+                    {
+                        "mr_type": mr_type,
+                        "branch_name": branch_name,
+                        "commit_message": commit_message,
+                        "author": author,
+                        "changed_files_count": changed_files_count,
+                        "lines_changed": lines_changed,
+                    },
+                ):
                     logger.info(f"匹配到策略: {strategy['name']} (MR类型: {mr_type})")
                     return strategy
 
@@ -77,26 +76,26 @@ class StrategyEngine:
         commit_lower = commit_message.lower()
 
         # Hotfix 优先级最高
-        if 'hotfix' in branch_lower or 'hotfix' in commit_lower:
-            return 'hotfix'
+        if "hotfix" in branch_lower or "hotfix" in commit_lower:
+            return "hotfix"
 
         # Feature
-        if 'feature' in branch_lower or 'feat' in commit_lower:
-            return 'feature'
+        if "feature" in branch_lower or "feat" in commit_lower:
+            return "feature"
 
         # Refactor
-        if 'refactor' in branch_lower or 'refactor' in commit_lower:
-            return 'refactor'
+        if "refactor" in branch_lower or "refactor" in commit_lower:
+            return "refactor"
 
         # Test
-        if 'test' in branch_lower or 'test' in commit_lower:
-            return 'test'
+        if "test" in branch_lower or "test" in commit_lower:
+            return "test"
 
         # Docs
-        if 'doc' in branch_lower or 'chore' in commit_lower:
-            return 'docs'
+        if "doc" in branch_lower or "chore" in commit_lower:
+            return "docs"
 
-        return 'default'
+        return "default"
 
     def _matches_trigger_conditions(self, strategy: dict, context: dict) -> bool:
         """检查策略是否匹配触发条件"""
@@ -137,5 +136,5 @@ class StrategyEngine:
             "review_depth": "standard",
             "focus_areas": [],
             "strictness": 5,
-            "trigger_conditions": "{}"
+            "trigger_conditions": "{}",
         }

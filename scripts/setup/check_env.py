@@ -29,62 +29,56 @@ class EnvChecker:
         # 必需的环境变量
         self.required_vars = {
             # LLM 配置（至少需要一个）
-            'LLM_PROVIDER': 'LLM 提供商 (deepseek/openai/qwen/ollama)',
-
+            "LLM_PROVIDER": "LLM 提供商 (deepseek/openai/qwen/ollama)",
             # Git 平台配置（至少需要一个）
-            'GITLAB_URL': 'GitLab 实例地址',
-            'GITLAB_ACCESS_TOKEN': 'GitLab Access Token',
-
+            "GITLAB_URL": "GitLab 实例地址",
+            "GITLAB_ACCESS_TOKEN": "GitLab Access Token",
             # 数据库配置
-            'DATABASE_TYPE': '数据库类型 (mysql/sqlite)',
+            "DATABASE_TYPE": "数据库类型 (mysql/sqlite)",
         }
 
         # 可选的环境变量
         self.optional_vars = {
             # Dashboard 认证
-            'JWT_SECRET_KEY': 'JWT 密钥（生产环境必需）',
-            'DASHBOARD_USER': 'Dashboard 用户名',
-            'DASHBOARD_PASSWORD': 'Dashboard 密码',
-
+            "JWT_SECRET_KEY": "JWT 密钥（生产环境必需）",
+            "DASHBOARD_USER": "Dashboard 用户名",
+            "DASHBOARD_PASSWORD": "Dashboard 密码",
             # Webhook 安全
-            'GITHUB_WEBHOOK_SECRET': 'GitHub Webhook 密钥',
-            'GITLAB_WEBHOOK_SECRET': 'GitLab Webhook 密钥',
-            'GITEA_WEBHOOK_SECRET': 'Gitea Webhook 密钥',
-
+            "GITHUB_WEBHOOK_SECRET": "GitHub Webhook 密钥",
+            "GITLAB_WEBHOOK_SECRET": "GitLab Webhook 密钥",
+            "GITEA_WEBHOOK_SECRET": "Gitea Webhook 密钥",
             # LLM API 配置
-            'OLLAMA_API_BASE_URL': 'Ollama API 地址',
-            'OLLAMA_API_MODEL': 'Ollama 模型名称',
-            'DEEPSEEK_API_KEY': 'DeepSeek API 密钥',
-            'DEEPSEEK_API_BASE_URL': 'DeepSeek API 地址',
-            'DEEPSEEK_API_MODEL': 'DeepSeek 模型名称',
-            'OPENAI_API_KEY': 'OpenAI API 密钥',
-            'OPENAI_API_BASE_URL': 'OpenAI API 地址',
-            'OPENAI_API_MODEL': 'OpenAI 模型名称',
-            'QWEN_API_KEY': '通义千问 API 密钥',
-            'QWEN_API_BASE_URL': '通义千问 API 地址',
-            'QWEN_API_MODEL': '通义千问模型名称',
-
+            "OLLAMA_API_BASE_URL": "Ollama API 地址",
+            "OLLAMA_API_MODEL": "Ollama 模型名称",
+            "DEEPSEEK_API_KEY": "DeepSeek API 密钥",
+            "DEEPSEEK_API_BASE_URL": "DeepSeek API 地址",
+            "DEEPSEEK_API_MODEL": "DeepSeek 模型名称",
+            "OPENAI_API_KEY": "OpenAI API 密钥",
+            "OPENAI_API_BASE_URL": "OpenAI API 地址",
+            "OPENAI_API_MODEL": "OpenAI 模型名称",
+            "QWEN_API_KEY": "通义千问 API 密钥",
+            "QWEN_API_BASE_URL": "通义千问 API 地址",
+            "QWEN_API_MODEL": "通义千问模型名称",
             # 数据库配置
-            'MYSQL_HOST': 'MySQL 主机地址',
-            'MYSQL_PORT': 'MySQL 端口',
-            'MYSQL_USERNAME': 'MySQL 用户名',
-            'MYSQL_PASSWORD': 'MySQL 密码',
-            'MYSQL_DATABASE': 'MySQL 数据库名',
-            'SQLITE_DB_PATH': 'SQLite 数据库路径',
-
+            "MYSQL_HOST": "MySQL 主机地址",
+            "MYSQL_PORT": "MySQL 端口",
+            "MYSQL_USERNAME": "MySQL 用户名",
+            "MYSQL_PASSWORD": "MySQL 密码",
+            "MYSQL_DATABASE": "MySQL 数据库名",
+            "SQLITE_DB_PATH": "SQLite 数据库路径",
             # 其他 Git 平台
-            'GITHUB_URL': 'GitHub API 地址',
-            'GITHUB_ACCESS_TOKEN': 'GitHub Access Token',
-            'GITEA_URL': 'Gitea 实例地址',
-            'GITEA_ACCESS_TOKEN': 'Gitea Access Token',
+            "GITHUB_URL": "GitHub API 地址",
+            "GITHUB_ACCESS_TOKEN": "GitHub Access Token",
+            "GITEA_URL": "Gitea 实例地址",
+            "GITEA_ACCESS_TOKEN": "Gitea Access Token",
         }
 
         # LLM 提供商及其必需的配置
         self.llm_requirements = {
-            'ollama': ['OLLAMA_API_BASE_URL', 'OLLAMA_API_MODEL'],
-            'deepseek': ['DEEPSEEK_API_KEY'],
-            'openai': ['OPENAI_API_KEY'],
-            'qwen': ['QWEN_API_KEY'],
+            "ollama": ["OLLAMA_API_BASE_URL", "OLLAMA_API_MODEL"],
+            "deepseek": ["DEEPSEEK_API_KEY"],
+            "openai": ["OPENAI_API_KEY"],
+            "qwen": ["QWEN_API_KEY"],
         }
 
     def check_env_file(self) -> bool:
@@ -94,7 +88,7 @@ class EnvChecker:
         Returns:
             bool: .env 文件是否存在
         """
-        env_file = project_root / 'config' / '.env'
+        env_file = project_root / "config" / ".env"
 
         if not env_file.exists():
             self.errors.append(
@@ -119,16 +113,10 @@ class EnvChecker:
             value = os.getenv(var_name)
 
             if not value:
-                self.errors.append(
-                    f"❌ 缺少必需的环境变量: {var_name}\n"
-                    f"   描述: {description}"
-                )
+                self.errors.append(f"❌ 缺少必需的环境变量: {var_name}\n   描述: {description}")
                 all_ok = False
             elif not value.strip():
-                self.errors.append(
-                    f"❌ 环境变量值为空: {var_name}\n"
-                    f"   描述: {description}"
-                )
+                self.errors.append(f"❌ 环境变量值为空: {var_name}\n   描述: {description}")
                 all_ok = False
 
         return all_ok
@@ -140,7 +128,7 @@ class EnvChecker:
         Returns:
             bool: LLM 配置是否完整
         """
-        llm_provider = os.getenv('LLM_PROVIDER', '').lower()
+        llm_provider = os.getenv("LLM_PROVIDER", "").lower()
 
         if not llm_provider:
             self.errors.append("❌ 未配置 LLM_PROVIDER")
@@ -148,8 +136,7 @@ class EnvChecker:
 
         if llm_provider not in self.llm_requirements:
             self.errors.append(
-                f"❌ 不支持的 LLM 提供商: {llm_provider}\n"
-                f"   支持的提供商: {', '.join(self.llm_requirements.keys())}"
+                f"❌ 不支持的 LLM 提供商: {llm_provider}\n   支持的提供商: {', '.join(self.llm_requirements.keys())}"
             )
             return False
 
@@ -161,10 +148,7 @@ class EnvChecker:
             value = os.getenv(var_name)
 
             if not value or not value.strip():
-                self.errors.append(
-                    f"❌ LLM 提供商 '{llm_provider}' 需要: {var_name}\n"
-                    f"   请在 config/.env 中配置该变量"
-                )
+                self.errors.append(f"❌ LLM 提供商 '{llm_provider}' 需要: {var_name}\n   请在 config/.env 中配置该变量")
                 all_ok = False
 
         return all_ok
@@ -176,37 +160,31 @@ class EnvChecker:
         Returns:
             bool: 数据库配置是否完整
         """
-        db_type = os.getenv('DATABASE_TYPE', '').lower()
+        db_type = os.getenv("DATABASE_TYPE", "").lower()
 
         if not db_type:
             self.errors.append("❌ 未配置 DATABASE_TYPE")
             return False
 
-        if db_type == 'mysql':
-            required_vars = ['MYSQL_HOST', 'MYSQL_PORT', 'MYSQL_USERNAME', 'MYSQL_PASSWORD', 'MYSQL_DATABASE']
+        if db_type == "mysql":
+            required_vars = ["MYSQL_HOST", "MYSQL_PORT", "MYSQL_USERNAME", "MYSQL_PASSWORD", "MYSQL_DATABASE"]
             all_ok = True
 
             for var_name in required_vars:
                 value = os.getenv(var_name)
 
                 if not value or not value.strip():
-                    self.errors.append(
-                        f"❌ MySQL 数据库需要: {var_name}\n"
-                        f"   请在 config/.env 中配置该变量"
-                    )
+                    self.errors.append(f"❌ MySQL 数据库需要: {var_name}\n   请在 config/.env 中配置该变量")
                     all_ok = False
 
             return all_ok
 
-        elif db_type == 'sqlite':
+        elif db_type == "sqlite":
             # SQLite 使用默认路径即可
             return True
 
         else:
-            self.errors.append(
-                f"❌ 不支持的数据库类型: {db_type}\n"
-                f"   支持的类型: mysql, sqlite"
-            )
+            self.errors.append(f"❌ 不支持的数据库类型: {db_type}\n   支持的类型: mysql, sqlite")
             return False
 
     def check_git_platform_config(self) -> bool:
@@ -217,8 +195,8 @@ class EnvChecker:
             bool: Git 平台配置是否完整
         """
         # 检查 GitLab（必需）
-        gitlab_url = os.getenv('GITLAB_URL')
-        gitlab_token = os.getenv('GITLAB_ACCESS_TOKEN')
+        gitlab_url = os.getenv("GITLAB_URL")
+        gitlab_token = os.getenv("GITLAB_ACCESS_TOKEN")
 
         if not gitlab_url or not gitlab_url.strip():
             self.errors.append("❌ 缺少 GITLAB_URL 配置")
@@ -240,35 +218,32 @@ class EnvChecker:
         warnings = []
 
         # 检查 JWT 密钥
-        jwt_secret = os.getenv('JWT_SECRET_KEY', '')
+        jwt_secret = os.getenv("JWT_SECRET_KEY", "")
 
         if not jwt_secret or not jwt_secret.strip():
             warnings.append(
                 "⚠️  未配置 JWT_SECRET_KEY\n"
                 "   生产环境必须配置强随机密钥\n"
-                "   生成方法: python -c \"import secrets; print(secrets.token_urlsafe(32))\""
+                '   生成方法: python -c "import secrets; print(secrets.token_urlsafe(32))"'
             )
         elif len(jwt_secret) < 32:
             warnings.append(
                 "⚠️  JWT_SECRET_KEY 长度过短（建议至少 32 字符）\n"
-                "   生成方法: python -c \"import secrets; print(secrets.token_urlsafe(32))\""
+                '   生成方法: python -c "import secrets; print(secrets.token_urlsafe(32))"'
             )
 
         # 检查默认密码
-        dashboard_user = os.getenv('DASHBOARD_USER', '')
-        dashboard_password = os.getenv('DASHBOARD_PASSWORD', '')
+        dashboard_user = os.getenv("DASHBOARD_USER", "")
+        dashboard_password = os.getenv("DASHBOARD_PASSWORD", "")
 
-        if dashboard_user == 'admin' and dashboard_password == 'admin':
-            warnings.append(
-                "⚠️  使用默认 Dashboard 凭据 (admin/admin)\n"
-                "   生产环境请修改默认密码"
-            )
+        if dashboard_user == "admin" and dashboard_password == "admin":
+            warnings.append("⚠️  使用默认 Dashboard 凭据 (admin/admin)\n   生产环境请修改默认密码")
 
         # 检查 Webhook 密钥
         webhook_secrets = [
-            os.getenv('GITHUB_WEBHOOK_SECRET', ''),
-            os.getenv('GITLAB_WEBHOOK_SECRET', ''),
-            os.getenv('GITEA_WEBHOOK_SECRET', '')
+            os.getenv("GITHUB_WEBHOOK_SECRET", ""),
+            os.getenv("GITLAB_WEBHOOK_SECRET", ""),
+            os.getenv("GITEA_WEBHOOK_SECRET", ""),
         ]
 
         if not any(webhook_secrets):
@@ -295,7 +270,7 @@ class EnvChecker:
             "   - DATABASE_TYPE (mysql 或 sqlite)",
             "",
             "3. 配置 JWT 密钥（生产环境必需）:",
-            "   python -c \"import secrets; print(secrets.token_urlsafe(32))\"",
+            '   python -c "import secrets; print(secrets.token_urlsafe(32))"',
             "",
             "4. 配置 Webhook 密钥（强烈推荐）:",
             "   python scripts/setup/generate_secrets.py",
@@ -320,9 +295,10 @@ class EnvChecker:
         print()
 
         # 加载环境变量
-        env_file = project_root / 'config' / '.env'
+        env_file = project_root / "config" / ".env"
         if env_file.exists():
             from dotenv import load_dotenv
+
             load_dotenv(env_file)
             print(f"✅ 已加载环境配置: {env_file}")
         else:
@@ -419,9 +395,10 @@ def main():
     except Exception as e:
         print(f"❌ 检查过程出错: {e}")
         import traceback
+
         traceback.print_exc()
         sys.exit(1)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

@@ -486,9 +486,7 @@ class QualityAnalyticsService:
 
             # 计算风险分数（严重问题权重更高）
             file_stats["risk_score"] = (
-                file_stats["critical_count"] * 5
-                + file_stats["high_count"] * 3
-                + file_stats["medium_count"] * 1
+                file_stats["critical_count"] * 5 + file_stats["high_count"] * 3 + file_stats["medium_count"] * 1
             )
 
             file_stats = file_stats.sort_values(["risk_score", "issue_count"], ascending=False)

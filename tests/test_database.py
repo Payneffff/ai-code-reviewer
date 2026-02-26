@@ -20,7 +20,7 @@ class TestDatabaseFactory:
     def test_factory_static_method(self):
         """测试工厂是静态方法类"""
         # DatabaseFactory 是工具类，使用静态方法，不需要实例化
-        assert hasattr(DatabaseFactory, 'create_database')
+        assert hasattr(DatabaseFactory, "create_database")
         assert callable(DatabaseFactory.create_database)
 
     def test_create_sqlite_database(self):
@@ -30,7 +30,7 @@ class TestDatabaseFactory:
             db_path = tmp.name
 
         try:
-            with patch.dict(os.environ, {'DATABASE_TYPE': 'sqlite', 'SQLITE_DB_PATH': db_path}):
+            with patch.dict(os.environ, {"DATABASE_TYPE": "sqlite", "SQLITE_DB_PATH": db_path}):
                 db = DatabaseFactory.create_database()
 
             assert db is not None
@@ -40,14 +40,17 @@ class TestDatabaseFactory:
             if os.path.exists(db_path):
                 os.remove(db_path)
 
-    @patch.dict(os.environ, {
-        'DATABASE_TYPE': 'mysql',
-        'MYSQL_HOST': 'localhost',
-        'MYSQL_PORT': '3306',
-        'MYSQL_DATABASE': 'test',
-        'MYSQL_USERNAME': 'root',
-        'MYSQL_PASSWORD': 'password'
-    })
+    @patch.dict(
+        os.environ,
+        {
+            "DATABASE_TYPE": "mysql",
+            "MYSQL_HOST": "localhost",
+            "MYSQL_PORT": "3306",
+            "MYSQL_DATABASE": "test",
+            "MYSQL_USERNAME": "root",
+            "MYSQL_PASSWORD": "password",
+        },
+    )
     def test_create_mysql_database(self):
         """测试创建 MySQL 数据库"""
         db = DatabaseFactory.create_database()
@@ -62,7 +65,7 @@ class TestDatabaseFactory:
             db_path = tmp.name
 
         try:
-            with patch.dict(os.environ, {'DATABASE_TYPE': 'sqlite', 'SQLITE_DB_PATH': db_path}):
+            with patch.dict(os.environ, {"DATABASE_TYPE": "sqlite", "SQLITE_DB_PATH": db_path}):
                 db1 = DatabaseFactory.create_database()
                 db2 = DatabaseFactory.create_database()
 
@@ -74,7 +77,7 @@ class TestDatabaseFactory:
             if os.path.exists(db_path):
                 os.remove(db_path)
 
-    @patch.dict(os.environ, {'DATABASE_TYPE': 'unknown'})
+    @patch.dict(os.environ, {"DATABASE_TYPE": "unknown"})
     def test_create_unknown_database(self):
         """测试创建未知类型的数据库"""
         with pytest.raises(ValueError, match="不支持的数据库类型"):
@@ -94,7 +97,7 @@ class TestSQLiteDatabase:
             db = SQLiteDatabase(db_path)
 
             assert db is not None
-            assert hasattr(db, 'db_path')
+            assert hasattr(db, "db_path")
         finally:
             if os.path.exists(db_path):
                 os.remove(db_path)
@@ -120,7 +123,7 @@ class TestSQLiteDatabase:
         conn = db.connect()
 
         assert conn is not None
-        assert hasattr(conn, 'cursor')
+        assert hasattr(conn, "cursor")
 
     def test_sqlite_execute_query(self):
         """测试执行查询"""
@@ -150,11 +153,7 @@ class TestSQLiteDatabase:
         db.init_db()
 
         log_id = db.insert_review_log(
-            project_name="test-project",
-            review_type="mr",
-            url_slug="mr-1",
-            score=85.5,
-            review_result="代码审查完成"
+            project_name="test-project", review_type="mr", url_slug="mr-1", score=85.5, review_result="代码审查完成"
         )
 
         assert log_id is not None
@@ -167,11 +166,7 @@ class TestSQLiteDatabase:
 
         # 插入日志
         log_id = db.insert_review_log(
-            project_name="test-project",
-            review_type="mr",
-            url_slug="mr-1",
-            score=85.5,
-            review_result="代码审查完成"
+            project_name="test-project", review_type="mr", url_slug="mr-1", score=85.5, review_result="代码审查完成"
         )
 
         # 获取日志
@@ -205,10 +200,7 @@ class TestSQLiteDatabase:
         db.init_db()
 
         project_id = db.insert_project(
-            name="test-project",
-            url="https://example.com",
-            language="python",
-            architecture="monolith"
+            name="test-project", url="https://example.com", language="python", architecture="monolith"
         )
 
         assert project_id is not None
@@ -220,11 +212,7 @@ class TestSQLiteDatabase:
         db.init_db()
 
         # 插入项目
-        project_id = db.insert_project(
-            name="test-project",
-            url="https://example.com",
-            language="python"
-        )
+        project_id = db.insert_project(name="test-project", url="https://example.com", language="python")
 
         # 获取项目
         project = db.get_project(project_id)
@@ -239,11 +227,7 @@ class TestSQLiteDatabase:
         db.init_db()
 
         # 插入项目
-        db.insert_project(
-            name="test-project",
-            url="https://example.com",
-            language="python"
-        )
+        db.insert_project(name="test-project", url="https://example.com", language="python")
 
         # 按名称获取项目
         project = db.get_project_by_name("test-project")
@@ -257,18 +241,10 @@ class TestSQLiteDatabase:
         db.init_db()
 
         # 插入项目
-        project_id = db.insert_project(
-            name="test-project",
-            url="https://example.com",
-            language="python"
-        )
+        project_id = db.insert_project(name="test-project", url="https://example.com", language="python")
 
         # 更新项目
-        result = db.update_project(
-            project_id=project_id,
-            language="javascript",
-            architecture="microservice"
-        )
+        result = db.update_project(project_id=project_id, language="javascript", architecture="microservice")
 
         assert result is True
 
@@ -283,11 +259,7 @@ class TestSQLiteDatabase:
         db.init_db()
 
         # 插入项目
-        project_id = db.insert_project(
-            name="test-project",
-            url="https://example.com",
-            language="python"
-        )
+        project_id = db.insert_project(name="test-project", url="https://example.com", language="python")
 
         # 删除项目
         result = db.delete_project(project_id)
@@ -335,7 +307,7 @@ class TestSQLiteDatabase:
                 title="空指针异常",
                 description="可能存在空指针异常",
                 file_path="test.py",
-                line_number=10
+                line_number=10,
             ),
             IssueEntity(
                 review_log_id=log_id,
@@ -344,8 +316,8 @@ class TestSQLiteDatabase:
                 title="SQL注入",
                 description="存在SQL注入风险",
                 file_path="db.py",
-                line_number=20
-            )
+                line_number=20,
+            ),
         ]
 
         db.insert_review_issues(issues)
@@ -369,11 +341,7 @@ class TestSQLiteDatabase:
         # 插入问题
         issues = [
             IssueEntity(
-                review_log_id=log_id,
-                issue_type="bug",
-                severity="high",
-                title="测试问题",
-                description="测试描述"
+                review_log_id=log_id, issue_type="bug", severity="high", title="测试问题", description="测试描述"
             )
         ]
 
@@ -421,61 +389,43 @@ class TestSQLiteDatabase:
 class TestAsyncMySQLDatabase:
     """AsyncMySQLDatabase 测试"""
 
-    @patch('src.database.mysql_impl.pymysql')
+    @patch("src.database.mysql_impl.pymysql")
     def test_mysql_init(self, mock_pymysql):
         """测试 MySQL 初始化"""
         mock_connection = Mock()
         mock_pymysql.connect.return_value = mock_connection
 
-        db = AsyncMySQLDatabase(
-            host="localhost",
-            port=3306,
-            user="root",
-            password="password",
-            database="test"
-        )
+        db = AsyncMySQLDatabase(host="localhost", port=3306, user="root", password="password", database="test")
 
         assert db is not None
         assert db.host == "localhost"
         assert db.port == 3306
         assert db.user == "root"
 
-    @patch('src.database.mysql_impl.pymysql')
+    @patch("src.database.mysql_impl.pymysql")
     def test_mysql_connect(self, mock_pymysql):
         """测试 MySQL 连接"""
         mock_connection = Mock()
         mock_pymysql.connect.return_value = mock_connection
 
-        db = AsyncMySQLDatabase(
-            host="localhost",
-            port=3306,
-            user="root",
-            password="password",
-            database="test"
-        )
+        db = AsyncMySQLDatabase(host="localhost", port=3306, user="root", password="password", database="test")
 
         conn = db.connect()
 
         assert conn is not None
         mock_pymysql.connect.assert_called_once()
 
-    @patch('src.database.mysql_impl.pymysql')
+    @patch("src.database.mysql_impl.pymysql")
     def test_mysql_connect_error(self, mock_pymysql):
         """测试 MySQL 连接错误"""
         mock_pymysql.connect.side_effect = Exception("Connection failed")
 
-        db = AsyncMySQLDatabase(
-            host="localhost",
-            port=3306,
-            user="root",
-            password="password",
-            database="test"
-        )
+        db = AsyncMySQLDatabase(host="localhost", port=3306, user="root", password="password", database="test")
 
         with pytest.raises(Exception):
             db.connect()
 
-    @patch('src.database.mysql_impl.pymysql')
+    @patch("src.database.mysql_impl.pymysql")
     def test_mysql_execute_query(self, mock_pymysql):
         """测试 MySQL 执行查询"""
         mock_connection = Mock()
@@ -484,20 +434,14 @@ class TestAsyncMySQLDatabase:
         mock_connection.cursor.return_value = mock_cursor
         mock_pymysql.connect.return_value = mock_connection
 
-        db = AsyncMySQLDatabase(
-            host="localhost",
-            port=3306,
-            user="root",
-            password="password",
-            database="test"
-        )
+        db = AsyncMySQLDatabase(host="localhost", port=3306, user="root", password="password", database="test")
 
         result = db.execute("SELECT * FROM test_table")
 
         assert result is not None
         mock_cursor.execute.assert_called_once()
 
-    @patch('src.database.mysql_impl.pymysql')
+    @patch("src.database.mysql_impl.pymysql")
     def test_mysql_insert_review_log(self, mock_pymysql):
         """测试 MySQL 插入审查日志"""
         mock_connection = Mock()
@@ -507,37 +451,21 @@ class TestAsyncMySQLDatabase:
         mock_connection.insert_id = 1
         mock_pymysql.connect.return_value = mock_connection
 
-        db = AsyncMySQLDatabase(
-            host="localhost",
-            port=3306,
-            user="root",
-            password="password",
-            database="test"
-        )
+        db = AsyncMySQLDatabase(host="localhost", port=3306, user="root", password="password", database="test")
 
         log_id = db.insert_review_log(
-            project_name="test-project",
-            review_type="mr",
-            url_slug="mr-1",
-            score=85.5,
-            review_result="代码审查完成"
+            project_name="test-project", review_type="mr", url_slug="mr-1", score=85.5, review_result="代码审查完成"
         )
 
         assert log_id is not None
 
-    @patch('src.database.mysql_impl.pymysql')
+    @patch("src.database.mysql_impl.pymysql")
     def test_mysql_close(self, mock_pymysql):
         """测试 MySQL 关闭连接"""
         mock_connection = Mock()
         mock_pymysql.connect.return_value = mock_connection
 
-        db = AsyncMySQLDatabase(
-            host="localhost",
-            port=3306,
-            user="root",
-            password="password",
-            database="test"
-        )
+        db = AsyncMySQLDatabase(host="localhost", port=3306, user="root", password="password", database="test")
 
         # 打开连接
         conn = db.connect()
@@ -553,10 +481,10 @@ class TestReviewIssuesTable:
 
     def test_sqlite_init_creates_review_issues_table(self):
         """测试 SQLite init_db 是否创建 review_issues 表"""
-        import tempfile
+        import asyncio
         import os
         import sqlite3
-        import asyncio
+        import tempfile
 
         # 使用临时文件而不是内存数据库
         with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
@@ -621,9 +549,16 @@ class TestReviewIssuesTable:
 
         # 检查 Phase 1 要求的必要列
         required_columns = [
-            'id', 'review_log_id', 'issue_type', 'severity',
-            'file_path', 'line_number', 'title', 'description',
-            'suggestion', 'created_at'
+            "id",
+            "review_log_id",
+            "issue_type",
+            "severity",
+            "file_path",
+            "line_number",
+            "title",
+            "description",
+            "suggestion",
+            "created_at",
         ]
 
         for col in required_columns:
@@ -633,9 +568,9 @@ class TestReviewIssuesTable:
 
     def test_sqlite_review_issues_insert_and_query(self):
         """测试 SQLite review_issues 表插入和查询"""
-        import tempfile
-        import os
         import asyncio
+        import os
+        import tempfile
 
         # 使用临时文件而不是内存数据库，避免每次连接创建新实例
         with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
@@ -658,7 +593,7 @@ class TestReviewIssuesTable:
                     title="空指针异常",
                     description="可能存在空指针异常",
                     file_path="test.py",
-                    line_number=10
+                    line_number=10,
                 )
             ]
 
@@ -686,10 +621,10 @@ class TestPhase2Tables:
 
     def test_review_rules_table_exists(self):
         """测试 review_rules 表是否存在"""
-        import sqlite3
         import asyncio
-        import tempfile
         import os
+        import sqlite3
+        import tempfile
 
         # 使用临时文件数据库
         with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
@@ -714,8 +649,15 @@ class TestPhase2Tables:
             columns = [col[1] for col in cursor.fetchall()]
 
             required_columns = [
-                'id', 'name', 'project_id', 'rule_type', 'keywords',
-                'prompt_template', 'priority', 'enabled', 'created_at'
+                "id",
+                "name",
+                "project_id",
+                "rule_type",
+                "keywords",
+                "prompt_template",
+                "priority",
+                "enabled",
+                "created_at",
             ]
             for col in required_columns:
                 assert col in columns, f"review_rules 表缺少必要的列: {col}"
@@ -730,10 +672,10 @@ class TestPhase2Tables:
 
     def test_rule_file_patterns_table_exists(self):
         """测试 rule_file_patterns 表是否存在"""
-        import sqlite3
         import asyncio
-        import tempfile
         import os
+        import sqlite3
+        import tempfile
 
         with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
             db_path = tmp.name
@@ -756,7 +698,7 @@ class TestPhase2Tables:
             cursor.execute("PRAGMA table_info(rule_file_patterns)")
             columns = [col[1] for col in cursor.fetchall()]
 
-            required_columns = ['id', 'rule_id', 'file_pattern']
+            required_columns = ["id", "rule_id", "file_pattern"]
             for col in required_columns:
                 assert col in columns, f"rule_file_patterns 表缺少必要的列: {col}"
 
@@ -770,10 +712,10 @@ class TestPhase2Tables:
 
     def test_review_strategies_table_exists(self):
         """测试 review_strategies 表是否存在"""
-        import sqlite3
         import asyncio
-        import tempfile
         import os
+        import sqlite3
+        import tempfile
 
         with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
             db_path = tmp.name
@@ -797,10 +739,18 @@ class TestPhase2Tables:
             columns = [col[1] for col in cursor.fetchall()]
 
             required_columns = [
-                'id', 'name', 'description', 'trigger_conditions',
-                'review_depth', 'focus_areas', 'strictness',
-                'project_id', 'branch_pattern', 'developer_level',
-                'enabled', 'created_at'
+                "id",
+                "name",
+                "description",
+                "trigger_conditions",
+                "review_depth",
+                "focus_areas",
+                "strictness",
+                "project_id",
+                "branch_pattern",
+                "developer_level",
+                "enabled",
+                "created_at",
             ]
             for col in required_columns:
                 assert col in columns, f"review_strategies 表缺少必要的列: {col}"
@@ -819,9 +769,9 @@ class TestPhase2DatabaseMethods:
 
     def test_save_and_get_review_rule(self):
         """测试保存和获取审查规则"""
-        import tempfile
-        import os
         import asyncio
+        import os
+        import tempfile
 
         with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
             db_path = tmp.name
@@ -831,15 +781,17 @@ class TestPhase2DatabaseMethods:
             asyncio.run(db.init_db())
 
             # 保存规则
-            rule_id = db.save_review_rule({
-                'name': '测试规则',
-                'project_id': None,
-                'rule_type': 'security',
-                'keywords': '["password", "token"]',
-                'prompt_template': '请检查敏感信息',
-                'priority': 10,
-                'enabled': True
-            })
+            rule_id = db.save_review_rule(
+                {
+                    "name": "测试规则",
+                    "project_id": None,
+                    "rule_type": "security",
+                    "keywords": '["password", "token"]',
+                    "prompt_template": "请检查敏感信息",
+                    "priority": 10,
+                    "enabled": True,
+                }
+            )
 
             assert rule_id is not None
             assert rule_id > 0
@@ -847,8 +799,8 @@ class TestPhase2DatabaseMethods:
             # 获取规则
             rules = db.get_review_rules()
             assert len(rules) > 0
-            assert rules[0]['name'] == '测试规则'
-            assert rules[0]['rule_type'] == 'security'
+            assert rules[0]["name"] == "测试规则"
+            assert rules[0]["rule_type"] == "security"
 
         finally:
             if os.path.exists(db_path):
@@ -859,9 +811,9 @@ class TestPhase2DatabaseMethods:
 
     def test_save_and_get_rule_file_patterns(self):
         """测试保存和获取规则文件模式"""
-        import tempfile
-        import os
         import asyncio
+        import os
+        import tempfile
 
         with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
             db_path = tmp.name
@@ -871,16 +823,13 @@ class TestPhase2DatabaseMethods:
             asyncio.run(db.init_db())
 
             # 保存规则
-            rule_id = db.save_review_rule({
-                'name': '测试规则',
-                'rule_type': 'security',
-                'keywords': '[]',
-                'prompt_template': '测试提示词'
-            })
+            rule_id = db.save_review_rule(
+                {"name": "测试规则", "rule_type": "security", "keywords": "[]", "prompt_template": "测试提示词"}
+            )
 
             # 保存文件模式
-            pattern_id1 = db.save_rule_file_pattern(rule_id, '*.py')
-            pattern_id2 = db.save_rule_file_pattern(rule_id, 'config/*.yml')
+            pattern_id1 = db.save_rule_file_pattern(rule_id, "*.py")
+            pattern_id2 = db.save_rule_file_pattern(rule_id, "config/*.yml")
 
             assert pattern_id1 is not None
             assert pattern_id2 is not None
@@ -888,8 +837,8 @@ class TestPhase2DatabaseMethods:
             # 获取文件模式
             patterns = db.get_rule_file_patterns(rule_id)
             assert len(patterns) == 2
-            assert '*.py' in patterns
-            assert 'config/*.yml' in patterns
+            assert "*.py" in patterns
+            assert "config/*.yml" in patterns
 
         finally:
             if os.path.exists(db_path):
@@ -900,9 +849,9 @@ class TestPhase2DatabaseMethods:
 
     def test_save_and_get_review_strategy(self):
         """测试保存和获取审查策略"""
-        import tempfile
-        import os
         import asyncio
+        import os
+        import tempfile
 
         with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
             db_path = tmp.name
@@ -912,18 +861,20 @@ class TestPhase2DatabaseMethods:
             asyncio.run(db.init_db())
 
             # 保存策略
-            strategy_id = db.save_review_strategy({
-                'name': 'Hotfix 快速审查',
-                'description': '针对热修复分支的深度审查',
-                'trigger_conditions': '{"mr_types": ["hotfix"]}',
-                'review_depth': 'thorough',
-                'focus_areas': '["security", "logic"]',
-                'strictness': 9,
-                'project_id': None,
-                'branch_pattern': 'hotfix/*',
-                'developer_level': None,
-                'enabled': True
-            })
+            strategy_id = db.save_review_strategy(
+                {
+                    "name": "Hotfix 快速审查",
+                    "description": "针对热修复分支的深度审查",
+                    "trigger_conditions": '{"mr_types": ["hotfix"]}',
+                    "review_depth": "thorough",
+                    "focus_areas": '["security", "logic"]',
+                    "strictness": 9,
+                    "project_id": None,
+                    "branch_pattern": "hotfix/*",
+                    "developer_level": None,
+                    "enabled": True,
+                }
+            )
 
             assert strategy_id is not None
             assert strategy_id > 0
@@ -931,8 +882,8 @@ class TestPhase2DatabaseMethods:
             # 获取策略
             strategies = db.get_review_strategies()
             assert len(strategies) > 0
-            assert strategies[0]['name'] == 'Hotfix 快速审查'
-            assert strategies[0]['review_depth'] == 'thorough'
+            assert strategies[0]["name"] == "Hotfix 快速审查"
+            assert strategies[0]["review_depth"] == "thorough"
 
         finally:
             if os.path.exists(db_path):
@@ -951,6 +902,7 @@ class TestDatabaseMigrations:
 
         # 运行迁移
         from src.database.sqlite_migrations import run_migrations
+
         run_migrations(db)
 
         # 验证表被创建
@@ -962,7 +914,7 @@ class TestDatabaseMigrations:
         assert "review_logs" in tables
         assert "review_issues" in tables
 
-    @patch('src.database.mysql_impl.pymysql')
+    @patch("src.database.mysql_impl.pymysql")
     def test_mysql_migrations(self, mock_pymysql):
         """测试 MySQL 迁移"""
         mock_connection = Mock()
@@ -970,16 +922,11 @@ class TestDatabaseMigrations:
         mock_connection.cursor.return_value = mock_cursor
         mock_pymysql.connect.return_value = mock_connection
 
-        db = AsyncMySQLDatabase(
-            host="localhost",
-            port=3306,
-            user="root",
-            password="password",
-            database="test"
-        )
+        db = AsyncMySQLDatabase(host="localhost", port=3306, user="root", password="password", database="test")
 
         # 运行迁移
         from src.database.mysql_migrations import run_migrations
+
         run_migrations(db)
 
         # 验证迁移被执行

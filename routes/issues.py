@@ -336,7 +336,9 @@ async def create_false_positive_rule(
 
 @router.get("/rules/false-positive", summary="获取误报规则列表")
 async def get_false_positive_rules(
-    project_id: int | None = None, rule_id: str | None = None, current_user: dict[str, Any] = Depends(get_current_user_async)
+    project_id: int | None = None,
+    rule_id: str | None = None,
+    current_user: dict[str, Any] = Depends(get_current_user_async),
 ) -> dict:
     """获取误报规则列表"""
     try:

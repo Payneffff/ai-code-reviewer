@@ -22,7 +22,7 @@ class TestIssueEntity:
             description="可能存在空指针异常",
             file_path="src/test.py",
             line_number=42,
-            suggestion="添加空值检查"
+            suggestion="添加空值检查",
         )
 
         assert entity.review_log_id == 1
@@ -38,12 +38,7 @@ class TestIssueEntity:
 
     def test_issue_entity_defaults(self):
         """测试 IssueEntity 默认值"""
-        entity = IssueEntity(
-            review_log_id=1,
-            issue_type="best_practice",
-            severity="info",
-            title="测试"
-        )
+        entity = IssueEntity(review_log_id=1, issue_type="best_practice", severity="info", title="测试")
 
         assert entity.description is None
         assert entity.rule_id is None
@@ -67,7 +62,7 @@ class TestIssueEntity:
             file_path="src/db.py",
             line_number=100,
             suggestion="使用参数化查询",
-            confidence=0.95
+            confidence=0.95,
         )
 
         result = entity.to_dict()
@@ -106,12 +101,7 @@ class TestFalsePositiveRuleEntity:
 
     def test_false_positive_rule_entity_init(self):
         """测试 FalsePositiveRuleEntity 初始化"""
-        entity = FalsePositiveRuleEntity(
-            project_id=1,
-            rule_id="S1234",
-            file_pattern="*.py",
-            line_pattern="print\\("
-        )
+        entity = FalsePositiveRuleEntity(project_id=1, rule_id="S1234", file_pattern="*.py", line_pattern="print\\(")
 
         assert entity.project_id == 1
         assert entity.rule_id == "S1234"
@@ -124,12 +114,7 @@ class TestFalsePositiveRuleEntity:
     def test_false_positive_rule_entity_to_dict(self):
         """测试 FalsePositiveRuleEntity to_dict 方法"""
         entity = FalsePositiveRuleEntity(
-            id=10,
-            project_id=1,
-            rule_id="S1234",
-            file_pattern="test/*.py",
-            line_pattern="print\\(",
-            created_by=100
+            id=10, project_id=1, rule_id="S1234", file_pattern="test/*.py", line_pattern="print\\(", created_by=100
         )
 
         result = entity.to_dict()
@@ -148,10 +133,7 @@ class TestMergeRequestReviewEntity:
 
     def test_merge_request_review_entity_init(self):
         """测试 MergeRequestReviewEntity 初始化"""
-        commits = [
-            {"id": "abc123", "message": "修复bug"},
-            {"id": "def456", "message": "添加测试"}
-        ]
+        commits = [{"id": "abc123", "message": "修复bug"}, {"id": "def456", "message": "添加测试"}]
 
         entity = MergeRequestReviewEntity(
             project_name="test-project",
@@ -166,7 +148,7 @@ class TestMergeRequestReviewEntity:
             url_slug="mr-1",
             webhook_data={},
             additions=100,
-            deletions=50
+            deletions=50,
         )
 
         assert entity.project_name == "test-project"
@@ -185,11 +167,7 @@ class TestMergeRequestReviewEntity:
 
     def test_merge_request_commit_messages_property(self):
         """测试 MergeRequestReviewEntity commit_messages 属性"""
-        commits = [
-            {"message": "  修复登录bug  "},
-            {"message": "  添加单元测试  "},
-            {"message": "  更新文档  "}
-        ]
+        commits = [{"message": "  修复登录bug  "}, {"message": "  添加单元测试  "}, {"message": "  更新文档  "}]
 
         entity = MergeRequestReviewEntity(
             project_name="test",
@@ -204,7 +182,7 @@ class TestMergeRequestReviewEntity:
             url_slug="",
             webhook_data={},
             additions=0,
-            deletions=0
+            deletions=0,
         )
 
         # 应该用分号连接，并去除首尾空格
@@ -226,7 +204,7 @@ class TestMergeRequestReviewEntity:
             url_slug="",
             webhook_data={},
             additions=0,
-            deletions=0
+            deletions=0,
         )
 
         assert entity.commit_messages == ""
@@ -251,7 +229,7 @@ class TestPushReviewEntity:
             webhook_data={},
             additions=200,
             deletions=30,
-            url="https://example.com/commit/abc123"
+            url="https://example.com/commit/abc123",
         )
 
         assert entity.project_name == "test-project"
@@ -280,17 +258,14 @@ class TestPushReviewEntity:
             url_slug="",
             webhook_data={},
             additions=0,
-            deletions=0
+            deletions=0,
         )
 
         assert entity.url == ""
 
     def test_push_review_commit_messages_property(self):
         """测试 PushReviewEntity commit_messages 属性"""
-        commits = [
-            {"message": "feat: 添加新功能"},
-            {"message": "fix: 修复bug"}
-        ]
+        commits = [{"message": "feat: 添加新功能"}, {"message": "fix: 修复bug"}]
 
         entity = PushReviewEntity(
             project_name="test",
@@ -303,7 +278,7 @@ class TestPushReviewEntity:
             url_slug="",
             webhook_data={},
             additions=0,
-            deletions=0
+            deletions=0,
         )
 
         assert entity.commit_messages == "feat: 添加新功能; fix: 修复bug"
@@ -332,7 +307,7 @@ class TestProjectEntity:
             architecture="monolith",
             custom_system_prompt="自定义系统提示",
             custom_user_prompt="自定义用户提示",
-            use_custom_prompt=True
+            use_custom_prompt=True,
         )
 
         assert entity.id == 1
@@ -382,11 +357,7 @@ class TestProjectEntity:
     def test_project_entity_to_dict(self):
         """测试 ProjectEntity to_dict 方法"""
         entity = ProjectEntity(
-            id=1,
-            name="test",
-            url="https://example.com",
-            language="python",
-            architecture="microservice"
+            id=1, name="test", url="https://example.com", language="python", architecture="microservice"
         )
 
         result = entity.to_dict()
@@ -407,7 +378,7 @@ class TestProjectEntity:
             "language": "python",
             "architecture": "monolith",
             "use_custom_prompt": True,
-            "developers": ["user1", "user2"]
+            "developers": ["user1", "user2"],
         }
 
         entity = ProjectEntity.from_dict(data)
@@ -450,7 +421,7 @@ class TestUserEntity:
             created_at=1234567890,
             updated_at=1234567890,
             last_login_at=1234567890,
-            id=1
+            id=1,
         )
 
         assert entity.username == "testuser"
@@ -467,10 +438,7 @@ class TestUserEntity:
 
     def test_user_entity_defaults(self):
         """测试 UserEntity 默认值"""
-        entity = UserEntity(
-            username="testuser",
-            password_hash="hash"
-        )
+        entity = UserEntity(username="testuser", password_hash="hash")
 
         assert entity.username == "testuser"
         assert entity.password_hash == "hash"
@@ -497,7 +465,7 @@ class TestProjectMemberEntity:
             access_level=40,
             source="gitlab",
             synced_at=1234567890,
-            id=100
+            id=100,
         )
 
         assert entity.project_id == 1
@@ -510,11 +478,7 @@ class TestProjectMemberEntity:
 
     def test_project_member_entity_defaults(self):
         """测试 ProjectMemberEntity 默认值"""
-        entity = ProjectMemberEntity(
-            project_id=1,
-            user_id=10,
-            username="testuser"
-        )
+        entity = ProjectMemberEntity(project_id=1, user_id=10, username="testuser")
 
         assert entity.project_id == 1
         assert entity.user_id == 10

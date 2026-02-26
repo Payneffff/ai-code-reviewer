@@ -4,6 +4,7 @@
 
 检查服务器的模块化结构是否正确配置。
 """
+
 import os
 import socket
 import sys
@@ -163,11 +164,7 @@ def check_environment():
         value = os.environ.get(var)
         if value:
             # 隐藏敏感信息
-            display_value = (
-                "*" * 8
-                if "PASSWORD" in var or "TOKEN" in var or "KEY" in var
-                else value
-            )
+            display_value = "*" * 8 if "PASSWORD" in var or "TOKEN" in var or "KEY" in var else value
             print(f"  ✓ {var} = {display_value}")
         else:
             print(f"  ⚠ {var} 未设置（将使用默认值）")
@@ -201,11 +198,7 @@ def check_server():
 
         routes_dir = "routes"
         if os.path.exists(routes_dir):
-            route_files = [
-                f
-                for f in os.listdir(routes_dir)
-                if f.endswith(".py") and f != "__init__.py"
-            ]
+            route_files = [f for f in os.listdir(routes_dir) if f.endswith(".py") and f != "__init__.py"]
             checks.append(
                 (
                     len(route_files) > 0,

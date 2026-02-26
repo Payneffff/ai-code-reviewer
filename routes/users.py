@@ -186,7 +186,9 @@ async def get_users(
         user_service = get_user_service()
         offset = (page - 1) * page_size
 
-        df, total = await user_service.db.get_all_users(limit=page_size, offset=offset, include_inactive=include_inactive)
+        df, total = await user_service.db.get_all_users(
+            limit=page_size, offset=offset, include_inactive=include_inactive
+        )
 
         users = [dict(row) for _, row in df.iterrows()]
 
@@ -289,7 +291,9 @@ async def reset_user_password(user_id: int, current_user: dict[str, Any] = Depen
 
 
 @router.put("/api/users/me/password", summary="修改自己的密码")
-async def change_my_password(request: ChangePasswordRequest, current_user: dict[str, Any] = Depends(get_current_user_async)):
+async def change_my_password(
+    request: ChangePasswordRequest, current_user: dict[str, Any] = Depends(get_current_user_async)
+):
     """
     修改当前用户的密码
 

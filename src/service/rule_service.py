@@ -5,7 +5,6 @@ Custom Review Rule Management Service
 
 import fnmatch
 import json
-from typing import Any
 
 from jinja2 import Template
 
@@ -19,7 +18,7 @@ class RuleService:
     def __init__(self):
         self.db = DatabaseFactory.create_database()
 
-    async def get_active_rules(self, project_id: int | None = None, file_path: str = '') -> list[dict]:
+    async def get_active_rules(self, project_id: int | None = None, file_path: str = "") -> list[dict]:
         """
         获取适用于特定项目和文件的活动规则
 
@@ -32,18 +31,12 @@ class RuleService:
         """
         try:
             # 1. 获取全局规则（同步调用）
-            global_rules = self.db.get_review_rules(
-                project_id=None,
-                enabled=True
-            )
+            global_rules = self.db.get_review_rules(project_id=None, enabled=True)
 
             # 2. 获取项目特定规则
             project_rules = []
             if project_id is not None:
-                project_rules = self.db.get_review_rules(
-                    project_id=project_id,
-                    enabled=True
-                )
+                project_rules = self.db.get_review_rules(project_id=project_id, enabled=True)
 
             # 3. 合并规则
             all_rules = global_rules + project_rules
@@ -51,7 +44,7 @@ class RuleService:
             # 4. 根据文件路径过滤
             matched_rules = []
             for rule in all_rules:
-                file_patterns = self.db.get_rule_file_patterns(rule['id'])
+                file_patterns = self.db.get_rule_file_patterns(rule["id"])
 
                 # 如果没有指定文件模式，默认匹配所有文件
                 if not file_patterns:
@@ -60,12 +53,12 @@ class RuleService:
 
                 # 检查文件路径是否匹配任何模式
                 for pattern in file_patterns:
-                    if fnmatch.fnmatch(file_path, pattern) or fnmatch.fnmatch(file_path, '*' + pattern):
+                    if fnmatch.fnmatch(file_path, pattern) or fnmatch.fnmatch(file_path, "*" + pattern):
                         matched_rules.append(rule)
                         break
 
             # 5. 按优先级排序（数字越大优先级越高）
-            matched_rules.sort(key=lambda r: r.get('priority', 0), reverse=True)
+            matched_rules.sort(key=lambda r: r.get("priority", 0), reverse=True)
 
             return matched_rules
 
@@ -92,7 +85,7 @@ class RuleService:
             rendered_prompts = []
             for rule in rules:
                 try:
-                    template = Template(rule['prompt_template'])
+                    template = Template(rule["prompt_template"])
                     rendered = template.render(**context)
                     rendered_prompts.append(f"**{rule['name']}**\n{rendered}")
                 except Exception as e:
@@ -122,18 +115,18 @@ class RuleService:
 
             # 合并所有文本内容用于关键词匹配
             all_text = ""
-            if 'diffs_text' in context:
-                all_text += context['diffs_text'] + " "
-            if 'commits_text' in context:
-                all_text += context['commits_text']
-            if 'file_path' in context:
-                all_text += " " + context['file_path']
+            if "diffs_text" in context:
+                all_text += context["diffs_text"] + " "
+            if "commits_text" in context:
+                all_text += context["commits_text"]
+            if "file_path" in context:
+                all_text += " " + context["file_path"]
 
             all_text_lower = all_text.lower()
 
             for rule in rules:
                 # 检查关键词
-                keywords_json = rule.get('keywords', '[]')
+                keywords_json = rule.get("keywords", "[]")
                 keywords = json.loads(keywords_json) if isinstance(keywords_json, str) else keywords_json
 
                 if not keywords:

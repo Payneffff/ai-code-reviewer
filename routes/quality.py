@@ -347,4 +347,3 @@ async def get_top_files(days: int = 30, limit: int = 10, project_id: int | None 
     except Exception as e:
         logger.error(f"获取Top问题文件失败: {e}")
         raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
-

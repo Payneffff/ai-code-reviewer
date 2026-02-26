@@ -80,6 +80,7 @@ async def lifespan(app: FastAPI):
     # 启动审查队列
     try:
         from src.service.review_queue import review_queue
+
         review_queue.start()
         logger.info("审查队列已启动")
     except Exception as e:
@@ -104,6 +105,7 @@ async def lifespan(app: FastAPI):
     # 关闭 Redis 连接
     try:
         from src.utils.redis_client import RedisClientManager
+
         RedisClientManager.close()
     except Exception as e:
         logger.warning(f"关闭 Redis 连接失败: {e}")
@@ -111,6 +113,7 @@ async def lifespan(app: FastAPI):
     # 停止审查队列
     try:
         from src.service.review_queue import review_queue
+
         review_queue.stop()
         logger.info("审查队列已停止")
     except Exception as e:
@@ -150,9 +153,7 @@ def create_app():
                 if content_length > max_size:
                     return JSONResponse(
                         status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-                        content={
-                            "error": f"Request entity too large (max {max_request_size} MB)"
-                        },
+                        content={"error": f"Request entity too large (max {max_request_size} MB)"},
                     )
         response = await call_next(request)
         return response
@@ -173,9 +174,7 @@ def create_app():
 
     # 全局异常处理器
     @app.exception_handler(RequestValidationError)
-    async def validation_exception_handler(
-        request: Request, exc: RequestValidationError
-    ):
+    async def validation_exception_handler(request: Request, exc: RequestValidationError):
         """请求验证异常处理"""
         logger.warning(f"请求验证失败: {exc.errors()}")
         return JSONResponse(
@@ -184,7 +183,7 @@ def create_app():
                 "data": None,
                 "status": ExceptionStatus.FAIL.value,
                 "message": "请求参数验证失败",
-                "details": exc.errors()
+                "details": exc.errors(),
             },
         )
 
@@ -193,8 +192,8 @@ def create_app():
         """APIException 全局处理器"""
         # 安全地访问 error_code 的属性
         error_code_obj = exc.error_code
-        error_message = getattr(error_code_obj, 'message', str(error_code_obj))
-        error_code_value = getattr(error_code_obj, 'code', str(error_code_obj))
+        error_message = getattr(error_code_obj, "message", str(error_code_obj))
+        error_code_value = getattr(error_code_obj, "code", str(error_code_obj))
 
         logger.error(f"APIException: {error_message}")
         return JSONResponse(
@@ -203,7 +202,7 @@ def create_app():
                 "data": None,
                 "status": ExceptionStatus.FAIL.value,
                 "message": error_message,
-                "error_code": error_code_value
+                "error_code": error_code_value,
             },
         )
 
@@ -224,7 +223,7 @@ def create_app():
             content={
                 "data": None,
                 "status": ExceptionStatus.FAIL.value,
-                "message": str(exc) if os.environ.get("DEBUG") else "内部服务器错误"
+                "message": str(exc) if os.environ.get("DEBUG") else "内部服务器错误",
             },
         )
 

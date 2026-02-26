@@ -107,7 +107,7 @@ class TestTokenTruncation:
         truncated = truncate_text_by_tokens(text, max_tokens=50)
 
         # 应该在句子边界截断
-        assert truncated.rstrip().endswith('.') or truncated.rstrip().endswith('。')
+        assert truncated.rstrip().endswith(".") or truncated.rstrip().endswith("。")
 
     def test_truncate_empty_string(self):
         """测试截断空字符串"""

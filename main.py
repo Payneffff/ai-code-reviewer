@@ -10,6 +10,7 @@ AI Code Reviewer 主启动脚本 (FastAPI)
 环境变量：
     SERVER_PORT=5001  服务端口
 """
+
 import os
 import socket
 import sys

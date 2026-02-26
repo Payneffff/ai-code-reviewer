@@ -230,6 +230,7 @@ def get_review_cache() -> ReviewCache:
         # 尝试从 RedisClientManager 获取客户端
         try:
             from src.utils.redis_client import get_redis_client
+
             _redis_client = get_redis_client()
         except ImportError:
             _redis_client = None

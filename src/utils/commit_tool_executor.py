@@ -111,7 +111,7 @@ class CommitToolExecutor:
             try:
                 dt = datetime.fromisoformat(created_at.replace("Z", "+00:00"))
                 time_str = dt.strftime("%Y-%m-%d %H:%M:%S")
-            except:
+            except (ValueError, TypeError):
                 time_str = created_at
 
             # 截断过长的消息

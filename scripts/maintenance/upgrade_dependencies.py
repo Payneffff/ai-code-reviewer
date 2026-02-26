@@ -12,11 +12,12 @@ from pathlib import Path
 
 class Colors:
     """ANSI 颜色代码"""
-    RED = '\033[0;31m'
-    GREEN = '\033[0;32m'
-    YELLOW = '\033[1;33m'
-    BLUE = '\033[0;34m'
-    NC = '\033[0m'  # No Color
+
+    RED = "\033[0;31m"
+    GREEN = "\033[0;32m"
+    YELLOW = "\033[1;33m"
+    BLUE = "\033[0;34m"
+    NC = "\033[0m"  # No Color
 
 
 def print_header(text: str):
@@ -50,12 +51,7 @@ def run_command(cmd: list, description: str) -> bool:
     """运行命令"""
     print(f"🔄 {description}...")
     try:
-        subprocess.run(
-            cmd,
-            check=True,
-            capture_output=True,
-            text=True
-        )
+        subprocess.run(cmd, check=True, capture_output=True, text=True)
         print_success(f"{description} 完成")
         return True
     except subprocess.CalledProcessError as e:
@@ -91,12 +87,7 @@ def check_uv_installed() -> bool:
     print_header("检查 uv 包管理器")
 
     try:
-        result = subprocess.run(
-            ["uv", "--version"],
-            capture_output=True,
-            text=True,
-            check=True
-        )
+        result = subprocess.run(["uv", "--version"], capture_output=True, text=True, check=True)
         version = result.stdout.strip()
         print_success(f"uv 已安装: {version}")
         return True
@@ -104,7 +95,7 @@ def check_uv_installed() -> bool:
         print_error("uv 未安装！")
         print("\n请安装 uv 包管理器：")
         print("  Windows (PowerShell):")
-        print("    powershell -ExecutionPolicy ByPass -c \"irm https://astral.sh/uv/install.ps1 | iex\"")
+        print('    powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"')
         print("  Linux/macOS:")
         print("    curl -LsSf https://astral.sh/uv/install.sh | sh")
         return False
@@ -116,16 +107,13 @@ def backup_dependencies():
 
     if Path("uv.lock").exists():
         import shutil
+
         shutil.copy("uv.lock", "uv.lock.backup")
         print_success("已备份到 uv.lock.backup")
     else:
         # 生成当前的依赖列表
         print_info("生成依赖快照...")
-        subprocess.run(
-            ["uv", "freeze"],
-            stdout=open("uv.lock.backup", "w"),
-            check=False
-        )
+        subprocess.run(["uv", "freeze"], stdout=open("uv.lock.backup", "w"), check=False)
         print_success("已保存当前依赖到 uv.lock.backup")
 
 
@@ -135,10 +123,7 @@ def upgrade_dependencies():
 
     print("📦 这可能需要几分钟时间，请耐心等待...\n")
 
-    return run_command(
-        ["uv", "sync", "--upgrade"],
-        "升级依赖"
-    )
+    return run_command(["uv", "sync", "--upgrade"], "升级依赖")
 
 
 def verify_dependencies():
@@ -146,18 +131,18 @@ def verify_dependencies():
     print_header("验证关键依赖")
 
     packages = {
-        'fastapi': '0.128.4',
-        'uvicorn': '0.40.0',
-        'openai': '2.17.0',
-        'pandas': '3.0.0',
-        'python-gitlab': '8.0.0'
+        "fastapi": "0.128.4",
+        "uvicorn": "0.40.0",
+        "openai": "2.17.0",
+        "pandas": "3.0.0",
+        "python-gitlab": "8.0.0",
     }
 
     all_ok = True
     for pkg, _min_version in packages.items():
         try:
-            mod = __import__(pkg.replace('-', '_'))
-            version = getattr(mod, '__version__', 'unknown')
+            mod = __import__(pkg.replace("-", "_"))
+            version = getattr(mod, "__version__", "unknown")
             print_success(f"{pkg}: {version}")
         except ImportError:
             print_error(f"{pkg}: 导入失败")
@@ -211,5 +196,5 @@ def main():
     return 0
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     sys.exit(main())

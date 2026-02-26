@@ -12,15 +12,15 @@ from pathlib import Path
 
 # 颜色输出
 class Colors:
-    HEADER = '\033[95m'
-    OKBLUE = '\033[94m'
-    OKCYAN = '\033[96m'
-    OKGREEN = '\033[92m'
-    WARNING = '\033[93m'
-    FAIL = '\033[91m'
-    ENDC = '\033[0m'
-    BOLD = '\033[1m'
-    UNDERLINE = '\033[4m'
+    HEADER = "\033[95m"
+    OKBLUE = "\033[94m"
+    OKCYAN = "\033[96m"
+    OKGREEN = "\033[92m"
+    WARNING = "\033[93m"
+    FAIL = "\033[91m"
+    ENDC = "\033[0m"
+    BOLD = "\033[1m"
+    UNDERLINE = "\033[4m"
 
 
 def print_header(text):
@@ -54,7 +54,7 @@ def run_command(command, description):
             shell=True,
             capture_output=True,
             text=True,
-            timeout=300  # 5分钟超时
+            timeout=300,  # 5分钟超时
         )
 
         elapsed = time.time() - start_time
@@ -87,26 +87,18 @@ def main():
 
     # 测试套件列表
     test_suites = [
-        {
-            "name": "后端单元测试",
-            "command": "pytest tests/ -v --tb=short",
-            "description": "运行后端单元测试"
-        },
+        {"name": "后端单元测试", "command": "pytest tests/ -v --tb=short", "description": "运行后端单元测试"},
         {
             "name": "后端API路由测试",
             "command": "pytest tests/test_api_routes.py -v --tb=short",
-            "description": "运行API路由集成测试"
+            "description": "运行API路由集成测试",
         },
-        {
-            "name": "前端单元测试",
-            "command": "cd web && npm test",
-            "description": "运行前端组件测试"
-        },
+        {"name": "前端单元测试", "command": "cd web && npm test", "description": "运行前端组件测试"},
         {
             "name": "前端覆盖率测试",
             "command": "cd web && npm run test:coverage",
-            "description": "运行前端测试并生成覆盖率报告"
-        }
+            "description": "运行前端测试并生成覆盖率报告",
+        },
     ]
 
     print_info(f"找到 {len(test_suites)} 个测试套件")
@@ -115,19 +107,13 @@ def main():
     # 运行所有测试
     results = []
     for suite in test_suites:
-        success, output = run_command(
-            suite["command"],
-            suite["description"]
-        )
-        results.append({
-            "name": suite["name"],
-            "success": success
-        })
+        success, output = run_command(suite["command"], suite["description"])
+        results.append({"name": suite["name"], "success": success})
 
         # 如果测试失败，询问是否继续
         if not success:
             response = input("是否继续运行剩余测试? (y/n): ").strip().lower()
-            if response != 'y':
+            if response != "y":
                 print_warning("测试被用户中断")
                 break
 
@@ -151,7 +137,7 @@ def main():
     print(f"  总计: {total}")
     print(f"{Colors.OKGREEN}  通过: {passed}{Colors.ENDC}")
     print(f"{Colors.FAIL}  失败: {failed}{Colors.ENDC}")
-    print(f"  通过率: {(passed/total*100):.1f}%")
+    print(f"  通过率: {(passed / total * 100):.1f}%")
     print()
 
     # 返回退出码

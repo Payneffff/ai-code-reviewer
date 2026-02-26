@@ -253,7 +253,9 @@ async def get_project_reviews(
 
 @router.put("/api/projects/{project_id}/config", summary="更新项目配置")
 async def update_project_config(
-    project_id: int, request_data: UpdateProjectConfigRequest, current_user: dict[str, Any] = Depends(get_current_user_async)
+    project_id: int,
+    request_data: UpdateProjectConfigRequest,
+    current_user: dict[str, Any] = Depends(get_current_user_async),
 ):
     """更新项目配置（语言、架构等）
 

@@ -3,7 +3,6 @@
 测试审查路由
 """
 
-
 import pytest
 from fastapi.testclient import TestClient
 
@@ -23,10 +22,7 @@ class TestReviewRoutes:
     def mock_auth_token(self, client):
         """获取认证 token"""
         # 登录获取 token
-        response = client.post("/api/auth/login", json={
-            "username": "admin",
-            "password": "admin123"
-        })
+        response = client.post("/api/auth/login", json={"username": "admin", "password": "admin123"})
 
         if response.status_code == 200:
             data = response.json()
@@ -46,10 +42,7 @@ class TestReviewRoutes:
         if not mock_auth_token:
             pytest.skip("No auth token available")
 
-        response = client.get(
-            "/api/review/logs",
-            headers={"Authorization": f"Bearer {mock_auth_token}"}
-        )
+        response = client.get("/api/review/logs", headers={"Authorization": f"Bearer {mock_auth_token}"})
 
         # 应该返回 200 或 404（没有数据）
         assert response.status_code in [200, 404]
@@ -71,14 +64,10 @@ class TestReviewRoutes:
             "author": "testuser",
             "review_status": "completed",
             "page": 1,
-            "page_size": 10
+            "page_size": 10,
         }
 
-        response = client.get(
-            "/api/review/logs",
-            params=params,
-            headers={"Authorization": f"Bearer {mock_auth_token}"}
-        )
+        response = client.get("/api/review/logs", params=params, headers={"Authorization": f"Bearer {mock_auth_token}"})
 
         assert response.status_code in [200, 404]
 
@@ -87,10 +76,7 @@ class TestReviewRoutes:
         if not mock_auth_token:
             pytest.skip("No auth token available")
 
-        response = client.get(
-            "/api/review/logs/1",
-            headers={"Authorization": f"Bearer {mock_auth_token}"}
-        )
+        response = client.get("/api/review/logs/1", headers={"Authorization": f"Bearer {mock_auth_token}"})
 
         assert response.status_code in [200, 404]
 
@@ -102,7 +88,7 @@ class TestReviewRoutes:
         response = client.patch(
             "/api/review/logs/1/status",
             json={"review_status": "approved"},
-            headers={"Authorization": f"Bearer {mock_auth_token}"}
+            headers={"Authorization": f"Bearer {mock_auth_token}"},
         )
 
         assert response.status_code in [200, 404]
@@ -160,8 +146,8 @@ class TestReviewRoutesEdgeCases:
             "/api/review/logs",
             params={
                 "start_time": "2024-01-01",
-                "end_time": "2023-01-01"  # 结束早于开始
-            }
+                "end_time": "2023-01-01",  # 结束早于开始
+            },
         )
         assert response.status_code in [400, 422]
 
@@ -178,10 +164,7 @@ class TestReviewAPIResponseFormat:
     @pytest.fixture
     def mock_auth_token(self, client):
         """获取认证 token"""
-        response = client.post("/api/auth/login", json={
-            "username": "admin",
-            "password": "admin123"
-        })
+        response = client.post("/api/auth/login", json={"username": "admin", "password": "admin123"})
 
         if response.status_code == 200:
             data = response.json()
@@ -193,10 +176,7 @@ class TestReviewAPIResponseFormat:
         if not mock_auth_token:
             pytest.skip("No auth token available")
 
-        response = client.get(
-            "/api/review/logs",
-            headers={"Authorization": f"Bearer {mock_auth_token}"}
-        )
+        response = client.get("/api/review/logs", headers={"Authorization": f"Bearer {mock_auth_token}"})
 
         if response.status_code == 200:
             data = response.json()
@@ -227,16 +207,13 @@ class TestReviewFilterAPI:
     @pytest.fixture
     def mock_user(self, client):
         """模拟登录用户"""
-        response = client.post("/api/users/login", json={
-            "username": "admin",
-            "password": "admin123"
-        })
+        response = client.post("/api/users/login", json={"username": "admin", "password": "admin123"})
         if response.status_code == 200:
             data = response.json()
             return {
                 "username": "admin",
                 "user_id": data.get("data", {}).get("user_id", 1),
-                "token": data.get("data", {}).get("token", "")
+                "token": data.get("data", {}).get("token", ""),
             }
         return {"username": "admin", "user_id": 1}
 
@@ -250,15 +227,19 @@ class TestReviewFilterAPI:
         token = mock_user.get("token", "")
         headers = {"Authorization": f"Bearer {token}"}
 
-        response = client.get("/api/reviews/filter", headers=headers, params={
-            "type": "merge",
-            "start_date": "2024-01-01",
-            "end_date": "2024-12-31",
-            "sort_by": "created_at",
-            "sort_order": "desc",
-            "page": 1,
-            "page_size": 20
-        })
+        response = client.get(
+            "/api/reviews/filter",
+            headers=headers,
+            params={
+                "type": "merge",
+                "start_date": "2024-01-01",
+                "end_date": "2024-12-31",
+                "sort_by": "created_at",
+                "sort_order": "desc",
+                "page": 1,
+                "page_size": 20,
+            },
+        )
 
         assert response.status_code in [200, 404]
         if response.status_code == 200:
@@ -279,32 +260,24 @@ class TestBatchOperationsAPI:
     @pytest.fixture
     def mock_user(self, client):
         """模拟登录用户"""
-        response = client.post("/api/users/login", json={
-            "username": "admin",
-            "password": "admin123"
-        })
+        response = client.post("/api/users/login", json={"username": "admin", "password": "admin123"})
         if response.status_code == 200:
             data = response.json()
             return {
                 "username": "admin",
                 "user_id": data.get("data", {}).get("user_id", 1),
-                "token": data.get("data", {}).get("token", "")
+                "token": data.get("data", {}).get("token", ""),
             }
         return {"username": "admin", "user_id": 1}
 
     def test_batch_recheck_requires_auth(self, client):
         """测试批量重新审查需要认证"""
-        response = client.post("/api/batch/recheck", json={
-            "review_ids": [1, 2, 3]
-        })
+        response = client.post("/api/batch/recheck", json={"review_ids": [1, 2, 3]})
         assert response.status_code == 401
 
     def test_batch_export_requires_auth(self, client):
         """测试批量导出需要认证"""
-        response = client.post("/api/batch/export", json={
-            "review_ids": [1, 2],
-            "format": "markdown"
-        })
+        response = client.post("/api/batch/export", json={"review_ids": [1, 2], "format": "markdown"})
         assert response.status_code == 401
 
     def test_batch_recheck_basic(self, client, mock_user):
@@ -312,9 +285,7 @@ class TestBatchOperationsAPI:
         token = mock_user.get("token", "")
         headers = {"Authorization": f"Bearer {token}"}
 
-        response = client.post("/api/batch/recheck", headers=headers, json={
-            "review_ids": [1, 2, 3]
-        })
+        response = client.post("/api/batch/recheck", headers=headers, json={"review_ids": [1, 2, 3]})
 
         assert response.status_code in [200, 404]
         if response.status_code == 200:
