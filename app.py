@@ -3,6 +3,7 @@ FastAPI 应用初始化和配置模块
 """
 
 import os
+import uuid
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 
@@ -12,8 +13,39 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from src.utils.log import logger
+from src.utils.log import logger, set_request_id, set_user_id
 from src.utils.security import check_ip_whitelist
+
+
+# 日志上下文中间件
+async def logging_context_middleware(request: Request, call_next: Callable):
+    """为每个请求设置日志上下文（请求ID、用户ID）"""
+    request_id = request.headers.get("X-Request-ID", str(uuid.uuid4()))
+    set_request_id(request_id)
+
+    user_id = None
+    auth_header = request.headers.get("Authorization", "")
+    if auth_header.startswith("Bearer "):
+        try:
+            from dependencies import get_current_user_id
+
+            token = auth_header.replace("Bearer ", "")
+            user_id = get_current_user_id(token)
+            if user_id:
+                set_user_id(str(user_id))
+        except Exception:
+            pass
+
+    logger.info(f"请求开始: {request.method} {request.url.path}")
+
+    try:
+        response = await call_next(request)
+        response.headers["X-Request-ID"] = request_id
+        logger.info(f"请求完成: {request.method} {request.url.path} - {response.status_code}")
+        return response
+    finally:
+        set_request_id(None)
+        set_user_id(None)
 
 
 # IP 白名单中间件
@@ -180,6 +212,9 @@ def create_app():
                     )
         response = await call_next(request)
         return response
+
+    # 注册日志上下文中间件
+    app.middleware("http")(logging_context_middleware)
 
     # 注册 IP 白名单中间件
     app.middleware("http")(ip_whitelist_middleware)

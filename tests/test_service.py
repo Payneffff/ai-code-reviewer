@@ -233,48 +233,64 @@ class TestProjectService:
         mock_db.get_project_stats.assert_called_once_with(1)
 
 
-class TestPriorityQueue:
-    """PriorityQueue 测试 - 这些测试需要更新以匹配实际实现"""
+class TestReviewServiceEdgeCases:
+    """测试审查服务边界情况"""
 
-    @pytest.mark.skip(reason="PriorityReviewQueue 不使用 DatabaseFactory，需要重构测试")
-    def test_queue_service_init(self):
-        """测试队列服务初始化 - 待重构"""
-        pass
+    @patch("src.service.review_service.DatabaseFactory")
+    @pytest.mark.asyncio
+    async def test_get_empty_review_logs(self, mock_db_factory):
+        """测试获取空的审查日志"""
+        import pandas as pd
 
-    @pytest.mark.skip(reason="PriorityReviewQueue 不使用 DatabaseFactory，需要重构测试")
-    def test_enqueue_review(self):
-        """测试入队 - 待重构"""
-        pass
+        mock_db = Mock()
+        mock_db.get_mr_review_logs = AsyncMock(return_value=(pd.DataFrame(), 0))
+        mock_db_factory.create_database.return_value = mock_db
 
-    @pytest.mark.skip(reason="PriorityReviewQueue 不使用 DatabaseFactory，需要重构测试")
-    def test_dequeue_review(self):
-        """测试出队 - 待重构"""
-        pass
+        service = ReviewService()
+        df, total = await service.get_mr_review_logs()
 
-    @pytest.mark.skip(reason="PriorityReviewQueue 不使用 DatabaseFactory，需要重构测试")
-    def test_dequeue_empty_queue(self):
-        """测试空队列出队 - 待重构"""
-        pass
+        assert len(df) == 0
+        assert total == 0
 
+    @patch("src.service.review_service.DatabaseFactory")
+    @pytest.mark.asyncio
+    async def test_get_review_with_date_range(self, mock_db_factory):
+        """测试按日期范围获取审查"""
+        import pandas as pd
 
-class TestPriorityQueueLegacy:
-    """旧的 PriorityQueue 测试 - PriorityQueue 类不存在，测试待重写"""
+        mock_db = Mock()
+        mock_db.get_mr_review_logs = AsyncMock(return_value=(pd.DataFrame(), 0))
+        mock_db_factory.create_database.return_value = mock_db
 
-    @pytest.mark.skip(reason="PriorityQueue 类不存在，实际为 PriorityReviewQueue，测试需重写")
-    def test_queue_service_init(self):
-        pass
+        service = ReviewService()
 
-    @pytest.mark.skip(reason="PriorityQueue 类不存在，实际为 PriorityReviewQueue，测试需重写")
-    def test_enqueue_review(self):
-        pass
+        start_time = 1704067200
+        end_time = 1706745600
 
-    @pytest.mark.skip(reason="PriorityQueue 类不存在，实际为 PriorityReviewQueue，测试需重写")
-    def test_dequeue_review(self):
-        pass
+        df, total = await service.get_mr_review_logs(updated_at_gte=start_time, updated_at_lte=end_time)
 
-    @pytest.mark.skip(reason="PriorityQueue 类不存在，实际为 PriorityReviewQueue，测试需重写")
-    def test_dequeue_empty_queue(self):
-        pass
+        assert isinstance(df, pd.DataFrame)
+
+    @patch("src.service.review_service.DatabaseFactory")
+    @pytest.mark.asyncio
+    async def test_filter_review_logs(self, mock_db_factory):
+        """测试筛选审查日志"""
+        import pandas as pd
+
+        mock_db = Mock()
+        mock_db.get_mr_review_logs = AsyncMock(return_value=(pd.DataFrame(), 0))
+        mock_db_factory.create_database.return_value = mock_db
+
+        service = ReviewService()
+
+        df, total = await service.get_mr_review_logs(project_names=["test-project"])
+        assert isinstance(df, pd.DataFrame)
+
+        df, total = await service.get_mr_review_logs(authors=["testuser"])
+        assert isinstance(df, pd.DataFrame)
+
+        df, total = await service.get_mr_review_logs(status="completed")
+        assert isinstance(df, pd.DataFrame)
 
 
 if __name__ == "__main__":

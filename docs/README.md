@@ -31,11 +31,6 @@
 - `create_mysql_database.py` - 创建 MySQL 数据库
 - `generate_secrets.py` - 生成安全密钥
 
-### 测试 ([scripts/test/](../scripts/test/))
-- `test_dependencies.py` - 依赖兼容性测试
-- `test_security.py` - 安全配置测试
-- `full_functionality_test.py` - 全面功能测试
-
 ### 维护 ([scripts/maintenance/](../scripts/maintenance/))
 - `upgrade_dependencies.py` - Python 依赖升级（使用 uv）
 

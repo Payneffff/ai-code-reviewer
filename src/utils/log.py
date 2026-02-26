@@ -1,52 +1,326 @@
+"""
+Structured Logging System
+结构化日志系统 - 支持开发/生产环境区分、日志轮转、JSON格式输出
+
+特性：
+- 结构化日志格式（JSON），包含时间戳、日志级别、模块名称、用户ID、请求ID等
+- 日志轮转机制，避免单个日志文件过大
+- 区分开发环境与生产环境的日志输出策略
+- 支持敏感信息脱敏
+"""
+
+import json
 import logging
 import os
+import sys
+from contextvars import ContextVar
+from datetime import datetime, timezone
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
+from typing import Any
+
+request_id_var: ContextVar[str | None] = ContextVar("request_id", default=None)
+user_id_var: ContextVar[str | None] = ContextVar("user_id", default=None)
 
 
-# 自定义 Logger 类，重写 warn 和 error 方法
-class CustomLogger(logging.Logger):
-    def warn(self, msg, *args, **kwargs):
-        # 在 warn 消息前添加 ⚠️
-        msg_with_emoji = f"⚠️ {msg}"
-        super().warning(msg_with_emoji, *args, **kwargs)  # 注意：warn 是 warning 的别名
-
-    def error(self, msg, *args, **kwargs):
-        # 在 error 消息前添加 ❌
-        msg_with_emoji = f"❌ {msg}"
-        super().error(msg_with_emoji, *args, **kwargs)
+def get_request_id() -> str | None:
+    return request_id_var.get()
 
 
-log_file = os.environ.get("LOG_FILE", "logs/app.log")
-# 兼容旧路径：如果路径中包含 log/app.log，自动转换为 logs/app.log
-if "log/app.log" in log_file and "logs/app.log" not in log_file:
-    log_file = log_file.replace("log/app.log", "logs/app.log")
-# 确保日志目录存在
-log_path = Path(log_file)
-log_path.parent.mkdir(parents=True, exist_ok=True)
-log_max_bytes = int(os.environ.get("LOG_MAX_BYTES", 10 * 1024 * 1024))  # 默认10MB
-log_backup_count = int(os.environ.get("LOG_BACKUP_COUNT", 5))  # 默认保留5个备份文件
-# 设置日志级别
-log_level = os.environ.get("LOG_LEVEL", "INFO")
-LOG_LEVEL = getattr(logging, log_level.upper(), logging.INFO)
-
-file_handler = RotatingFileHandler(
-    filename=log_file, mode="a", maxBytes=log_max_bytes, backupCount=log_backup_count, encoding="utf-8", delay=False
-)
-file_handler.setFormatter(
-    logging.Formatter("%(asctime)s - %(levelname)s - %(filename)s:%(funcName)s:%(lineno)d - %(message)s")
-)
-file_handler.setLevel(LOG_LEVEL)
-
-console_handler = logging.StreamHandler()
-console_handler.setFormatter(
-    logging.Formatter("%(asctime)s - %(levelname)s - %(filename)s:%(funcName)s:%(lineno)d - %(message)s")
-)
-console_handler.setLevel(LOG_LEVEL)
+def set_request_id(request_id: str | None) -> None:
+    request_id_var.set(request_id)
 
 
-# 使用自定义的 Logger 类
-logger = CustomLogger(__name__)
-logger.setLevel(LOG_LEVEL)  # 设置 Logger 的日志级别
-logger.addHandler(file_handler)
-logger.addHandler(console_handler)
+def get_user_id() -> str | None:
+    return user_id_var.get()
+
+
+def set_user_id(user_id: str | None) -> None:
+    user_id_var.set(user_id)
+
+
+class StructuredLogFormatter(logging.Formatter):
+    """结构化日志格式化器 - JSON 格式"""
+
+    SENSITIVE_FIELDS = {"password", "token", "secret", "key", "authorization", "credential"}
+
+    def __init__(self, include_extra: bool = True, mask_sensitive: bool = True):
+        super().__init__()
+        self.include_extra = include_extra
+        self.mask_sensitive = mask_sensitive
+
+    def _mask_sensitive(self, data: Any) -> Any:
+        if isinstance(data, dict):
+            masked = {}
+            for key, value in data.items():
+                if key.lower() in self.SENSITIVE_FIELDS:
+                    masked[key] = "***MASKED***"
+                else:
+                    masked[key] = self._mask_sensitive(value)
+            return masked
+        elif isinstance(data, list):
+            return [self._mask_sensitive(item) for item in data]
+        return data
+
+    def format(self, record: logging.LogRecord) -> str:
+        log_data = {
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "level": record.levelname,
+            "logger": record.name,
+            "module": record.module,
+            "function": record.funcName,
+            "line": record.lineno,
+            "message": record.getMessage(),
+        }
+
+        request_id = get_request_id()
+        if request_id:
+            log_data["request_id"] = request_id
+
+        user_id = get_user_id()
+        if user_id:
+            log_data["user_id"] = user_id
+
+        if record.exc_info:
+            log_data["exception"] = self.formatException(record.exc_info)
+
+        if self.include_extra and hasattr(record, "extra_data"):
+            extra = record.extra_data
+            if self.mask_sensitive:
+                extra = self._mask_sensitive(extra)
+            log_data["extra"] = extra
+
+        return json.dumps(log_data, ensure_ascii=False)
+
+
+class DevLogFormatter(logging.Formatter):
+    """开发环境日志格式化器 - 彩色可读格式"""
+
+    LEVEL_COLORS = {
+        "DEBUG": "\033[36m",
+        "INFO": "\033[32m",
+        "WARNING": "\033[33m",
+        "ERROR": "\033[31m",
+        "CRITICAL": "\033[35m",
+    }
+    RESET = "\033[0m"
+
+    def format(self, record: logging.LogRecord) -> str:
+        color = self.LEVEL_COLORS.get(record.levelname, "")
+        timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+        request_id = get_request_id()
+        user_id = get_user_id()
+
+        context_parts = []
+        if request_id:
+            context_parts.append(f"req={request_id[:8]}")
+        if user_id:
+            context_parts.append(f"user={user_id}")
+        context = f" [{', '.join(context_parts)}]" if context_parts else ""
+
+        base_msg = f"{timestamp} {color}{record.levelname:8}{self.RESET} {record.module}:{record.funcName}:{record.lineno}{context} - {record.getMessage()}"
+
+        if record.exc_info:
+            base_msg += f"\n{self.formatException(record.exc_info)}"
+
+        return base_msg
+
+
+class StructuredLogger(logging.Logger):
+    """结构化日志记录器"""
+
+    def _log_with_extra(
+        self,
+        level: int,
+        msg: str,
+        args: tuple,
+        exc_info=None,
+        extra_data: dict | None = None,
+        **kwargs,
+    ):
+        if extra_data:
+            extra = kwargs.get("extra", {})
+            extra["extra_data"] = extra_data
+            kwargs["extra"] = extra
+        super()._log(level, msg, args, exc_info=exc_info, **kwargs)
+
+    def info_with_data(self, msg: str, data: dict | None = None, **kwargs):
+        self._log_with_extra(logging.INFO, msg, (), extra_data=data, **kwargs)
+
+    def warning_with_data(self, msg: str, data: dict | None = None, **kwargs):
+        self._log_with_extra(logging.WARNING, msg, (), extra_data=data, **kwargs)
+
+    def error_with_data(self, msg: str, data: dict | None = None, exc_info=False, **kwargs):
+        self._log_with_extra(logging.ERROR, msg, (), exc_info=exc_info, extra_data=data, **kwargs)
+
+    def debug_with_data(self, msg: str, data: dict | None = None, **kwargs):
+        self._log_with_extra(logging.DEBUG, msg, (), extra_data=data, **kwargs)
+
+
+def get_log_level() -> int:
+    env_level = os.environ.get("LOG_LEVEL", "INFO").upper()
+    level_map = {
+        "DEBUG": logging.DEBUG,
+        "INFO": logging.INFO,
+        "WARNING": logging.WARNING,
+        "ERROR": logging.ERROR,
+        "CRITICAL": logging.CRITICAL,
+    }
+    return level_map.get(env_level, logging.INFO)
+
+
+def is_production() -> bool:
+    return os.environ.get("ENVIRONMENT", "development").lower() == "production"
+
+
+def setup_logging() -> StructuredLogger:
+    logging.setLoggerClass(StructuredLogger)
+
+    log_file = os.environ.get("LOG_FILE", "logs/app.log")
+    if "log/app.log" in log_file and "logs/app.log" not in log_file:
+        log_file = log_file.replace("log/app.log", "logs/app.log")
+
+    log_path = Path(log_file)
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+
+    log_level = get_log_level()
+    production = is_production()
+
+    log_max_bytes = int(os.environ.get("LOG_MAX_BYTES", 10 * 1024 * 1024))
+    log_backup_count = int(os.environ.get("LOG_BACKUP_COUNT", 5))
+
+    logger = logging.getLogger("ai_code_reviewer")
+    logger.setLevel(log_level)
+    logger.handlers.clear()
+
+    file_handler = RotatingFileHandler(
+        filename=log_file,
+        mode="a",
+        maxBytes=log_max_bytes,
+        backupCount=log_backup_count,
+        encoding="utf-8",
+    )
+
+    if production:
+        file_handler.setFormatter(StructuredLogFormatter())
+    else:
+        file_handler.setFormatter(StructuredLogFormatter())
+
+    file_handler.setLevel(log_level)
+    logger.addHandler(file_handler)
+
+    console_handler = logging.StreamHandler(sys.stdout)
+
+    if production:
+        console_handler.setLevel(logging.WARNING)
+        console_handler.setFormatter(StructuredLogFormatter())
+    else:
+        console_handler.setLevel(log_level)
+        console_handler.setFormatter(DevLogFormatter())
+
+    logger.addHandler(console_handler)
+
+    return logger
+
+
+def get_logger(name: str | None = None) -> StructuredLogger:
+    logger_name = f"ai_code_reviewer.{name}" if name else "ai_code_reviewer"
+    return logging.getLogger(logger_name)
+
+
+logger = setup_logging()
+
+
+class LogContext:
+    """日志上下文管理器"""
+
+    def __init__(self, request_id: str | None = None, user_id: str | None = None):
+        self.request_id = request_id
+        self.user_id = user_id
+        self._old_request_id = None
+        self._old_user_id = None
+
+    def __enter__(self):
+        if self.request_id is not None:
+            self._old_request_id = get_request_id()
+            set_request_id(self.request_id)
+        if self.user_id is not None:
+            self._old_user_id = get_user_id()
+            set_user_id(self.user_id)
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        if self._old_request_id is not None:
+            set_request_id(self._old_request_id)
+        elif self.request_id is not None:
+            set_request_id(None)
+
+        if self._old_user_id is not None:
+            set_user_id(self._old_user_id)
+        elif self.user_id is not None:
+            set_user_id(None)
+
+        return False
+
+
+def log_operation(operation: str, include_timing: bool = True):
+    """日志装饰器 - 记录操作开始和结束"""
+
+    def decorator(func):
+        import functools
+        import time
+
+        @functools.wraps(func)
+        async def async_wrapper(*args, **kwargs):
+            start_time = time.time()
+            logger.info(f"[{operation}] 开始执行")
+            try:
+                result = await func(*args, **kwargs)
+                duration = time.time() - start_time
+                if include_timing:
+                    logger.info(
+                        f"[{operation}] 执行完成", extra={"extra_data": {"duration_ms": round(duration * 1000, 2)}}
+                    )
+                else:
+                    logger.info(f"[{operation}] 执行完成")
+                return result
+            except Exception as e:
+                duration = time.time() - start_time
+                logger.error(
+                    f"[{operation}] 执行失败: {e}",
+                    exc_info=True,
+                    extra={"extra_data": {"duration_ms": round(duration * 1000, 2), "error_type": type(e).__name__}},
+                )
+                raise
+
+        @functools.wraps(func)
+        def sync_wrapper(*args, **kwargs):
+            start_time = time.time()
+            logger.info(f"[{operation}] 开始执行")
+            try:
+                result = func(*args, **kwargs)
+                duration = time.time() - start_time
+                if include_timing:
+                    logger.info(
+                        f"[{operation}] 执行完成", extra={"extra_data": {"duration_ms": round(duration * 1000, 2)}}
+                    )
+                else:
+                    logger.info(f"[{operation}] 执行完成")
+                return result
+            except Exception as e:
+                duration = time.time() - start_time
+                logger.error(
+                    f"[{operation}] 执行失败: {e}",
+                    exc_info=True,
+                    extra={"extra_data": {"duration_ms": round(duration * 1000, 2), "error_type": type(e).__name__}},
+                )
+                raise
+
+        import asyncio
+
+        if asyncio.iscoroutinefunction(func):
+            return async_wrapper
+        return sync_wrapper
+
+    return decorator
