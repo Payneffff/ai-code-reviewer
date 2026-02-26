@@ -9,7 +9,7 @@ from src.utils.log import logger
 
 def _parse_git_time(time_str: str, default_timestamp: int) -> int:
     """
-    解析 Git 平台（GitLab/GitHub/Gitea）时间字符串为 UTC 时间戳
+    解析 GitLab 时间字符串为 UTC 时间戳
 
     Args:
         time_str: 时间字符串，支持多种格式
@@ -25,14 +25,11 @@ def _parse_git_time(time_str: str, default_timestamp: int) -> int:
         return default_timestamp
 
     try:
-        # 尝试解析 ISO 8601 格式（带 Z 后缀）
         if "T" in time_str and ("Z" in time_str or time_str.count("-") >= 2):
-            # 移除 Z 后缀和毫秒
             clean_str = time_str.replace("Z", "").split(".")[0]
             dt = datetime.strptime(clean_str, "%Y-%m-%dT%H:%M:%S")
             return int(dt.replace(tzinfo=timezone.utc).timestamp())
         else:
-            # 尝试解析简单格式 'YYYY-MM-DD HH:MM:SS'
             dt = datetime.strptime(time_str, "%Y-%m-%d %H:%M:%S")
             return int(dt.replace(tzinfo=timezone.utc).timestamp())
     except (ValueError, AttributeError) as e:
@@ -57,7 +54,7 @@ class ProjectService:
 
         Args:
             webhook_data: Webhook 数据字典
-            platform: 平台类型 ('gitlab', 'github', 'gitea')
+            platform: 平台类型 ('gitlab')
 
         Returns:
             int: 项目 ID
@@ -87,10 +84,6 @@ class ProjectService:
 
         if platform == "gitlab":
             return self._extract_gitlab_project(webhook_data, current_time)
-        elif platform == "github":
-            return self._extract_github_project(webhook_data, current_time)
-        elif platform == "gitea":
-            return self._extract_gitea_project(webhook_data, current_time)
         else:
             logger.warning(f"Unknown platform: {platform}, returning empty project")
             return ProjectEntity(name="unknown", created_at=current_time, updated_at=current_time)
@@ -99,7 +92,6 @@ class ProjectService:
         """从 GitLab Webhook 提取项目信息"""
         project_data = data.get("project", {})
 
-        # 提取开发者列表（从提交者）
         developers = set()
         if "commits" in data:
             for commit in data.get("commits", []):
@@ -107,7 +99,6 @@ class ProjectService:
                 if author:
                     developers.add(author)
 
-        # 获取对象信息（MR 或 Push 事件）
         obj_attributes = data.get("object_attributes", {})
         updated_at = _parse_git_time(obj_attributes.get("updated_at"), current_time) if obj_attributes else current_time
 
@@ -123,63 +114,7 @@ class ProjectService:
             repository_url=project_data.get("git_http_url", ""),
             default_branch=project_data.get("default_branch", "main"),
             developers=list(developers),
-            gitlab_project_id=project_data.get("id"),  # GitLab 项目 ID（数字 ID）
-        )
-
-    def _extract_github_project(self, data: dict, current_time: int) -> ProjectEntity:
-        """从 GitHub Webhook 提取项目信息"""
-        repository = data.get("repository", {})
-
-        # 提取开发者列表
-        developers = set()
-        if "commits" in data:
-            for commit in data.get("commits", []):
-                author = commit.get("author", {}).get("name")
-                if author:
-                    developers.add(author)
-
-        return ProjectEntity(
-            name=repository.get("name", ""),
-            url=repository.get("html_url", ""),
-            description=repository.get("description", ""),
-            avatar_url=repository.get("owner", {}).get("avatar_url", ""),
-            namespace=repository.get("owner", {}).get("login", ""),
-            created_at=_parse_git_time(repository.get("created_at"), current_time),
-            updated_at=_parse_git_time(repository.get("updated_at"), current_time),
-            last_activity_at=current_time,
-            repository_url=repository.get("clone_url", ""),
-            default_branch=repository.get("default_branch", "main"),
-            developers=list(developers),
-        )
-
-    def _extract_gitea_project(self, data: dict, current_time: int) -> ProjectEntity:
-        """从 Gitea Webhook 提取项目信息"""
-        repository = data.get("repository", {})
-
-        # 提取开发者列表
-        developers = set()
-        if "commits" in data:
-            for commit in data.get("commits", []):
-                author = commit.get("author", {}).get("name")
-                if author:
-                    developers.add(author)
-
-        sender = data.get("sender", {})
-        if sender.get("login"):
-            developers.add(sender["login"])
-
-        return ProjectEntity(
-            name=repository.get("name", ""),
-            url=repository.get("html_url", ""),
-            description=repository.get("description", ""),
-            avatar_url=repository.get("owner", {}).get("avatar_url", ""),
-            namespace=repository.get("owner", {}).get("login", ""),
-            created_at=_parse_git_time(repository.get("created_at"), current_time),
-            updated_at=_parse_git_time(repository.get("updated_at"), current_time),
-            last_activity_at=current_time,
-            repository_url=repository.get("clone_url", ""),
-            default_branch=repository.get("default_branch", "main"),
-            developers=list(developers),
+            gitlab_project_id=project_data.get("id"),
         )
 
     async def get_project_detail(self, project_id: int) -> dict | None:
@@ -219,17 +154,14 @@ class ProjectService:
             offset = (page - 1) * page_size
             df, total = await self.db.list_projects(limit=page_size, offset=offset, search=search)
 
-            # 为每个项目添加统计信息
             result_list = []
             for _, row in df.iterrows():
                 project_dict = row.to_dict()
 
-                # 清洗可能的 NaN 值（确保 JSON 可序列化）
                 from src.utils.pandas_helper import safe_convert_for_json
 
                 project_dict = {k: safe_convert_for_json(v) for k, v in project_dict.items()}
 
-                # 解析 JSON 字段
                 if "developers" in project_dict and project_dict["developers"]:
                     import json
 

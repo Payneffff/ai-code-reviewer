@@ -76,66 +76,6 @@
           </n-form>
         </n-tab-pane>
 
-        <!-- 企业微信配置 -->
-        <n-tab-pane name="wecom" tab="企业微信">
-          <n-form :model="settings.wecom" label-width="150px">
-            <n-form-item label="启用企业微信推送">
-              <n-switch v-model:value="settings.wecom.enabled" />
-              <span class="form-tip"> 启用后,代码审查结果将发送到企业微信群 </span>
-            </n-form-item>
-
-            <n-form-item label="默认 Webhook URL">
-              <n-input
-                v-model:value="settings.wecom.webhook_url"
-                placeholder="https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=xxx"
-                type="password"
-                show-password-on="click"
-              />
-            </n-form-item>
-
-            <n-form-item label="测试推送">
-              <n-button
-                type="success"
-                :loading="testing.wecom"
-                :disabled="!settings.wecom.webhook_url"
-                @click="testNotification('wecom')"
-              >
-                发送测试消息
-              </n-button>
-            </n-form-item>
-          </n-form>
-        </n-tab-pane>
-
-        <!-- 飞书配置 -->
-        <n-tab-pane name="feishu" tab="飞书">
-          <n-form :model="settings.feishu" label-width="150px">
-            <n-form-item label="启用飞书推送">
-              <n-switch v-model:value="settings.feishu.enabled" />
-              <span class="form-tip"> 启用后,代码审查结果将发送到飞书群 </span>
-            </n-form-item>
-
-            <n-form-item label="默认 Webhook URL">
-              <n-input
-                v-model:value="settings.feishu.webhook_url"
-                placeholder="https://open.feishu.cn/open-apis/bot/v2/hook/xxx"
-                type="password"
-                show-password-on="click"
-              />
-            </n-form-item>
-
-            <n-form-item label="测试推送">
-              <n-button
-                type="success"
-                :loading="testing.feishu"
-                :disabled="!settings.feishu.webhook_url"
-                @click="testNotification('feishu')"
-              >
-                发送测试消息
-              </n-button>
-            </n-form-item>
-          </n-form>
-        </n-tab-pane>
-
         <!-- 配置说明 -->
         <n-tab-pane name="help" tab="配置说明">
           <div class="help-content">
@@ -147,20 +87,6 @@
               <li>添加机器人 → 自定义</li>
               <li>设置机器人名称,选择安全设置(建议使用"加签"或"IP地址")</li>
               <li>复制 Webhook URL</li>
-            </ol>
-
-            <h4>企业微信机器人</h4>
-            <ol>
-              <li>进入企业微信群 → 群聊 → 群机器人</li>
-              <li>添加机器人 → 创建新机器人</li>
-              <li>设置机器人名称,复制 Webhook URL</li>
-            </ol>
-
-            <h4>飞书机器人</h4>
-            <ol>
-              <li>进入飞书群 → 群设置 → 群机器人</li>
-              <li>添加机器人 → 自定义机器人</li>
-              <li>设置机器人名称和描述,复制 Webhook URL</li>
             </ol>
 
             <n-divider />
@@ -204,22 +130,6 @@ DINGTALK_WEBHOOK_URL=https://oapi.dingtalk.com/robot/send?access_token=xxx
 DINGTALK_WEBHOOK_URL_MYPROJECT=https://oapi.dingtalk.com/robot/send?access_token=yyy`"
         />
 
-        <h4>企业微信配置</h4>
-        <n-code
-          language="bash"
-          :code="`# 启用企业微信推送
-WECOM_ENABLED=1
-WECOM_WEBHOOK_URL=https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=xxx`"
-        />
-
-        <h4>飞书配置</h4>
-        <n-code
-          language="bash"
-          :code="`# 启用飞书推送
-FEISHU_ENABLED=1
-FEISHU_WEBHOOK_URL=https://open.feishu.cn/open-apis/bot/v2/hook/xxx`"
-        />
-
         <n-alert type="warning" title="重启服务" style="margin-top: 15px">
           修改配置后,请重启服务:<code>docker-compose restart</code> 或
           <code>systemctl restart ai-code-reviewer</code>
@@ -247,16 +157,6 @@ const settings = reactive({
     enabled: false,
     webhook_url: '',
     webhook_urls: {}
-  },
-  wecom: {
-    enabled: false,
-    webhook_url: '',
-    webhook_urls: {}
-  },
-  feishu: {
-    enabled: false,
-    webhook_url: '',
-    webhook_urls: {}
   }
 })
 
@@ -270,9 +170,7 @@ const newDingtalkProject = reactive({
 const activeTab = ref('dingtalk')
 const configHelpVisible = ref(false)
 const testing = reactive({
-  dingtalk: false,
-  wecom: false,
-  feishu: false
+  dingtalk: false
 })
 
 // 钉钉 Webhook 表格列

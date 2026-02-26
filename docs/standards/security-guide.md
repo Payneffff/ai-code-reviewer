@@ -14,12 +14,10 @@
 
 ```bash
 # config/.env
-GITHUB_WEBHOOK_SECRET=your-github-secret
 GITLAB_WEBHOOK_SECRET=your-gitlab-secret
-GITEA_WEBHOOK_SECRET=your-gitea-secret
 ```
 
-验证代码位于 `src/utils/messaging/webhook.py`
+验证代码位于 `routes/webhook.py`
 
 ## 安全检查清单
 

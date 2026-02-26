@@ -103,8 +103,8 @@ class TestAuthenticationError:
 
     def test_authentication_error_with_details(self):
         """测试带详情的认证错误"""
-        exc = AuthenticationError("GitHub", "Invalid token")
-        assert "GitHub" in exc.message
+        exc = AuthenticationError("GitLab", "Invalid token")
+        assert "GitLab" in exc.message
         assert "Invalid token" in exc.message
 
 
@@ -113,15 +113,15 @@ class TestLLMErrors:
 
     def test_llm_timeout_error(self):
         """测试 LLM 超时错误"""
-        exc = LLMTimeoutError("DeepSeek", 60)
-        assert "DeepSeek" in exc.message
+        exc = LLMTimeoutError("Ollama", 60)
+        assert "Ollama" in exc.message
         assert "60" in exc.message
         assert exc.details["timeout"] == 60
 
     def test_llm_quota_exceeded_error(self):
         """测试 LLM 配额超限错误"""
-        exc = LLMQuotaExceededError("OpenAI")
-        assert "OpenAI" in exc.message
+        exc = LLMQuotaExceededError("Ollama")
+        assert "Ollama" in exc.message
         assert "quota exceeded" in exc.message.lower()
 
 

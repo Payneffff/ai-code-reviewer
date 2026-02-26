@@ -214,7 +214,6 @@ def mask_sensitive_data(text: str, patterns: list | None = None) -> str:
         r"SECRET\s*=\s*[^\s]+",  # Secret
         r"TOKEN\s*=\s*[^\s]+",  # Token
         r"Bearer\s+[^\s]+",  # Bearer Token
-        r"sk-[a-zA-Z0-9]+",  # OpenAI API Key
         r"glpat-[a-zA-Z0-9]+",  # GitLab Token
     ]
 

@@ -19,7 +19,6 @@ class TestAuthAPI:
 
     def test_login_success(self, client):
         """测试成功登录"""
-        # 使用配置文件中的默认账户
         response = client.post("/api/auth/login", json={"username": "admin", "password": "admin"})
 
         assert response.status_code == 200
@@ -39,7 +38,6 @@ class TestAuthAPI:
 
     def test_get_current_user(self, client):
         """测试获取当前用户信息"""
-        # 先登录获取token
         login_response = client.post("/api/auth/login", json={"username": "admin", "password": "admin"})
 
         if login_response.status_code == 200:
@@ -105,7 +103,6 @@ class TestProjectsAPI:
 
         response = client.get("/api/projects/1", headers={"Authorization": f"Bearer {auth_token}"})
 
-        # 可能404如果项目不存在
         assert response.status_code in [200, 404]
 
     def test_update_project_config(self, client, auth_token):
@@ -119,7 +116,6 @@ class TestProjectsAPI:
             headers={"Authorization": f"Bearer {auth_token}"},
         )
 
-        # 可能404如果项目不存在
         assert response.status_code in [200, 404]
 
 
@@ -226,10 +222,8 @@ class TestFileReviewAPI:
         if not auth_token:
             pytest.skip("No auth token")
 
-        # 假设项目ID为1存在
         response = client.get("/api/projects/1/branches", headers={"Authorization": f"Bearer {auth_token}"})
 
-        # 可能404如果项目不存在
         assert response.status_code in [200, 404]
 
     def test_get_project_filetree(self, client, auth_token):
@@ -239,7 +233,6 @@ class TestFileReviewAPI:
 
         response = client.get("/api/projects/1/filetree?branch=main", headers={"Authorization": f"Bearer {auth_token}"})
 
-        # 可能404如果项目不存在
         assert response.status_code in [200, 404]
 
     def test_get_file_review_logs(self, client, auth_token):
@@ -285,8 +278,6 @@ class TestSettingsAPI:
         assert data["status"] == "SUCCESS"
         assert "data" in data
         assert "dingtalk" in data["data"]
-        assert "wecom" in data["data"]
-        assert "feishu" in data["data"]
 
     def test_get_timezone_config(self, client):
         """测试获取时区配置"""
@@ -323,7 +314,6 @@ class TestResponseFormat:
 
         if response.status_code == 200:
             data = response.json()
-            # 检查必需字段
             assert "data" in data
             assert "status" in data
             assert data["status"] == "SUCCESS"
@@ -335,7 +325,6 @@ class TestResponseFormat:
 
         assert response.status_code == 404
         data = response.json()
-        # 检查错误字段
         assert "message" in data or "detail" in data
 
     def test_paginated_response_format(self, client, auth_token):
@@ -349,7 +338,6 @@ class TestResponseFormat:
 
         if response.status_code == 200:
             data = response.json()
-            # 检查分页字段
             assert "total" in data
             assert "page" in data
             assert "page_size" in data

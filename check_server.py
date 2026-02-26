@@ -111,11 +111,10 @@ def check_imports():
 
 
 def check_database():
-    """检查数据库文件"""
+    """检查数据库配置"""
     print_section("检查数据库...")
 
-    # 根据数据库类型检查
-    db_type = os.environ.get("DATABASE_TYPE", "sqlite").lower()
+    db_type = os.environ.get("DATABASE_TYPE", "mysql").lower()
 
     if db_type == "mysql":
         print("✓ 使用 MySQL 数据库")
@@ -126,20 +125,9 @@ def check_database():
         print("  提示: 请确保 MySQL 服务已启动并创建数据库")
         return True
     else:
-        # SQLite
-        db_path = os.environ.get("SQLITE_DB_PATH", "data/data.db")
-        db_file = Path(db_path)
-
-    if db_file.exists():
-        size = db_file.stat().st_size
-        size_mb = size / (1024 * 1024)
-        print(f"✓ 数据库文件存在: {db_path}")
-        print(f"  大小: {size_mb:.2f} MB ({size:,} bytes)")
-        return True
-    else:
-        print(f"⚠ 数据库文件不存在: {db_path}")
-        print("  将在首次运行时自动创建")
-        return True  # 不算错误，会自动创建
+        print(f"⚠ 不支持的数据库类型: {db_type}")
+        print("  支持的类型: mysql")
+        return False
 
 
 def check_environment():

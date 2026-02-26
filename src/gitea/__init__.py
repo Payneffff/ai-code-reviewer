@@ -1,2 +1,0 @@
-# Gitea webhook handler module
-

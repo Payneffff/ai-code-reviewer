@@ -19,9 +19,6 @@ from src.utils.log import logger
 router = APIRouter()
 
 
-# ==================== 请求/响应模型 ====================
-
-
 class NotificationPlatformConfig(BaseModel):
     """通知平台配置"""
 
@@ -40,7 +37,7 @@ class NotificationSettingsResponse(BaseModel):
 class TestNotificationRequest(BaseModel):
     """测试通知请求模型"""
 
-    platform: str = Field(..., description="平台 (dingtalk/wecom/feishu)")
+    platform: str = Field(..., description="平台 (dingtalk)")
     webhook_url: str = Field(..., description="Webhook URL")
     msg_type: str = Field(default="text", description="消息类型")
     title: str = Field(default="测试消息", description="消息标题")
@@ -60,9 +57,6 @@ class TimezoneConfigResponse(BaseModel):
     data: dict[str, str] = Field(..., description="时区配置")
 
 
-# ==================== API 路由 ====================
-
-
 @router.get("/api/settings/notification", summary="获取通知配置")
 async def get_notification_settings(
     current_user: dict[str, Any] = Depends(get_current_user_async),
@@ -74,7 +68,7 @@ async def get_notification_settings(
         current_user: 当前登录用户
 
     Returns:
-        包含钉钉、企业微信、飞书通知配置的响应对象
+        包含钉钉通知配置的响应对象
 
     Raises:
         HTTPException: 当获取通知配置失败时抛出 500 错误
@@ -88,24 +82,6 @@ async def get_notification_settings(
                     k: v
                     for k, v in os.environ.items()
                     if k.startswith("DINGTALK_WEBHOOK_URL_") and k != "DINGTALK_WEBHOOK_URL_"
-                },
-            },
-            "wecom": {
-                "enabled": os.environ.get("WECOM_ENABLED", "0") == "1",
-                "webhook_url": os.environ.get("WECOM_WEBHOOK_URL", ""),
-                "webhook_urls": {
-                    k: v
-                    for k, v in os.environ.items()
-                    if k.startswith("WECOM_WEBHOOK_URL_") and k != "WECOM_WEBHOOK_URL_"
-                },
-            },
-            "feishu": {
-                "enabled": os.environ.get("FEISHU_ENABLED", "0") == "1",
-                "webhook_url": os.environ.get("FEISHU_WEBHOOK_URL", ""),
-                "webhook_urls": {
-                    k: v
-                    for k, v in os.environ.items()
-                    if k.startswith("FEISHU_WEBHOOK_URL_") and k != "FEISHU_WEBHOOK_URL_"
                 },
             },
         }
@@ -142,22 +118,12 @@ async def test_notification(
         msg_type = request_data.msg_type
         title = request_data.title
 
-        # 导入通知模块
         from src.utils.messaging.dingtalk import DingTalkNotifier
-        from src.utils.messaging.feishu import FeishuNotifier
-        from src.utils.messaging.wecom import WeComNotifier
 
-        # 发送测试消息
         content = "这是一条测试消息，如果您收到此消息，说明通知配置成功！"
 
         if platform == "dingtalk":
             notifier = DingTalkNotifier(webhook_url=webhook_url)
-            notifier.send_message(content=content, msg_type=msg_type, title=title)
-        elif platform == "wecom":
-            notifier = WeComNotifier(webhook_url=webhook_url)
-            notifier.send_message(content=content, msg_type=msg_type, title=title)
-        elif platform == "feishu":
-            notifier = FeishuNotifier(webhook_url=webhook_url)
             notifier.send_message(content=content, msg_type=msg_type, title=title)
         else:
             raise APIException(error_code=InvalidRequest.INVALID_REQUEST, http_status_code=400)

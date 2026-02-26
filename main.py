@@ -75,11 +75,11 @@ def check_configuration():
         print("  ✓ .env 配置文件存在")
 
     # 检查 LLM 配置
-    llm_provider = os.environ.get("LLM_PROVIDER", "deepseek")
+    llm_provider = os.environ.get("LLM_PROVIDER", "ollama")
     print(f"  ✓ LLM 提供商: {llm_provider}")
 
     # 检查数据库
-    db_type = os.environ.get("DATABASE_TYPE", "sqlite")
+    db_type = os.environ.get("DATABASE_TYPE", "mysql")
     print(f"  ✓ 数据库类型: {db_type}")
 
     print("[配置] 配置检查完成\n")

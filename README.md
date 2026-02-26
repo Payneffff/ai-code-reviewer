@@ -1,13 +1,13 @@
 ## 项目简介
 
-AI Code Reviewer 是一个基于大模型的自动化代码审查工具，通过 Webhook 接收 GitLab/GitHub/Gitea 事件，调用 LLM 进行智能代码审查，并将结果发布回平台和 IM 工具。
+AI Code Reviewer 是一个基于大模型的自动化代码审查工具，通过 Webhook 接收 GitLab 事件，调用 Ollama 进行智能代码审查，并将结果发布回平台和钉钉。
 
 ## 核心功能
 
 ### 🚀 智能代码审查
 
-- **多模型支持**: DeepSeek、OpenAI、通义千问、Ollama 自由切换
-- **审查类型**: MR/PR 审查、Push 事件审查、文件审查、对话审查
+- **模型支持**: Ollama 本地部署
+- **审查类型**: MR 审查、Push 事件审查、文件审查、对话审查
 - **多种风格**: 专业型、毒舌型、绅士型、幽默型四款审查风格
 - **语言识别**: 自动检测代码语言并选择对应的审查提示词
 
@@ -68,37 +68,35 @@ AI Code Reviewer 是一个基于大模型的自动化代码审查工具，通过
 - **团队效能排行**: 多维度对比（提交次数、平均分、代码量、修复率）
 - **质量预警**: 自动检测质量下降、覆盖率不足、误报率过高
 
-### 🔔 多平台集成
+### 🔔 平台集成
 
-- **代码托管平台**: GitLab、GitHub、Gitea 全支持
-- **消息推送**: 钉钉、企业微信、飞书、自定义 Webhook
+- **代码托管平台**: GitLab
+- **消息推送**: 钉钉
 - **日报功能**: 自动生成每日代码开发日报
 
-### 💾 双数据库支持
+### 💾 数据库支持
 
-- **SQLite**: 开发环境默认，开箱即用
 - **MySQL**: 生产环境推荐，性能更强
-- **抽象层设计**: 统一的数据库接口，无缝切换
+- **抽象层设计**: 统一的数据库接口
 
 ## 原理
 
-在开发者向 **GitLab / GitHub / Gitea** 提交代码（包括 Merge Request/Pull Request 创建或 Push 操作）时，代码托管平台会根据预设的 Webhook 配置触发回调请求，调用本系统提供的接口。系统接收到事件后，将解析提交内容，并通过集成的第三方大语言模型对代码变更进行静态审查。
+在开发者向 **GitLab** 提交代码（包括 Merge Request 创建或 Push 操作）时，GitLab 会根据预设的 Webhook 配置触发回调请求，调用本系统提供的接口。系统接收到事件后，将解析提交内容，并通过 Ollama 对代码变更进行静态审查。
 
-审查内容包括但不限于：代码规范检查、潜在错误识别、安全风险分析及可维护性建议。完成审查后，系统会将结果以评论的形式自动回写至对应的 Merge Request/Pull Request 或 Commit 页面（Gitea 还支持创建 Issue 来存储审查结果），确保审查反馈能够实时集成至开发工作流中，从而提升代码质量与团队协作效率。
+审查内容包括但不限于：代码规范检查、潜在错误识别、安全风险分析及可维护性建议。完成审查后，系统会将结果以评论的形式自动回写至对应的 Merge Request 或 Commit 页面，确保审查反馈能够实时集成至开发工作流中，从而提升代码质量与团队协作效率。
 
 **流程图**
 
 ```mermaid
 flowchart TD
-    A["🎯 GitLab/GitHub/Gitea"] --> B["🌐 Webhook API Call"]
-    B --> C{"📂 平台识别<br/>Platform = ?"}
-    C --> C1{"📂 事件类型<br/>Event = ?"}
+    A["🎯 GitLab"] --> B["🌐 Webhook API Call"]
+    B --> C{"📂 事件类型<br/>Event = ?"}
 
     %% Merge Request 流程
     C -- "merge request" --> D["📌 处理合并请求<br/>handle_merge_request"]
     D --> E{"⚙️ 操作类型？<br/>action = open / update?"}
     E -- "是" --> F["🧾 获取代码变更<br/>obtain code changes"]
-    F --> G["🤖 大模型 Review<br/>LLM review"]
+    F --> G["🤖 Ollama Review<br/>LLM review"]
     G --> H1["📤 发送代码审核 IM<br/>Send CR IM message"]
 
     %% Push 流程
@@ -106,12 +104,12 @@ flowchart TD
     I --> J["📝 记录日志<br/>log push"]
     J --> K{"🛠️ 启用 Push Review？<br/>push review enabled?"}
     K -- "否" --> L["📤 发送 IM 通知<br/>Send IM notice"]
-    K -- "是" --> M["🤖 大模型 Review<br/>LLM review"]
+    K -- "是" --> M["🤖 Ollama Review<br/>LLM review"]
     M --> H2["📤 发送代码审核 IM<br/>Send CR IM message"]
 
     %% 定时任务流程
     Z["⏰ 定时任务触发<br/>Scheduled Timer"] --> P["📂 读取日志<br/>Read logs"]
-    P --> Q["🧠 大模型总结<br/>LLM summary"]
+    P --> Q["🧠 Ollama 总结<br/>LLM summary"]
     Q --> H3["📤 发送 IM 日报<br/>Send IM report"]
 
     %% 虚线提示：日志来源
@@ -156,7 +154,7 @@ cd ai-code-reviewer
 
 # 配置环境变量
 cp config/.env.dist config/.env
-# 编辑 config/.env，配置 LLM API 等必要参数
+# 编辑 config/.env，配置 Ollama 和 MySQL 等必要参数
 
 # 启动服务
 docker-compose up -d
@@ -175,8 +173,7 @@ open http://localhost:5001
 
 **数据库：**
 
-- **SQLite**: 开发环境默认，无需安装
-- **MySQL**: >=5.7 (生产环境推荐)
+- **MySQL**: >=5.7 (生产环境)
 
 ### 本地部署
 
@@ -223,35 +220,13 @@ npm run build   # 构建生产版本
 
 **Secret Token**: 可选，用于签名验证
 
-### GitHub 配置
-
-**URL**: `http://your-server-ip:5001/review/webhook`
-
-**Content type**: `application/json`
-
-**Events**:
-
-- Pushes
-- Pull requests
-
-### Gitea 配置
-
-**URL**: `http://your-server-ip:5001/review/webhook`
-
-**Content Type**: `application/json`
-
-**Events**:
-
-- Push
-- Pull Request
-
 ## 项目架构
 
 ### 目录结构
 
 ```
 src/
-├── database/        # 数据库抽象层（SQLite/MySQL）
+├── database/        # 数据库抽象层（MySQL）
 │   ├── base.py              # BaseDatabase 抽象基类
 │   ├── factory.py           # DatabaseFactory 工厂类
 │   └── unified_impl.py      # 统一数据库实现（使用 databases 库）
@@ -272,17 +247,15 @@ src/
 │
 ├── llm/             # LLM 客户端工厂
 │   ├── factory.py           # LLM 工厂
-│   └── client/              # 各 LLM 提供商实现
+│   └── client/              # Ollama 实现
 │
 ├── utils/           # 工具类
 │   ├── code_reviewer.py     # 核心审查逻辑
 │   ├── incremental_reviewer.py # 增量审查引擎
 │   ├── issue_classifier.py  # 问题分类器
-│   └── messaging/           # IM 推送
+│   └── messaging/           # IM 推送（钉钉）
 │
 ├── gitlab/          # GitLab Webhook 处理
-├── github/          # GitHub Webhook 处理
-├── gitea/           # Gitea Webhook 处理
 └── queue/           # 异步队列 worker
 
 routes/              # FastAPI 路由模块
@@ -309,10 +282,9 @@ web/                 # Vue 3 前端
 
 ### 数据库支持
 
-- **SQLite**: 开发环境默认
 - **MySQL**: 生产环境推荐
 
-通过 `DATABASE_TYPE` 环境变量选择。
+通过 `DATABASE_TYPE` 环境变量设置（固定为 mysql）。
 
 ## 前端 Dashboard
 
@@ -337,15 +309,20 @@ web/                 # Vue 3 前端
 ### 必要配置
 
 ```bash
-# LLM 提供商（四选一）
-LLM_PROVIDER=deepseek|openai|qwen|ollama
+# LLM 提供商
+LLM_PROVIDER=ollama
 
-# DeepSeek 配置（示例）
-DEEPSEEK_API_KEY=your_api_key
-DEEPSEEK_API_BASE=https://api.deepseek.com
+# Ollama 配置
+OLLAMA_API_BASE_URL=http://127.0.0.1:11434/v1
+OLLAMA_API_MODEL=glm-4.7-flash:latest
 
-# 数据库类型（默认 sqlite）
-DATABASE_TYPE=sqlite|mysql
+# 数据库配置
+DATABASE_TYPE=mysql
+MYSQL_HOST=localhost
+MYSQL_PORT=3306
+MYSQL_USERNAME=your_username
+MYSQL_PASSWORD=your_password
+MYSQL_DATABASE=ai_code_review
 ```
 
 ### 可选配置
@@ -353,8 +330,6 @@ DATABASE_TYPE=sqlite|mysql
 ```bash
 # Git 平台 Token（用于发布评论）
 GITLAB_ACCESS_TOKEN=your_token
-GITHUB_ACCESS_TOKEN=your_token
-GITEA_ACCESS_TOKEN=your_token
 
 # 审查风格：professional|sarcastic|gentle|humorous
 REVIEW_STYLE=professional

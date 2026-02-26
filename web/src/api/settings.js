@@ -16,7 +16,7 @@ export const settingsApi = {
   /**
    * 测试通知发送
    * @param {Object} data 测试参数
-   * @param {string} data.platform 平台 (dingtalk/wecom/feishu)
+   * @param {string} data.platform 平台 (dingtalk)
    * @param {string} data.webhook_url Webhook URL
    * @param {string} data.msg_type 消息类型
    * @param {string} data.title 消息标题

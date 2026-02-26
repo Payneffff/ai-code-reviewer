@@ -34,11 +34,10 @@ class BaseAppException(Exception):
         Returns:
             APIException 实例
         """
-        from api_exception import APIException
+        from apiexception import APIException
 
         from src.utils.error_codes import AppErrorCode, InvalidRequest, NotFound, Unauthorized, UnknownError
 
-        # 异常类型到错误码类的映射表
         error_map = {
             RecordNotFoundError: NotFound,
             ValidationError: InvalidRequest,
@@ -57,10 +56,8 @@ class BaseAppException(Exception):
             FileOperationError: UnknownError,
         }
 
-        # 根据异常类型获取对应的错误码类
         error_code_class = error_map.get(type(self), UnknownError)
 
-        # 如果是类则实例化，如果已经是 AppErrorCode 则直接使用
         error_code = error_code_class() if isinstance(error_code_class, type) else error_code_class
 
         return APIException(error_code=error_code, http_status_code=self._get_http_status())
@@ -73,7 +70,6 @@ class BaseAppException(Exception):
         Returns:
             HTTP 状态码
         """
-        # 异常类型到 HTTP 状态码的映射表
         status_map = {
             RecordNotFoundError: 404,
             ValidationError: 400,
@@ -92,9 +88,6 @@ class BaseAppException(Exception):
             FileOperationError: 500,
         }
         return status_map.get(type(self), 500)
-
-
-# ==================== 数据库相关异常 ====================
 
 
 class DatabaseError(BaseAppException):
@@ -143,9 +136,6 @@ class DuplicateRecordError(DatabaseError):
         )
 
 
-# ==================== Git 平台相关异常 ====================
-
-
 class GitPlatformError(BaseAppException):
     """Git 平台操作异常"""
 
@@ -166,16 +156,13 @@ class AuthenticationError(GitPlatformError):
         初始化认证异常
 
         Args:
-            platform: 平台名称（如 'GitLab', 'GitHub'）
+            platform: 平台名称（如 'GitLab'）
             details: 详细信息
         """
         message = f"{platform} authentication failed"
         if details:
             message += f": {details}"
         super().__init__(message=message, details={"platform": platform})
-
-
-# ==================== LLM 相关异常 ====================
 
 
 class LLMError(BaseAppException):
@@ -207,9 +194,6 @@ class LLMQuotaExceededError(LLMError):
         super().__init__(message=f"{provider} quota exceeded", details={"provider": provider})
 
 
-# ==================== 审查相关异常 ====================
-
-
 class ReviewError(BaseAppException):
     """代码审查异常"""
 
@@ -230,9 +214,6 @@ class InvalidDiffError(ReviewError):
         super().__init__(message=reason)
 
 
-# ==================== 配置相关异常 ====================
-
-
 class ConfigurationError(BaseAppException):
     """配置异常"""
 
@@ -248,9 +229,6 @@ class ConfigurationError(BaseAppException):
         if reason:
             message += f" - {reason}"
         super().__init__(message=message, details={"config_key": config_key})
-
-
-# ==================== 文件相关异常 ====================
 
 
 class FileOperationError(BaseAppException):
@@ -269,9 +247,6 @@ class FileOperationError(BaseAppException):
         if reason:
             message += f" - {reason}"
         super().__init__(message=message, details={"operation": operation, "file_path": file_path})
-
-
-# ==================== 验证相关异常 ====================
 
 
 class ValidationError(BaseAppException):

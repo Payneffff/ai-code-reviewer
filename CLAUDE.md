@@ -4,14 +4,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 项目概述
 
-AI Code Reviewer 是一个基于大模型的自动化代码审查工具，通过 Webhook 接收 GitLab/GitHub/Gitea 事件，调用 LLM 进行智能代码审查。
+AI Code Reviewer 是一个基于大模型的自动化代码审查工具，通过 Webhook 接收 GitLab 事件，调用 Ollama 进行智能代码审查。
 
 **技术栈：**
 
 - **后端**：Python 3.11+ + FastAPI
 - **前端**：Vue 3 + Vite 7.x + Naive UI
-- **数据库**：SQLite（开发）/ MySQL（生产）
-- **LLM**：支持 DeepSeek、OpenAI、通义千问、Ollama
+- **数据库**：MySQL
+- **LLM**：Ollama
 
 ## 常用命令
 
@@ -107,8 +107,8 @@ uv run pytest -v
 ### 关键设计模式
 
 1. **工厂模式**：
-   - [DatabaseFactory](src/database/factory.py) - 根据 `DATABASE_TYPE` 创建数据库实例
-   - [LLM Factory](src/llm/factory.py) - 根据 `LLM_PROVIDER` 创建 LLM 客户端
+   - [DatabaseFactory](src/database/factory.py) - 创建 MySQL 数据库实例
+   - [LLM Factory](src/llm/factory.py) - 创建 Ollama 客户端
 
 2. **单例模式**（重要！最近重构）：
    - **数据库连接**：`DatabaseFactory` 使用单例模式，确保连接复用
@@ -123,7 +123,7 @@ uv run pytest -v
 
 4. **统一异步数据库实现**：
    - [unified_impl.py](src/database/unified_impl.py) - 使用 `databases` 库的统一实现
-   - 支持 MySQL (`mysql+aiomysql://`) 和 SQLite (`sqlite+aiosqlite://`)
+   - 支持 MySQL (`mysql+aiomysql://`)
    - **关键注意事项**：
      - `LIMIT`/`OFFSET` 参数需直接嵌入 SQL（`databases` 库限制）
      - MySQL 不支持 `CREATE INDEX IF NOT EXISTS`，需手动检测
@@ -145,11 +145,8 @@ src/
 │
 ├── llm/            # LLM 客户端（工厂模式）
 │   ├── factory.py           # LLM 工厂
-│   └── client/              # 各 LLM 提供商实现
+│   └── client/              # Ollama 实现
 │       ├── base.py          # BaseClient 抽象基类
-│       ├── deepseek.py
-│       ├── openai.py
-│       ├── qwen.py
 │       └── ollama.py
 │
 ├── service/        # 业务服务层
@@ -163,23 +160,17 @@ src/
 │   ├── code_reviewer.py     # 核心审查逻辑
 │   ├── incremental_reviewer.py # 增量审查引擎
 │   ├── issue_classifier.py  # 问题分类器
-│   ├── review_cache.py      # 缓存系统
 │   ├── token_util.py        # Token 估算
 │   └── messaging/           # IM 推送
 │       ├── notifier.py      # 推送工厂
-│       ├── dingtalk.py
-│       ├── wecom.py
-│       ├── feishu.py
-│       └── webhook.py
+│       └── dingtalk.py
 │
 ├── gitlab/         # GitLab Webhook 处理
-├── github/         # GitHub Webhook 处理
-├── gitea/          # Gitea Webhook 处理
 ├── queue/          # 异步队列 worker
 └── middleware/     # FastAPI 中间件
 
 routes/              # FastAPI 路由（API 端点）
-├── webhook.py              # Webhook 接收（GitLab/GitHub/Gitea）
+├── webhook.py              # Webhook 接收（GitLab）
 ├── review.py               # 审查记录查询 API
 ├── file_review.py          # 文件审查 API
 ├── chat_review.py          # 对话审查 API（SSE 流式）
@@ -210,13 +201,13 @@ config/              # 配置文件
 ### Webhook 触发流程
 
 ```
-Git 平台 (GitLab/GitHub/Gitea)
+GitLab
     ↓ Webhook
 routes/webhook.py
     ↓ 平台识别
-{gitlab,github,gitea}/webhook_handler.py
+gitlab/webhook_handler.py
     ↓ 事件类型判断
-├── MR/PR → utils/code_reviewer.py → LLM 审查 → 发布评论 + IM 推送
+├── MR → utils/code_reviewer.py → LLM 审查 → 发布评论 + 钉钉推送
 ├── Push   → 记录日志 → 可选 LLM 审查
 └── 其他   → 忽略
 ```
@@ -229,25 +220,27 @@ routes/webhook.py
 - 提取 diff 内容
 - 调用 LLM API
 - 解析审查结果
-- 发布到 Git 平台
-- IM 通知
+- 发布到 GitLab
+- 钉钉通知
 
-## 数据库切换
+## 数据库配置
 
-项目支持 SQLite 和 MySQL 无缝切换：
+项目使用 MySQL 数据库：
 
 ```python
-# 通过环境变量控制
-DATABASE_TYPE=sqlite  # 或 mysql
+# 通过环境变量配置
+DATABASE_TYPE=mysql
+MYSQL_HOST=localhost
+MYSQL_PORT=3306
+MYSQL_USERNAME=your_username
+MYSQL_PASSWORD=your_password
+MYSQL_DATABASE=ai_code_review
 
 # 自动使用对应实现
 db = DatabaseFactory.get_instance()  # 返回 BaseDatabase 实例
 ```
 
-**重要**：切换数据库后需要运行相应的迁移脚本：
-
-- SQLite：自动创建表（首次启动时）
-- MySQL：运行 `scripts/setup/create_mysql_database.py` 创建数据库
+**重要**：首次运行需要确保 MySQL 数据库已创建，运行 `scripts/setup/create_mysql_database.py` 创建数据库。
 
 ### 数据库注意事项
 
@@ -277,16 +270,17 @@ db = DatabaseFactory.get_instance()  # 返回 BaseDatabase 实例
    await DatabaseFactory.disconnect()
    ```
 
-## LLM 切换
+## LLM 配置
 
-通过环境变量切换 LLM 提供商：
+通过环境变量配置 Ollama：
 
 ```bash
-# 支持：deepseek, openai, qwen, ollama
-LLM_PROVIDER=deepseek
+LLM_PROVIDER=ollama
+OLLAMA_API_BASE_URL=http://127.0.0.1:11434/v1
+OLLAMA_API_MODEL=glm-4.7-flash:latest
 ```
 
-各 LLM 客户端实现统一的 `BaseClient` 接口：
+LLM 客户端实现统一的 `BaseClient` 接口：
 
 - `chat(messages)` - 对话接口
 - 支持流式输出
@@ -320,7 +314,7 @@ LLM_PROVIDER=deepseek
 
 **路由注册规范**：
 
-- 路由按功能系统分组注册（见 [app.py:289-333](app.py#L289-L333)）
+- 路由按功能系统分组注册（见 [app.py](app.py)）
 - 核心路由在前，扩展路由在后
 - 静态文件服务作为 fallback 挂载
 
@@ -328,7 +322,6 @@ LLM_PROVIDER=deepseek
 
 1. **功能优先级**：
    - 优先开发 **MySQL 数据库**和 **GitLab 配置**相关的功能
-   - 这两项是生产环境的标配，其他 Git 平台和 SQLite 可作为次要开发目标
 
 2. **数据库操作**：
    - 始终使用 `DatabaseFactory.get_instance()` 获取数据库实例
@@ -363,14 +356,21 @@ LLM_PROVIDER=deepseek
 ### 必要配置
 
 ```bash
-# LLM 配置（四选一）
+# LLM 配置
 LLM_PROVIDER=ollama
+OLLAMA_API_BASE_URL=http://127.0.0.1:11434/v1
+OLLAMA_API_MODEL=glm-4.7-flash:latest
 
 # Git 平台 Token（用于发布评论）
 GITLAB_ACCESS_TOKEN=your_token
 
 # 数据库
-DATABASE_TYPE=mysql  # 或 sqlite
+DATABASE_TYPE=mysql
+MYSQL_HOST=localhost
+MYSQL_PORT=3306
+MYSQL_USERNAME=your_username
+MYSQL_PASSWORD=your_password
+MYSQL_DATABASE=ai_code_review
 ```
 
 ### 可选配置
@@ -385,7 +385,7 @@ ENABLE_DAILY_REPORT=0
 
 # 安全配置
 JWT_SECRET_KEY=your_secret_key
-GITHUB_WEBHOOK_SECRET=your_secret
+GITLAB_WEBHOOK_SECRET=your_secret
 ```
 
 完整配置说明参考 [config/.env.dist](config/.env.dist)。

@@ -17,6 +17,15 @@
 
 - [智能策略系统](guides/strategy-system.md) - 自定义规则与智能策略引擎
 
+## 技术栈
+
+- **后端**: Python 3.11+ + FastAPI
+- **前端**: Vue 3 + Vite 7.x + Naive UI
+- **数据库**: MySQL
+- **LLM**: Ollama
+- **消息推送**: 钉钉
+- **Git 平台**: GitLab
+
 ---
 
 **最后更新**: 2026-02-26

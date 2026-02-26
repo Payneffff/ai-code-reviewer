@@ -11,12 +11,10 @@ from pathlib import Path
 
 import pytest
 
-# 添加项目根目录到 Python 路径
 project_root = Path(__file__).parent.parent
 sys.path.insert(0, str(project_root))
 
-# 设置测试环境变量
-os.environ.setdefault("DATABASE_TYPE", "sqlite")
+os.environ.setdefault("DATABASE_TYPE", "mysql")
 os.environ.setdefault("LLM_PROVIDER", "ollama")
 os.environ.setdefault("JWT_SECRET_KEY", "test_secret_key_for_testing_only")
 
@@ -27,17 +25,6 @@ def test_data_dir():
     data_dir = Path(__file__).parent / "data"
     data_dir.mkdir(exist_ok=True)
     return data_dir
-
-
-@pytest.fixture(scope="function")
-def temp_db_file():
-    """临时数据库文件"""
-    with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as f:
-        db_path = f.name
-    yield db_path
-    # 清理
-    if os.path.exists(db_path):
-        os.unlink(db_path)
 
 
 @pytest.fixture(scope="function")
@@ -127,7 +114,7 @@ def mock_review_log():
         "author": "testuser",
         "review_status": "completed",
         "llm_provider": "ollama",
-        "model_name": "qwen2.5:14b",
+        "model_name": "glm-4.7-flash",
         "total_tokens": 1000,
         "review_content": "Test review",
         "created_at": 1704067200,
@@ -235,18 +222,16 @@ def temp_config_file():
     """临时配置文件"""
     with tempfile.NamedTemporaryFile(mode="w", suffix=".env", delete=False) as f:
         f.write("# Test config\n")
-        f.write("DATABASE_TYPE=sqlite\n")
+        f.write("DATABASE_TYPE=mysql\n")
         f.write("LLM_PROVIDER=ollama\n")
         config_path = f.name
 
     yield config_path
 
-    # 清理
     if os.path.exists(config_path):
         os.unlink(config_path)
 
 
-# 测试辅助函数
 def create_test_diff():
     """创建测试 diff 数据"""
     return """
@@ -287,10 +272,8 @@ def pytest_collection_modifyitems(config, items):
     """pytest 集合修改 hook - 动态跳过 MySQL 测试"""
     import os
 
-    # 当没有 MySQL 环境变量时，跳过所有 MySQL 测试
     skip_mysql = os.environ.get("MYSQL_HOST") is None
     if skip_mysql:
         for item in items:
-            # 跳过 TestAsyncMySQLDatabase 类中的所有测试
             if item.parent and item.parent.name == "TestAsyncMySQLDatabase":
                 item.add_marker(pytest.mark.skip(reason="未设置 MYSQL_HOST 环境变量，跳过 MySQL 测试"))

@@ -1,14 +1,12 @@
 """
 Unified Database Implementation using databases library
 统一数据库实现 - 使用 databases 库提供统一的异步 API
-支持 MySQL (aiomysql) 和 SQLite (aiosqlite)
+支持 MySQL (aiomysql)
 """
 
 import json
 import time
-from abc import ABC, abstractmethod
 from datetime import datetime, timezone
-from enum import Enum
 from typing import Any
 
 import pandas as pd
@@ -23,155 +21,6 @@ from src.entity.user_entity import ProjectMemberEntity, UserEntity
 from src.utils.log import logger
 
 
-class DatabaseType(Enum):
-    MYSQL = "mysql"
-    SQLITE = "sqlite"
-
-
-class SQLDialect(ABC):
-    """SQL 方言抽象基类"""
-
-    @abstractmethod
-    def get_placeholder(self) -> str:
-        """获取参数占位符"""
-        pass
-
-    @abstractmethod
-    def get_primary_key_auto(self) -> str:
-        """获取自增主键语法（完整）"""
-        pass
-
-    @abstractmethod
-    def get_upsert_project(self) -> str:
-        """获取项目插入/更新 SQL"""
-        pass
-
-    @abstractmethod
-    def get_upsert_member(self) -> str:
-        """获取成员插入/更新 SQL"""
-        pass
-
-    @abstractmethod
-    def get_create_table_suffix(self) -> str:
-        """获取建表后缀"""
-        pass
-
-    @abstractmethod
-    def format_query(self, sql: str) -> str:
-        """格式化查询语句"""
-        pass
-
-    @abstractmethod
-    def get_tinyint_type(self) -> str:
-        """获取布尔类型"""
-        pass
-
-    @abstractmethod
-    def get_create_index_sql(self, index_name: str, table_name: str, columns: str) -> str:
-        """获取创建索引的 SQL 语句"""
-        pass
-
-    @abstractmethod
-    def get_index_check_sql(self, index_name: str, table_name: str) -> str | None:
-        """获取检查索引是否存在的 SQL 语句，返回 None 表示使用 IF NOT EXISTS 语法"""
-        pass
-
-
-class MySQLDialect(SQLDialect):
-    """MySQL 方言"""
-
-    def get_placeholder(self) -> str:
-        return "%s"
-
-    def get_primary_key_auto(self) -> str:
-        return "INT AUTO_INCREMENT PRIMARY KEY"
-
-    def get_upsert_project(self) -> str:
-        return """
-            ON DUPLICATE KEY UPDATE
-                url = VALUES(url),
-                description = VALUES(description),
-                avatar_url = VALUES(avatar_url),
-                namespace = VALUES(namespace),
-                updated_at = VALUES(updated_at),
-                last_activity_at = VALUES(last_activity_at),
-                repository_url = VALUES(repository_url),
-                default_branch = VALUES(default_branch),
-                developers = VALUES(developers),
-                stats = VALUES(stats),
-                language = VALUES(language),
-                architecture = VALUES(architecture)
-        """
-
-    def get_upsert_member(self) -> str:
-        return """
-            ON DUPLICATE KEY UPDATE
-                access_level = VALUES(access_level),
-                source = VALUES(source),
-                synced_at = VALUES(synced_at)
-        """
-
-    def get_create_table_suffix(self) -> str:
-        return "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
-
-    def format_query(self, sql: str) -> str:
-        return sql
-
-    def get_tinyint_type(self) -> str:
-        return "TINYINT(1)"
-
-    def get_create_index_sql(self, index_name: str, table_name: str, columns: str) -> str:
-        return f"CREATE INDEX {index_name} ON {table_name}({columns})"
-
-    def get_index_check_sql(self, index_name: str, table_name: str) -> str | None:
-        return f"SELECT 1 FROM information_schema.statistics WHERE table_name = '{table_name}' AND index_name = '{index_name}'"
-
-
-class SQLiteDialect(SQLDialect):
-    """SQLite 方言"""
-
-    def get_placeholder(self) -> str:
-        return "?"
-
-    def get_primary_key_auto(self) -> str:
-        return "INTEGER PRIMARY KEY AUTOINCREMENT"
-
-    def get_upsert_project(self) -> str:
-        return """
-            ON CONFLICT(name) DO UPDATE SET
-                url = excluded.url,
-                description = excluded.description,
-                avatar_url = excluded.avatar_url,
-                namespace = excluded.namespace,
-                updated_at = excluded.updated_at,
-                last_activity_at = excluded.last_activity_at,
-                repository_url = excluded.repository_url,
-                default_branch = excluded.default_branch,
-                developers = excluded.developers,
-                stats = excluded.stats,
-                language = excluded.language,
-                architecture = excluded.architecture
-        """
-
-    def get_upsert_member(self) -> str:
-        return ""
-
-    def get_create_table_suffix(self) -> str:
-        return ""
-
-    def format_query(self, sql: str) -> str:
-        return sql.replace("%s", "?")
-
-    def get_tinyint_type(self) -> str:
-        return "BOOLEAN"
-
-    def get_create_index_sql(self, index_name: str, table_name: str, columns: str) -> str:
-        return f"CREATE INDEX IF NOT EXISTS {index_name} ON {table_name}({columns})"
-
-    def get_index_check_sql(self, index_name: str, table_name: str) -> str | None:
-        return None
-
-
 class UnifiedDatabase(BaseDatabase):
     """统一数据库实现 - 使用 databases 库"""
 
@@ -182,31 +31,20 @@ class UnifiedDatabase(BaseDatabase):
         Args:
             database_url: 数据库 URL
                 - MySQL: mysql+aiomysql://user:pass@host:port/db
-                - SQLite: sqlite+aiosqlite:///path/to/db.sqlite
         """
         self.database_url = database_url
         self.database = Database(database_url)
-
-        if database_url.startswith("mysql"):
-            self.db_type = DatabaseType.MYSQL
-            self.dialect = MySQLDialect()
-        elif database_url.startswith("sqlite"):
-            self.db_type = DatabaseType.SQLITE
-            self.dialect = SQLiteDialect()
-        else:
-            raise ValueError(f"Unsupported database URL: {database_url}")
-
-        logger.info(f"UnifiedDatabase initialized with {self.db_type.value}")
+        logger.info(f"UnifiedDatabase initialized with MySQL")
 
     async def connect(self) -> None:
         """连接数据库"""
         await self.database.connect()
-        logger.info(f"Connected to {self.db_type.value} database")
+        logger.info(f"Connected to MySQL database")
 
     async def disconnect(self) -> None:
         """断开数据库连接"""
         await self.database.disconnect()
-        logger.info(f"Disconnected from {self.db_type.value} database")
+        logger.info(f"Disconnected from MySQL database")
 
     async def init_db(self) -> None:
         """初始化数据库表结构"""
@@ -222,43 +60,37 @@ class UnifiedDatabase(BaseDatabase):
         await self._create_report_records_table()
         await self._create_review_rules_table()
         await self._create_review_strategies_table()
-        logger.info(f"Database tables initialized for {self.db_type.value}")
+        logger.info(f"Database tables initialized for MySQL")
 
     async def _execute(self, query: str, values: dict | None = None) -> Any:
         """执行 SQL 查询"""
-        formatted_query = self.dialect.format_query(query)
-        return await self.database.execute(query=formatted_query, values=values or {})
+        return await self.database.execute(query=query, values=values or {})
 
     async def _fetch_all(self, query: str, values: dict | None = None) -> list:
         """获取所有结果"""
-        formatted_query = self.dialect.format_query(query)
-        return await self.database.fetch_all(query=formatted_query, values=values or {})
+        return await self.database.fetch_all(query=query, values=values or {})
 
     async def _fetch_one(self, query: str, values: dict | None = None) -> Any:
         """获取单个结果"""
-        formatted_query = self.dialect.format_query(query)
-        return await self.database.fetch_one(query=formatted_query, values=values or {})
+        return await self.database.fetch_one(query=query, values=values or {})
 
     def _safe_pagination(self, limit: int, offset: int) -> tuple[int, int]:
         """安全分页参数处理"""
         return max(1, min(int(limit), 1000)), max(0, int(offset))
 
     async def _create_index_if_not_exists(self, index_name: str, table_name: str, columns: str) -> None:
-        """安全创建索引（兼容 MySQL 和 SQLite）"""
-        check_sql = self.dialect.get_index_check_sql(index_name, table_name)
-        if check_sql:
-            result = await self._fetch_one(check_sql)
-            if result:
-                return
-        create_sql = self.dialect.get_create_index_sql(index_name, table_name, columns)
+        """安全创建索引"""
+        check_sql = f"SELECT 1 FROM information_schema.statistics WHERE table_name = '{table_name}' AND index_name = '{index_name}'"
+        result = await self._fetch_one(check_sql)
+        if result:
+            return
+        create_sql = f"CREATE INDEX {index_name} ON {table_name}({columns})"
         await self._execute(create_sql)
 
     async def _create_mr_review_log_table(self) -> None:
-        pk_auto = self.dialect.get_primary_key_auto()
-        suffix = self.dialect.get_create_table_suffix()
-        query = f"""
+        query = """
             CREATE TABLE IF NOT EXISTS mr_review_log (
-                id {pk_auto},
+                id INT AUTO_INCREMENT PRIMARY KEY,
                 project_name VARCHAR(255),
                 author VARCHAR(100),
                 source_branch VARCHAR(255),
@@ -274,17 +106,15 @@ class UnifiedDatabase(BaseDatabase):
                 processed_by VARCHAR(100),
                 processed_at BIGINT,
                 process_note TEXT
-            ) {suffix}
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
         """
         await self._execute(query)
         await self._create_index_if_not_exists("idx_mr_updated", "mr_review_log", "updated_at DESC")
 
     async def _create_push_review_log_table(self) -> None:
-        pk_auto = self.dialect.get_primary_key_auto()
-        suffix = self.dialect.get_create_table_suffix()
-        query = f"""
+        query = """
             CREATE TABLE IF NOT EXISTS push_review_log (
-                id {pk_auto},
+                id INT AUTO_INCREMENT PRIMARY KEY,
                 project_name VARCHAR(255),
                 author VARCHAR(100),
                 branch VARCHAR(255),
@@ -299,18 +129,15 @@ class UnifiedDatabase(BaseDatabase):
                 processed_by VARCHAR(100),
                 processed_at BIGINT,
                 process_note TEXT
-            ) {suffix}
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
         """
         await self._execute(query)
         await self._create_index_if_not_exists("idx_push_updated", "push_review_log", "updated_at DESC")
 
     async def _create_projects_table(self) -> None:
-        pk_auto = self.dialect.get_primary_key_auto()
-        tinyint_type = self.dialect.get_tinyint_type()
-        suffix = self.dialect.get_create_table_suffix()
-        query = f"""
+        query = """
             CREATE TABLE IF NOT EXISTS projects (
-                id {pk_auto},
+                id INT AUTO_INCREMENT PRIMARY KEY,
                 name VARCHAR(255) NOT NULL UNIQUE,
                 url VARCHAR(500),
                 description TEXT,
@@ -328,18 +155,16 @@ class UnifiedDatabase(BaseDatabase):
                 architecture VARCHAR(100),
                 custom_system_prompt TEXT,
                 custom_user_prompt TEXT,
-                use_custom_prompt {tinyint_type} DEFAULT 0
-            ) {suffix}
+                use_custom_prompt TINYINT(1) DEFAULT 0
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
         """
         await self._execute(query)
         await self._create_index_if_not_exists("idx_projects_name", "projects", "name")
 
     async def _create_file_review_log_table(self) -> None:
-        pk_auto = self.dialect.get_primary_key_auto()
-        suffix = self.dialect.get_create_table_suffix()
-        query = f"""
+        query = """
             CREATE TABLE IF NOT EXISTS file_review_log (
-                id {pk_auto},
+                id INT AUTO_INCREMENT PRIMARY KEY,
                 project_id INT NOT NULL,
                 project_name VARCHAR(255) NOT NULL,
                 user_id VARCHAR(100) NOT NULL,
@@ -355,40 +180,35 @@ class UnifiedDatabase(BaseDatabase):
                 processed_by VARCHAR(100),
                 processed_at BIGINT,
                 process_note TEXT
-            ) {suffix}
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
         """
         await self._execute(query)
         await self._create_index_if_not_exists("idx_file_review_project", "file_review_log", "project_id")
 
     async def _create_users_table(self) -> None:
-        pk_auto = self.dialect.get_primary_key_auto()
-        tinyint_type = self.dialect.get_tinyint_type()
-        suffix = self.dialect.get_create_table_suffix()
-        query = f"""
+        query = """
             CREATE TABLE IF NOT EXISTS users (
-                id {pk_auto},
+                id INT AUTO_INCREMENT PRIMARY KEY,
                 username VARCHAR(100) UNIQUE NOT NULL,
                 password_hash VARCHAR(255) NOT NULL,
                 full_name VARCHAR(100),
                 email VARCHAR(100),
                 avatar_url VARCHAR(500),
                 role VARCHAR(20) DEFAULT 'user',
-                is_active {tinyint_type} DEFAULT 1,
+                is_active TINYINT(1) DEFAULT 1,
                 created_at BIGINT,
                 updated_at BIGINT,
                 last_login_at BIGINT,
                 password_changed_at BIGINT
-            ) {suffix}
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
         """
         await self._execute(query)
         await self._create_index_if_not_exists("idx_users_username", "users", "username")
 
     async def _create_project_members_table(self) -> None:
-        pk_auto = self.dialect.get_primary_key_auto()
-        suffix = self.dialect.get_create_table_suffix()
-        query = f"""
+        query = """
             CREATE TABLE IF NOT EXISTS project_members (
-                id {pk_auto},
+                id INT AUTO_INCREMENT PRIMARY KEY,
                 project_id INT NOT NULL,
                 user_id INT NOT NULL,
                 username VARCHAR(100) NOT NULL,
@@ -396,19 +216,15 @@ class UnifiedDatabase(BaseDatabase):
                 source VARCHAR(20) DEFAULT 'commit',
                 synced_at BIGINT,
                 UNIQUE(project_id, user_id)
-            ) {suffix}
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
         """
         await self._execute(query)
         await self._create_index_if_not_exists("idx_project_members_project", "project_members", "project_id")
 
     async def _create_chat_tables(self) -> None:
-        pk_auto = self.dialect.get_primary_key_auto()
-        tinyint_type = self.dialect.get_tinyint_type()
-        suffix = self.dialect.get_create_table_suffix()
-
-        await self._execute(f"""
+        await self._execute("""
             CREATE TABLE IF NOT EXISTS chat_review_sessions (
-                id {pk_auto},
+                id INT AUTO_INCREMENT PRIMARY KEY,
                 session_id VARCHAR(255) UNIQUE NOT NULL,
                 project_id INT NOT NULL,
                 user_id VARCHAR(100) NOT NULL,
@@ -418,30 +234,27 @@ class UnifiedDatabase(BaseDatabase):
                 created_at BIGINT,
                 updated_at BIGINT,
                 message_count INT DEFAULT 0,
-                is_deleted {tinyint_type} DEFAULT 0
-            ) {suffix}
+                is_deleted TINYINT(1) DEFAULT 0
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
         """)
 
-        await self._execute(f"""
+        await self._execute("""
             CREATE TABLE IF NOT EXISTS chat_review_messages (
-                id {pk_auto},
+                id INT AUTO_INCREMENT PRIMARY KEY,
                 session_id VARCHAR(255) NOT NULL,
                 role VARCHAR(50) NOT NULL,
                 content TEXT NOT NULL,
                 created_at BIGINT
-            ) {suffix}
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
         """)
 
         await self._create_index_if_not_exists("idx_chat_sessions_project", "chat_review_sessions", "project_id")
         await self._create_index_if_not_exists("idx_chat_messages_session", "chat_review_messages", "session_id")
 
     async def _create_review_issues_table(self) -> None:
-        pk_auto = self.dialect.get_primary_key_auto()
-        tinyint_type = self.dialect.get_tinyint_type()
-        suffix = self.dialect.get_create_table_suffix()
-        query = f"""
+        query = """
             CREATE TABLE IF NOT EXISTS review_issues (
-                id {pk_auto},
+                id INT AUTO_INCREMENT PRIMARY KEY,
                 review_log_id INT NOT NULL,
                 issue_type VARCHAR(20) NOT NULL,
                 severity VARCHAR(10) NOT NULL,
@@ -452,40 +265,36 @@ class UnifiedDatabase(BaseDatabase):
                 line_number INT,
                 suggestion TEXT,
                 confidence DECIMAL(3,2),
-                is_false_positive {tinyint_type} DEFAULT 0,
+                is_false_positive TINYINT(1) DEFAULT 0,
                 feedback_status VARCHAR(20),
                 feedback_note TEXT,
                 feedback_author VARCHAR(100),
                 feedback_time BIGINT,
                 created_at BIGINT,
                 updated_at BIGINT
-            ) {suffix}
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
         """
         await self._execute(query)
         await self._create_index_if_not_exists("idx_review_log", "review_issues", "review_log_id")
 
     async def _create_false_positive_rules_table(self) -> None:
-        pk_auto = self.dialect.get_primary_key_auto()
-        suffix = self.dialect.get_create_table_suffix()
-        query = f"""
+        query = """
             CREATE TABLE IF NOT EXISTS false_positive_rules (
-                id {pk_auto},
+                id INT AUTO_INCREMENT PRIMARY KEY,
                 project_id INT,
                 rule_id VARCHAR(50) NOT NULL,
                 file_pattern VARCHAR(200),
                 line_pattern VARCHAR(500),
                 created_by INT,
                 created_at BIGINT
-            ) {suffix}
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
         """
         await self._execute(query)
 
     async def _create_report_records_table(self) -> None:
-        pk_auto = self.dialect.get_primary_key_auto()
-        suffix = self.dialect.get_create_table_suffix()
-        query = f"""
+        query = """
             CREATE TABLE IF NOT EXISTS report_records (
-                id {pk_auto},
+                id INT AUTO_INCREMENT PRIMARY KEY,
                 report_type VARCHAR(20) NOT NULL,
                 report_title VARCHAR(200) NOT NULL,
                 report_content TEXT NOT NULL,
@@ -495,38 +304,32 @@ class UnifiedDatabase(BaseDatabase):
                 summary TEXT,
                 file_path VARCHAR(500),
                 status VARCHAR(20) DEFAULT 'completed'
-            ) {suffix}
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
         """
         await self._execute(query)
         await self._create_index_if_not_exists("idx_report_type", "report_records", "report_type")
 
     async def _create_review_rules_table(self) -> None:
-        pk_auto = self.dialect.get_primary_key_auto()
-        tinyint_type = self.dialect.get_tinyint_type()
-        suffix = self.dialect.get_create_table_suffix()
-        query = f"""
+        query = """
             CREATE TABLE IF NOT EXISTS review_rules (
-                id {pk_auto},
+                id INT AUTO_INCREMENT PRIMARY KEY,
                 name VARCHAR(255) NOT NULL,
                 project_id INT,
                 rule_type VARCHAR(20) NOT NULL,
                 keywords TEXT,
                 prompt_template TEXT NOT NULL,
                 priority INT DEFAULT 0,
-                enabled {tinyint_type} DEFAULT 1,
+                enabled TINYINT(1) DEFAULT 1,
                 created_at BIGINT
-            ) {suffix}
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
         """
         await self._execute(query)
         await self._create_index_if_not_exists("idx_review_rules_project", "review_rules", "project_id")
 
     async def _create_review_strategies_table(self) -> None:
-        pk_auto = self.dialect.get_primary_key_auto()
-        tinyint_type = self.dialect.get_tinyint_type()
-        suffix = self.dialect.get_create_table_suffix()
-        query = f"""
+        query = """
             CREATE TABLE IF NOT EXISTS review_strategies (
-                id {pk_auto},
+                id INT AUTO_INCREMENT PRIMARY KEY,
                 name VARCHAR(255) NOT NULL,
                 description TEXT,
                 trigger_conditions TEXT,
@@ -536,9 +339,9 @@ class UnifiedDatabase(BaseDatabase):
                 project_id INT,
                 branch_pattern VARCHAR(255),
                 developer_level VARCHAR(20),
-                enabled {tinyint_type} DEFAULT 1,
+                enabled TINYINT(1) DEFAULT 1,
                 created_at BIGINT
-            ) {suffix}
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
         """
         await self._execute(query)
 
@@ -718,14 +521,25 @@ class UnifiedDatabase(BaseDatabase):
 
     async def insert_project(self, project: ProjectEntity) -> int:
         """插入或更新项目"""
-        upsert = self.dialect.get_upsert_project()
-        query = f"""
+        query = """
             INSERT INTO projects
             (name, url, description, avatar_url, namespace, created_at, updated_at,
              last_activity_at, repository_url, default_branch, developers, stats, language, architecture)
             VALUES (:name, :url, :description, :avatar_url, :namespace, :created_at, :updated_at,
                     :last_activity_at, :repository_url, :default_branch, :developers, :stats, :language, :architecture)
-            {upsert}
+            ON DUPLICATE KEY UPDATE
+                url = VALUES(url),
+                description = VALUES(description),
+                avatar_url = VALUES(avatar_url),
+                namespace = VALUES(namespace),
+                updated_at = VALUES(updated_at),
+                last_activity_at = VALUES(last_activity_at),
+                repository_url = VALUES(repository_url),
+                default_branch = VALUES(default_branch),
+                developers = VALUES(developers),
+                stats = VALUES(stats),
+                language = VALUES(language),
+                architecture = VALUES(architecture)
         """
         values = {
             "name": project.name,
@@ -1386,22 +1200,15 @@ class UnifiedDatabase(BaseDatabase):
 
     async def add_project_member(self, member: ProjectMemberEntity) -> bool:
         """添加项目成员"""
-        if self.db_type == DatabaseType.MYSQL:
-            query = """
-                INSERT INTO project_members
-                (project_id, user_id, username, access_level, source, synced_at)
-                VALUES (:project_id, :user_id, :username, :access_level, :source, :synced_at)
-                ON DUPLICATE KEY UPDATE
-                    access_level = VALUES(access_level),
-                    source = VALUES(source),
-                    synced_at = VALUES(synced_at)
-            """
-        else:
-            query = """
-                INSERT OR REPLACE INTO project_members
-                (project_id, user_id, username, access_level, source, synced_at)
-                VALUES (:project_id, :user_id, :username, :access_level, :source, :synced_at)
-            """
+        query = """
+            INSERT INTO project_members
+            (project_id, user_id, username, access_level, source, synced_at)
+            VALUES (:project_id, :user_id, :username, :access_level, :source, :synced_at)
+            ON DUPLICATE KEY UPDATE
+                access_level = VALUES(access_level),
+                source = VALUES(source),
+                synced_at = VALUES(synced_at)
+        """
         values = {
             "project_id": member.project_id,
             "user_id": member.user_id,

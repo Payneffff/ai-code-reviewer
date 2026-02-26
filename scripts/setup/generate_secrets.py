@@ -4,7 +4,7 @@
 
 用于生成各种安全配置所需的随机密钥：
 - JWT_SECRET_KEY
-- WEBHOOK_SECRET
+- GITLAB_WEBHOOK_SECRET
 等
 """
 
@@ -39,19 +39,9 @@ def main():
     print(f"   配置: JWT_SECRET_KEY={jwt_secret}")
     print()
 
-    print("2️⃣  GITHUB_WEBHOOK_SECRET（GitHub Webhook 密钥）")
-    print(f"   {webhook_secret}")
-    print(f"   配置: GITHUB_WEBHOOK_SECRET={webhook_secret}")
-    print()
-
-    print("3️⃣  GITLAB_WEBHOOK_SECRET（GitLab Webhook 密钥）")
+    print("2️⃣  GITLAB_WEBHOOK_SECRET（GitLab Webhook 密钥）")
     print(f"   {webhook_secret}")
     print(f"   配置: GITLAB_WEBHOOK_SECRET={webhook_secret}")
-    print()
-
-    print("4️⃣  GITEA_WEBHOOK_SECRET（Gitea Webhook 密钥）")
-    print(f"   {webhook_secret}")
-    print(f"   配置: GITEA_WEBHOOK_SECRET={webhook_secret}")
     print()
 
     print("-" * 70)
@@ -67,7 +57,7 @@ def main():
     print("• 请妥善保管这些密钥，不要提交到代码仓库")
     print("• 如果密钥泄露，请立即重新生成并更新配置")
     print("• 修改 JWT_SECRET_KEY 后，所有用户需要重新登录")
-    print("• Webhook 密钥修改后，需要在 Git 平台同步更新")
+    print("• Webhook 密钥修改后，需要在 GitLab 平台同步更新")
     print()
 
     # 如果命令行参数指定了类型，则只输出该类型的密钥
