@@ -722,6 +722,10 @@ async def get_statistics(
             data = await trend_service.get_time_analysis(days=days)
         elif dimension == "code_trends":
             data = await trend_service.get_code_trends(days=days, interval=interval)
+        elif dimension == "issue_overview":
+            data = await trend_service.get_issue_overview(days=days)
+        elif dimension == "issue_trends":
+            data = await trend_service.get_issue_trends(days=days)
         else:
             raise APIException(
                 error_code=InvalidRequest(),

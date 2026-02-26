@@ -319,3 +319,32 @@ async def get_coverage_rate(days: int = 30):
     except Exception as e:
         logger.error(f"获取覆盖率失败: {e}")
         raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
+
+
+@router.get("/top-files", summary="获取Top问题文件")
+async def get_top_files(days: int = 30, limit: int = 10, project_id: int | None = None):
+    """
+    获取Top问题文件
+
+    Args:
+        days: 统计天数（默认30天）
+        limit: 返回数量限制（默认10）
+        project_id: 项目ID（可选）
+
+    Returns:
+        包含Top问题文件的响应对象
+
+    Raises:
+        HTTPException: 当获取Top问题文件失败时抛出 500 错误
+    """
+    try:
+        # 获取Top问题文件数据
+        top_files = quality_service.get_top_files(days=days, limit=limit)
+
+        return AppResponseModel.success(top_files, "获取成功")
+    except (DatabaseError, ValidationError) as e:
+        raise handle_exception(e, "获取Top问题文件")
+    except Exception as e:
+        logger.error(f"获取Top问题文件失败: {e}")
+        raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
+

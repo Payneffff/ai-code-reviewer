@@ -224,11 +224,91 @@ LLM_PROVIDER=deepseek
 - `chat(messages)` - 对话接口
 - 支持流式输出
 
+## Phase 功能演进
+
+项目采用分阶段开发策略，各 Phase 功能说明：
+
+- **Phase 1 - 智能问题分类**：
+  - 三层分类策略：JSON 解析 → 关键词匹配 → LLM 分类
+  - 五级严重程度：Critical、High、Medium、Low、Info
+  - 五种问题类型：安全、Bug、性能、代码异味、最佳实践
+  - 批量操作 API：`/api/batch/*`
+  - 问题管理 API：`/api/issues/*`
+
+- **Phase 2 - 智能审查策略与自定义规则**：
+  - 自定义审查规则：文件模式匹配、关键词触发、项目级规则
+  - 智能策略引擎：自动检测 MR 类型、调整审查深度和严格程度
+  - 审查反馈闭环：accepted/rejected/false_positive 反馈
+  - 队列管理 API：`/api/queue/*`
+  - 反馈管理 API：`/api/feedback/*`
+
+- **Phase 3 - 数据洞察与质量分析**：
+  - 质量评分：0-100 分算法，基于严重程度加权
+  - 趋势预测：线性回归预测未来 7 天趋势
+  - 团队效能排行：多维度对比
+  - 质量预警：自动检测质量下降、覆盖率不足、误报率过高
+  - 质量分析 API：`/api/quality/*`
+
+**路由注册规范**：
+
+- 路由按 Phase 分组注册（见 [app.py:232-275](app.py#L232-L275)）
+- 核心路由在前，扩展路由在后
+- 静态文件服务作为 fallback 挂载
+
 ## 后端开发注意事项
 
 1. **功能优先级**：
    - 优先开发 **MySQL 数据库**和 **GitLab 配置**相关的功能
    - 这两项是生产环境的标配，其他 Git 平台和 SQLite 可作为次要开发目标
+
+## 测试
+
+### 后端测试
+
+```bash
+# 安装测试依赖（使用 uv）
+uv sync --group test
+
+# 运行所有测试
+uv run pytest
+
+# 运行特定测试文件
+uv run pytest tests/test_error_handler.py
+
+# 生成覆盖率报告
+uv run pytest --cov=src --cov-report=html
+
+# 查看详细输出
+uv run pytest -v
+```
+
+### 前端测试
+
+```bash
+cd web
+npm run test        # 运行单元测试
+npm run lint        # ESLint 检查
+npm run lint:fix    # ESLint 自动修复
+```
+
+### Swagger API 测试
+
+启动服务后访问 <http://localhost:5001/docs> 进行交互式 API 测试。
+
+## 代码规范概览
+
+### 后端规范
+
+- **代码风格**：遵循 PEP 8，使用 4 空格缩进，行长度限制 120 字符
+- **类型注解**：所有函数必须添加类型注解
+- **异常处理**：使用自定义异常类，统一通过 `handle_exception` 处理
+- **格式化工具**：`uv run ruff format src/ routes/`
+
+### 前端规范
+
+- **语法**：Vue 3 Composition API + `<script setup>`
+- **命名**：组件名 PascalCase，文件名 kebab-case
+- **错误处理**：组件内使用 `try-catch`，全局错误在 `App.vue` 处理
 
 ## 前端开发注意事项
 

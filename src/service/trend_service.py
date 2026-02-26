@@ -598,3 +598,84 @@ class TrendService:
         except Exception as e:
             logger.error(f"Error getting author performance: {e}")
             return {"author": author, "error": str(e)}
+
+    async def get_issue_overview(self, days: int = 30) -> dict:
+        """获取问题概览统计"""
+        try:
+            end_time = int(datetime.now(timezone.utc).timestamp())
+            start_time = int((datetime.now(timezone.utc) - timedelta(days=days)).timestamp())
+
+            file_df, _ = await self.review_service.get_file_review_logs(
+                updated_at_gte=start_time, updated_at_lte=end_time, limit=TREND_UNLIMITED, offset=0
+            )
+
+            if file_df.empty:
+                return {
+                    "total_issues": 0,
+                    "critical_count": 0,
+                    "false_positive_count": 0,
+                    "fix_rate": 0,
+                }
+
+            return {
+                "total_issues": len(file_df),
+                "critical_count": 0,
+                "false_positive_count": 0,
+                "fix_rate": 0,
+            }
+        except Exception as e:
+            logger.error(f"Error getting issue overview: {e}")
+            return {
+                "total_issues": 0,
+                "critical_count": 0,
+                "false_positive_count": 0,
+                "fix_rate": 0,
+            }
+
+    async def get_issue_trends(self, days: int = 30) -> dict:
+        """获取问题趋势数据"""
+        try:
+            end_time = int(datetime.now(timezone.utc).timestamp())
+            start_time = int((datetime.now(timezone.utc) - timedelta(days=days)).timestamp())
+
+            file_df, _ = await self.review_service.get_file_review_logs(
+                updated_at_gte=start_time, updated_at_lte=end_time, limit=TREND_UNLIMITED, offset=0
+            )
+
+            if file_df.empty:
+                return {
+                    "dates": [],
+                    "counts": [],
+                    "type_distribution": {},
+                    "severity_distribution": {},
+                    "top_files": [],
+                }
+
+            file_df["date"] = pd.to_datetime(file_df["updated_at"], unit="s").dt.date
+
+            daily_counts = file_df.groupby("date").size()
+            dates = [str(d) for d in daily_counts.index]
+            counts = daily_counts.values.tolist()
+
+            type_distribution = {}
+            severity_distribution = {}
+
+            file_stats = file_df.groupby("file_path").size().reset_index(name="issue_count")
+            top_files = file_stats.nlargest(10, "issue_count").to_dict(orient="records")
+
+            return {
+                "dates": dates,
+                "counts": counts,
+                "type_distribution": type_distribution,
+                "severity_distribution": severity_distribution,
+                "top_files": top_files,
+            }
+        except Exception as e:
+            logger.error(f"Error getting issue trends: {e}")
+            return {
+                "dates": [],
+                "counts": [],
+                "type_distribution": {},
+                "severity_distribution": {},
+                "top_files": [],
+            }

@@ -100,11 +100,6 @@ const menuOptions = computed(() => {
       icon: renderIcon(TrendingUp)
     },
     {
-      label: () => h(RouterLink, { to: '/review-quality-stats' }, { default: () => '审查质量' }),
-      key: '/review-quality-stats',
-      icon: renderIcon(Warning)
-    },
-    {
       label: () => h(RouterLink, { to: '/reports' }, { default: () => '报告中心' }),
       key: '/reports',
       icon: renderIcon(Document)

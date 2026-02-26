@@ -441,6 +441,78 @@ class QualityAnalyticsService:
             logger.error(f"获取文件质量分析失败: {e}")
             return []
 
+    def get_top_files(self, project_id: int | None = None, days: int = 30, limit: int = 10) -> list[dict[str, Any]]:
+        """
+        获取Top问题文件
+
+        Args:
+            project_id: 项目ID（可选）
+            days: 统计天数
+            limit: 返回数量限制
+
+        Returns:
+            Top问题文件列表
+        """
+        try:
+            df, total = self.db.get_review_issues(limit=UNLIMITED)
+
+            if total == 0:
+                return []
+
+            # 按文件路径统计
+            df_files = df[df["file_path"].notna()].copy()
+
+            if df_files.empty:
+                return []
+
+            # 按文件分组统计，包含更多详细信息
+            file_stats = (
+                df_files.groupby("file_path")
+                .agg(
+                    {
+                        "id": "count",
+                        "severity": [
+                            ("critical", lambda x: (x == "critical").sum()),
+                            ("high", lambda x: (x == "high").sum()),
+                            ("medium", lambda x: (x == "medium").sum()),
+                        ],
+                    }
+                )
+                .reset_index()
+            )
+
+            # 展平多级列
+            file_stats.columns = ["file_path", "issue_count", "critical_count", "high_count", "medium_count"]
+
+            # 计算风险分数（严重问题权重更高）
+            file_stats["risk_score"] = (
+                file_stats["critical_count"] * 5
+                + file_stats["high_count"] * 3
+                + file_stats["medium_count"] * 1
+            )
+
+            file_stats = file_stats.sort_values(["risk_score", "issue_count"], ascending=False)
+
+            # 转换为列表
+            result = []
+            for _, row in file_stats.head(limit).iterrows():
+                result.append(
+                    {
+                        "file_path": row["file_path"],
+                        "issue_count": int(row["issue_count"]),
+                        "critical_count": int(row["critical_count"]),
+                        "high_count": int(row["high_count"]),
+                        "medium_count": int(row["medium_count"]),
+                        "risk_score": round(float(row["risk_score"]), 2),
+                    }
+                )
+
+            return result
+
+        except Exception as e:
+            logger.error(f"获取Top问题文件失败: {e}")
+            return []
+
 
 class TrendPredictor:
     """

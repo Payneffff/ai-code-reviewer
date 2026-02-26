@@ -93,12 +93,6 @@ const routes = [
         meta: { title: '质量仪表盘' }
       },
       {
-        path: 'review-quality-stats',
-        name: 'ReviewQualityStats',
-        component: () => import('@/views/ReviewQualityStats.vue'),
-        meta: { title: '审查质量' }
-      },
-      {
         path: 'reports',
         name: 'Reports',
         component: () => import('@/views/Reports.vue'),

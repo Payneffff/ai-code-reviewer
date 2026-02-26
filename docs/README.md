@@ -36,7 +36,6 @@
 
 ### 🔧 代码质量
 
-- **[Ruff 代码检查报告](../RUFF_REPORT.md)** - Ruff 检查结果、修复建议
 - **[API 统一规范测试报告](../tests/reports/API_UNIFICATION_TEST_REPORT.md)** - API 响应格式统一化验证
 
 ### 📚 技术指南
@@ -187,5 +186,5 @@
 
 ---
 
-**最后更新**: 2026-02-13
+**最后更新**: 2026-02-26
 **维护者**: AI Code Reviewer Team

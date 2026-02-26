@@ -56,5 +56,12 @@ export const qualityApi = {
    */
   getCoverageRate: params => {
     return request.get('/quality/coverage-rate', { params })
+  },
+
+  /**
+   * 获取 Top 问题文件
+   */
+  getTopFiles: params => {
+    return request.get('/quality/top-files', { params })
   }
 }

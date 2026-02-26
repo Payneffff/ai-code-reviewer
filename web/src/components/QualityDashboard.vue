@@ -641,6 +641,14 @@ onUnmounted(() => {
     trendChart.value.destroy()
     trendChart.value = null
   }
+  if (doughnutChart.value) {
+    doughnutChart.value.destroy()
+    doughnutChart.value = null
+  }
+  if (severityChart.value) {
+    severityChart.value.destroy()
+    severityChart.value = null
+  }
 })
 
 // 加载质量概览数据
@@ -696,6 +704,22 @@ const loadAlerts = async () => {
   }
 }
 
+// 加载 Top 问题文件数据
+const loadTopFiles = async () => {
+  try {
+    const days = parseInt(timeRange.value)
+    const response = await qualityApi.getTopFiles({ days, limit: 10 })
+
+    if (response.status === 'SUCCESS') {
+      topFiles.value = response.data || []
+    }
+  } catch (error) {
+    console.error('Failed to load top files:', error)
+    // 如果 API 不支持，使用空数组
+    topFiles.value = []
+  }
+}
+
 // 加载趋势数据
 const loadTrendData = async () => {
   try {
@@ -719,11 +743,22 @@ const loadTrendData = async () => {
 const loadAllData = async () => {
   internalLoading.value = true
   try {
-    await Promise.all([loadQualitySummary(), loadTeamMetrics(), loadAlerts(), loadTrendData()])
+    await Promise.all([
+      loadQualitySummary(),
+      loadTeamMetrics(),
+      loadAlerts(),
+      loadTrendData(),
+      loadTopFiles()
+    ])
+
+    // 更新修复率
+    fixRate.value = stats.fix_rate || 0
 
     // 数据加载完成后初始化图表
     setTimeout(() => {
+      initDoughnutChart()
       initRadarChart()
+      initSeverityChart()
       initTrendChart()
     }, 100)
   } catch (error) {
@@ -821,6 +856,12 @@ watch(
 
 .chart-container {
   width: 100%;
+}
+
+.chart-legend {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #f0f0f0;
 }
 
 .text-right {
