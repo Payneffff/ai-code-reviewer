@@ -82,7 +82,9 @@
             </n-statistic>
             <div class="metric-footer">
               <n-icon :component="TrendingUpOutline" :size="16" />
-              <span :class="fixRate >= 80 ? 'trend-up' : fixRate >= 50 ? 'trend-stable' : 'trend-down'">
+              <span
+                :class="fixRate >= 80 ? 'trend-up' : fixRate >= 50 ? 'trend-stable' : 'trend-down'"
+              >
                 {{ fixRate >= 80 ? '优秀' : fixRate >= 50 ? '良好' : '需改进' }}
               </span>
             </div>

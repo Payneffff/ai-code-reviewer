@@ -81,8 +81,8 @@ global.IntersectionObserver = vi.fn().mockImplementation(() => ({
 }))
 
 // Mock requestAnimationFrame
-global.requestAnimationFrame = (callback) => setTimeout(callback, 16)
-global.cancelAnimationFrame = (id) => clearTimeout(id)
+global.requestAnimationFrame = callback => setTimeout(callback, 16)
+global.cancelAnimationFrame = id => clearTimeout(id)
 
 // Mock console（减少测试输出噪音）
 global.console = {

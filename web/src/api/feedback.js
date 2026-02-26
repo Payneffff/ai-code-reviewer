@@ -16,7 +16,7 @@ export const feedbackApi = {
    * @param {string} data.status 反馈状态 (accepted/rejected/false_positive)
    * @param {string} data.note 反馈说明
    */
-  submitFeedback: (data) => {
+  submitFeedback: data => {
     return request.post('/feedback/submit', data)
   },
 

@@ -25,7 +25,7 @@ export const strategiesApi = {
    * 获取策略详情
    * @param {number} strategyId 策略ID
    */
-  getStrategy: (strategyId) => {
+  getStrategy: strategyId => {
     return request.get(`/strategies/${strategyId}`)
   },
 
@@ -46,7 +46,7 @@ export const strategiesApi = {
    * @param {string} data.developer_level 开发者级别
    * @param {boolean} data.enabled 是否启用
    */
-  createStrategy: (data) => {
+  createStrategy: data => {
     return request.post('/strategies/', data)
   },
 
@@ -63,7 +63,7 @@ export const strategiesApi = {
    * 删除策略
    * @param {number} strategyId 策略ID
    */
-  deleteStrategy: (strategyId) => {
+  deleteStrategy: strategyId => {
     return request.delete(`/strategies/${strategyId}`)
   },
 
@@ -71,7 +71,7 @@ export const strategiesApi = {
    * 切换策略启用状态
    * @param {number} strategyId 策略ID
    */
-  toggleStrategy: (strategyId) => {
+  toggleStrategy: strategyId => {
     return request.post(`/strategies/${strategyId}/toggle`)
   }
 }

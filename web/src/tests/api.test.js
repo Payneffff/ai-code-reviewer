@@ -94,9 +94,7 @@ describe('API 模块测试', () => {
       const mockResponse = {
         ok: true,
         json: async () => ({
-          data: [
-            { id: 1, name: 'test-project', language: 'Python' }
-          ],
+          data: [{ id: 1, name: 'test-project', language: 'Python' }],
           status: 'SUCCESS',
           total: 1,
           message: '查询成功'
@@ -212,7 +210,7 @@ describe('authStore - 认证状态管理', () => {
   })
 
   it('从 localStorage 恢复状态', () => {
-    localStorageMock.getItem.mockImplementation((key) => {
+    localStorageMock.getItem.mockImplementation(key => {
       const store = {
         token: 'test_token',
         username: 'admin',

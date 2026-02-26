@@ -48,7 +48,7 @@
           :data="rules"
           :loading="loading"
           :pagination="pagination"
-          :row-key="(row) => row.id"
+          :row-key="row => row.id"
         />
       </n-space>
     </n-card>
@@ -67,9 +67,7 @@
         </n-form-item>
         <n-form-item label="文件匹配模式" path="file_patterns">
           <n-dynamic-tags v-model:value="formData.file_patterns" />
-          <template #feedback>
-            支持 *.py, src/**/*.vue 等模式，留空匹配所有文件
-          </template>
+          <template #feedback> 支持 *.py, src/**/*.vue 等模式，留空匹配所有文件 </template>
         </n-form-item>
         <n-form-item label="提示词模板" path="prompt_template">
           <n-input
@@ -80,7 +78,12 @@
           />
         </n-form-item>
         <n-form-item label="优先级" path="priority">
-          <n-slider v-model:value="formData.priority" :min="0" :max="10" :marks="{ 0: '0', 5: '5', 10: '10' }" />
+          <n-slider
+            v-model:value="formData.priority"
+            :min="0"
+            :max="10"
+            :marks="{ 0: '0', 5: '5', 10: '10' }"
+          />
         </n-form-item>
         <n-form-item label="规则描述" path="description">
           <n-input v-model:value="formData.description" type="textarea" :rows="2" />
@@ -167,11 +170,11 @@ const pagination = reactive({
   total: 0,
   showSizePicker: true,
   pageSizes: [10, 20, 50, 100],
-  onChange: (page) => {
+  onChange: page => {
     pagination.page = page
     loadRules()
   },
-  onUpdatePageSize: (pageSize) => {
+  onUpdatePageSize: pageSize => {
     pagination.pageSize = pageSize
     pagination.page = 1
     loadRules()
@@ -200,7 +203,7 @@ const columns = [
     title: '类型',
     key: 'rule_type',
     width: 100,
-    render: (row) => {
+    render: row => {
       const typeMap = {
         security: { label: '安全', type: 'error' },
         quality: { label: '质量', type: 'info' },
@@ -216,7 +219,7 @@ const columns = [
     title: '关键词',
     key: 'keywords',
     minWidth: 150,
-    render: (row) => {
+    render: row => {
       try {
         const keywords = JSON.parse(row.keywords)
         return keywords.slice(0, 3).join(', ') + (keywords.length > 3 ? '...' : '')
@@ -229,21 +232,26 @@ const columns = [
     title: '文件模式',
     key: 'file_patterns',
     width: 120,
-    render: (row) => row.file_patterns?.length || '-'
+    render: row => row.file_patterns?.length || '-'
   },
   { title: '优先级', key: 'priority', width: 80 },
   {
     title: '状态',
     key: 'enabled',
     width: 80,
-    render: (row) => h(NTag, { type: row.enabled ? 'success' : 'default' }, { default: () => (row.enabled ? '启用' : '禁用') })
+    render: row =>
+      h(
+        NTag,
+        { type: row.enabled ? 'success' : 'default' },
+        { default: () => (row.enabled ? '启用' : '禁用') }
+      )
   },
   {
     title: '操作',
     key: 'actions',
     width: 150,
     fixed: 'right',
-    render: (row) => {
+    render: row => {
       return h(NSpace, null, {
         default: () => [
           h(
@@ -350,7 +358,7 @@ const handleCreate = async () => {
 }
 
 // 打开编辑弹窗
-const openEditModal = (row) => {
+const openEditModal = row => {
   Object.assign(editFormData, {
     id: row.id,
     name: row.name,
@@ -385,7 +393,7 @@ const handleUpdate = async () => {
 }
 
 // 删除规则
-const handleDelete = (row) => {
+const handleDelete = row => {
   dialog.warning({
     title: '确认删除',
     content: `确定要删除规则 "${row.name}" 吗？此操作不可恢复。`,

@@ -40,7 +40,7 @@
           :data="strategies"
           :loading="loading"
           :pagination="pagination"
-          :row-key="(row) => row.id"
+          :row-key="row => row.id"
         />
       </n-space>
     </n-card>
@@ -67,15 +67,21 @@
         </n-form-item>
         <n-form-item label="分支模式" path="trigger_conditions.branch_patterns">
           <n-dynamic-tags v-model:value="formData.trigger_conditions.branch_patterns" />
-          <template #feedback>
-            支持 ^hotfix/.*, ^feature/.* 等正则表达式
-          </template>
+          <template #feedback> 支持 ^hotfix/.*, ^feature/.* 等正则表达式 </template>
         </n-form-item>
         <n-form-item label="最大文件数" path="trigger_conditions.max_files">
-          <n-input-number v-model:value="formData.trigger_conditions.max_files" :min="0" placeholder="不限制" />
+          <n-input-number
+            v-model:value="formData.trigger_conditions.max_files"
+            :min="0"
+            placeholder="不限制"
+          />
         </n-form-item>
         <n-form-item label="最大行数" path="trigger_conditions.max_lines">
-          <n-input-number v-model:value="formData.trigger_conditions.max_lines" :min="0" placeholder="不限制" />
+          <n-input-number
+            v-model:value="formData.trigger_conditions.max_lines"
+            :min="0"
+            placeholder="不限制"
+          />
         </n-form-item>
 
         <n-divider>审查配置</n-divider>
@@ -96,10 +102,20 @@
           </n-checkbox-group>
         </n-form-item>
         <n-form-item label="严格程度" path="strictness">
-          <n-slider v-model:value="formData.strictness" :min="1" :max="10" :marks="{ 1: '宽松', 5: '适中', 10: '严格' }" />
+          <n-slider
+            v-model:value="formData.strictness"
+            :min="1"
+            :max="10"
+            :marks="{ 1: '宽松', 5: '适中', 10: '严格' }"
+          />
         </n-form-item>
         <n-form-item label="开发者级别" path="developer_level">
-          <n-select v-model:value="formData.developer_level" :options="levelOptions" placeholder="选择开发者级别" clearable />
+          <n-select
+            v-model:value="formData.developer_level"
+            :options="levelOptions"
+            placeholder="选择开发者级别"
+            clearable
+          />
         </n-form-item>
         <n-form-item label="启用策略" path="enabled">
           <n-switch v-model:value="formData.enabled" />
@@ -164,7 +180,11 @@
           <n-slider v-model:value="editFormData.strictness" :min="1" :max="10" />
         </n-form-item>
         <n-form-item label="开发者级别">
-          <n-select v-model:value="editFormData.developer_level" :options="levelOptions" clearable />
+          <n-select
+            v-model:value="editFormData.developer_level"
+            :options="levelOptions"
+            clearable
+          />
         </n-form-item>
         <n-form-item label="启用策略">
           <n-switch v-model:value="editFormData.enabled" />
@@ -206,11 +226,11 @@ const pagination = reactive({
   total: 0,
   showSizePicker: true,
   pageSizes: [10, 20, 50, 100],
-  onChange: (page) => {
+  onChange: page => {
     pagination.page = page
     loadStrategies()
   },
-  onUpdatePageSize: (pageSize) => {
+  onUpdatePageSize: pageSize => {
     pagination.pageSize = pageSize
     pagination.page = 1
     loadStrategies()
@@ -243,7 +263,7 @@ const columns = [
     title: '审查深度',
     key: 'review_depth',
     width: 100,
-    render: (row) => {
+    render: row => {
       const config = depthOptions[row.review_depth] || depthOptions.standard
       return h(NTag, { type: config.type }, { default: () => config.label })
     }
@@ -252,7 +272,7 @@ const columns = [
     title: 'MR 类型',
     key: 'trigger_conditions',
     width: 150,
-    render: (row) => {
+    render: row => {
       try {
         const conditions = JSON.parse(row.trigger_conditions)
         return conditions.mr_types?.join(', ') || '-'
@@ -265,7 +285,7 @@ const columns = [
     title: '关注领域',
     key: 'focus_areas',
     width: 150,
-    render: (row) => {
+    render: row => {
       try {
         const areas = JSON.parse(row.focus_areas)
         return areas?.join(', ') || '-'
@@ -279,14 +299,19 @@ const columns = [
     title: '状态',
     key: 'enabled',
     width: 80,
-    render: (row) => h(NTag, { type: row.enabled ? 'success' : 'default' }, { default: () => (row.enabled ? '启用' : '禁用') })
+    render: row =>
+      h(
+        NTag,
+        { type: row.enabled ? 'success' : 'default' },
+        { default: () => (row.enabled ? '启用' : '禁用') }
+      )
   },
   {
     title: '操作',
     key: 'actions',
     width: 150,
     fixed: 'right',
-    render: (row) => {
+    render: row => {
       return h(NSpace, null, {
         default: () => [
           h(
@@ -397,7 +422,7 @@ const handleCreate = async () => {
 }
 
 // 打开编辑弹窗
-const openEditModal = (row) => {
+const openEditModal = row => {
   const conditions = JSON.parse(row.trigger_conditions || '{}')
   const areas = JSON.parse(row.focus_areas || '[]')
 
@@ -438,7 +463,7 @@ const handleUpdate = async () => {
 }
 
 // 删除策略
-const handleDelete = (row) => {
+const handleDelete = row => {
   dialog.warning({
     title: '确认删除',
     content: `确定要删除策略 "${row.name}" 吗？此操作不可恢复。`,

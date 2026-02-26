@@ -16,16 +16,19 @@ web/src/tests/
 ## 运行测试
 
 ### 运行所有测试
+
 ```bash
 npm run test
 ```
 
 ### 运行测试并查看 UI
+
 ```bash
 npm run test:ui
 ```
 
 ### 生成测试覆盖率报告
+
 ```bash
 npm run test:coverage
 ```

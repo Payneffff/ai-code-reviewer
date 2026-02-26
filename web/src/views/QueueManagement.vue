@@ -115,7 +115,7 @@
             :data="tasks"
             :loading="loading"
             :pagination="taskPagination"
-            :row-key="(row) => row.task_id"
+            :row-key="row => row.task_id"
           />
         </n-card>
       </n-space>
@@ -126,7 +126,15 @@
 <script setup>
 import { ref, reactive, onMounted, h } from 'vue'
 import { NButton, NSpace, NTag, useMessage, useDialog } from 'naive-ui'
-import { ListOutline, RefreshOutline, PlayCircleOutline, HourglassOutline, TimeOutline, TimerOutline, TrashOutline } from '@vicons/ionicons5'
+import {
+  ListOutline,
+  RefreshOutline,
+  PlayCircleOutline,
+  HourglassOutline,
+  TimeOutline,
+  TimerOutline,
+  TrashOutline
+} from '@vicons/ionicons5'
 import { queueApi } from '@/api/queue'
 
 const message = useMessage()
@@ -162,13 +170,13 @@ const taskColumns = [
     title: '文件数',
     key: 'file_paths',
     width: 80,
-    render: (row) => row.file_paths?.length || 0
+    render: row => row.file_paths?.length || 0
   },
   {
     title: '优先级',
     key: 'priority',
     width: 80,
-    render: (row) => {
+    render: row => {
       const priority = row.priority || 0
       let type = 'default'
       if (priority >= 8) type = 'error'
@@ -181,7 +189,7 @@ const taskColumns = [
     title: '操作',
     key: 'actions',
     width: 100,
-    render: (row) => {
+    render: row => {
       return h(
         NButton,
         {
@@ -247,7 +255,7 @@ const clearCache = async () => {
 }
 
 // 取消任务
-const cancelTask = async (taskId) => {
+const cancelTask = async taskId => {
   dialog.warning({
     title: '确认取消',
     content: `确定要取消任务 ${taskId} 吗？`,

@@ -26,7 +26,7 @@ export const rulesApi = {
    * 获取规则详情
    * @param {number} ruleId 规则ID
    */
-  getRule: (ruleId) => {
+  getRule: ruleId => {
     return request.get(`/rules/${ruleId}`)
   },
 
@@ -43,7 +43,7 @@ export const rulesApi = {
    * @param {boolean} data.enabled 是否启用
    * @param {string} data.description 规则描述
    */
-  createRule: (data) => {
+  createRule: data => {
     return request.post('/rules/', data)
   },
 
@@ -60,7 +60,7 @@ export const rulesApi = {
    * 删除规则
    * @param {number} ruleId 规则ID
    */
-  deleteRule: (ruleId) => {
+  deleteRule: ruleId => {
     return request.delete(`/rules/${ruleId}`)
   },
 
@@ -68,7 +68,7 @@ export const rulesApi = {
    * 切换规则启用状态
    * @param {number} ruleId 规则ID
    */
-  toggleRule: (ruleId) => {
+  toggleRule: ruleId => {
     return request.post(`/rules/${ruleId}/toggle`)
   }
 }

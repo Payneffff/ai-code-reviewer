@@ -113,7 +113,13 @@ import {
   Legend
 } from 'chart.js'
 import { Bar } from 'vue-chartjs'
-import { BarChartOutline, DocumentTextOutline, CheckmarkCircleOutline, CloseCircleOutline, AlertCircleOutline } from '@vicons/ionicons5'
+import {
+  BarChartOutline,
+  DocumentTextOutline,
+  CheckmarkCircleOutline,
+  CloseCircleOutline,
+  AlertCircleOutline
+} from '@vicons/ionicons5'
 import { feedbackApi } from '@/api/feedback'
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend)
@@ -167,14 +173,14 @@ const chartOptions = {
 }
 
 // 准确率颜色
-const getAccuracyColor = (percentage) => {
+const getAccuracyColor = percentage => {
   if (percentage >= 80) return '#10B981'
   if (percentage >= 60) return '#F59E0B'
   return '#EF4444'
 }
 
 // 误报率颜色
-const getFalsePositiveColor = (percentage) => {
+const getFalsePositiveColor = percentage => {
   if (percentage <= 10) return '#10B981'
   if (percentage <= 20) return '#F59E0B'
   return '#EF4444'
