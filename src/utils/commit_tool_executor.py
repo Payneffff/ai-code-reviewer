@@ -13,33 +13,57 @@ from src.utils.log import logger
 class CommitToolExecutor:
     """提交历史工具执行器"""
 
-    def __init__(self, project_id: int, branch: str):
+    def __init__(self, project_id: int, branch: str, project_data: dict):
         """
         初始化提交历史工具执行器
 
         Args:
             project_id: 项目 ID
             branch: Git 分支名称
+            project_data: 项目数据字典
         """
         self.project_id = project_id
         self.branch = branch
-        self.db = DatabaseFactory.create_database()
-        self.project = self.db.get_project(project_id)
+        self.project = project_data
 
-        if not self.project:
-            raise ValueError(f"项目不存在: project_id={project_id}")
-
-        # 创建 GitLab 平台实例
         self.gitlab = GitLabPlatform(
-            self.project.__dict__
-            if hasattr(self.project, "__dict__")
-            else {
-                "url": getattr(self.project, "url", ""),
-                "repository_url": getattr(self.project, "repository_url", ""),
-                "default_branch": getattr(self.project, "default_branch", "main"),
-                "gitlab_project_id": getattr(self.project, "gitlab_project_id", None),
+            project_data if isinstance(project_data, dict) else {
+                "url": project_data.get("url", ""),
+                "repository_url": project_data.get("repository_url", ""),
+                "default_branch": project_data.get("default_branch", "main"),
+                "gitlab_project_id": project_data.get("gitlab_project_id", None),
             }
         )
+
+    @classmethod
+    async def create(cls, project_id: int, branch: str) -> "CommitToolExecutor":
+        """
+        异步工厂方法创建提交历史工具执行器
+
+        Args:
+            project_id: 项目 ID
+            branch: Git 分支名称
+
+        Returns:
+            CommitToolExecutor: 提交历史工具执行器实例
+
+        Raises:
+            ValueError: 项目不存在
+        """
+        db = DatabaseFactory.create_database()
+        project = await db.get_project(project_id)
+
+        if not project:
+            raise ValueError(f"项目不存在: project_id={project_id}")
+
+        project_data = {
+            "url": getattr(project, "url", ""),
+            "repository_url": getattr(project, "repository_url", ""),
+            "default_branch": getattr(project, "default_branch", "main"),
+            "gitlab_project_id": getattr(project, "gitlab_project_id", None),
+        }
+
+        return cls(project_id, branch, project_data)
 
     def execute(
         self, ref_name: str = None, since: str = None, until: str = None, author: str = None, per_page: int = 20

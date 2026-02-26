@@ -87,6 +87,30 @@ const routes = [
         meta: { title: '问题列表' }
       },
       {
+        path: 'rules',
+        name: 'RulesManagement',
+        component: () => import('@/views/RulesManagement.vue'),
+        meta: { title: '审查规则管理' }
+      },
+      {
+        path: 'strategies',
+        name: 'StrategiesManagement',
+        component: () => import('@/views/StrategiesManagement.vue'),
+        meta: { title: '审查策略管理' }
+      },
+      {
+        path: 'feedback',
+        name: 'FeedbackStats',
+        component: () => import('@/views/FeedbackStats.vue'),
+        meta: { title: '反馈统计' }
+      },
+      {
+        path: 'queue',
+        name: 'QueueManagement',
+        component: () => import('@/views/QueueManagement.vue'),
+        meta: { title: '队列管理' }
+      },
+      {
         path: 'quality',
         name: 'Quality',
         component: () => import('@/views/QualityView.vue'),

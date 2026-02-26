@@ -192,6 +192,33 @@ async def get_current_user(
         ) from e
 
 
+@router.get("/api/auth/verify", summary="验证Token有效性")
+async def verify_token(
+    current_user: dict[str, Any] = Depends(get_current_user_async),
+):
+    """
+    验证当前Token是否有效
+
+    返回用户基本信息和Token状态
+    """
+    try:
+        return AppResponseModel.success(
+            {
+                "valid": True,
+                "username": current_user.get("username"),
+                "role": current_user.get("role"),
+                "user_id": current_user.get("user_id"),
+            },
+            "Token有效",
+        )
+
+    except Exception as e:
+        logger.error(f"Error verifying token: {e}")
+        raise APIException(
+            error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500
+        ) from e
+
+
 # ==================== 用户管理接口（管理员） ====================
 
 
@@ -443,7 +470,7 @@ async def get_my_projects(
         user_id = current_user.get("user_id")
         role = current_user.get("role", "user")
 
-        projects = user_service.get_accessible_projects(user_id, role)
+        projects = await user_service.get_accessible_projects(user_id, role)
 
         return AppResponseModel.success(
             {"data": projects, "total": len(projects)}, "查询成功"

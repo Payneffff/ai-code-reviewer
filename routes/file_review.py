@@ -251,7 +251,7 @@ async def review_project_file(
 
             # 在线程池中执行同步的 LLM 调用，避免阻塞事件循环
             try:
-                loop = asyncio.get_event_loop()
+                loop = asyncio.get_running_loop()
                 result = await loop.run_in_executor(
                     get_global_executor(),
                     review_file_sync,
@@ -352,7 +352,7 @@ async def review_project_file_stream(
                 return
 
             service = ProjectService()
-            project = service.get_project_detail(project_id)
+            project = await service.get_project_detail(project_id)
 
             if not project:
                 yield f"data: {json.dumps({'type': 'error', 'message': '项目不存在'}, ensure_ascii=False)}\n\n"
@@ -436,7 +436,7 @@ async def review_project_file_stream(
                         continue
 
                     # 在线程池中执行同步的 LLM 调用，避免阻塞事件循环
-                    loop = asyncio.get_event_loop()
+                    loop = asyncio.get_running_loop()
                     result_item = await loop.run_in_executor(
                         get_global_executor(),
                         review_file_sync_stream,

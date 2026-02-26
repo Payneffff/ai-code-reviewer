@@ -23,7 +23,7 @@
 | `test_rule_service.py` | 规则服务 | ✅ |
 | `test_strategy_engine.py` | 策略引擎 | ✅ |
 | `test_code_reviewer_integration.py` | 代码审查器集成 | ✅ |
-| `test_e2e_phase2.py` | 端到端测试 | ✅ |
+| `test_e2e_strategy.py` | 端到端测试 | ✅ |
 | `test_api_routes.py` | API 路由 | ✅ |
 | `test_routes_review.py` | 审查路由 | ✅ |
 | `test_webhook_strategy_integration.py` | Webhook 集成 | ✅ |

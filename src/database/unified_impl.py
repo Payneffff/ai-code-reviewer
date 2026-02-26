@@ -227,17 +227,21 @@ class UnifiedDatabase(BaseDatabase):
     async def _execute(self, query: str, values: dict | None = None) -> Any:
         """执行 SQL 查询"""
         formatted_query = self.dialect.format_query(query)
-        return await self.database.execute(query=formatted_query, values=values)
+        return await self.database.execute(query=formatted_query, values=values or {})
 
     async def _fetch_all(self, query: str, values: dict | None = None) -> list:
         """获取所有结果"""
         formatted_query = self.dialect.format_query(query)
-        return await self.database.fetch_all(query=formatted_query, values=values)
+        return await self.database.fetch_all(query=formatted_query, values=values or {})
 
     async def _fetch_one(self, query: str, values: dict | None = None) -> Any:
         """获取单个结果"""
         formatted_query = self.dialect.format_query(query)
-        return await self.database.fetch_one(query=formatted_query, values=values)
+        return await self.database.fetch_one(query=formatted_query, values=values or {})
+
+    def _safe_pagination(self, limit: int, offset: int) -> tuple[int, int]:
+        """安全分页参数处理"""
+        return max(1, min(int(limit), 1000)), max(0, int(offset))
 
     async def _create_index_if_not_exists(self, index_name: str, table_name: str, columns: str) -> None:
         """安全创建索引（兼容 MySQL 和 SQLite）"""
@@ -449,6 +453,10 @@ class UnifiedDatabase(BaseDatabase):
                 suggestion TEXT,
                 confidence DECIMAL(3,2),
                 is_false_positive {tinyint_type} DEFAULT 0,
+                feedback_status VARCHAR(20),
+                feedback_note TEXT,
+                feedback_author VARCHAR(100),
+                feedback_time BIGINT,
                 created_at BIGINT,
                 updated_at BIGINT
             ) {suffix}
@@ -609,6 +617,7 @@ class UnifiedDatabase(BaseDatabase):
         result = await self._fetch_one(count_query, values)
         total = result["cnt"] if result else 0
 
+        safe_limit, safe_offset = self._safe_pagination(limit, offset)
         query = f"""
             SELECT id, project_name, author, source_branch, target_branch, updated_at,
                    commit_messages, score, url, review_result, additions, deletions,
@@ -616,10 +625,8 @@ class UnifiedDatabase(BaseDatabase):
             FROM mr_review_log
             {where_clause}
             ORDER BY updated_at DESC
-            LIMIT :limit OFFSET :offset
+            LIMIT {safe_limit} OFFSET {safe_offset}
         """
-        values["limit"] = limit
-        values["offset"] = offset
 
         rows = await self._fetch_all(query, values)
         if rows:
@@ -692,6 +699,7 @@ class UnifiedDatabase(BaseDatabase):
         result = await self._fetch_one(count_query, values)
         total = result["cnt"] if result else 0
 
+        safe_limit, safe_offset = self._safe_pagination(limit, offset)
         query = f"""
             SELECT id, project_name, author, branch, updated_at, commit_messages,
                    score, url, review_result, additions, deletions,
@@ -699,10 +707,8 @@ class UnifiedDatabase(BaseDatabase):
             FROM push_review_log
             {where_clause}
             ORDER BY updated_at DESC
-            LIMIT :limit OFFSET :offset
+            LIMIT {safe_limit} OFFSET {safe_offset}
         """
-        values["limit"] = limit
-        values["offset"] = offset
 
         rows = await self._fetch_all(query, values)
         if rows:
@@ -805,7 +811,7 @@ class UnifiedDatabase(BaseDatabase):
     ) -> tuple[pd.DataFrame, int]:
         """获取项目列表"""
         where_clause = ""
-        values = {"limit": limit, "offset": offset}
+        values = {}
 
         if search:
             where_clause = "WHERE name LIKE :search"
@@ -815,6 +821,8 @@ class UnifiedDatabase(BaseDatabase):
         result = await self._fetch_one(count_query, values)
         total = result["cnt"] if result else 0
 
+        safe_limit = max(1, min(int(limit), 1000))
+        safe_offset = max(0, int(offset))
         query = f"""
             SELECT id, name, url, description, avatar_url, namespace,
                    created_at, updated_at, last_activity_at,
@@ -822,7 +830,7 @@ class UnifiedDatabase(BaseDatabase):
             FROM projects
             {where_clause}
             ORDER BY updated_at DESC
-            LIMIT :limit OFFSET :offset
+            LIMIT {safe_limit} OFFSET {safe_offset}
         """
 
         rows = await self._fetch_all(query, values)
@@ -971,12 +979,13 @@ class UnifiedDatabase(BaseDatabase):
             where_clause += " AND user_id = :user_id"
             values["user_id"] = user_id
 
+        safe_limit, _ = self._safe_pagination(limit, 0)
         query = f"""
             SELECT session_id, project_id, user_id, branch, title, tags,
                    created_at, updated_at, message_count
             FROM chat_review_sessions
             {where_clause}
-            ORDER BY updated_at DESC LIMIT :limit
+            ORDER BY updated_at DESC LIMIT {safe_limit}
         """
 
         rows = await self._fetch_all(query, values)
@@ -1047,14 +1056,15 @@ class UnifiedDatabase(BaseDatabase):
 
     async def get_chat_messages(self, session_id: str, limit: int = 50, offset: int = 0) -> list[dict]:
         """获取会话的消息列表"""
-        query = """
+        safe_limit, safe_offset = self._safe_pagination(limit, offset)
+        query = f"""
             SELECT role, content, created_at
             FROM chat_review_messages
             WHERE session_id = :session_id
             ORDER BY created_at ASC
-            LIMIT :limit OFFSET :offset
+            LIMIT {safe_limit} OFFSET {safe_offset}
         """
-        values = {"session_id": session_id, "limit": limit, "offset": offset}
+        values = {"session_id": session_id}
         rows = await self._fetch_all(query, values)
         return [dict(row) for row in rows]
 
@@ -1079,13 +1089,14 @@ class UnifiedDatabase(BaseDatabase):
 
     async def search_chat_messages(self, session_id: str, keyword: str, limit: int = 20) -> list[dict]:
         """搜索会话中的消息"""
-        query = """
+        safe_limit, _ = self._safe_pagination(limit, 0)
+        query = f"""
             SELECT id, session_id, role, content, created_at
             FROM chat_review_messages
             WHERE session_id = :session_id AND content LIKE :keyword
-            ORDER BY created_at DESC LIMIT :limit
+            ORDER BY created_at DESC LIMIT {safe_limit}
         """
-        values = {"session_id": session_id, "keyword": f"%{keyword}%", "limit": limit}
+        values = {"session_id": session_id, "keyword": f"%{keyword}%"}
         rows = await self._fetch_all(query, values)
         return [dict(row) for row in rows]
 
@@ -1201,7 +1212,7 @@ class UnifiedDatabase(BaseDatabase):
     ) -> tuple[pd.DataFrame, int]:
         """获取文件审查记录"""
         where_clause = "WHERE 1=1"
-        values = {"limit": limit, "offset": offset}
+        values = {}
 
         if project_id is not None:
             where_clause += " AND project_id = :project_id"
@@ -1229,6 +1240,7 @@ class UnifiedDatabase(BaseDatabase):
         result = await self._fetch_one(count_query, values)
         total = result["cnt"] if result else 0
 
+        safe_limit, safe_offset = self._safe_pagination(limit, offset)
         query = f"""
             SELECT id, project_id, project_name, user_id AS author, branch, file_paths,
                    review_result, score, file_count, additions, deletions, created_at,
@@ -1236,7 +1248,7 @@ class UnifiedDatabase(BaseDatabase):
             FROM file_review_log
             {where_clause}
             ORDER BY created_at DESC
-            LIMIT :limit OFFSET :offset
+            LIMIT {safe_limit} OFFSET {safe_offset}
         """
 
         rows = await self._fetch_all(query, values)
@@ -1325,21 +1337,20 @@ class UnifiedDatabase(BaseDatabase):
     ) -> tuple[pd.DataFrame, int]:
         """获取所有用户列表"""
         where_clause = "" if include_inactive else "WHERE is_active = 1"
-        values = {"limit": limit, "offset": offset}
+        values = {}
 
         count_query = f"SELECT COUNT(*) as cnt FROM users {where_clause}"
-        result = await self._fetch_one(
-            count_query, values if not include_inactive else {"limit": limit, "offset": offset}
-        )
+        result = await self._fetch_one(count_query, values)
         total = result["cnt"] if result else 0
 
+        safe_limit, safe_offset = self._safe_pagination(limit, offset)
         query = f"""
             SELECT id, username, full_name, email, avatar_url, role,
                    is_active, created_at, updated_at, last_login_at
             FROM users
             {where_clause}
             ORDER BY created_at DESC
-            LIMIT :limit OFFSET :offset
+            LIMIT {safe_limit} OFFSET {safe_offset}
         """
 
         rows = await self._fetch_all(query, values)
@@ -1504,7 +1515,7 @@ class UnifiedDatabase(BaseDatabase):
     ) -> tuple[pd.DataFrame, int]:
         """查询审查问题"""
         where_clause = "WHERE 1=1"
-        values = {"limit": limit, "offset": offset}
+        values = {}
 
         if review_log_id is not None:
             where_clause += " AND review_log_id = :review_log_id"
@@ -1526,7 +1537,8 @@ class UnifiedDatabase(BaseDatabase):
         result = await self._fetch_one(count_query, values)
         total = result["cnt"] if result else 0
 
-        query = f"SELECT * FROM review_issues {where_clause} ORDER BY created_at DESC LIMIT :limit OFFSET :offset"
+        safe_limit, safe_offset = self._safe_pagination(limit, offset)
+        query = f"SELECT * FROM review_issues {where_clause} ORDER BY created_at DESC LIMIT {safe_limit} OFFSET {safe_offset}"
         rows = await self._fetch_all(query, values)
         if rows:
             return pd.DataFrame([dict(row) for row in rows]), total
@@ -1616,7 +1628,7 @@ class UnifiedDatabase(BaseDatabase):
     ) -> tuple[pd.DataFrame, int]:
         """查询报告记录列表"""
         where_clause = "WHERE 1=1"
-        values = {"limit": limit, "offset": offset}
+        values = {}
 
         if report_type:
             where_clause += " AND report_type = :report_type"
@@ -1634,11 +1646,12 @@ class UnifiedDatabase(BaseDatabase):
         result = await self._fetch_one(count_query, values)
         total = result["cnt"] if result else 0
 
+        safe_limit, safe_offset = self._safe_pagination(limit, offset)
         query = f"""
             SELECT * FROM report_records
             {where_clause}
             ORDER BY generated_at DESC
-            LIMIT :limit OFFSET :offset
+            LIMIT {safe_limit} OFFSET {safe_offset}
         """
         rows = await self._fetch_all(query, values)
         if rows:

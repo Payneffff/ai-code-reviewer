@@ -197,7 +197,7 @@ ALTER TABLE review_issues ADD COLUMN feedback_status VARCHAR(20);
 # 智能策略系统测试（100% 覆盖）
 pytest tests/test_rule_service.py -v
 pytest tests/test_strategy_engine.py -v
-pytest tests/test_e2e_phase2.py -v
+pytest tests/test_e2e_strategy.py -v
 ```
 
 ---

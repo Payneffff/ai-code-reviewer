@@ -1,3 +1,4 @@
+import asyncio
 import os
 import time
 import traceback
@@ -31,7 +32,7 @@ def get_project_config(project_name: str) -> dict:
     """
     try:
         project_service = ProjectService()
-        project = project_service.get_project_detail(project_name)
+        project = asyncio.run(project_service.get_project_detail(project_name))
 
         if project and (project.get("language") or project.get("architecture")):
             config = {"language": project.get("language"), "architecture": project.get("architecture")}
@@ -51,7 +52,7 @@ def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gi
     # 维护项目信息
     try:
         project_service = ProjectService()
-        project_id = project_service.create_or_update_project(webhook_data, platform="gitlab")
+        project_id = asyncio.run(project_service.create_or_update_project(webhook_data, platform="gitlab"))
         logger.info(f"Project {webhook_data.get('project', {}).get('name')} updated (ID: {project_id})")
     except Exception as e:
         logger.error(f"Failed to update project info: {e}")
@@ -67,9 +68,9 @@ def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gi
         # 从提交记录中注册用户
         commits = webhook_data.get("commits", [])
         for commit in commits:
-            user_id = user_service.auto_register_from_commit(
+            user_id = asyncio.run(user_service.auto_register_from_commit(
                 commit_data=commit, project_id=project_id, gitlab_url=gitlab_url
-            )
+            ))
             if user_id:
                 logger.debug(f"Auto-registered user from commit: {user_id}")
 
@@ -153,7 +154,7 @@ def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitlab_url
     # 维护项目信息
     try:
         project_service = ProjectService()
-        project_id = project_service.create_or_update_project(webhook_data, platform="gitlab")
+        project_id = asyncio.run(project_service.create_or_update_project(webhook_data, platform="gitlab"))
         logger.info(f"Project {webhook_data.get('project', {}).get('name')} updated (ID: {project_id})")
     except Exception as e:
         logger.error(f"Failed to update project info: {e}")
@@ -169,9 +170,9 @@ def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitlab_url
         # 从提交记录中注册用户
         commits = webhook_data.get("commits", [])
         for commit in commits:
-            user_id = user_service.auto_register_from_commit(
+            user_id = asyncio.run(user_service.auto_register_from_commit(
                 commit_data=commit, project_id=project_id, gitlab_url=gitlab_url
-            )
+            ))
             if user_id:
                 logger.debug(f"Auto-registered user from commit: {user_id}")
 

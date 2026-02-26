@@ -8,8 +8,8 @@ AI Code Reviewer 是一个基于大模型的自动化代码审查工具，通过
 
 **技术栈：**
 
-- **后端**：Python 3.10+ + FastAPI
-- **前端**：Vue 3 + Vite + Naive UI
+- **后端**：Python 3.11+ + FastAPI
+- **前端**：Vue 3 + Vite 7.x + Naive UI
 - **数据库**：SQLite（开发）/ MySQL（生产）
 - **LLM**：支持 DeepSeek、OpenAI、通义千问、Ollama
 
@@ -31,6 +31,10 @@ uv run python main.py          # 启动统一服务（端口 5001）
 # 验证配置
 uv run python scripts/setup/check_env.py
 
+# 代码格式化和检查
+uv run ruff format src/ routes/
+uv run ruff check src/ routes/
+
 # 生成密钥
 uv run python scripts/setup/generate_secrets.py
 ```
@@ -49,8 +53,16 @@ npm run dev
 # 构建生产版本（输出到 web/dist/）
 npm run build
 
-# 预览构建结果
-npm run preview
+# 代码检查和格式化
+npm run lint          # ESLint 检查
+npm run lint:fix      # ESLint 自动修复
+npm run format        # Prettier 格式化
+
+# 测试
+npm run test          # Vitest 单元测试
+npm run test:ui       # Vitest UI 模式
+npm run test:coverage # 测试覆盖率
+npm run test:e2e      # Playwright E2E 测试
 ```
 
 ### Docker 部署
@@ -66,6 +78,22 @@ docker-compose logs -f
 docker-compose down
 ```
 
+### 测试
+
+```bash
+# 运行所有测试
+uv run pytest
+
+# 运行特定测试文件
+uv run pytest tests/test_error_handler.py
+
+# 生成覆盖率报告
+uv run pytest --cov=src --cov-report=html
+
+# 查看详细输出
+uv run pytest -v
+```
+
 ## 核心架构
 
 ### 统一服务架构
@@ -76,15 +104,38 @@ docker-compose down
 - **应用配置**：[app.py](app.py) - FastAPI 应用创建、路由注册、中间件
 - **路由模块**：[routes/](routes/) - 所有 API 端点
 
+### 关键设计模式
+
+1. **工厂模式**：
+   - [DatabaseFactory](src/database/factory.py) - 根据 `DATABASE_TYPE` 创建数据库实例
+   - [LLM Factory](src/llm/factory.py) - 根据 `LLM_PROVIDER` 创建 LLM 客户端
+
+2. **单例模式**（重要！最近重构）：
+   - **数据库连接**：`DatabaseFactory` 使用单例模式，确保连接复用
+   - **重要方法**：
+     - `DatabaseFactory.get_instance()` - 获取数据库实例
+     - `DatabaseFactory.connect()` - 启动时初始化连接
+     - `DatabaseFactory.disconnect()` - 关闭时释放连接
+
+3. **抽象层**：
+   - [BaseDatabase](src/database/base.py) - 定义统一的数据库接口
+   - [BaseClient](src/llm/client/base.py) - 定义统一的 LLM 接口
+
+4. **统一异步数据库实现**：
+   - [unified_impl.py](src/database/unified_impl.py) - 使用 `databases` 库的统一实现
+   - 支持 MySQL (`mysql+aiomysql://`) 和 SQLite (`sqlite+aiosqlite://`)
+   - **关键注意事项**：
+     - `LIMIT`/`OFFSET` 参数需直接嵌入 SQL（`databases` 库限制）
+     - MySQL 不支持 `CREATE INDEX IF NOT EXISTS`，需手动检测
+
 ### 目录结构说明
 
 ```
 src/
-├── database/       # 数据库抽象层（工厂模式 + 接口）
+├── database/       # 数据库抽象层（工厂模式 + 单例模式）
 │   ├── base.py              # BaseDatabase 抽象基类
-│   ├── factory.py           # DatabaseFactory 工厂类
-│   ├── sqlite_impl.py       # SQLite 实现
-│   └── mysql_impl.py        # MySQL 实现
+│   ├── factory.py           # DatabaseFactory 工厂类（单例）
+│   └── unified_impl.py      # 统一数据库实现（databases 库）
 │
 ├── entity/         # 数据实体定义（用于类型提示和验证）
 │   ├── review_entity.py     # MR/Push/File 审查实体
@@ -135,6 +186,8 @@ routes/              # FastAPI 路由（API 端点）
 ├── projects.py             # 项目管理 API
 ├── users.py                # 用户认证和管理 API
 ├── issues.py               # 问题管理 API（问题分类系统）
+├── batch.py                # 批量操作 API（问题分类系统）
+├── feedback.py             # 审查反馈 API（智能策略系统）
 ├── queue.py                # 队列管理 API（智能策略系统）
 ├── quality.py              # 质量分析 API（质量分析系统）
 ├── daily_report.py         # 定时任务和日报
@@ -151,20 +204,6 @@ config/              # 配置文件
 ├── .env            # 实际配置（不提交到 git）
 └── prompt_templates.yml # 审查提示词模板
 ```
-
-### 关键设计模式
-
-1. **工厂模式**：
-   - [DatabaseFactory](src/database/factory.py) - 根据 `DATABASE_TYPE` 创建数据库实例
-   - [LLM Factory](src/llm/factory.py) - 根据 `LLM_PROVIDER` 创建 LLM 客户端
-
-2. **抽象层**：
-   - [BaseDatabase](src/database/base.py) - 定义统一的数据库接口
-   - [BaseClient](src/llm/client/base.py) - 定义统一的 LLM 接口
-
-3. **异步队列**：
-   - [review_queue](src/service/review_queue.py) - 并发控制、优先级排序
-   - [worker](src/queue/worker.py) - 后台异步处理
 
 ## 审查流程
 
@@ -202,13 +241,41 @@ routes/webhook.py
 DATABASE_TYPE=sqlite  # 或 mysql
 
 # 自动使用对应实现
-db = DatabaseFactory.create_database()  # 返回 BaseDatabase 实例
+db = DatabaseFactory.get_instance()  # 返回 BaseDatabase 实例
 ```
 
 **重要**：切换数据库后需要运行相应的迁移脚本：
 
 - SQLite：自动创建表（首次启动时）
 - MySQL：运行 `scripts/setup/create_mysql_database.py` 创建数据库
+
+### 数据库注意事项
+
+1. **分页参数处理**：由于 `databases` 库的限制，`LIMIT` 和 `OFFSET` 参数需要直接嵌入 SQL 而非使用命名参数绑定
+   ```python
+   # ✅ 正确：直接嵌入 SQL
+   sql = f"SELECT * FROM reviews LIMIT {limit} OFFSET {offset}"
+
+   # ❌ 错误：使用命名参数（不工作）
+   sql = "SELECT * FROM reviews LIMIT :limit OFFSET :offset"
+   ```
+
+2. **索引创建**：MySQL 不支持 `CREATE INDEX IF NOT EXISTS` 语法，系统会自动检测索引是否存在后再创建
+
+3. **单例模式使用**：
+   ```python
+   # 启动时（在 app.py lifespan 中）
+   await DatabaseFactory.connect()
+   db = DatabaseFactory.get_instance()
+   await db.init_db()
+
+   # 使用数据库
+   async with db.get_connection() as conn:
+       result = await conn.fetch_all(query)
+
+   # 关闭时
+   await DatabaseFactory.disconnect()
+   ```
 
 ## LLM 切换
 
@@ -224,9 +291,9 @@ LLM_PROVIDER=deepseek
 - `chat(messages)` - 对话接口
 - 支持流式输出
 
-## Phase 功能演进
+## 功能系统概述
 
-项目采用分阶段开发策略，各 Phase 功能说明：
+项目包含三大核心功能系统：
 
 - **问题分类系统 - 智能问题分类**：
   - 三层分类策略：JSON 解析 → 关键词匹配 → LLM 分类
@@ -240,6 +307,8 @@ LLM_PROVIDER=deepseek
   - 智能策略引擎：自动检测 MR 类型、调整审查深度和严格程度
   - 审查反馈闭环：accepted/rejected/false_positive 反馈
   - 队列管理 API：`/api/queue/*`
+  - 规则管理 API：`/api/rules/*`
+  - 策略管理 API：`/api/strategies/*`
   - 反馈管理 API：`/api/feedback/*`
 
 - **质量分析系统 - 数据洞察与质量分析**：
@@ -251,7 +320,7 @@ LLM_PROVIDER=deepseek
 
 **路由注册规范**：
 
-- 路由按 Phase 分组注册（见 [app.py:232-275](app.py#L232-L275)）
+- 路由按功能系统分组注册（见 [app.py:289-333](app.py#L289-L333)）
 - 核心路由在前，扩展路由在后
 - 静态文件服务作为 fallback 挂载
 
@@ -261,54 +330,15 @@ LLM_PROVIDER=deepseek
    - 优先开发 **MySQL 数据库**和 **GitLab 配置**相关的功能
    - 这两项是生产环境的标配，其他 Git 平台和 SQLite 可作为次要开发目标
 
-## 测试
+2. **数据库操作**：
+   - 始终使用 `DatabaseFactory.get_instance()` 获取数据库实例
+   - 不要直接实例化数据库类
+   - 使用异步上下文管理器处理连接
 
-### 后端测试
-
-```bash
-# 安装测试依赖（使用 uv）
-uv sync --group test
-
-# 运行所有测试
-uv run pytest
-
-# 运行特定测试文件
-uv run pytest tests/test_error_handler.py
-
-# 生成覆盖率报告
-uv run pytest --cov=src --cov-report=html
-
-# 查看详细输出
-uv run pytest -v
-```
-
-### 前端测试
-
-```bash
-cd web
-npm run test        # 运行单元测试
-npm run lint        # ESLint 检查
-npm run lint:fix    # ESLint 自动修复
-```
-
-### Swagger API 测试
-
-启动服务后访问 <http://localhost:5001/docs> 进行交互式 API 测试。
-
-## 代码规范概览
-
-### 后端规范
-
-- **代码风格**：遵循 PEP 8，使用 4 空格缩进，行长度限制 120 字符
-- **类型注解**：所有函数必须添加类型注解
-- **异常处理**：使用自定义异常类，统一通过 `handle_exception` 处理
-- **格式化工具**：`uv run ruff format src/ routes/`
-
-### 前端规范
-
-- **语法**：Vue 3 Composition API + `<script setup>`
-- **命名**：组件名 PascalCase，文件名 kebab-case
-- **错误处理**：组件内使用 `try-catch`，全局错误在 `App.vue` 处理
+3. **异常处理**：
+   - 使用自定义异常类（`src/utils/exceptions.py`）
+   - 统一通过 `handle_exception` 处理异常
+   - 不得使用裸 `except`
 
 ## 前端开发注意事项
 
@@ -318,7 +348,7 @@ npm run lint:fix    # ESLint 自动修复
    - FastAPI 静态服务挂载 `web/dist/`
 
 2. **API 调用**：
-   - 使用原生 `fetch` API（已移除 axios）
+   - 使用原生 `fetch` API
    - 基础路径：`/api/`
    - JWT Token 存储在 localStorage
 
@@ -360,26 +390,6 @@ GITHUB_WEBHOOK_SECRET=your_secret
 
 完整配置说明参考 [config/.env.dist](config/.env.dist)。
 
-## 常见任务
-
-### 添加新的 LLM 提供商
-
-1. 在 [src/llm/client/](src/llm/client/) 创建新文件（如 `new_provider.py`）
-2. 继承 `BaseClient` 并实现 `chat()` 方法
-3. 在 [src/llm/factory.py](src/llm/factory.py) 注册新提供商
-
-### 添加新的消息推送渠道
-
-1. 在 [src/utils/messaging/](src/utils/messaging/) 创建新文件
-2. 实现推送逻辑
-3. 在 [notifier.py](src/utils/messaging/notifier.py) 中注册
-
-### 添加新的 API 路由
-
-1. 在 [routes/](routes/) 创建新文件
-2. 定义 FastAPI 路由
-3. 在 [app.py](app.py#L180) 中注册路由
-
 ## 调试技巧
 
 ### 查看日志
@@ -414,115 +424,14 @@ curl -X POST http://localhost:5001/webhook/test
 
 ## 安全注意事项
 
-### 密钥管理
+**核心安全原则**：
 
-1. **敏感信息保护**：
-   - 所有密钥和 Token 配置在 `config/.env`，已加入 `.gitignore`
-   - **绝不可**将 `config/.env` 提交到版本控制
-   - 文件权限应设置为 `600`（仅所有者可读写）
+- 密钥配置在 `config/.env`（已加入 `.gitignore`），不可提交到版本控制
+- 使用 `chmod 600 config/.env` 限制文件权限
+- Markdown 渲染使用 DOMPurify 清理 HTML
+- 数据库查询使用参数化绑定防止 SQL 注入
+- 日志中禁止记录敏感信息（密码、Token、API 密钥）
 
-   ```bash
-   chmod 600 config/.env
-   ```
+**密钥生成**：`uv run python scripts/setup/generate_secrets.py`
 
-2. **密钥生成**：
-
-   ```bash
-   # 使用项目提供的脚本生成强密钥
-   python scripts/setup/generate_secrets.py
-   ```
-
-3. **定期轮换**：建议每 3-6 个月更换所有密钥（JWT、数据库密码、API Token）
-
-### XSS 防护
-
-1. **前端输入清理**：
-   - Markdown 渲染使用 DOMPurify 清理 HTML（`web/src/components/common/MarkdownRenderer.vue`）
-   - 所有用户输入内容都应经过清理
-   - 使用 `v-html` 时必须配合 DOMPurify
-
-2. **最佳实践**：
-
-   ```javascript
-   // ✅ 安全：使用 DOMPurify
-   import DOMPurify from 'dompurify'
-   const cleanHtml = DOMPurify.sanitize(rawHtml)
-
-   // ❌ 危险：直接渲染未清理的 HTML
-   div.innerHTML = userContent
-   ```
-
-### SQL 注入防护
-
-1. **参数化查询**：所有数据库查询都使用参数化绑定
-
-   ```python
-   # ✅ 安全：参数化查询
-   cursor.execute('SELECT * FROM users WHERE id = %s', (user_id,))
-
-   # ❌ 危险：字符串拼接
-   cursor.execute(f"SELECT * FROM users WHERE id = {user_id}")
-   ```
-
-2. **输入验证**：使用 Pydantic 模型进行类型和长度验证
-
-### 认证与授权
-
-1. **JWT 配置**：
-
-   ```bash
-   # 生产环境必须配置强密钥
-   JWT_SECRET_KEY=your-strong-random-key-here
-   JWT_ALGORITHM=HS256
-   JWT_EXPIRATION_HOURS=24
-   ```
-
-2. **权限控制**：
-   - `admin`：管理员，拥有所有权限
-   - `user`：普通用户，只能查看项目
-
-3. **HTTPS**：生产环境必须使用 HTTPS 传输 Token
-
-### Webhook 验证
-
-1. **签名验证**：配置 Webhook Secret 防止伪造请求
-
-   ```bash
-   GITHUB_WEBHOOK_SECRET=your-github-secret
-   GITLAB_WEBHOOK_SECRET=your-gitlab-secret
-   GITEA_WEBHOOK_SECRET=your-gitea-secret
-   ```
-
-2. **IP 白名单**：可通过 `WEBHOOK_IP_WHITELIST` 限制访问
-
-### 日志安全
-
-1. **敏感信息过滤**：
-   - 禁止在日志中记录：密码、Token、API 密钥
-   - 用户数据应脱敏处理
-
-   ```python
-   # ✅ 安全：脱敏处理
-   logger.info(f"User login: user_id={user_id}, username={username[:3]}***")
-
-   # ❌ 危险：记录敏感信息
-   logger.info(f"User login: token={token}")
-   ```
-
-2. **日志级别**：
-   - 开发环境：`DEBUG`
-   - 生产环境：`INFO`
-
-### 安全检查清单
-
-部署前必须确认：
-
-- [ ] 所有密钥已更换为强密钥
-- [ ] `config/.env` 文件权限为 600
-- [ ] XSS 防护已启用（DOMPurify）
-- [ ] 所有 Webhook 签名验证已配置
-- [ ] 日志级别设置为 INFO
-- [ ] HTTPS 已启用（生产环境）
-- [ ] 默认密码已更改
-
-**详细安全指南**：参考 [docs/security-guide.md](docs/security-guide.md)
+**详细安全指南**：[docs/standards/security-guide.md](docs/standards/security-guide.md)

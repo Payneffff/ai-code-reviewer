@@ -297,9 +297,11 @@ async def chat_review_stream(
                 # 添加当前用户消息
                 context.append({"role": "user", "content": message})
 
-                # 创建工具执行器
-                file_executor = FileToolExecutor(project_id, branch)
-                commit_executor = CommitToolExecutor(project_id, branch)
+                # 创建工具执行器（使用异步工厂方法）
+                file_executor, commit_executor = await asyncio.gather(
+                    FileToolExecutor.create(project_id, branch),
+                    CommitToolExecutor.create(project_id, branch)
+                )
 
                 # 【并发优化】工具调用循环（最多 5 次迭代，防止无限循环）
                 max_iterations = 5
@@ -311,7 +313,7 @@ async def chat_review_stream(
                     logger.info(f"LLM 调用迭代 {iteration + 1}/{max_iterations}")
 
                     # 【并发执行】使用 asyncio.gather() 并发执行所有工具调用
-                    loop = asyncio.get_event_loop()
+                    loop = asyncio.get_running_loop()
 
                     # 检查是否有工具调用（第一次迭代跳过）
                     if llm_client and hasattr(llm_client, "last_tool_calls") and llm_client.last_tool_calls:

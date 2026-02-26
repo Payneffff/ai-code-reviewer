@@ -300,7 +300,9 @@ def create_app():
         queue,  # 智能策略系统: 队列管理和增量审查
         reports,  # 报告管理
         review,
+        rules,  # 智能策略系统: 规则管理
         settings,
+        strategies,  # 智能策略系统: 策略管理
         users,  # 用户管理（包含登录）
         webhook,
     )
@@ -328,6 +330,12 @@ def create_app():
 
     # 智能策略系统: 审查反馈路由
     app.include_router(feedback.router, tags=["审查反馈"])
+
+    # 智能策略系统: 规则管理路由
+    app.include_router(rules.router, prefix="/api/rules", tags=["规则管理"])
+
+    # 智能策略系统: 策略管理路由
+    app.include_router(strategies.router, prefix="/api/strategies", tags=["策略管理"])
 
     # 质量分析系统: 质量分析和趋势预测路由
     app.include_router(quality.router, prefix="/api/quality", tags=["质量分析"])

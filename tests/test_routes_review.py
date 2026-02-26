@@ -196,7 +196,7 @@ class TestReviewAPIResponseFormat:
 
 
 class TestReviewFilterAPI:
-    """高级筛选 API 测试 - Phase 1 Task 3"""
+    """高级筛选 API 测试 - 问题分类系统"""
 
     @pytest.fixture
     def client(self):
@@ -249,7 +249,7 @@ class TestReviewFilterAPI:
 
 
 class TestBatchOperationsAPI:
-    """批量操作 API 测试 - Phase 1 Task 4"""
+    """批量操作 API 测试 - 问题分类系统"""
 
     @pytest.fixture
     def client(self):

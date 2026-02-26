@@ -420,7 +420,7 @@ class BaseDatabase(ABC):
     # ==================== 文件审查记录相关方法 ====================
 
     @abstractmethod
-    def get_review_log_detail(self, review_type: str, log_id: int) -> dict | None:
+    async def get_review_log_detail(self, review_type: str, log_id: int) -> dict | None:
         """
         获取审查记录详情
         Get review log detail by ID and type
@@ -435,7 +435,7 @@ class BaseDatabase(ABC):
         pass
 
     @abstractmethod
-    def insert_file_review_log(
+    async def insert_file_review_log(
         self,
         project_id: int,
         project_name: str,
@@ -470,7 +470,7 @@ class BaseDatabase(ABC):
         pass
 
     @abstractmethod
-    def get_file_review_logs(
+    async def get_file_review_logs(
         self,
         project_id: int | None = None,
         user_id: str | None = None,
@@ -499,7 +499,7 @@ class BaseDatabase(ABC):
         pass
 
     @abstractmethod
-    def update_review_log_status(
+    async def update_review_log_status(
         self, review_type: str, log_id: int, status: str, processed_by: str, process_note: str | None = None
     ) -> bool:
         """
@@ -884,7 +884,7 @@ class BaseDatabase(ABC):
         pass
 
     @abstractmethod
-    def get_review_rules(self, project_id: int | None = None, enabled: bool | None = None) -> list[dict]:
+    async def get_review_rules(self, project_id: int | None = None, enabled: bool | None = None) -> list[dict]:
         """
         获取自定义审查规则列表
         Get custom review rules
@@ -914,7 +914,7 @@ class BaseDatabase(ABC):
         pass
 
     @abstractmethod
-    def get_rule_file_patterns(self, rule_id: int) -> list[str]:
+    async def get_rule_file_patterns(self, rule_id: int) -> list[str]:
         """
         获取规则的文件模式列表
         Get rule file patterns

@@ -30,13 +30,13 @@ class RuleService:
             按优先级排序的规则列表
         """
         try:
-            # 1. 获取全局规则（同步调用）
-            global_rules = self.db.get_review_rules(project_id=None, enabled=True)
+            # 1. 获取全局规则
+            global_rules = await self.db.get_review_rules(project_id=None, enabled=True)
 
             # 2. 获取项目特定规则
             project_rules = []
             if project_id is not None:
-                project_rules = self.db.get_review_rules(project_id=project_id, enabled=True)
+                project_rules = await self.db.get_review_rules(project_id=project_id, enabled=True)
 
             # 3. 合并规则
             all_rules = global_rules + project_rules
@@ -44,7 +44,7 @@ class RuleService:
             # 4. 根据文件路径过滤
             matched_rules = []
             for rule in all_rules:
-                file_patterns = self.db.get_rule_file_patterns(rule["id"])
+                file_patterns = await self.db.get_rule_file_patterns(rule["id"])
 
                 # 如果没有指定文件模式，默认匹配所有文件
                 if not file_patterns:

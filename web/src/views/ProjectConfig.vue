@@ -249,7 +249,7 @@ const loadProjectDetail = async () => {
   loading.value = true
   try {
     const response = await projectApi.getDetail(projectId)
-    project.value = response
+    project.value = response.data
 
     // 初始化表单数据 - 从字符串解析为数组
     formData.languages = parseStringToArray(project.value.language)
@@ -335,7 +335,7 @@ const handleSyncProject = async () => {
   try {
     message.loading('正在同步项目信息...', { duration: 0 })
     const response = await projectApi.syncProject(projectId)
-    project.value = response
+    project.value = response.data
 
     // 重新解析表单数据
     formData.languages = parseStringToArray(project.value.language)

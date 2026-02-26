@@ -247,34 +247,6 @@ npm run build   # 构建生产版本
 
 ## 项目架构
 
-### 统一服务架构
-
-项目采用统一服务架构，所有功能（Dashboard、API、Webhook）通过单一端口提供：
-
-- **主启动脚本**: `main.py`
-- **应用框架**: FastAPI（异步高性能）
-- **路由模块**: `routes/` 目录
-- **默认端口**: 5001
-
-### 核心流程
-
-```mermaid
-flowchart LR
-    A[GitLab/GitHub/Gitea] --> B[Webhook 接收]
-    B --> C[平台识别]
-    C --> D{事件类型}
-    D -->|MR/PR| E[代码审查]
-    D -->|Push| F[可选审查]
-    D -->|文件审查| G[队列系统]
-    E --> H[LLM 分析]
-    F --> H
-    G --> H
-    H --> I[结果发布]
-    I --> J[平台评论]
-    I --> K[IM 推送]
-    I --> L[数据库存储]
-```
-
 ### 目录结构
 
 ```
@@ -408,184 +380,26 @@ ENABLE_DAILY_REPORT=1
 # 无需额外环境变量，通过 Web UI 或 API 配置
 ```
 
-**智能策略系统管理接口**:
+详细配置请参考 [完整配置文档](config/.env.dist)
 
-- `POST /api/rules` - 创建自定义规则
-- `GET /api/rules` - 查询规则列表
-- `PUT /api/rules/{id}` - 更新规则
-- `DELETE /api/rules/{id}` - 删除规则
-- `POST /api/strategies` - 创建审查策略
-- `GET /api/strategies` - 查询策略列表
-- `POST /api/feedback/submit` - 提交审查反馈
-- `GET /api/feedback/accuracy` - 查看准确率统计
-
-## 🎨 代码规范
-
-### 后端规范
-
-**代码风格**：
-
-- 遵循 PEP 8 规范
-- 使用 4 空格缩进
-- 行长度限制 120 字符
-- 使用 Google 风格的文档字符串
-
-**类型注解**：
-
-- 所有函数必须添加类型注解
-- 使用 Pydantic 模型验证 API 请求/响应
-- 路由函数必须声明返回类型
-
-**异常处理**：
-
-- 使用自定义异常类（`src/utils/exceptions.py`）
-- 统一通过 `handle_exception` 处理异常
-- 不得使用裸 `except`，必须明确捕获异常类型
-
-**日志规范**：
-
-- 使用 `logger.debug()` 输出调试信息
-- 使用 `logger.info()` 记录重要操作
-- 使用 `logger.error()` 记录错误
-
-### 前端规范
-
-**代码风格**：
-
-- 使用 Vue 3 Composition API
-- 使用 `<script setup>` 语法
-- 组件名使用 PascalCase
-- 文件名使用 kebab-case
-
-**日志规范**：
-
-- 开发环境使用 `logger.debug()` 输出调试信息
-- 生产环境不输出调试日志
-- 使用统一的 logger 工具（`utils/logger.js`）
-
-**错误处理**：
-
-- 组件内使用 `try-catch` 捕获错误
-- 全局错误通过 `App.vue` 的 `onErrorCaptured` 处理
-- 使用 Naive UI 的 message 组件显示错误
-
-### 测试规范
-
-**测试组织**：
-
-- 测试文件放在 `tests/` 目录
-- 测试文件名以 `test_` 开头
-- 测试类名以 `Test` 开头
-- 测试方法名以 `test_` 开头
-
-**测试编写**：
-
-- 使用 pytest 框架
-- 每个测试用例应该是独立的
-- 使用描述性的测试名称
-- 添加必要的文档字符串
-
-运行测试：
-
-```bash
-# 安装测试依赖（使用 uv）
-uv sync --group test
-
-# 运行所有测试
-uv run pytest
-
-# 运行特定测试文件
-uv run pytest tests/test_error_handler.py
-
-# 生成覆盖率报告
-uv run pytest --cov=src --cov-report=html
-```
-
-### Git 规范
-
-**提交信息**：
-
-- 使用清晰的提交消息
-- 提交消息格式：`<type>: <description>`
-- type: `feat`, `fix`, `refactor`, `docs`, `test`, `style`, `chore`
-
-示例：
-
-```
-feat: 添加增量审查功能
-fix: 修复 Webhook 签名验证错误
-docs: 更新 README 添加部署说明
-test: 添加异常处理测试用例
-```
-
-**代码审查**：
-
-- 所有代码提交前必须通过 PEP 8 检查
-- 后端使用 `ruff` 格式化和检查代码
-- 前端使用 `eslint` 检查代码
-
-```bash
-# 后端代码格式化（使用 uv）
-uv run ruff format src/ routes/
-uv run ruff check src/ routes/
-
-# 前端代码检查
-cd web
-npm run lint
-npm run lint:fix
-```
-
-## 📚 文档与配置
+## 📚 文档
 
 ### 配置文件
 
-- **[config/.env.dist](config/.env.dist)** - 环境变量配置模板（包含所有配置项说明）
+- **[config/.env.dist](config/.env.dist)** - 环境变量配置模板
 - **[config/prompt_templates.yml](config/prompt_templates.yml)** - 审查提示词模板
 
 ### 核心文档
 
-- **[项目主 README](README.md)** - 项目介绍、快速开始、配置说明
 - **[文档中心](docs/README.md)** - 完整文档索引
-- **[开发规范](docs/standards/README.md)** - 时间处理、安全配置等规范
-
-### 功能指南
-
-- **[智能策略系统功能指南](docs/guides/phase2-features.md)** - 自定义规则与智能策略引擎
+- **[智能策略系统功能指南](docs/guides/strategy-system.md)** - 自定义规则与智能策略引擎
 - **[测试指南](docs/TEST_GUIDE.md)** - 后端测试、前端测试、Swagger API 测试
-- **[性能优化指南](docs/guides/performance-guide.md)** - 异步架构、数据库连接池
-- **[UV 包管理器指南](docs/UV_GUIDE.md)** - uv 安装、依赖管理、常用命令
-
-### 脚本工具
-
-- **[scripts/setup/check_env.py](scripts/setup/check_env.py)** - 环境配置检查
-- **[scripts/setup/create_mysql_database.py](scripts/setup/create_mysql_database.py)** - MySQL 数据库初始化
-- **[scripts/migration/migrate_sqlite_to_mysql.py](scripts/migration/migrate_sqlite_to_mysql.py)** - SQLite 到 MySQL 数据迁移
 
 ### 问题排查
 
-遇到问题？按以下步骤排查：
-
 1. 查看配置文件 `config/.env` 是否正确
 2. 检查日志文件 `logs/code_review.log`
-3. 运行配置检查脚本 `python scripts/setup/check_env.py`
-4. 查看 [GitHub Issues](https://github.com/Payneffff/ai-code-reviewer/issues)
-
-## 📝 目录结构
-
-```text
-src/
-├── database/       # 数据库抽象层（SQLite/MySQL）
-├── llm/            # LLM 客户端工厂
-├── service/        # 业务服务层（队列、趋势、审查）
-├── queue/          # 异步队列 worker
-├── utils/          # 工具类（审查器、消息通知）
-├── gitlab/         # GitLab Webhook 处理
-├── github/         # GitHub Webhook 处理
-└── gitea/          # Gitea Webhook 处理
-
-routes/             # FastAPI 路由
-web/                # Vue 3 前端
-```
+3. 查看 [GitHub Issues](https://github.com/Payneffff/ai-code-reviewer/issues)
 
 ## 📄 许可证
 

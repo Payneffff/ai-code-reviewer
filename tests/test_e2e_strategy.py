@@ -1,6 +1,6 @@
 """
 端到端集成测试
-验证 Phase 2 完整功能流程
+验证智能策略系统完整功能流程
 """
 
 import asyncio
@@ -41,8 +41,8 @@ def temp_db():
             pass
 
 
-class TestEndToEndPhase2:
-    """Phase 2 端到端集成测试"""
+class TestEndToEndStrategySystem:
+    """智能策略系统端到端集成测试"""
 
     @patch("src.utils.code_reviewer.Factory")
     def test_complete_hotfix_workflow(self, mock_factory, temp_db):
