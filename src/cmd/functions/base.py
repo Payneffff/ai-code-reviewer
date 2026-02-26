@@ -3,7 +3,7 @@ import os
 from abc import abstractmethod
 from typing import Any
 
-from src.llm.factory import Factory
+from src.llm.client import get_llm_client
 from src.utils.token_util import count_tokens, truncate_text_by_tokens
 
 
@@ -59,7 +59,7 @@ class LLMReviewFunc(BaseReviewFunc):
     DEFAULT_REVIEW_MAX_TOKENS = 10000
 
     def __init__(self):
-        self.client = Factory().getClient()
+        self.client = get_llm_client()
         self.review_max_tokens = int(os.getenv("REVIEW_MAX_TOKENS", self.DEFAULT_REVIEW_MAX_TOKENS))
 
     def call_llm(self, messages: list[dict[str, Any]]) -> str:

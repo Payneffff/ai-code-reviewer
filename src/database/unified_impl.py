@@ -6,22 +6,412 @@ Unified Database Implementation using databases library
 
 import json
 import time
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from enum import Enum
 from typing import Any
 
 import pandas as pd
 from databases import Database
+from pydantic import BaseModel
 
-from src.database.base import BaseDatabase
-from src.entity.issue_entity import FalsePositiveRuleEntity, IssueEntity
-from src.entity.project_entity import ProjectEntity
-from src.entity.report_entity import ReportEntity
-from src.entity.review_entity import MergeRequestReviewEntity, PushReviewEntity
-from src.entity.user_entity import ProjectMemberEntity, UserEntity
 from src.utils.log import logger
 
 
-class UnifiedDatabase(BaseDatabase):
+class IssueSeverity(Enum):
+    """问题严重程度"""
+
+    CRITICAL = "critical"
+    HIGH = "high"
+    MEDIUM = "medium"
+    LOW = "low"
+    INFO = "info"
+
+
+class IssueType(Enum):
+    """问题类型"""
+
+    BUG = "bug"
+    SECURITY = "security"
+    PERFORMANCE = "performance"
+    CODE_SMELL = "code_smell"
+    BEST_PRACTICE = "best_practice"
+
+
+class MergeRequestReviewData(BaseModel):
+    model_config = {"extra": "allow"}
+    project_name: str
+    author: str
+    source_branch: str
+    target_branch: str
+    updated_at: int
+    commit_messages: str = ""
+    score: int = 0
+    url: str = ""
+    review_result: str = ""
+    additions: int = 0
+    deletions: int = 0
+
+
+class PushReviewData(BaseModel):
+    model_config = {"extra": "allow"}
+    project_name: str
+    author: str
+    branch: str
+    updated_at: int
+    commit_messages: str = ""
+    score: int = 0
+    review_result: str = ""
+    additions: int = 0
+    deletions: int = 0
+    url: str = ""
+
+
+class ProjectData(BaseModel):
+    model_config = {"extra": "allow"}
+    name: str
+    url: str = ""
+    description: str = ""
+    avatar_url: str = ""
+    namespace: str = ""
+    created_at: int = 0
+    updated_at: int = 0
+    last_activity_at: int = 0
+    repository_url: str = ""
+    default_branch: str = "main"
+    developers: list[str] = []
+    stats: dict = {}
+    gitlab_project_id: int | None = None
+    language: str = ""
+    architecture: str = ""
+
+
+class UserData(BaseModel):
+    model_config = {"extra": "allow"}
+    username: str
+    password_hash: str
+    full_name: str = ""
+    email: str = ""
+    avatar_url: str = ""
+    role: str = "user"
+    is_active: bool = True
+    created_at: int = 0
+    updated_at: int = 0
+
+
+class ProjectMemberData(BaseModel):
+    model_config = {"extra": "allow"}
+    project_id: int
+    user_id: int
+    username: str
+    access_level: int = 30
+    source: str = "commit"
+    synced_at: int | None = None
+
+
+class IssueData(BaseModel):
+    model_config = {"extra": "allow"}
+    review_log_id: int
+    issue_type: str
+    severity: str
+    rule_id: str = ""
+    title: str = ""
+    description: str = ""
+    file_path: str = ""
+    line_number: int | None = None
+    suggestion: str = ""
+    confidence: float = 0.0
+    is_false_positive: bool = False
+    created_at: int = 0
+    updated_at: int = 0
+
+
+class FalsePositiveRuleData(BaseModel):
+    model_config = {"extra": "allow"}
+    project_id: int | None = None
+    rule_id: str
+    file_pattern: str = ""
+    line_pattern: str = ""
+    created_by: int | None = None
+    created_at: int = 0
+
+
+class ReportData(BaseModel):
+    model_config = {"extra": "allow"}
+    report_type: str
+    report_title: str
+    report_content: str
+    start_time: int
+    end_time: int
+    generated_at: int = 0
+    summary: str = ""
+    file_path: str = ""
+    status: str = "completed"
+
+
+class ReportEntity:
+    """报告记录实体（用于类型提示）"""
+
+    def __init__(
+        self,
+        id: int | None,
+        report_type: str,
+        report_title: str,
+        report_content: str,
+        start_time: int,
+        end_time: int,
+        generated_at: int,
+        summary: str | None = None,
+        file_path: str | None = None,
+        status: str = "completed",
+    ):
+        self.id = id
+        self.report_type = report_type
+        self.report_title = report_title
+        self.report_content = report_content
+        self.start_time = start_time
+        self.end_time = end_time
+        self.generated_at = generated_at
+        self.summary = summary
+        self.file_path = file_path
+        self.status = status
+
+    def to_dict(self) -> dict[str, Any]:
+        """转换为字典"""
+        return {
+            "id": self.id,
+            "report_type": self.report_type,
+            "report_title": self.report_title,
+            "report_content": self.report_content,
+            "start_time": self.start_time,
+            "end_time": self.end_time,
+            "generated_at": self.generated_at,
+            "summary": self.summary,
+            "file_path": self.file_path,
+            "status": self.status,
+        }
+
+
+class ReportConfig:
+    """报告配置类"""
+
+    TYPE_DAILY = "daily"
+    TYPE_WEEKLY = "weekly"
+    TYPE_MONTHLY = "monthly"
+
+    TYPE_LABELS = {TYPE_DAILY: "日报", TYPE_WEEKLY: "周报", TYPE_MONTHLY: "月报"}
+
+    @classmethod
+    def is_valid_type(cls, report_type: str) -> bool:
+        """检查报告类型是否有效"""
+        return report_type in [cls.TYPE_DAILY, cls.TYPE_WEEKLY, cls.TYPE_MONTHLY]
+
+    @classmethod
+    def get_type_label(cls, report_type: str) -> str:
+        """获取报告类型的中文名称"""
+        return cls.TYPE_LABELS.get(report_type, "未知类型")
+
+
+class FalsePositiveRuleEntity:
+    """误报规则实体（用于类型提示）"""
+
+    def __init__(
+        self,
+        project_id: int | None = None,
+        rule_id: str = "",
+        file_pattern: str = "",
+        line_pattern: str = "",
+        created_by: int | None = None,
+        created_at: int = 0,
+    ):
+        self.project_id = project_id
+        self.rule_id = rule_id
+        self.file_pattern = file_pattern
+        self.line_pattern = line_pattern
+        self.created_by = created_by
+        self.created_at = created_at
+
+
+@dataclass
+class IssueEntity:
+    """问题实体"""
+
+    review_log_id: int
+    issue_type: str
+    severity: str
+    title: str
+    description: str | None = None
+    rule_id: str | None = None
+    file_path: str | None = None
+    line_number: int | None = None
+    suggestion: str | None = None
+    confidence: float | None = None
+    is_false_positive: bool = False
+    created_at: int = field(default_factory=lambda: int(time.time()))
+    updated_at: int = field(default_factory=lambda: int(time.time()))
+
+    def to_dict(self) -> dict[str, Any]:
+        """转换为字典"""
+        return {
+            "review_log_id": self.review_log_id,
+            "issue_type": self.issue_type,
+            "severity": self.severity,
+            "rule_id": self.rule_id,
+            "title": self.title,
+            "description": self.description,
+            "file_path": self.file_path,
+            "line_number": self.line_number,
+            "suggestion": self.suggestion,
+            "confidence": self.confidence,
+            "is_false_positive": self.is_false_positive,
+            "created_at": self.created_at,
+            "updated_at": self.updated_at,
+        }
+
+
+class MergeRequestReviewEntity:
+    """MR审查记录实体"""
+
+    def __init__(
+        self,
+        project_name: str,
+        author: str,
+        source_branch: str,
+        target_branch: str,
+        updated_at: int,
+        commit_messages: str = "",
+        score: int = 0,
+        url: str = "",
+        review_result: str = "",
+        additions: int = 0,
+        deletions: int = 0,
+    ):
+        self.project_name = project_name
+        self.author = author
+        self.source_branch = source_branch
+        self.target_branch = target_branch
+        self.updated_at = updated_at
+        self.commit_messages = commit_messages
+        self.score = score
+        self.url = url
+        self.review_result = review_result
+        self.additions = additions
+        self.deletions = deletions
+
+
+class PushReviewEntity:
+    """Push审查记录实体"""
+
+    def __init__(
+        self,
+        project_name: str,
+        author: str,
+        branch: str,
+        updated_at: int,
+        commit_messages: str = "",
+        score: int = 0,
+        review_result: str = "",
+        additions: int = 0,
+        deletions: int = 0,
+        url: str = "",
+    ):
+        self.project_name = project_name
+        self.author = author
+        self.branch = branch
+        self.updated_at = updated_at
+        self.commit_messages = commit_messages
+        self.score = score
+        self.review_result = review_result
+        self.additions = additions
+        self.deletions = deletions
+        self.url = url
+
+
+class ProjectEntity:
+    """项目实体"""
+
+    def __init__(
+        self,
+        name: str,
+        url: str = "",
+        description: str = "",
+        avatar_url: str = "",
+        namespace: str = "",
+        created_at: int = 0,
+        updated_at: int = 0,
+        last_activity_at: int = 0,
+        repository_url: str = "",
+        default_branch: str = "main",
+        developers: list = None,
+        stats: dict = None,
+        gitlab_project_id: int | None = None,
+        language: str = "",
+        architecture: str = "",
+    ):
+        self.name = name
+        self.url = url
+        self.description = description
+        self.avatar_url = avatar_url
+        self.namespace = namespace
+        self.created_at = created_at
+        self.updated_at = updated_at
+        self.last_activity_at = last_activity_at
+        self.repository_url = repository_url
+        self.default_branch = default_branch
+        self.developers = developers or []
+        self.stats = stats or {}
+        self.gitlab_project_id = gitlab_project_id
+        self.language = language
+        self.architecture = architecture
+
+
+class UserEntity:
+    """用户实体"""
+
+    def __init__(
+        self,
+        username: str,
+        password_hash: str,
+        full_name: str = "",
+        email: str = "",
+        avatar_url: str = "",
+        role: str = "user",
+        is_active: bool = True,
+        created_at: int = 0,
+        updated_at: int = 0,
+    ):
+        self.username = username
+        self.password_hash = password_hash
+        self.full_name = full_name
+        self.email = email
+        self.avatar_url = avatar_url
+        self.role = role
+        self.is_active = is_active
+        self.created_at = created_at
+        self.updated_at = updated_at
+
+
+class ProjectMemberEntity:
+    """项目成员实体"""
+
+    def __init__(
+        self,
+        project_id: int,
+        user_id: int,
+        username: str,
+        access_level: int = 30,
+        source: str = "commit",
+        synced_at: int | None = None,
+    ):
+        self.project_id = project_id
+        self.user_id = user_id
+        self.username = username
+        self.access_level = access_level
+        self.source = source
+        self.synced_at = synced_at
+
+
+class UnifiedDatabase:
     """统一数据库实现 - 使用 databases 库"""
 
     def __init__(self, database_url: str):
@@ -354,8 +744,10 @@ class UnifiedDatabase(BaseDatabase):
             logger.error(f"Database connection test failed: {e}")
             return False
 
-    async def insert_mr_review_log(self, entity: MergeRequestReviewEntity) -> None:
+    async def insert_mr_review_log(self, data: MergeRequestReviewData | dict) -> None:
         """插入 MR 审查记录"""
+        if isinstance(data, dict):
+            data = MergeRequestReviewData(**data)
         query = """
             INSERT INTO mr_review_log
             (project_name, author, source_branch, target_branch, updated_at,
@@ -364,17 +756,17 @@ class UnifiedDatabase(BaseDatabase):
                     :commit_messages, :score, :url, :review_result, :additions, :deletions)
         """
         values = {
-            "project_name": entity.project_name,
-            "author": entity.author,
-            "source_branch": entity.source_branch,
-            "target_branch": entity.target_branch,
-            "updated_at": entity.updated_at,
-            "commit_messages": entity.commit_messages,
-            "score": entity.score,
-            "url": entity.url,
-            "review_result": entity.review_result,
-            "additions": entity.additions,
-            "deletions": entity.deletions,
+            "project_name": data.project_name,
+            "author": data.author,
+            "source_branch": data.source_branch,
+            "target_branch": data.target_branch,
+            "updated_at": data.updated_at,
+            "commit_messages": data.commit_messages,
+            "score": data.score,
+            "url": data.url,
+            "review_result": data.review_result,
+            "additions": data.additions,
+            "deletions": data.deletions,
         }
         await self._execute(query, values)
 
@@ -437,8 +829,10 @@ class UnifiedDatabase(BaseDatabase):
             return df, total
         return pd.DataFrame(), total
 
-    async def insert_push_review_log(self, entity: PushReviewEntity) -> None:
+    async def insert_push_review_log(self, data: PushReviewData | dict) -> None:
         """插入 Push 审查记录"""
+        if isinstance(data, dict):
+            data = PushReviewData(**data)
         query = """
             INSERT INTO push_review_log
             (project_name, author, branch, updated_at, commit_messages,
@@ -447,16 +841,16 @@ class UnifiedDatabase(BaseDatabase):
                     :score, :review_result, :additions, :deletions, :url)
         """
         values = {
-            "project_name": entity.project_name,
-            "author": entity.author,
-            "branch": entity.branch,
-            "updated_at": entity.updated_at,
-            "commit_messages": entity.commit_messages,
-            "score": entity.score,
-            "review_result": entity.review_result,
-            "additions": entity.additions,
-            "deletions": entity.deletions,
-            "url": entity.url,
+            "project_name": data.project_name,
+            "author": data.author,
+            "branch": data.branch,
+            "updated_at": data.updated_at,
+            "commit_messages": data.commit_messages,
+            "score": data.score,
+            "review_result": data.review_result,
+            "additions": data.additions,
+            "deletions": data.deletions,
+            "url": data.url,
         }
         await self._execute(query, values)
 
@@ -519,8 +913,10 @@ class UnifiedDatabase(BaseDatabase):
             return df, total
         return pd.DataFrame(), total
 
-    async def insert_project(self, project: ProjectEntity) -> int:
+    async def insert_project(self, project: ProjectData | dict) -> int:
         """插入或更新项目"""
+        if isinstance(project, dict):
+            project = ProjectData(**project)
         query = """
             INSERT INTO projects
             (name, url, description, avatar_url, namespace, created_at, updated_at,
@@ -562,7 +958,7 @@ class UnifiedDatabase(BaseDatabase):
         result = await self._fetch_one("SELECT id FROM projects WHERE name = :name", {"name": project.name})
         return result["id"] if result else 0
 
-    async def get_project(self, project_id: int) -> ProjectEntity | None:
+    async def get_project(self, project_id: int) -> ProjectData | None:
         """根据 ID 获取项目"""
         query = """
             SELECT id, name, url, description, avatar_url, namespace,
@@ -572,7 +968,7 @@ class UnifiedDatabase(BaseDatabase):
         """
         row = await self._fetch_one(query, {"project_id": project_id})
         if row:
-            return ProjectEntity(
+            return ProjectData(
                 id=row["id"],
                 name=row["name"],
                 url=row["url"],
@@ -591,7 +987,7 @@ class UnifiedDatabase(BaseDatabase):
             )
         return None
 
-    async def get_project_by_name(self, name: str) -> ProjectEntity | None:
+    async def get_project_by_name(self, name: str) -> ProjectData | None:
         """根据名称获取项目"""
         query = """
             SELECT id, name, url, description, avatar_url, namespace,
@@ -601,7 +997,7 @@ class UnifiedDatabase(BaseDatabase):
         """
         row = await self._fetch_one(query, {"name": name})
         if row:
-            return ProjectEntity(
+            return ProjectData(
                 id=row["id"],
                 name=row["name"],
                 url=row["url"],
@@ -653,8 +1049,10 @@ class UnifiedDatabase(BaseDatabase):
             return df, total
         return pd.DataFrame(), total
 
-    async def update_project(self, project: ProjectEntity) -> bool:
+    async def update_project(self, project: ProjectData | dict) -> bool:
         """更新项目信息"""
+        if isinstance(project, dict):
+            project = ProjectData(**project)
         query = """
             UPDATE projects
             SET url = :url, description = :description, avatar_url = :avatar_url, namespace = :namespace,
@@ -1098,8 +1496,10 @@ class UnifiedDatabase(BaseDatabase):
         await self._execute(query, values)
         return True
 
-    async def create_user(self, user: UserEntity) -> int:
+    async def create_user(self, user: UserData | dict) -> int:
         """创建用户"""
+        if isinstance(user, dict):
+            user = UserData(**user)
         current_time = int(time.time())
         query = """
             INSERT INTO users
@@ -1198,8 +1598,10 @@ class UnifiedDatabase(BaseDatabase):
         await self._execute(query, values)
         return True
 
-    async def add_project_member(self, member: ProjectMemberEntity) -> bool:
+    async def add_project_member(self, member: ProjectMemberData | dict) -> bool:
         """添加项目成员"""
+        if isinstance(member, dict):
+            member = ProjectMemberData(**member)
         query = """
             INSERT INTO project_members
             (project_id, user_id, username, access_level, source, synced_at)
@@ -1280,7 +1682,7 @@ class UnifiedDatabase(BaseDatabase):
             rows = await self._fetch_all(query, {"user_id": user_id})
         return [row["id"] if "id" in row else row["project_id"] for row in rows]
 
-    async def insert_review_issues(self, issues: list[IssueEntity]) -> None:
+    async def insert_review_issues(self, issues: list[IssueData | dict]) -> None:
         """批量插入审查问题"""
         query = """
             INSERT INTO review_issues (
@@ -1294,6 +1696,8 @@ class UnifiedDatabase(BaseDatabase):
                       :created_at, :updated_at)
         """
         for issue in issues:
+            if isinstance(issue, dict):
+                issue = IssueData(**issue)
             values = {
                 "review_log_id": issue.review_log_id,
                 "issue_type": issue.issue_type,
@@ -1361,8 +1765,10 @@ class UnifiedDatabase(BaseDatabase):
         }
         await self._execute(query, values)
 
-    async def insert_false_positive_rule(self, rule: FalsePositiveRuleEntity) -> int:
+    async def insert_false_positive_rule(self, rule: FalsePositiveRuleData | dict) -> int:
         """插入误报规则"""
+        if isinstance(rule, dict):
+            rule = FalsePositiveRuleData(**rule)
         query = """
             INSERT INTO false_positive_rules (
                 project_id, rule_id, file_pattern, line_pattern, created_by, created_at
@@ -1398,23 +1804,25 @@ class UnifiedDatabase(BaseDatabase):
             return pd.DataFrame([dict(row) for row in rows])
         return pd.DataFrame()
 
-    async def insert_report_record(self, entity: ReportEntity) -> int:
+    async def insert_report_record(self, data: ReportData | dict) -> int:
         """插入报告记录"""
+        if isinstance(data, dict):
+            data = ReportData(**data)
         query = """
             INSERT INTO report_records
             (report_type, report_title, report_content, start_time, end_time, generated_at, summary, file_path, status)
             VALUES (:report_type, :report_title, :report_content, :start_time, :end_time, :generated_at, :summary, :file_path, :status)
         """
         values = {
-            "report_type": entity.report_type,
-            "report_title": entity.report_title,
-            "report_content": entity.report_content,
-            "start_time": entity.start_time,
-            "end_time": entity.end_time,
-            "generated_at": entity.generated_at,
-            "summary": entity.summary,
-            "file_path": entity.file_path,
-            "status": entity.status,
+            "report_type": data.report_type,
+            "report_title": data.report_title,
+            "report_content": data.report_content,
+            "start_time": data.start_time,
+            "end_time": data.end_time,
+            "generated_at": data.generated_at,
+            "summary": data.summary,
+            "file_path": data.file_path,
+            "status": data.status,
         }
         result = await self._execute(query, values)
         return result.lastrowid if hasattr(result, "lastrowid") else 0

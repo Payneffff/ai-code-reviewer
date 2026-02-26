@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
 
-from src.entity.review_entity import MergeRequestReviewEntity, PushReviewEntity
+from src.database import MergeRequestReviewEntity, ProjectEntity, PushReviewEntity
 from src.service.chat_review_service import ChatReviewService
 from src.service.project_service import ProjectService
 from src.service.review_service import ReviewService
@@ -170,8 +170,6 @@ class TestProjectService:
     @patch("src.service.project_service.DatabaseFactory")
     def test_get_project_detail(self, mock_db_factory):
         """测试获取项目详情"""
-        from src.entity.project_entity import ProjectEntity
-
         mock_db = Mock()
         mock_project = ProjectEntity(
             name="test-project", url="https://example.com/test", created_at=1234567890, updated_at=1234567890

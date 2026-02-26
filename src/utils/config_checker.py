@@ -2,7 +2,7 @@ import os
 
 from dotenv import load_dotenv
 
-from src.llm.factory import Factory
+from src.llm.client import get_llm_client
 from src.utils.log import logger
 
 ENV_FILE_PATH = "config/.env"
@@ -51,7 +51,7 @@ def check_llm_provider():
 
 
 def check_llm_connectivity():
-    client = Factory().getClient()
+    client = get_llm_client()
     logger.info("正在检查 LLM 供应商的连接...")
     if client.ping():
         logger.info("LLM 可以连接成功。")

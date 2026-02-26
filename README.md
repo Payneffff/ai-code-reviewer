@@ -77,7 +77,6 @@ AI Code Reviewer 是一个基于大模型的自动化代码审查工具，通过
 ### 💾 数据库支持
 
 - **MySQL**: 生产环境推荐，性能更强
-- **抽象层设计**: 统一的数据库接口
 
 ## 原理
 
@@ -226,16 +225,9 @@ npm run build   # 构建生产版本
 
 ```
 src/
-├── database/        # 数据库抽象层（MySQL）
-│   ├── base.py              # BaseDatabase 抽象基类
-│   ├── factory.py           # DatabaseFactory 工厂类
-│   └── unified_impl.py      # 统一数据库实现（使用 databases 库）
-│
-├── entity/          # 数据实体定义
-│   ├── project_entity.py    # 项目实体
-│   ├── review_entity.py     # 审查记录实体
-│   ├── user_entity.py       # 用户实体
-│   └── issue_entity.py      # 问题实体（问题分类系统）
+├── database/        # 数据库层（MySQL）
+│   ├── factory.py           # DatabaseFactory 工厂类（单例）
+│   └── unified_impl.py      # MySQL 实现 + Pydantic 数据模型
 │
 ├── service/         # 业务服务层
 │   ├── review_service.py    # 审查记录 CRUD
@@ -284,7 +276,7 @@ web/                 # Vue 3 前端
 
 - **MySQL**: 生产环境推荐
 
-通过 `DATABASE_TYPE` 环境变量设置（固定为 mysql）。
+项目使用 MySQL 作为唯一数据库后端。
 
 ## 前端 Dashboard
 

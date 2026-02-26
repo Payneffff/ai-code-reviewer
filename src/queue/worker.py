@@ -3,25 +3,82 @@ import os
 import traceback
 from datetime import datetime, timezone
 
-from src.entity.review_entity import MergeRequestReviewEntity, PushReviewEntity
-from src.event.event_manager import event_manager
+from src.database import MergeRequestReviewData, PushReviewData
 from src.gitlab.webhook_handler import MergeRequestHandler, PushHandler, filter_changes
 from src.service.project_service import ProjectService
+from src.service.review_service import ReviewService
 from src.utils.code_reviewer import CodeReviewer
 from src.utils.log import logger
 from src.utils.messaging import notifier
 
 
+def _send_push_notification(data: PushReviewData):
+    """发送 Push 审查完成通知"""
+    im_msg = f"### 🚀 {data.project_name}: Push\n\n"
+    im_msg += "#### 提交记录:\n"
+
+    commits = getattr(data, 'commits', []) or []
+    for commit in commits:
+        message = commit.get("message", "").strip()
+        author = commit.get("author", "Unknown Author")
+        timestamp = commit.get("timestamp", "")
+        url = commit.get("url", "#")
+        im_msg += (
+            f"- **提交信息**: {message}\n- **提交者**: {author}\n- **时间**: {timestamp}\n- [查看提交详情]({url})\n\n"
+        )
+
+    if data.review_result:
+        im_msg += f"#### AI Review 结果: \n {data.review_result}\n\n"
+
+    webhook_data = getattr(data, 'webhook_data', None) or {}
+    url_slug = getattr(data, 'url_slug', '') or ''
+    notifier.send_notification(
+        content=im_msg,
+        msg_type="markdown",
+        title=f"{data.project_name} Push Event",
+        project_name=data.project_name,
+        url_slug=url_slug,
+        webhook_data=webhook_data,
+    )
+
+    ReviewService().insert_push_review_log(data)
+
+
+def _send_merge_request_notification(data: MergeRequestReviewData):
+    """发送 MR 审查完成通知"""
+    im_msg = f"""
+### 🔀 {data.project_name}: Merge Request
+
+#### 合并请求信息:
+- **提交者:** {data.author}
+
+- **源分支**: {data.source_branch}
+- **目标分支**: {data.target_branch}
+- **更新时间**: {data.updated_at}
+- **提交信息:** {data.commit_messages}
+
+- [查看合并详情]({data.url})
+
+- **AI Review 结果:**
+
+{data.review_result}
+    """
+    webhook_data = getattr(data, 'webhook_data', None) or {}
+    url_slug = getattr(data, 'url_slug', '') or ''
+    notifier.send_notification(
+        content=im_msg,
+        msg_type="markdown",
+        title="Merge Request Review",
+        project_name=data.project_name,
+        url_slug=url_slug,
+        webhook_data=webhook_data,
+    )
+
+    ReviewService().insert_mr_review_log(data)
+
+
 def get_project_config(project_name: str) -> dict:
-    """
-    获取项目配置信息
-
-    Args:
-        project_name: 项目名称
-
-    Returns:
-        dict: 包含 language 和 architecture 的配置字典，如果未配置则返回 None
-    """
+    """获取项目配置信息"""
     try:
         project_service = ProjectService()
         project = asyncio.run(project_service.get_project_detail(project_name))
@@ -102,22 +159,22 @@ def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gi
 
         push_url = commits[0].get("url", "") if commits else ""
 
-        event_manager["push_reviewed"].send(
-            PushReviewEntity(
-                project_name=webhook_data["project"]["name"],
-                author=webhook_data["user_username"],
-                branch=handler.branch_name,
-                updated_at=int(datetime.now(timezone.utc).timestamp()),
-                commits=commits,
-                score=score,
-                review_result=review_result,
-                url_slug=gitlab_url_slug,
-                webhook_data=webhook_data,
-                additions=additions,
-                deletions=deletions,
-                url=push_url,
-            )
+        # 直接调用通知和数据库记录函数
+        push_data = PushReviewData(
+            project_name=webhook_data["project"]["name"],
+            author=webhook_data["user_username"],
+            branch=handler.branch_name,
+            updated_at=int(datetime.now(timezone.utc).timestamp()),
+            commit_messages=";".join(commit.get("message", "").strip() for commit in commits),
+            score=score,
+            review_result=review_result or "",
+            url_slug=gitlab_url_slug,
+            webhook_data=webhook_data,
+            additions=additions,
+            deletions=deletions,
+            url=push_url,
         )
+        _send_push_notification(push_data)
 
     except Exception as e:
         error_message = f"服务出现未知错误: {str(e)}\n{traceback.format_exc()}"
@@ -126,14 +183,7 @@ def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gi
 
 
 def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gitlab_url_slug: str):
-    """
-    处理Merge Request Hook事件
-    :param webhook_data:
-    :param gitlab_token:
-    :param gitlab_url:
-    :param gitlab_url_slug:
-    :return:
-    """
+    """处理Merge Request Hook事件"""
     try:
         project_service = ProjectService()
         project_id = asyncio.run(project_service.create_or_update_project(webhook_data, platform="gitlab"))
@@ -196,23 +246,23 @@ def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitlab_url
 
         handler.add_merge_request_notes(f"Auto Review Result: \n{review_result}")
 
-        event_manager["merge_request_reviewed"].send(
-            MergeRequestReviewEntity(
-                project_name=webhook_data["project"]["name"],
-                author=webhook_data["user"]["username"],
-                source_branch=webhook_data["object_attributes"]["source_branch"],
-                target_branch=webhook_data["object_attributes"]["target_branch"],
-                updated_at=int(datetime.now(timezone.utc).timestamp()),
-                commits=commits,
-                score=CodeReviewer.parse_review_score(review_text=review_result),
-                url=webhook_data["object_attributes"]["url"],
-                review_result=review_result,
-                url_slug=gitlab_url_slug,
-                webhook_data=webhook_data,
-                additions=additions,
-                deletions=deletions,
-            )
+        # 直接调用通知和数据库记录函数
+        mr_data = MergeRequestReviewData(
+            project_name=webhook_data["project"]["name"],
+            author=webhook_data["user"]["username"],
+            source_branch=webhook_data["object_attributes"]["source_branch"],
+            target_branch=webhook_data["object_attributes"]["target_branch"],
+            updated_at=int(datetime.now(timezone.utc).timestamp()),
+            commit_messages=commits_text,
+            score=CodeReviewer.parse_review_score(review_text=review_result),
+            url=webhook_data["object_attributes"]["url"],
+            review_result=review_result,
+            url_slug=gitlab_url_slug,
+            webhook_data=webhook_data,
+            additions=additions,
+            deletions=deletions,
         )
+        _send_merge_request_notification(mr_data)
 
     except Exception as e:
         error_message = f"AI Code Review 服务出现未知错误: {str(e)}\n{traceback.format_exc()}"

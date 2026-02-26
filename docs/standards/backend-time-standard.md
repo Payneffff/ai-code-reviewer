@@ -27,14 +27,14 @@ CREATE TABLE example (
 
 ```python
 import time
+from pydantic import BaseModel, Field
 
 # 获取当前时间戳
 timestamp = int(time.time())
 
-# 实体默认值
-@dataclass
-class ExampleEntity:
-    created_at: int = field(default_factory=lambda: int(time.time()))
+# Pydantic 模型默认值
+class ExampleModel(BaseModel):
+    created_at: int = Field(default_factory=lambda: int(time.time()))
 ```
 
 ---

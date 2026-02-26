@@ -1,13 +1,10 @@
 """
 报告生成器
-
-使用模板框架 + LLM 填充分析的方式生成报告
 """
 
 import json
 
-from src.entity.report_entity import ReportConfig
-from src.llm.factory import Factory
+from src.llm.client import get_llm_client
 from src.utils.log import logger
 from src.utils.time_formatter import format_date_range, format_timestamp
 
@@ -17,7 +14,7 @@ class ReportGenerator:
 
     def __init__(self):
         """初始化报告生成器"""
-        self.client = Factory().getClient()
+        self.client = get_llm_client()
 
     def generate(self, data: dict) -> str:
         """

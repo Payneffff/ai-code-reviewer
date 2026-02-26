@@ -1,13 +1,12 @@
 """
 Database factory
-数据库工厂，根据配置创建数据库实例
+数据库工厂，创建 MySQL 数据库实例
 """
 
 import os
 
 from dotenv import load_dotenv
 
-from src.database.base import BaseDatabase
 from src.database.unified_impl import UnifiedDatabase
 from src.utils.log import logger
 
@@ -17,16 +16,16 @@ load_dotenv("config/.env")
 class DatabaseFactory:
     """数据库工厂类"""
 
-    _instance: BaseDatabase | None = None
+    _instance: UnifiedDatabase | None = None
     _connected: bool = False
 
     @classmethod
-    def create_database(cls) -> BaseDatabase:
+    def create_database(cls) -> UnifiedDatabase:
         """
         根据配置创建数据库实例（单例模式）
 
         Returns:
-            BaseDatabase: 数据库实例（单例）
+            UnifiedDatabase: 数据库实例（单例）
 
         Raises:
             ValueError: 配置缺失
@@ -75,7 +74,7 @@ class DatabaseFactory:
             cls._connected = False
 
     @classmethod
-    def get_instance(cls) -> BaseDatabase:
+    def get_instance(cls) -> UnifiedDatabase:
         """获取数据库实例（必须已初始化）"""
         if cls._instance is None:
             return cls.create_database()

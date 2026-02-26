@@ -2,9 +2,14 @@ import json
 import re
 from typing import Any
 
-from src.entity.issue_entity import IssueSeverity
-from src.llm.factory import Factory
+from src.llm.client import get_llm_client
 from src.utils.log import logger
+
+CRITICAL = "critical"
+HIGH = "high"
+MEDIUM = "medium"
+LOW = "low"
+INFO = "info"
 
 
 class IssueClassifier:
@@ -77,7 +82,7 @@ class IssueClassifier:
     def __init__(self):
         """初始化分类器"""
         try:
-            self.client = Factory().getClient()
+            self.client = get_llm_client()
         except Exception as e:
             logger.warning(f"LLM客户端初始化失败,将使用关键词分类: {e}")
             self.client = None
@@ -273,23 +278,23 @@ class IssueClassifier:
         """
         # Critical: 安全漏洞 + 高置信度
         if issue_type == "security" and confidence > 0.8:
-            return IssueSeverity.CRITICAL.value
+            return CRITICAL
 
         # High: 安全漏洞(中等置信度) 或 Bug + 高影响
         if issue_type == "security" and confidence > 0.5:
-            return IssueSeverity.HIGH.value
+            return HIGH
         if issue_type == "bug" and impact_score > 0.7:
-            return IssueSeverity.HIGH.value
+            return HIGH
         if issue_type == "performance" and impact_score > 0.6:
-            return IssueSeverity.HIGH.value
+            return HIGH
 
         # Medium: 代码异味、最佳实践
         if issue_type in ["code_smell", "best_practice"]:
-            return IssueSeverity.MEDIUM.value
+            return MEDIUM
 
         # Low: 其他情况
         if confidence > 0.6:
-            return IssueSeverity.LOW.value
+            return LOW
 
         # Info: 低置信度
-        return IssueSeverity.INFO.value
+        return INFO

@@ -302,7 +302,7 @@ async def create_false_positive_rule(
         创建的规则信息
     """
     try:
-        from src.entity.issue_entity import FalsePositiveRuleEntity
+        from src.database import FalsePositiveRuleEntity
 
         db = DatabaseFactory.create_database()
 

@@ -1,13 +1,11 @@
 """
 智能审查策略引擎
-Intelligent Review Strategy Engine
 """
 
 import json
 import re
 
-from src.database.factory import DatabaseFactory
-from src.entity.project_entity import ProjectEntity
+from src.database import DatabaseFactory, ProjectData
 from src.utils.log import logger
 
 
@@ -19,7 +17,7 @@ class StrategyEngine:
 
     async def match_strategy(
         self,
-        project: ProjectEntity,
+        project: ProjectData,
         branch_name: str,
         commit_message: str,
         author: str,

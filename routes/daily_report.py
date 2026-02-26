@@ -14,8 +14,7 @@ from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 from fastapi import APIRouter
 
-from src.database.factory import DatabaseFactory
-from src.entity.report_entity import ReportConfig, ReportEntity
+from src.database import DatabaseFactory, ReportConfig, ReportEntity
 from src.service.report_service import ReportService
 from src.utils.api_response import AppResponseModel
 from src.utils.error_codes import UnknownError

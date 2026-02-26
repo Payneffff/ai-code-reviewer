@@ -1,19 +1,21 @@
 """
 报告数据收集服务
-
-负责收集报告所需的各种数据：
-- MR/PR 审查记录
-- Push 提交记录
-- 问题统计
-- 质量指标
 """
 
 from datetime import datetime, timedelta, timezone
 
 from routes.constants import UNLIMITED
 from src.database.factory import DatabaseFactory
-from src.entity.report_entity import ReportConfig
 from src.utils.log import logger
+
+DATA_SOURCE_MR = "mr"
+DATA_SOURCE_PUSH = "push"
+DATA_SOURCE_ISSUES = "issues"
+DATA_SOURCE_QUALITY = "quality"
+
+TYPE_DAILY = "daily"
+TYPE_WEEKLY = "weekly"
+TYPE_MONTHLY = "monthly"
 
 
 class ReportService:
@@ -47,20 +49,16 @@ class ReportService:
             "data_sources": data_sources,
         }
 
-        # 收集 MR/PR 审查数据
-        if ReportConfig.DATA_SOURCE_MR in data_sources:
+        if DATA_SOURCE_MR in data_sources:
             data["mr_data"] = await self._collect_mr_data(start_time, end_time)
 
-        # 收集 Push 提交数据
-        if ReportConfig.DATA_SOURCE_PUSH in data_sources:
+        if DATA_SOURCE_PUSH in data_sources:
             data["push_data"] = await self._collect_push_data(start_time, end_time)
 
-        # 收集问题统计数据
-        if ReportConfig.DATA_SOURCE_ISSUES in data_sources:
+        if DATA_SOURCE_ISSUES in data_sources:
             data["issues_data"] = await self._collect_issues_data(start_time, end_time)
 
-        # 收集质量指标数据
-        if ReportConfig.DATA_SOURCE_QUALITY in data_sources:
+        if DATA_SOURCE_QUALITY in data_sources:
             data["quality_data"] = await self._collect_quality_data(start_time, end_time)
 
         logger.info("报告数据收集完成")
@@ -284,19 +282,17 @@ class ReportService:
         if base_date is None:
             base_date = datetime.now(timezone.utc)
 
-        if report_type == ReportConfig.TYPE_DAILY:
-            # 日报：当天 0 点到 23:59:59
+        if report_type == TYPE_DAILY:
             start = base_date.replace(hour=0, minute=0, second=0, microsecond=0)
             end = base_date.replace(hour=23, minute=59, second=59, microsecond=0)
 
-        elif report_type == ReportConfig.TYPE_WEEKLY:
-            # 周报：本周周一 0 点到周日 23:59:59
+        elif report_type == TYPE_WEEKLY:
             start = base_date - timedelta(days=base_date.weekday())
             start = start.replace(hour=0, minute=0, second=0, microsecond=0)
             end = start + timedelta(days=6)
             end = end.replace(hour=23, minute=59, second=59, microsecond=0)
 
-        elif report_type == ReportConfig.TYPE_MONTHLY:
+        elif report_type == TYPE_MONTHLY:
             # 月报：本月 1 号 0 点到最后一天 23:59:59
             start = base_date.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
             # 获取下个月第一天，再减一天得到本月最后一天

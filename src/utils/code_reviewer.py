@@ -7,12 +7,10 @@ import yaml
 from jinja2 import Template
 
 from src.database.factory import DatabaseFactory
-from src.entity.issue_entity import IssueEntity
-from src.llm.factory import Factory
+from src.llm.client import get_llm_client
 from src.utils.issue_classifier import IssueClassifier
 from src.utils.language_detector import get_language_detector
 from src.utils.log import logger
-from src.utils.review_cache import get_review_cache
 from src.utils.token_util import count_tokens, truncate_text_by_tokens
 
 
@@ -20,10 +18,9 @@ class BaseReviewer(abc.ABC):
     """代码审查基类"""
 
     def __init__(self, prompt_key: str):
-        self.client = Factory().getClient()
+        self.client = get_llm_client()
         self.prompts = self._load_prompts(prompt_key, os.getenv("REVIEW_STYLE", "professional"))
 
-        # 问题分类系统: 新增 - 初始化分类器和数据库
         try:
             self.classifier = IssueClassifier()
             self.db = DatabaseFactory.create_database()
@@ -33,15 +30,6 @@ class BaseReviewer(abc.ABC):
             self.classifier = None
             self.db = None
 
-        # 智能策略系统: 新增 - 初始化缓存系统
-        try:
-            self.cache = get_review_cache()
-            logger.info("✅ 缓存系统初始化成功")
-        except Exception as e:
-            logger.warning(f"⚠️ 缓存系统初始化失败: {e}")
-            self.cache = None
-
-        # 智能策略系统: 新增 - 初始化规则服务
         try:
             from src.service.rule_service import RuleService
 
@@ -233,7 +221,7 @@ class CodeReviewer(BaseReviewer):
         # 调用父类初始化以设置 classifier 和 db
         super().__init__(prompt_key="code_review_prompt")
         # 重新设置 client（父类也会设置，但这里需要保持兼容性）
-        self.client = Factory().getClient()
+        self.client = get_llm_client()
         # 初始化语言检测器
         self.language_detector = get_language_detector()
         # 语言到提示词映射

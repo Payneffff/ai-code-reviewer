@@ -9,7 +9,6 @@
 | 文件 | 测试内容 | 状态 |
 |------|---------|------|
 | `test_database.py` | 数据库层（UnifiedDatabase） | ✅ |
-| `test_entity.py` | 数据实体 | ✅ |
 | `test_service.py` | 服务层（ReviewService, ProjectService 等） | ✅ |
 | `test_llm_factory.py` | LLM 客户端工厂 | ✅ |
 | `test_security.py` | 安全工具 | ✅ |
@@ -19,7 +18,6 @@
 | `test_format.py` | 格式化工具 | ✅ |
 | `test_error_handler.py` | 错误处理 | ✅ |
 | `test_issue_classifier.py` | 问题分类器 | ✅ |
-| `test_review_cache.py` | 审查缓存 | ✅ |
 | `test_rule_service.py` | 规则服务 | ✅ |
 | `test_strategy_engine.py` | 策略引擎 | ✅ |
 | `test_code_reviewer_integration.py` | 代码审查器集成 | ✅ |

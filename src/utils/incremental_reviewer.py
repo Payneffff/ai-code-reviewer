@@ -10,7 +10,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any
 
-from src.llm.factory import Factory
+from src.llm.client import get_llm_client
 from src.utils.log import logger
 
 
@@ -59,7 +59,7 @@ class IncrementalReviewer:
         self.max_workers = max_workers
         self.context_lines = context_lines
         try:
-            self.client = Factory().getClient()
+            self.client = get_llm_client()
         except Exception as e:
             logger.warning(f"LLM客户端初始化失败: {e}")
             self.client = None

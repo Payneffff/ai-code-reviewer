@@ -1,25 +1,13 @@
 import time
 from datetime import datetime, timezone
 
-from src.database.base import BaseDatabase
-from src.database.factory import DatabaseFactory
-from src.entity.project_entity import ProjectEntity
+from src.database import DatabaseFactory, ProjectData
 from src.utils.log import logger
 
 
 def _parse_git_time(time_str: str, default_timestamp: int) -> int:
     """
     解析 GitLab 时间字符串为 UTC 时间戳
-
-    Args:
-        time_str: 时间字符串，支持多种格式
-            - ISO 8601: '2023-01-01T12:00:00Z'
-            - GitLab 格式: '2023-01-01 12:00:00'
-            - 其他: '2023-01-01T12:00:00.000Z'
-        default_timestamp: 解析失败时返回的默认时间戳
-
-    Returns:
-        int: Unix 时间戳（秒，UTC）
     """
     if not time_str:
         return default_timestamp
@@ -38,57 +26,33 @@ def _parse_git_time(time_str: str, default_timestamp: int) -> int:
 
 
 class ProjectService:
-    """项目服务 - Project service with database abstraction layer"""
+    """项目服务"""
 
     def __init__(self):
-        """
-        初始化 ProjectService
-        Initialize ProjectService with database instance
-        """
-        self.db: BaseDatabase = DatabaseFactory.create_database()
+        self.db = DatabaseFactory.create_database()
 
     async def create_or_update_project(self, webhook_data: dict, platform: str = "gitlab") -> int:
-        """
-        从 Webhook 数据创建或更新项目
-        Create or update project from webhook data
-
-        Args:
-            webhook_data: Webhook 数据字典
-            platform: 平台类型 ('gitlab')
-
-        Returns:
-            int: 项目 ID
-        """
+        """从 Webhook 数据创建或更新项目"""
         try:
-            project_entity = self.extract_project_from_webhook(webhook_data, platform)
-            project_id = await self.db.insert_project(project_entity)
-            logger.info(f"Project {project_entity.name} saved/updated with ID {project_id}")
+            project_data = self.extract_project_from_webhook(webhook_data, platform)
+            project_id = await self.db.insert_project(project_data)
+            logger.info(f"Project {project_data.name} saved/updated with ID {project_id}")
             return project_id
         except Exception as e:
             logger.error(f"Error creating/updating project: {e}")
             return 0
 
-    def extract_project_from_webhook(self, webhook_data: dict, platform: str) -> ProjectEntity:
-        """
-        从 Webhook 数据中提取项目信息
-        Extract project information from webhook data
-
-        Args:
-            webhook_data: Webhook 数据
-            platform: 平台类型
-
-        Returns:
-            ProjectEntity: 项目实体
-        """
+    def extract_project_from_webhook(self, webhook_data: dict, platform: str) -> ProjectData:
+        """从 Webhook 数据中提取项目信息"""
         current_time = int(time.time())
 
         if platform == "gitlab":
             return self._extract_gitlab_project(webhook_data, current_time)
         else:
             logger.warning(f"Unknown platform: {platform}, returning empty project")
-            return ProjectEntity(name="unknown", created_at=current_time, updated_at=current_time)
+            return ProjectData(name="unknown", created_at=current_time, updated_at=current_time)
 
-    def _extract_gitlab_project(self, data: dict, current_time: int) -> ProjectEntity:
+    def _extract_gitlab_project(self, data: dict, current_time: int) -> ProjectData:
         """从 GitLab Webhook 提取项目信息"""
         project_data = data.get("project", {})
 
@@ -102,7 +66,7 @@ class ProjectService:
         obj_attributes = data.get("object_attributes", {})
         updated_at = _parse_git_time(obj_attributes.get("updated_at"), current_time) if obj_attributes else current_time
 
-        return ProjectEntity(
+        return ProjectData(
             name=project_data.get("name", ""),
             url=project_data.get("web_url", ""),
             description=project_data.get("description", ""),
@@ -118,38 +82,18 @@ class ProjectService:
         )
 
     async def get_project_detail(self, project_id: int) -> dict | None:
-        """
-        获取项目详情
-        Get project detail
-
-        Args:
-            project_id: 项目 ID
-
-        Returns:
-            dict: 项目详情字典，不存在返回 None
-        """
+        """获取项目详情"""
         try:
             project = await self.db.get_project(project_id)
             if project:
-                return project.to_dict()
+                return project.model_dump()
             return None
         except Exception as e:
             logger.error(f"Error getting project detail: {e}")
             return None
 
     async def list_projects(self, page: int = 1, page_size: int = 20, search: str | None = None) -> dict:
-        """
-        获取项目列表
-        List projects with pagination
-
-        Args:
-            page: 页码（从 1 开始）
-            page_size: 每页数量
-            search: 搜索关键词
-
-        Returns:
-            dict: 包含 data, total, page, page_size 的字典
-        """
+        """获取项目列表"""
         try:
             offset = (page - 1) * page_size
             df, total = await self.db.list_projects(limit=page_size, offset=offset, search=search)
@@ -195,16 +139,7 @@ class ProjectService:
             return {"data": [], "total": 0, "page": page, "page_size": page_size}
 
     async def get_project_statistics(self, project_id: int) -> dict:
-        """
-        获取项目统计信息
-        Get project statistics
-
-        Args:
-            project_id: 项目 ID
-
-        Returns:
-            dict: 统计信息
-        """
+        """获取项目统计信息"""
         try:
             stats = await self.db.get_project_stats(project_id)
             return stats
@@ -213,16 +148,7 @@ class ProjectService:
             return {}
 
     async def batch_get_project_statistics(self, project_ids: list[int]) -> dict[int, dict]:
-        """
-        批量获取项目统计信息（优化 N+1 查询）
-        Batch get project statistics
-
-        Args:
-            project_ids: 项目 ID 列表
-
-        Returns:
-            Dict[int, Dict]: 项目 ID 到统计信息的映射
-        """
+        """批量获取项目统计信息"""
         try:
             return await self.db.batch_get_project_stats(project_ids)
         except Exception as e:
@@ -230,17 +156,7 @@ class ProjectService:
             return {}
 
     async def update_project_developers(self, project_name: str, new_developer: str) -> bool:
-        """
-        更新项目的开发者列表
-        Update project developers list
-
-        Args:
-            project_name: 项目名称
-            new_developer: 新开发者名称
-
-        Returns:
-            bool: 更新成功返回 True
-        """
+        """更新项目的开发者列表"""
         try:
             project = await self.db.get_project_by_name(project_name)
             if project and new_developer not in project.developers:

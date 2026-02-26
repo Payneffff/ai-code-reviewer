@@ -3,12 +3,11 @@ from collections.abc import Generator
 
 from openai import OpenAI
 
-from src.llm.client.base import BaseClient
 from src.llm.types import NOT_GIVEN, NotGiven
 from src.utils.log import logger
 
 
-class OllamaClient(BaseClient):
+class OllamaClient:
     """Ollama client for local LLM models."""
 
     def __init__(self, api_key: str = None):
@@ -21,6 +20,15 @@ class OllamaClient(BaseClient):
 
         # 存储最后一次的工具调用信息
         self.last_tool_calls = None
+
+    def ping(self) -> bool:
+        """Ping the model to check connectivity."""
+        try:
+            result = self.completions(messages=[{"role": "user", "content": '请仅返回 "ok"。'}])
+            return result and result == "ok"
+        except Exception:
+            logger.error("尝试连接LLM失败")
+            return False
 
     def completions(
         self,

@@ -15,8 +15,7 @@ from pydantic import BaseModel
 
 from routes.constants import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, MIN_PAGE_SIZE
 from routes.daily_report import generate_report
-from src.database.factory import DatabaseFactory
-from src.entity.report_entity import ReportConfig
+from src.database import DatabaseFactory, ReportConfig
 from src.utils.api_response import AppResponseModel
 from src.utils.error_codes import InvalidRequest, NotFound, UnknownError
 from src.utils.error_handler import handle_exception

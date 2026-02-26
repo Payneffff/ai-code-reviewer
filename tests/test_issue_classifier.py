@@ -5,7 +5,7 @@ IssueClassifier 问题分类器测试
 
 from unittest.mock import patch
 
-from src.entity.issue_entity import IssueSeverity
+from src.database import IssueSeverity
 from src.utils.issue_classifier import IssueClassifier
 
 

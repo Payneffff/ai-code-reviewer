@@ -57,12 +57,6 @@ npm run build
 npm run lint          # ESLint 检查
 npm run lint:fix      # ESLint 自动修复
 npm run format        # Prettier 格式化
-
-# 测试
-npm run test          # Vitest 单元测试
-npm run test:ui       # Vitest UI 模式
-npm run test:coverage # 测试覆盖率
-npm run test:e2e      # Playwright E2E 测试
 ```
 
 ### Docker 部署
@@ -89,9 +83,6 @@ uv run pytest tests/test_error_handler.py
 
 # 生成覆盖率报告
 uv run pytest --cov=src --cov-report=html
-
-# 查看详细输出
-uv run pytest -v
 ```
 
 ## 核心架构
@@ -106,94 +97,82 @@ uv run pytest -v
 
 ### 关键设计模式
 
-1. **工厂模式**：
-   - [DatabaseFactory](src/database/factory.py) - 创建 MySQL 数据库实例
-   - [LLM Factory](src/llm/factory.py) - 创建 Ollama 客户端
-
-2. **单例模式**（重要！最近重构）：
-   - **数据库连接**：`DatabaseFactory` 使用单例模式，确保连接复用
+1. **单例模式**（数据库连接）：
+   - [DatabaseFactory](src/database/factory.py) - 创建 MySQL 数据库实例（单例）
    - **重要方法**：
      - `DatabaseFactory.get_instance()` - 获取数据库实例
      - `DatabaseFactory.connect()` - 启动时初始化连接
      - `DatabaseFactory.disconnect()` - 关闭时释放连接
 
-3. **抽象层**：
-   - [BaseDatabase](src/database/base.py) - 定义统一的数据库接口
-   - [BaseClient](src/llm/client/base.py) - 定义统一的 LLM 接口
+2. **Pydantic 数据模型**：
+   - 在 [unified_impl.py](src/database/unified_impl.py) 中定义
+   - 用于类型提示和数据验证
+   - 包括：`ProjectData`, `UserData`, `MergeRequestReviewData`, `PushReviewData` 等
+   - 以及：`IssueEntity`, `ProjectEntity`, `ReportConfig` 等
 
-4. **统一异步数据库实现**：
-   - [unified_impl.py](src/database/unified_impl.py) - 使用 `databases` 库的统一实现
+3. **统一异步数据库实现**：
+   - [unified_impl.py](src/database/unified_impl.py) - 使用 `databases` 库
    - 支持 MySQL (`mysql+aiomysql://`)
    - **关键注意事项**：
      - `LIMIT`/`OFFSET` 参数需直接嵌入 SQL（`databases` 库限制）
      - MySQL 不支持 `CREATE INDEX IF NOT EXISTS`，需手动检测
 
+### LLM 客户端
+
+- [OllamaClient](src/llm/client/ollama.py) - Ollama 客户端实现
+- 使用 `get_llm_client()` 函数获取客户端实例
+- 无需工厂模式或抽象层（遵循 YAGNI 原则）
+
 ### 目录结构说明
 
 ```
 src/
-├── database/       # 数据库抽象层（工厂模式 + 单例模式）
-│   ├── base.py              # BaseDatabase 抽象基类
-│   ├── factory.py           # DatabaseFactory 工厂类（单例）
-│   └── unified_impl.py      # 统一数据库实现（databases 库）
+├── database/           # 数据库层
+│   ├── factory.py              # DatabaseFactory 工厂类（单例）
+│   └── unified_impl.py         # 统一数据库实现 + Pydantic 数据模型
 │
-├── entity/         # 数据实体定义（用于类型提示和验证）
-│   ├── review_entity.py     # MR/Push/File 审查实体
-│   ├── project_entity.py    # 项目实体
-│   ├── user_entity.py       # 用户实体
-│   └── issue_entity.py      # 问题实体（问题分类系统）
+├── llm/                # LLM 客户端
+│   └── client/
+│       └── ollama.py           # Ollama 实现
 │
-├── llm/            # LLM 客户端（工厂模式）
-│   ├── factory.py           # LLM 工厂
-│   └── client/              # Ollama 实现
-│       ├── base.py          # BaseClient 抽象基类
-│       └── ollama.py
+├── service/            # 业务服务层
+│   ├── review_service.py       # 审查记录 CRUD
+│   ├── project_service.py      # 项目管理
+│   ├── user_service.py         # 用户管理
+│   ├── chat_review_service.py  # 对话审查
+│   ├── trend_service.py        # 趋势分析
+│   └── quality_analytics_service.py  # 质量分析
 │
-├── service/        # 业务服务层
-│   ├── review_service.py    # 审查记录 CRUD
-│   ├── review_queue.py      # 审查队列管理（智能策略系统）
-│   ├── chat_review_service.py # 对话审查
-│   ├── trend_service.py     # 趋势分析
-│   └── quality_analytics_service.py # 质量分析
+├── utils/              # 工具类
+│   ├── code_reviewer.py        # 核心审查逻辑
+│   ├── issue_classifier.py     # 问题分类器
+│   ├── token_util.py           # Token 估算
+│   └── messaging/              # IM 推送
+│       ├── notifier.py         # 推送通知
+│       └── dingtalk.py         # 钉钉实现
 │
-├── utils/          # 工具类
-│   ├── code_reviewer.py     # 核心审查逻辑
-│   ├── incremental_reviewer.py # 增量审查引擎
-│   ├── issue_classifier.py  # 问题分类器
-│   ├── token_util.py        # Token 估算
-│   └── messaging/           # IM 推送
-│       ├── notifier.py      # 推送工厂
-│       └── dingtalk.py
-│
-├── gitlab/         # GitLab Webhook 处理
-├── queue/          # 异步队列 worker
-└── middleware/     # FastAPI 中间件
+├── gitlab/             # GitLab Webhook 处理
+├── queue/              # 异步队列 worker
+└── middleware/         # FastAPI 中间件
 
-routes/              # FastAPI 路由（API 端点）
-├── webhook.py              # Webhook 接收（GitLab）
-├── review.py               # 审查记录查询 API
-├── file_review.py          # 文件审查 API
-├── chat_review.py          # 对话审查 API（SSE 流式）
-├── projects.py             # 项目管理 API
-├── users.py                # 用户认证和管理 API
-├── issues.py               # 问题管理 API（问题分类系统）
-├── batch.py                # 批量操作 API（问题分类系统）
-├── feedback.py             # 审查反馈 API（智能策略系统）
-├── queue.py                # 队列管理 API（智能策略系统）
-├── quality.py              # 质量分析 API（质量分析系统）
-├── daily_report.py         # 定时任务和日报
-├── settings.py             # 系统设置
-└── frontend.py             # 前端页面路由
+routes/                 # FastAPI 路由
+├── webhook.py          # Webhook 接收
+├── review.py           # 审查记录 API
+├── projects.py         # 项目管理 API
+├── users.py            # 用户认证 API
+├── chat_review.py      # 对话审查 API
+├── quality.py          # 质量分析 API
+└── settings.py         # 系统设置
 
-web/                 # Vue 3 前端（Naive UI）
-├── src/            # 源代码
-├── dist/           # 构建产物（挂载到 FastAPI 静态服务）
+web/                    # Vue 3 前端
+├── src/
+├── dist/
 └── package.json
 
-config/              # 配置文件
-├── .env.dist       # 环境变量模板
-├── .env            # 实际配置（不提交到 git）
-└── prompt_templates.yml # 审查提示词模板
+config/                 # 配置文件
+├── .env.dist
+├── .env
+└── prompt_templates.yml
 ```
 
 ## 审查流程
@@ -204,67 +183,42 @@ config/              # 配置文件
 GitLab
     ↓ Webhook
 routes/webhook.py
-    ↓ 平台识别
+    ↓
 gitlab/webhook_handler.py
-    ↓ 事件类型判断
+    ↓
 ├── MR → utils/code_reviewer.py → LLM 审查 → 发布评论 + 钉钉推送
-├── Push   → 记录日志 → 可选 LLM 审查
-└── 其他   → 忽略
+├── Push → 记录日志 → 可选 LLM 审查
+└── 其他 → 忽略
 ```
-
-### 核心审查逻辑
-
-[utils/code_reviewer.py](src/utils/code_reviewer.py) 包含主要审查逻辑：
-
-- 获取代码变更
-- 提取 diff 内容
-- 调用 LLM API
-- 解析审查结果
-- 发布到 GitLab
-- 钉钉通知
 
 ## 数据库配置
 
 项目使用 MySQL 数据库：
 
-```python
-# 通过环境变量配置
-DATABASE_TYPE=mysql
+```bash
+# 环境变量配置
 MYSQL_HOST=localhost
 MYSQL_PORT=3306
 MYSQL_USERNAME=your_username
 MYSQL_PASSWORD=your_password
 MYSQL_DATABASE=ai_code_review
-
-# 自动使用对应实现
-db = DatabaseFactory.get_instance()  # 返回 BaseDatabase 实例
 ```
 
 **重要**：首次运行需要确保 MySQL 数据库已创建，运行 `scripts/setup/create_mysql_database.py` 创建数据库。
 
 ### 数据库注意事项
 
-1. **分页参数处理**：由于 `databases` 库的限制，`LIMIT` 和 `OFFSET` 参数需要直接嵌入 SQL 而非使用命名参数绑定
+1. **分页参数处理**：`LIMIT` 和 `OFFSET` 参数需要直接嵌入 SQL
    ```python
-   # ✅ 正确：直接嵌入 SQL
    sql = f"SELECT * FROM reviews LIMIT {limit} OFFSET {offset}"
-
-   # ❌ 错误：使用命名参数（不工作）
-   sql = "SELECT * FROM reviews LIMIT :limit OFFSET :offset"
    ```
 
-2. **索引创建**：MySQL 不支持 `CREATE INDEX IF NOT EXISTS` 语法，系统会自动检测索引是否存在后再创建
-
-3. **单例模式使用**：
+2. **单例模式使用**：
    ```python
-   # 启动时（在 app.py lifespan 中）
+   # 启动时
    await DatabaseFactory.connect()
    db = DatabaseFactory.get_instance()
    await db.init_db()
-
-   # 使用数据库
-   async with db.get_connection() as conn:
-       result = await conn.fetch_all(query)
 
    # 关闭时
    await DatabaseFactory.disconnect()
@@ -272,100 +226,64 @@ db = DatabaseFactory.get_instance()  # 返回 BaseDatabase 实例
 
 ## LLM 配置
 
-通过环境变量配置 Ollama：
-
 ```bash
 LLM_PROVIDER=ollama
 OLLAMA_API_BASE_URL=http://127.0.0.1:11434/v1
 OLLAMA_API_MODEL=glm-4.7-flash:latest
 ```
 
-LLM 客户端实现统一的 `BaseClient` 接口：
+**使用方式**：
 
-- `chat(messages)` - 对话接口
-- 支持流式输出
+```python
+from src.llm.client import get_llm_client
 
-## 功能系统概述
+# 获取 LLM 客户端
+client = get_llm_client()
 
-项目包含三大核心功能系统：
+# 调用 LLM
+response = client.completions(messages=[...])
+```
 
-- **问题分类系统 - 智能问题分类**：
-  - 三层分类策略：JSON 解析 → 关键词匹配 → LLM 分类
-  - 五级严重程度：Critical、High、Medium、Low、Info
-  - 五种问题类型：安全、Bug、性能、代码异味、最佳实践
-  - 批量操作 API：`/api/batch/*`
-  - 问题管理 API：`/api/issues/*`
+## 功能系统
 
-- **智能策略系统 - 智能审查策略与自定义规则**：
-  - 自定义审查规则：文件模式匹配、关键词触发、项目级规则
-  - 智能策略引擎：自动检测 MR 类型、调整审查深度和严格程度
-  - 审查反馈闭环：accepted/rejected/false_positive 反馈
-  - 队列管理 API：`/api/queue/*`
-  - 规则管理 API：`/api/rules/*`
-  - 策略管理 API：`/api/strategies/*`
-  - 反馈管理 API：`/api/feedback/*`
+- **问题分类系统**：三层分类策略，五级严重程度，五种问题类型
+- **智能策略系统**：自定义审查规则，智能策略引擎，审查反馈闭环
+- **质量分析系统**：质量评分，趋势预测，团队效能排行
 
-- **质量分析系统 - 数据洞察与质量分析**：
-  - 质量评分：0-100 分算法，基于严重程度加权
-  - 趋势预测：线性回归预测未来 7 天趋势
-  - 团队效能排行：多维度对比
-  - 质量预警：自动检测质量下降、覆盖率不足、误报率过高
-  - 质量分析 API：`/api/quality/*`
+## 开发注意事项
 
-**路由注册规范**：
+### YAGNI 原则（重要！）
 
-- 路由按功能系统分组注册（见 [app.py](app.py)）
-- 核心路由在前，扩展路由在后
-- 静态文件服务作为 fallback 挂载
+- ❌ 不要过度抽象（当只有1-2个实现时，不需要抽象基类）
+- ❌ 不要为了"灵活性"而增加复杂度
+- ✅ 只实现当前需要的功能
+- ✅ 保持简单
 
-## 后端开发注意事项
+### 数据库操作
 
-1. **功能优先级**：
-   - 优先开发 **MySQL 数据库**和 **GitLab 配置**相关的功能
+- 始终使用 `DatabaseFactory.get_instance()` 获取数据库实例
+- 不要直接实例化数据库类
 
-2. **数据库操作**：
-   - 始终使用 `DatabaseFactory.get_instance()` 获取数据库实例
-   - 不要直接实例化数据库类
-   - 使用异步上下文管理器处理连接
+### 异常处理
 
-3. **异常处理**：
-   - 使用自定义异常类（`src/utils/exceptions.py`）
-   - 统一通过 `handle_exception` 处理异常
-   - 不得使用裸 `except`
-
-## 前端开发注意事项
-
-1. **构建流程**：
-   - 开发时使用 `npm run dev`（端口 5173）
-   - 部署前必须运行 `npm run build` 生成 `dist/` 目录
-   - FastAPI 静态服务挂载 `web/dist/`
-
-2. **API 调用**：
-   - 使用原生 `fetch` API
-   - 基础路径：`/api/`
-   - JWT Token 存储在 localStorage
-
-3. **技术栈**：
-   - Vue 3 + `<script setup>` 语法
-   - Naive UI 组件库
-   - Pinia 状态管理
-   - Vue Router 路由
+- 使用自定义异常类（`src/utils/exceptions.py`）
+- 统一通过 `handle_exception` 处理异常
+- 不得使用裸 `except`
 
 ## 配置管理
 
 ### 必要配置
 
 ```bash
-# LLM 配置
+# LLM
 LLM_PROVIDER=ollama
 OLLAMA_API_BASE_URL=http://127.0.0.1:11434/v1
 OLLAMA_API_MODEL=glm-4.7-flash:latest
 
-# Git 平台 Token（用于发布评论）
+# GitLab
 GITLAB_ACCESS_TOKEN=your_token
 
-# 数据库
-DATABASE_TYPE=mysql
+# MySQL
 MYSQL_HOST=localhost
 MYSQL_PORT=3306
 MYSQL_USERNAME=your_username
@@ -376,62 +294,34 @@ MYSQL_DATABASE=ai_code_review
 ### 可选配置
 
 ```bash
-# 审查风格
-REVIEW_STYLE=professional  # professional|sarcastic|gentle|humorous
-
-# 功能开关
+REVIEW_STYLE=professional
 PUSH_REVIEW_ENABLED=1
-ENABLE_DAILY_REPORT=0
-
-# 安全配置
 JWT_SECRET_KEY=your_secret_key
 GITLAB_WEBHOOK_SECRET=your_secret
 ```
 
-完整配置说明参考 [config/.env.dist](config/.env.dist)。
-
 ## 调试技巧
 
-### 查看日志
-
 ```bash
-# 日志文件位置
+# 查看日志
 tail -f logs/code_review.log
 
-# 调整日志级别（config/.env）
-LOG_LEVEL=DEBUG
-```
-
-### 验证配置
-
-```bash
+# 验证配置
 python -m src.utils.config_checker
-```
 
-### 测试 Webhook
-
-```bash
-# 使用测试端点
+# 测试 Webhook
 curl -X POST http://localhost:5001/webhook/test
+
+# API 文档
+# Swagger UI: http://localhost:5001/docs
+# ReDoc: http://localhost:5001/redoc
 ```
-
-### API 文档
-
-启动服务后访问：
-
-- Swagger UI: http://localhost:5001/docs
-- ReDoc: http://localhost:5001/redoc
 
 ## 安全注意事项
 
-**核心安全原则**：
-
-- 密钥配置在 `config/.env`（已加入 `.gitignore`），不可提交到版本控制
+- 密钥配置在 `config/.env`（已加入 `.gitignore`）
 - 使用 `chmod 600 config/.env` 限制文件权限
-- Markdown 渲染使用 DOMPurify 清理 HTML
 - 数据库查询使用参数化绑定防止 SQL 注入
-- 日志中禁止记录敏感信息（密码、Token、API 密钥）
+- 日志中禁止记录敏感信息
 
 **密钥生成**：`uv run python scripts/setup/generate_secrets.py`
-
-**详细安全指南**：[docs/standards/security-guide.md](docs/standards/security-guide.md)
