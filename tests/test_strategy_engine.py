@@ -113,7 +113,7 @@ class TestStrategyEngine:
         engine.db = mock_db
 
         mr_type = engine._detect_mr_type("unknown/branch", "Some change")
-        assert mr_type == "other"
+        assert mr_type == "default"
 
     def test_get_default_strategy(self, mock_db, mock_project):
         """测试获取默认策略"""

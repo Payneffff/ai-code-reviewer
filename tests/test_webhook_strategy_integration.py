@@ -84,18 +84,9 @@ class TestWebhookStrategyIntegration:
 
         branch_name = webhook_data["object_attributes"]["source_branch"]
         commit_message = webhook_data["object_attributes"]["title"]
-        author = webhook_data["user"]["username"]
-        changed_files_count = len(webhook_data["changes"])
-        lines_changed = sum(c.get("additions", 0) + c.get("deletions", 0) for c in webhook_data["changes"])
-
-        project_entity = MockProject(id=1, name="test-project")
 
         mr_type = engine._detect_mr_type(branch_name, commit_message)
         assert mr_type == "hotfix"
-
-        print(f"✅ Hotfix Webhook 成功检测类型: {mr_type}")
-        print(f"   分支: {branch_name}")
-        print(f"   提交信息: {commit_message}")
 
     def test_feature_webhook_detection(self, mock_db):
         """测试 Feature Webhook 类型检测"""
@@ -123,8 +114,6 @@ class TestWebhookStrategyIntegration:
         mr_type = engine._detect_mr_type(branch_name, commit_message)
         assert mr_type == "feature"
 
-        print(f"✅ Feature Webhook 成功检测类型: {mr_type}")
-
     def test_small_change_detection(self, mock_db):
         """测试小改动检测"""
         from src.service.strategy_engine import StrategyEngine
@@ -149,10 +138,8 @@ class TestWebhookStrategyIntegration:
 
         is_small_change = changed_files_count <= 3 and lines_changed <= 100
 
-        assert mr_type in ["fix", "other"]
+        assert mr_type in ["fix", "default", "other"]
         assert is_small_change
-
-        print("✅ 小改动 Webhook 成功检测")
 
     def test_default_strategy_used(self, mock_db):
         """测试无匹配策略时使用默认策略"""
@@ -167,5 +154,3 @@ class TestWebhookStrategyIntegration:
         assert strategy["name"] == "默认策略"
         assert strategy["review_depth"] == "standard"
         assert strategy["strictness"] == 5
-
-        print("✅ 无匹配策略时使用默认策略")

@@ -73,8 +73,8 @@ def mock_db():
 class TestEndToEndStrategySystem:
     """智能策略系统端到端集成测试"""
 
-    @patch("src.utils.code_reviewer.Factory")
-    def test_complete_hotfix_workflow(self, mock_factory, mock_db):
+    @patch("src.utils.code_reviewer.get_llm_client")
+    def test_complete_hotfix_workflow(self, mock_get_client, mock_db):
         """测试完整的 Hotfix 审查工作流"""
         mock_client = Mock()
         mock_client.completions.return_value = """
@@ -88,7 +88,7 @@ class TestEndToEndStrategySystem:
 
 **总分: 65/100**
         """
-        mock_factory.return_value.getClient.return_value = mock_client
+        mock_get_client.return_value = mock_client
 
         mock_db.save_review_strategy(
             {
@@ -145,16 +145,12 @@ class TestEndToEndStrategySystem:
         assert len(rules) > 0
         assert rules[0]["name"] == "敏感信息检查"
 
-        print("✅ Hotfix 工作流验证通过")
-        print(f"   MR 类型: {mr_type}")
-        print(f"   规则数: {len(rules)}")
-
-    @patch("src.utils.code_reviewer.Factory")
-    def test_feature_development_workflow(self, mock_factory, mock_db):
+    @patch("src.utils.code_reviewer.get_llm_client")
+    def test_feature_development_workflow(self, mock_get_client, mock_db):
         """测试 Feature 开发工作流"""
         mock_client = Mock()
         mock_client.completions.return_value = "审查完成: 代码质量良好"
-        mock_factory.return_value.getClient.return_value = mock_client
+        mock_get_client.return_value = mock_client
 
         mock_db.save_review_strategy(
             {
@@ -194,9 +190,6 @@ class TestEndToEndStrategySystem:
         rules = mock_db.get_review_rules()
         assert len(rules) > 0
 
-        print("✅ Feature 工作流验证通过")
-        print(f"   MR 类型: {mr_type}")
-
     def test_small_change_quick_review(self, mock_db):
         """测试小改动快速审查"""
         mock_db.save_review_strategy(
@@ -226,10 +219,6 @@ class TestEndToEndStrategySystem:
         is_small_change = changed_files_count <= 3 and lines_changed <= 50
 
         assert is_small_change
-
-        print("✅ 小改动快速审查验证通过")
-        print(f"   MR 类型: {mr_type}")
-        print(f"   是否小改动: {is_small_change}")
 
     def test_multiple_rules_priority_ordering(self, mock_db):
         """测试多个规则按优先级排序"""
@@ -271,5 +260,3 @@ class TestEndToEndStrategySystem:
         assert rules[0]["name"] == "高优先级规则"
         assert rules[1]["name"] == "中优先级规则"
         assert rules[2]["name"] == "低优先级规则"
-
-        print("✅ 规则优先级排序验证通过")

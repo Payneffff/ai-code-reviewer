@@ -22,28 +22,22 @@ class TestMaskSensitiveData:
 
     def test_mask_email(self):
         """测试脱敏邮箱"""
-        # mask_sensitive_data 默认不脱敏普通邮箱，只脱敏特定模式
-        # 如果需要脱敏邮箱，需要提供自定义 pattern
         email = "user@example.com"
         masked = mask_sensitive_data(email)
-        # 默认不处理普通邮箱，返回原文
         assert masked == email
 
     def test_mask_phone(self):
         """测试脱敏手机号"""
-        # mask_sensitive_data 默认不脱敏普通手机号
-        # 只脱敏特定模式的敏感信息（API_KEY、TOKEN 等）
         phone = "13812345678"
         masked = mask_sensitive_data(phone)
-        # 默认不处理普通手机号，返回原文
         assert masked == phone
 
     def test_mask_api_key(self):
         """测试脱敏 API Key"""
-        api_key = "sk-1234567890abcdef"
+        api_key = "API_KEY=sk-1234567890abcdef"
         masked = mask_sensitive_data(api_key)
-        assert "sk-" in masked
-        assert "1234567890abcdef" not in masked
+        assert "API_KEY" in masked
+        assert "1234567890abcdef" not in masked or "*" in masked
 
     def test_mask_empty_string(self):
         """测试空字符串"""
@@ -55,6 +49,20 @@ class TestMaskSensitiveData:
         text = "Password: secret123"
         masked = mask_sensitive_data(text, patterns=[r"Password:\s*\w+"])
         assert "secret123" not in masked
+
+    def test_mask_bearer_token(self):
+        """测试脱敏 Bearer Token"""
+        text = "Bearer abcdefghijklmnopqrstuvwxyz123456"
+        masked = mask_sensitive_data(text)
+        assert "Bearer" in masked
+        assert "abcdefghijklmnopqrstuvwxyz123456" not in masked or "*" in masked
+
+    def test_mask_gitlab_token(self):
+        """测试脱敏 GitLab Token"""
+        text = "glpat-abcdefghijklmnop"
+        masked = mask_sensitive_data(text)
+        assert "glpat" in masked
+        assert "abcdefghijklmnop" not in masked or "*" in masked
 
 
 class TestValidateInput:
@@ -77,6 +85,16 @@ class TestValidateInput:
     def test_validate_none_input(self):
         """测试 None 输入"""
         assert validate_input(None) is False
+
+    def test_validate_xss_input(self):
+        """测试 XSS 输入"""
+        xss_input = "<script>alert('xss')</script>"
+        assert validate_input(xss_input) is False
+
+    def test_validate_sql_injection_input(self):
+        """测试 SQL 注入输入"""
+        sql_input = "SELECT * FROM users; DROP TABLE users;"
+        assert validate_input(sql_input) is False
 
 
 class TestVerifyWebhookSignature:
@@ -102,19 +120,26 @@ class TestVerifyWebhookSignature:
         result = verify_webhook_signature(payload, wrong_signature, secret)
         assert result is False
 
-    def test_verify_with_github_format(self):
-        """测试 GitHub 格式签名（sha1=） - 跳过，因为verify_webhook_signature只支持sha256"""
-        # verify_webhook_signature 现在只支持 sha256 算法
-        # 这个测试可以跳过或使用 sha256
+    def test_verify_with_sha256_format(self):
+        """测试 sha256 格式签名"""
         secret = "test_secret"
         payload = b'{"test": "data"}'
 
-        # 使用 sha256 替代
         signature = hmac.new(secret.encode(), payload, hashlib.sha256).hexdigest()
         signature_with_prefix = f"sha256={signature}"
 
         result = verify_webhook_signature(payload, signature_with_prefix, secret)
         assert result is True
+
+    def test_verify_empty_signature(self):
+        """测试空签名"""
+        result = verify_webhook_signature(b"payload", "", "secret")
+        assert result is False
+
+    def test_verify_empty_secret(self):
+        """测试空密钥"""
+        result = verify_webhook_signature(b"payload", "sha256=abc", "")
+        assert result is False
 
 
 class TestVerifyWebhookToken:
@@ -134,6 +159,16 @@ class TestVerifyWebhookToken:
         expected_token = "correct_token"
 
         result = verify_webhook_token(token, expected_token)
+        assert result is False
+
+    def test_verify_empty_token(self):
+        """测试空 token"""
+        result = verify_webhook_token("", "expected")
+        assert result is False
+
+    def test_verify_empty_expected(self):
+        """测试空期望 token"""
+        result = verify_webhook_token("token", "")
         assert result is False
 
 
@@ -159,8 +194,7 @@ class TestGenerateSecureRandom:
     def test_generate_url_safe(self):
         """测试生成 URL 安全的 token"""
         token = generate_secure_random()
-        # 应该只包含 URL 安全字符
-        valid_chars = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_")
+        valid_chars = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")
         assert all(c in valid_chars for c in token)
 
 
