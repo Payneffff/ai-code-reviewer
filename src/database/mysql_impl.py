@@ -796,7 +796,7 @@ class AsyncMySQLDatabase(MySQLUserMixin, BaseDatabase):
 
                 # 查询数据
                 query = f"""
-                    SELECT project_name, author, source_branch, target_branch, updated_at,
+                    SELECT id, project_name, author, source_branch, target_branch, updated_at,
                            commit_messages, score, url, review_result, additions, deletions,
                            status, processed_by, processed_at, process_note
                     FROM mr_review_log
@@ -902,7 +902,7 @@ class AsyncMySQLDatabase(MySQLUserMixin, BaseDatabase):
 
                 # 查询数据
                 query = f"""
-                    SELECT project_name, author, branch, updated_at, commit_messages,
+                    SELECT id, project_name, author, branch, updated_at, commit_messages,
                            score, url, review_result, additions, deletions,
                            status, processed_by, processed_at, process_note
                     FROM push_review_log
