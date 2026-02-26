@@ -4,7 +4,7 @@ test.describe('审查日志页面', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/login')
     await page.locator('input[type="text"]').fill('admin')
-    await page.locator('input[type="password"]').fill('admin')
+    await page.locator('input[type="password"]').fill('1234QWer!')
     await page.locator('button[type="submit"]').click()
     await page.waitForURL(/\/(dashboard|projects)/, { timeout: 10000 })
   })
@@ -45,7 +45,7 @@ test.describe('审查详情页面', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/login')
     await page.locator('input[type="text"]').fill('admin')
-    await page.locator('input[type="password"]').fill('admin')
+    await page.locator('input[type="password"]').fill('1234QWer!')
     await page.locator('button[type="submit"]').click()
     await page.waitForURL(/\/(dashboard|projects)/, { timeout: 10000 })
   })

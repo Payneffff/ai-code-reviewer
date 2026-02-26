@@ -4,7 +4,7 @@ test.describe('导航功能', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/login')
     await page.locator('input[type="text"]').fill('admin')
-    await page.locator('input[type="password"]').fill('admin')
+    await page.locator('input[type="password"]').fill('1234QWer!')
     await page.locator('button[type="submit"]').click()
     await page.waitForURL(/\/(dashboard|projects)/, { timeout: 10000 })
   })
@@ -33,7 +33,7 @@ test.describe('响应式布局', () => {
     await page.setViewportSize({ width: 375, height: 667 })
     await page.goto('/login')
     await page.locator('input[type="text"]').fill('admin')
-    await page.locator('input[type="password"]').fill('admin')
+    await page.locator('input[type="password"]').fill('1234QWer!')
     await page.locator('button[type="submit"]').click()
     await page.waitForURL(/\/(dashboard|projects)/, { timeout: 10000 })
 
@@ -45,7 +45,7 @@ test.describe('错误处理', () => {
   test('404页面应该正常显示', async ({ page }) => {
     await page.goto('/login')
     await page.locator('input[type="text"]').fill('admin')
-    await page.locator('input[type="password"]').fill('admin')
+    await page.locator('input[type="password"]').fill('1234QWer!')
     await page.locator('button[type="submit"]').click()
     await page.waitForURL(/\/(dashboard|projects)/, { timeout: 10000 })
 
@@ -58,7 +58,7 @@ test.describe('登出功能', () => {
   test('登出后应跳转到登录页', async ({ page }) => {
     await page.goto('/login')
     await page.locator('input[type="text"]').fill('admin')
-    await page.locator('input[type="password"]').fill('admin')
+    await page.locator('input[type="password"]').fill('1234QWer!')
     await page.locator('button[type="submit"]').click()
     await page.waitForURL(/\/(dashboard|projects)/, { timeout: 10000 })
 
