@@ -758,7 +758,7 @@ async def get_statistics(
         raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500, message="获取统计分析失败")
 
 
-# ==================== Phase 1: 高级筛选 API ====================
+# ==================== 问题分类系统: 高级筛选 API ====================
 
 
 @router.get("/api/reviews/filter", summary="高级筛选审查记录")
@@ -784,7 +784,7 @@ async def filter_review_logs(
     page_size: int = Query(default=DEFAULT_PAGE_SIZE, ge=MIN_PAGE_SIZE, le=MAX_PAGE_SIZE, description="每页大小"),
     current_user: dict[str, Any] = Depends(get_current_user_async),
 ):
-    """高级筛选审查记录 - Phase 1 Task 3
+    """高级筛选审查记录 - 问题分类系统 Task 3
 
     支持多维度筛选：日期范围、问题类型、严重程度、关键词搜索等
 

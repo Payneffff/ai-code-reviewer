@@ -714,7 +714,7 @@ class BaseDatabase(ABC):
         """
         pass
 
-    # ===== 新增: Phase 1 - 问题管理抽象方法 =====
+    # ===== 新增: 问题分类系统 - 问题管理抽象方法 =====
 
     @abstractmethod
     def insert_review_issues(self, issues: list[IssueEntity]) -> None:
@@ -860,7 +860,7 @@ class BaseDatabase(ABC):
         """
         pass
 
-    # ==================== Phase 2: 自定义审查规则相关方法 ====================
+    # ==================== 智能策略系统: 自定义审查规则相关方法 ====================
 
     @abstractmethod
     def save_review_rule(self, rule_data: dict) -> int:

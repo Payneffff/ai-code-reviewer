@@ -46,6 +46,18 @@ async def lifespan(app: FastAPI):
     # 启动时执行
     logger.info("FastAPI 应用启动中...")
 
+    # 初始化数据库连接
+    try:
+        from src.database.factory import DatabaseFactory
+
+        db = DatabaseFactory.create_database()
+        if hasattr(db, "connect"):
+            await db.connect()
+        await db.init_db()
+        logger.info("数据库初始化完成")
+    except Exception as e:
+        logger.error(f"数据库初始化失败: {e}")
+
     # 初始化 Redis 缓存
     try:
         from src.utils.redis_client import RedisClientManager
@@ -101,6 +113,17 @@ async def lifespan(app: FastAPI):
 
     # 关闭时执行
     logger.info("FastAPI 应用关闭中...")
+
+    # 关闭数据库连接
+    try:
+        from src.database.factory import DatabaseFactory
+
+        db = DatabaseFactory.create_database()
+        if hasattr(db, "disconnect"):
+            await db.disconnect()
+        logger.info("数据库连接已关闭")
+    except Exception as e:
+        logger.warning(f"关闭数据库连接失败: {e}")
 
     # 关闭 Redis 连接
     try:
@@ -229,16 +252,16 @@ def create_app():
 
     # 注册路由（必须在静态文件服务之前注册）
     from routes import (
-        batch,  # Phase 1: 批量操作
+        batch,  # 问题分类系统: 批量操作
         chat_review,
         daily_report,
-        feedback,  # Phase 2: 审查反馈
+        feedback,  # 智能策略系统: 审查反馈
         file_review,
         frontend,
-        issues,  # Phase 1: 问题管理
+        issues,  # 问题分类系统: 问题管理
         projects,
-        quality,  # Phase 3: 质量分析和趋势预测
-        queue,  # Phase 2: 队列管理和增量审查
+        quality,  # 质量分析系统: 质量分析和趋势预测
+        queue,  # 智能策略系统: 队列管理和增量审查
         reports,  # 报告管理
         review,
         settings,
@@ -258,19 +281,19 @@ def create_app():
     app.include_router(daily_report.router, tags=["定时任务"])
     app.include_router(reports.router, tags=["报告管理"])
 
-    # Phase 1: 问题管理路由
+    # 问题分类系统: 问题管理路由
     app.include_router(issues.router, prefix="/api/issues", tags=["问题管理"])
 
-    # Phase 1: 批量操作路由
+    # 问题分类系统: 批量操作路由
     app.include_router(batch.router, prefix="/api/batch", tags=["批量操作"])
 
-    # Phase 2: 队列管理和增量审查路由
+    # 智能策略系统: 队列管理和增量审查路由
     app.include_router(queue.router, prefix="/api/queue", tags=["队列管理"])
 
-    # Phase 2: 审查反馈路由
+    # 智能策略系统: 审查反馈路由
     app.include_router(feedback.router, tags=["审查反馈"])
 
-    # Phase 3: 质量分析和趋势预测路由
+    # 质量分析系统: 质量分析和趋势预测路由
     app.include_router(quality.router, prefix="/api/quality", tags=["质量分析"])
 
     logger.info("FastAPI 路由已注册完成")

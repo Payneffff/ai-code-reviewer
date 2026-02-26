@@ -1,6 +1,6 @@
 /**
  * 问题管理 API
- * Phase 1 - 智能问题分类与分级系统
+ * 问题分类系统 - 智能问题分类与分级系统
  */
 
 import request from './request'

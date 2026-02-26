@@ -233,15 +233,6 @@ class TestProjectService:
         mock_db.get_project_stats.assert_called_once_with(1)
 
 
-class TestReportService:
-    """报告服务测试（已移除 - 这些方法已迁移到其他服务）"""
-
-    @pytest.mark.skip(reason="ReportService 已移除，功能迁移到 ReviewService")
-    def test_generate_report(self):
-        """此测试已过时"""
-        pass
-
-
 class TestPriorityQueue:
     """PriorityQueue 测试 - 这些测试需要更新以匹配实际实现"""
 
@@ -286,20 +277,5 @@ class TestPriorityQueueLegacy:
         pass
 
 
-class TestReportService:
-    """ReportService 测试 - 实际方法为 collect_report_data"""
-
-    @pytest.mark.skip(reason="ReportService 不使用 DatabaseFactory 初始化，需重构测试")
-    def test_report_service_init(self):
-        """测试报告服务初始化 - 待重构"""
-        pass
-
-    @pytest.mark.skip(reason="generate_report 方法不存在，实际为 collect_report_data，需重写测试")
-    def test_generate_report(self):
-        """测试生成报告 - 待重构"""
-        pass
-
-    @pytest.mark.skip(reason="get_statistics 方法不存在，需重写测试")
-    def test_get_statistics(self):
-        """测试获取统计信息 - 待重构"""
-        pass
+if __name__ == "__main__":
+    pytest.main([__file__, "-v"])

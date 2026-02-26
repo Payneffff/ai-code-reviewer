@@ -1,8 +1,8 @@
-# Phase 2 功能指南：智能策略与自定义规则
+# 智能策略系统功能指南
 
 ## 概述
 
-Phase 2 引入三大核心功能：自定义审查规则、智能审查策略引擎、审查反馈闭环。
+智能策略系统引入三大核心功能：自定义审查规则、智能审查策略引擎、审查反馈闭环。
 
 ---
 
@@ -194,7 +194,7 @@ ALTER TABLE review_issues ADD COLUMN feedback_status VARCHAR(20);
 ## 测试
 
 ```bash
-# Phase 2 测试（100% 覆盖）
+# 智能策略系统测试（100% 覆盖）
 pytest tests/test_rule_service.py -v
 pytest tests/test_strategy_engine.py -v
 pytest tests/test_e2e_phase2.py -v

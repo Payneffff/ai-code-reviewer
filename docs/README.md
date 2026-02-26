@@ -19,7 +19,7 @@
 - [安全配置指南](standards/security-guide.md) - 密钥管理、XSS/SQL 注入防护
 
 ### 功能指南
-- [Phase 2 功能](guides/phase2-features.md) - 智能策略与自定义规则
+- [智能策略系统](guides/phase2-features.md) - 自定义规则与智能策略引擎
 - [性能优化](guides/performance-guide.md) - 异步架构、数据库连接池
 
 ---

@@ -26,7 +26,7 @@ AI Code Reviewer 是一个基于大模型的自动化代码审查工具，通过
 - **分页查询**: 高效的大数据量查询体验
 - **JWT 认证**: 安全的用户认证机制
 
-### 🎯 智能问题分类（Phase 1）
+### 🎯 智能问题分类（问题分类系统）
 
 - **三层分类策略**: JSON 解析 → 关键词匹配 → LLM 分类
 - **五级严重程度**: Critical、High、Medium、Low、Info
@@ -34,7 +34,7 @@ AI Code Reviewer 是一个基于大模型的自动化代码审查工具，通过
 - **置信度评分**: 0-1 分评估问题可靠性
 - **误报学习**: 支持标记和过滤误报
 
-### ⚡ 智能审查策略与自定义规则（Phase 2）
+### ⚡ 智能审查策略与自定义规则（智能策略系统）
 
 - **自定义审查规则**:
   - 文件模式匹配 (*.py, *.js, *.go 等)
@@ -61,7 +61,7 @@ AI Code Reviewer 是一个基于大模型的自动化代码审查工具，通过
   - 规则自动匹配与渲染
   - 完整的端到端工作流
 
-### 📈 数据洞察与质量分析（Phase 3）
+### 📈 数据洞察与质量分析（质量分析系统）
 
 - **质量评分**: 0-100 分算法，基于严重程度加权
 - **趋势预测**: 线性回归预测未来 7 天趋势
@@ -282,19 +282,18 @@ src/
 ├── database/        # 数据库抽象层（SQLite/MySQL）
 │   ├── base.py              # BaseDatabase 抽象基类
 │   ├── factory.py           # DatabaseFactory 工厂类
-│   ├── sqlite_impl.py       # SQLite 实现
-│   └── mysql_impl.py        # MySQL 实现
+│   └── unified_impl.py      # 统一数据库实现（使用 databases 库）
 │
 ├── entity/          # 数据实体定义
 │   ├── project_entity.py    # 项目实体
 │   ├── review_entity.py     # 审查记录实体
 │   ├── user_entity.py       # 用户实体
-│   └── issue_entity.py      # 问题实体（Phase 1）
+│   └── issue_entity.py      # 问题实体（问题分类系统）
 │
 ├── service/         # 业务服务层
 │   ├── review_service.py    # 审查记录 CRUD
-│   ├── rule_service.py      # 自定义规则服务（Phase 2）
-│   ├── strategy_engine.py   # 智能策略引擎（Phase 2）
+│   ├── rule_service.py      # 自定义规则服务（智能策略系统）
+│   ├── strategy_engine.py   # 智能策略引擎（智能策略系统）
 │   ├── chat_review_service.py # 对话审查
 │   ├── trend_service.py     # 趋势分析
 │   └── quality_analytics_service.py # 质量分析
@@ -321,16 +320,16 @@ routes/              # FastAPI 路由模块
 ├── file_review.py   # 文件审查 API
 ├── chat_review.py   # 对话审查 API
 ├── webhook.py       # Webhook 接收
-├── feedback.py      # 审查反馈 API（Phase 2）
-├── batch.py         # 批量操作 API（Phase 1）
+├── feedback.py      # 审查反馈 API（智能策略系统）
+├── batch.py         # 批量操作 API（问题分类系统）
 ├── daily_report.py  # 日报和定时任务
 └── frontend.py      # 前端页面路由
 
 web/                 # Vue 3 前端
 ├── src/             # 源代码
 │   ├── views/       # 页面组件
-│   │   ├── ReviewLogs.vue          # 审查日志（Phase 1 增强）
-│   │   └── ReviewQualityStats.vue  # 质量统计（Phase 1）
+│   │   ├── ReviewLogs.vue          # 审查日志（问题分类系统增强）
+│   │   └── ReviewQualityStats.vue  # 质量统计（问题分类系统）
 │   └── ...
 ├── dist/            # 构建产物
 └── package.json     # 前端依赖
@@ -399,7 +398,7 @@ ENABLE_DAILY_REPORT=1
 
 详细配置请参考 [完整配置文档](config/.env.dist)
 
-### Phase 2 配置
+### 智能策略系统配置
 
 ```bash
 # 自定义审查规则（数据库配置，通过 API 管理）
@@ -409,7 +408,7 @@ ENABLE_DAILY_REPORT=1
 # 无需额外环境变量，通过 Web UI 或 API 配置
 ```
 
-**Phase 2 管理接口**:
+**智能策略系统管理接口**:
 
 - `POST /api/rules` - 创建自定义规则
 - `GET /api/rules` - 查询规则列表
@@ -551,7 +550,7 @@ npm run lint:fix
 
 ### 功能指南
 
-- **[Phase 2 功能指南](docs/guides/phase2-features.md)** - 智能策略与自定义规则系统
+- **[智能策略系统功能指南](docs/guides/phase2-features.md)** - 自定义规则与智能策略引擎
 - **[测试指南](docs/TEST_GUIDE.md)** - 后端测试、前端测试、Swagger API 测试
 - **[性能优化指南](docs/guides/performance-guide.md)** - 异步架构、数据库连接池
 - **[UV 包管理器指南](docs/UV_GUIDE.md)** - uv 安装、依赖管理、常用命令

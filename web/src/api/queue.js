@@ -1,6 +1,6 @@
 /**
  * 队列管理和增量审查 API
- * Phase 2 - 性能优化与审查加速
+ * 智能策略系统 - 性能优化与审查加速
  */
 
 import request from './request'

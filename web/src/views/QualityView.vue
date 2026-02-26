@@ -1,6 +1,6 @@
 <!--
 质量仪表盘视图页面
-Phase 3 - 数据洞察与质量分析
+质量分析系统 - 数据洞察与质量分析
 -->
 <template>
   <div class="quality-view">

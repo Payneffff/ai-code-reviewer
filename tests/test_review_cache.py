@@ -363,7 +363,6 @@ class TestCachedReviewDecorator:
 
     def test_cached_review_decorator_hit(self):
         """测试缓存装饰器命中"""
-        cache = ReviewCache()
         call_count = 0
 
         @cached_review
@@ -384,7 +383,6 @@ class TestCachedReviewDecorator:
 
     def test_cached_review_decorator_miss(self):
         """测试缓存装饰器未命中"""
-        cache = ReviewCache()
         call_count = 0
 
         @cached_review
@@ -394,18 +392,17 @@ class TestCachedReviewDecorator:
             return f"Review of {file_path}"
 
         # 不同参数应该调用函数
-        result1 = review_code("test.py", "diff1")
+        review_code("test.py", "diff1")
         assert call_count == 1
 
-        result2 = review_code("test.py", "diff2")
+        review_code("test.py", "diff2")
         assert call_count == 2
 
-        result3 = review_code("other.py", "diff1")
+        review_code("other.py", "diff1")
         assert call_count == 3
 
     def test_cached_review_decorator_with_args(self):
         """测试缓存装饰器带额外参数"""
-        cache = ReviewCache()
         call_count = 0
 
         @cached_review
@@ -420,9 +417,9 @@ class TestCachedReviewDecorator:
         assert call_count == 1
 
         # 缓存命中
-        result2 = review_code("test.py", "diff", extra="verbose")
+        review_code("test.py", "diff", extra="verbose")
         assert call_count == 1
 
         # 不同 extra 参数
-        result3 = review_code("test.py", "diff", extra="brief")
+        review_code("test.py", "diff", extra="brief")
         assert call_count == 2

@@ -1,6 +1,6 @@
 <!--
 问题列表视图页面
-Phase 1 - 智能问题分类和分级
+问题分类系统 - 智能问题分类和分级
 -->
 <template>
   <div class="issues-view">

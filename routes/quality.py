@@ -1,6 +1,6 @@
 """
 质量分析和趋势预测 API
-Phase 3 - 数据洞察与质量分析
+质量分析系统 - 数据洞察与质量分析
 """
 
 from typing import Any

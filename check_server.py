@@ -15,7 +15,6 @@ SERVER_PORT = 5001
 REQUIRED_FILES = [
     "app.py",
     "routes/__init__.py",
-    "routes/auth.py",
     "routes/review.py",
     "routes/projects.py",
     "routes/frontend.py",
@@ -264,7 +263,6 @@ def main():
     results.append(("环境配置", check_environment()))
     results.append(("服务器配置", check_server()))
     results.append(("端口连通性", check_port_connectivity()))
-    results.append(("supervisord 配置", check_supervisord()))
 
     # 汇总结果
     print_section("诊断结果")

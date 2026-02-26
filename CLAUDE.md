@@ -90,7 +90,7 @@ src/
 │   ├── review_entity.py     # MR/Push/File 审查实体
 │   ├── project_entity.py    # 项目实体
 │   ├── user_entity.py       # 用户实体
-│   └── issue_entity.py      # 问题实体（Phase 1）
+│   └── issue_entity.py      # 问题实体（问题分类系统）
 │
 ├── llm/            # LLM 客户端（工厂模式）
 │   ├── factory.py           # LLM 工厂
@@ -103,7 +103,7 @@ src/
 │
 ├── service/        # 业务服务层
 │   ├── review_service.py    # 审查记录 CRUD
-│   ├── review_queue.py      # 审查队列管理（Phase 2）
+│   ├── review_queue.py      # 审查队列管理（智能策略系统）
 │   ├── chat_review_service.py # 对话审查
 │   ├── trend_service.py     # 趋势分析
 │   └── quality_analytics_service.py # 质量分析
@@ -134,9 +134,9 @@ routes/              # FastAPI 路由（API 端点）
 ├── chat_review.py          # 对话审查 API（SSE 流式）
 ├── projects.py             # 项目管理 API
 ├── users.py                # 用户认证和管理 API
-├── issues.py               # 问题管理 API（Phase 1）
-├── queue.py                # 队列管理 API（Phase 2）
-├── quality.py              # 质量分析 API（Phase 3）
+├── issues.py               # 问题管理 API（问题分类系统）
+├── queue.py                # 队列管理 API（智能策略系统）
+├── quality.py              # 质量分析 API（质量分析系统）
 ├── daily_report.py         # 定时任务和日报
 ├── settings.py             # 系统设置
 └── frontend.py             # 前端页面路由
@@ -228,21 +228,21 @@ LLM_PROVIDER=deepseek
 
 项目采用分阶段开发策略，各 Phase 功能说明：
 
-- **Phase 1 - 智能问题分类**：
+- **问题分类系统 - 智能问题分类**：
   - 三层分类策略：JSON 解析 → 关键词匹配 → LLM 分类
   - 五级严重程度：Critical、High、Medium、Low、Info
   - 五种问题类型：安全、Bug、性能、代码异味、最佳实践
   - 批量操作 API：`/api/batch/*`
   - 问题管理 API：`/api/issues/*`
 
-- **Phase 2 - 智能审查策略与自定义规则**：
+- **智能策略系统 - 智能审查策略与自定义规则**：
   - 自定义审查规则：文件模式匹配、关键词触发、项目级规则
   - 智能策略引擎：自动检测 MR 类型、调整审查深度和严格程度
   - 审查反馈闭环：accepted/rejected/false_positive 反馈
   - 队列管理 API：`/api/queue/*`
   - 反馈管理 API：`/api/feedback/*`
 
-- **Phase 3 - 数据洞察与质量分析**：
+- **质量分析系统 - 数据洞察与质量分析**：
   - 质量评分：0-100 分算法，基于严重程度加权
   - 趋势预测：线性回归预测未来 7 天趋势
   - 团队效能排行：多维度对比

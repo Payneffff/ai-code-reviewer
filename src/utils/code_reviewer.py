@@ -23,7 +23,7 @@ class BaseReviewer(abc.ABC):
         self.client = Factory().getClient()
         self.prompts = self._load_prompts(prompt_key, os.getenv("REVIEW_STYLE", "professional"))
 
-        # Phase 1: 新增 - 初始化分类器和数据库
+        # 问题分类系统: 新增 - 初始化分类器和数据库
         try:
             self.classifier = IssueClassifier()
             self.db = DatabaseFactory.create_database()
@@ -33,7 +33,7 @@ class BaseReviewer(abc.ABC):
             self.classifier = None
             self.db = None
 
-        # Phase 2: 新增 - 初始化缓存系统
+        # 智能策略系统: 新增 - 初始化缓存系统
         try:
             self.cache = get_review_cache()
             logger.info("✅ 缓存系统初始化成功")
@@ -41,7 +41,7 @@ class BaseReviewer(abc.ABC):
             logger.warning(f"⚠️ 缓存系统初始化失败: {e}")
             self.cache = None
 
-        # Phase 2: 新增 - 初始化规则服务
+        # 智能策略系统: 新增 - 初始化规则服务
         try:
             from src.service.rule_service import RuleService
 
@@ -51,7 +51,7 @@ class BaseReviewer(abc.ABC):
             logger.warning(f"⚠️ 规则服务初始化失败: {e}")
             self.rule_service = None
 
-        # Phase 2: 新增 - 初始化策略引擎
+        # 智能策略系统: 新增 - 初始化策略引擎
         try:
             from src.service.strategy_engine import StrategyEngine
 
@@ -98,7 +98,7 @@ class BaseReviewer(abc.ABC):
         """
         logger.info(f"向 AI 发送代码 Review 请求, messages: {messages}")
 
-        # Phase 2: 如果有规则服务，尝试添加自定义规则
+        # 智能策略系统: 如果有规则服务，尝试添加自定义规则
         if self.rule_service and project_id and file_path:
             try:
                 import asyncio
@@ -133,7 +133,7 @@ class BaseReviewer(abc.ABC):
         review_result = self.client.completions(messages=messages)
         logger.info(f"收到 AI 返回结果: {review_result}")
 
-        # Phase 1: 新增 - 自动分类和存储（返回原始结果保持向后兼容）
+        # 问题分类系统: 新增 - 自动分类和存储（返回原始结果保持向后兼容）
         self._classify_and_store_background(review_result)
 
         return review_result

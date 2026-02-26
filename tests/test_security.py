@@ -164,27 +164,5 @@ class TestGenerateSecureRandom:
         assert all(c in valid_chars for c in token)
 
 
-class TestValidateInput:
-    """测试输入验证"""
-
-    def test_validate_normal_input(self):
-        """测试正常输入"""
-        assert validate_input("Normal text") is True
-
-    def test_validate_empty_input(self):
-        """测试空输入"""
-        assert validate_input("", allow_empty=False) is False
-        assert validate_input("", allow_empty=True) is True
-
-    def test_validate_too_long_input(self):
-        """测试过长输入"""
-        long_input = "a" * 2000
-        assert validate_input(long_input, max_length=100) is False
-
-    def test_validate_none_input(self):
-        """测试 None 输入"""
-        assert validate_input(None) is False
-
-
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])

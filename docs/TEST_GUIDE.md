@@ -42,9 +42,9 @@ tests/
 ├── conftest.py                 # pytest 配置
 ├── test_database.py            # 数据库测试
 ├── test_service.py             # 服务层测试
-├── test_rule_service.py        # Phase 2: 规则服务
-├── test_strategy_engine.py     # Phase 2: 策略引擎
-├── test_e2e_phase2.py          # Phase 2: 端到端
+├── test_rule_service.py        # 智能策略系统: 规则服务
+├── test_strategy_engine.py     # 智能策略系统: 策略引擎
+├── test_e2e_phase2.py          # 智能策略系统: 端到端
 └── test_utils_*.py             # 工具类测试
 ```
 

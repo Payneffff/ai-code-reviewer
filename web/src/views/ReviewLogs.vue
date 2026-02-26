@@ -35,7 +35,7 @@
           @update:value="fetchLogs"
         />
         <n-button @click="resetFilters"> 重置 </n-button>
-        <!-- Phase 1: 快速筛选 - 日期预设 -->
+        <!-- 问题分类系统: 快速筛选 - 日期预设 -->
         <n-divider vertical />
         <n-space>
           <n-text depth="3">快速筛选:</n-text>
@@ -50,7 +50,7 @@
             </n-button>
           </n-button-group>
         </n-space>
-        <!-- Phase 1: 日期范围选择器 -->
+        <!-- 问题分类系统: 日期范围选择器 -->
         <n-divider vertical />
         <n-space>
           <n-text depth="3">日期范围:</n-text>
@@ -126,11 +126,11 @@ const filters = ref({
   status: null,
   author: null,
   project: null,
-  // Phase 1: 添加日期范围筛选
+  // 问题分类系统: 添加日期范围筛选
   dateRange: null
 })
 
-// Phase 1: 日期预设
+// 问题分类系统: 日期预设
 const datePresets = ref([
   { key: 'today', label: '今天', start_date: new Date(), end_date: new Date() },
   { key: 'week', label: '本周', start_date: getWeekStart(), end_date: new Date() },
@@ -313,7 +313,7 @@ const resetFilters = () => {
   fetchLogs()
 }
 
-// Phase 1: 日期预设处理
+// 问题分类系统: 日期预设处理
 const applyDatePreset = preset => {
   activeDatePreset.value = preset.key
   dateRange.value = { start: preset.start_date, end: preset.end_date }
