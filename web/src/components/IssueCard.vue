@@ -1,25 +1,12 @@
 <template>
-  <n-card
-    class="issue-card"
-    :class="`severity-${issue.severity}`"
-    :bordered="true"
-    size="small"
-  >
+  <n-card class="issue-card" :class="`severity-${issue.severity}`" :bordered="true" size="small">
     <template #header>
       <div class="issue-header">
         <n-space align="center">
-          <n-tag
-            :type="severityTagType"
-            size="small"
-            :bordered="false"
-          >
+          <n-tag :type="severityTagType" size="small" :bordered="false">
             {{ severityLabel }}
           </n-tag>
-          <n-tag
-            :type="typeTagType"
-            size="small"
-            :bordered="false"
-          >
+          <n-tag :type="typeTagType" size="small" :bordered="false">
             {{ typeLabel }}
           </n-tag>
         </n-space>
@@ -40,14 +27,8 @@
       </h4>
 
       <!-- 描述 -->
-      <n-collapse
-        v-if="issue.description"
-        class="mt-2"
-      >
-        <n-collapse-item
-          title="详细描述"
-          name="description"
-        >
+      <n-collapse v-if="issue.description" class="mt-2">
+        <n-collapse-item title="详细描述" name="description">
           <div class="issue-description">
             {{ issue.description }}
           </div>
@@ -55,28 +36,14 @@
       </n-collapse>
 
       <!-- 位置信息 -->
-      <div
-        v-if="issue.file_path"
-        class="issue-location mt-2"
-      >
-        <n-icon
-          :component="LocationOutline"
-          :size="14"
-        />
+      <div v-if="issue.file_path" class="issue-location mt-2">
+        <n-icon :component="LocationOutline" :size="14" />
         <span class="file-path">{{ issue.file_path }}</span>
-        <span
-          v-if="issue.line_number"
-          class="line-number"
-        >:{{ issue.line_number }}</span>
+        <span v-if="issue.line_number" class="line-number">:{{ issue.line_number }}</span>
       </div>
 
       <!-- 修复建议 -->
-      <n-alert
-        v-if="issue.suggestion"
-        type="info"
-        size="small"
-        class="mt-2"
-      >
+      <n-alert v-if="issue.suggestion" type="info" size="small" class="mt-2">
         <template #icon>
           <n-icon :component="InformationCircleOutline" />
         </template>
@@ -114,11 +81,7 @@
             </template>
             标记为误报
           </n-button>
-          <n-button
-            v-else
-            size="small"
-            @click="handleUnmarkFalsePositive"
-          >
+          <n-button v-else size="small" @click="handleUnmarkFalsePositive">
             <template #icon>
               <n-icon :component="CheckmarkCircleOutline" />
             </template>
@@ -200,7 +163,7 @@ const typeLabel = computed(() => {
   return map[props.issue.issue_type] || props.issue.issue_type
 })
 
-const getConfidenceColor = (confidence) => {
+const getConfidenceColor = confidence => {
   if (confidence >= 0.8) return '#18a058'
   if (confidence >= 0.6) return '#f0a020'
   return '#d03050'
@@ -231,7 +194,7 @@ const handleUnmarkFalsePositive = async () => {
   }
 }
 
-const handleFalsePositiveChange = async (checked) => {
+const handleFalsePositiveChange = async checked => {
   if (checked) {
     await handleMarkFalsePositive()
   } else {

@@ -1,8 +1,5 @@
 <template>
-  <div
-    class="stat-card"
-    :class="`stat-card-${type}`"
-  >
+  <div class="stat-card" :class="`stat-card-${type}`">
     <div class="stat-icon">
       <n-icon :size="32">
         <component :is="icon" />
@@ -15,11 +12,7 @@
       <div class="stat-value">
         {{ displayValue }}
       </div>
-      <div
-        v-if="trend"
-        class="stat-trend"
-        :class="trendClass"
-      >
+      <div v-if="trend" class="stat-trend" :class="trendClass">
         <n-icon :size="14">
           <CaretUp v-if="trend > 0" />
           <CaretDown v-else />
@@ -47,8 +40,7 @@ const props = defineProps({
   type: {
     type: String,
     default: 'primary',
-    validator: (value) =>
-      ['primary', 'success', 'warning', 'danger', 'info'].includes(value)
+    validator: value => ['primary', 'success', 'warning', 'danger', 'info'].includes(value)
   },
   icon: {
     type: [String, Object],
@@ -89,7 +81,7 @@ const trendClass = computed(() => {
 }
 
 .stat-card::before {
-  content: "";
+  content: '';
   position: absolute;
   top: 0;
   left: 0;

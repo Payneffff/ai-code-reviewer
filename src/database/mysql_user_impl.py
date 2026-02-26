@@ -1,74 +1,42 @@
 """
-MySQL 用户相关数据库操作实现
-MySQL user-related database operations implementation
-
-注意：这是一个简化版本，需要在 MySQL 初始化时添加 users 和 project_members 表
-具体 SQL 见下方的表创建语句
+MySQL 用户相关数据库操作实现 - 异步版本
+Async MySQL user-related database operations implementation
 """
 
 import time
 
+import aiomysql
 import pandas as pd
-import pymysql
 
 from src.entity.user_entity import ProjectMemberEntity, UserEntity
 from src.utils.log import logger
 
 
 class MySQLUserMixin:
-    """MySQL 用户相关操作的 Mixin 类"""
+    """MySQL 用户相关操作的 Mixin 类（异步实现）"""
 
-    # 表创建 SQL（供参考，需要在 init_db 中添加）
-    USERS_TABLE_SQL = """
-    CREATE TABLE IF NOT EXISTS users (
-        id INT AUTO_INCREMENT PRIMARY KEY COMMENT '自增主键',
-        username VARCHAR(100) UNIQUE NOT NULL COMMENT 'GitLab 用户名（唯一）',
-        password_hash VARCHAR(255) NOT NULL COMMENT '密码哈希（bcrypt）',
-        full_name VARCHAR(100) COMMENT '全名',
-        email VARCHAR(255) COMMENT '邮箱',
-        avatar_url VARCHAR(500) COMMENT '头像 URL',
-        role VARCHAR(20) DEFAULT 'user' COMMENT '角色：admin/user',
-        is_active TINYINT(1) DEFAULT 1 COMMENT '是否启用（1=启用，0=禁用）',
-        created_at INT DEFAULT 0 COMMENT '创建时间戳',
-        updated_at INT DEFAULT 0 COMMENT '更新时间戳',
-        last_login_at INT DEFAULT NULL COMMENT '最后登录时间',
-        INDEX idx_username (username),
-        INDEX idx_role (role),
-        INDEX idx_is_active (is_active),
-        INDEX idx_created_at (created_at DESC)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户表';
-    """
+    async def create_user(self, user: UserEntity) -> int:
+        """
+        创建用户
+        Create a new user
 
-    PROJECT_MEMBERS_TABLE_SQL = """
-    CREATE TABLE IF NOT EXISTS project_members (
-        id INT AUTO_INCREMENT PRIMARY KEY COMMENT '自增主键',
-        project_id INT NOT NULL COMMENT '项目 ID',
-        user_id INT NOT NULL COMMENT '用户 ID',
-        username VARCHAR(100) NOT NULL COMMENT '用户名（冗余，便于查询）',
-        access_level INT DEFAULT 30 COMMENT 'GitLab 权限级别（10/30/40/50）',
-        source VARCHAR(20) DEFAULT 'commit' COMMENT '来源：commit/gitlab/manual',
-        synced_at INT DEFAULT 0 COMMENT '同步时间戳',
-        UNIQUE KEY uniq_project_user (project_id, user_id),
-        FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE,
-        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-        INDEX idx_project (project_id),
-        INDEX idx_user (user_id)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='项目成员关系表';
-    """
+        Args:
+            user: UserEntity 实例
 
-    def create_user(self, user: UserEntity) -> int:
-        """创建用户"""
+        Returns:
+            int: 新用户的 ID
+        """
         try:
-            conn = self.connection_pool.get_connection()
-            cursor = conn.cursor()
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
             current_time = int(time.time())
 
             try:
-                cursor.execute(
+                await cursor.execute(
                     """
                     INSERT INTO users
                     (username, password_hash, full_name, email, avatar_url, role, is_active, created_at, updated_at)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
                 """,
                     (
                         user.username,
@@ -83,32 +51,41 @@ class MySQLUserMixin:
                     ),
                 )
 
-                conn.commit()
+                await conn.commit()
                 user_id = cursor.lastrowid
                 logger.info(f"Created user: {user.username} (ID: {user_id})")
                 return user_id
 
-            except pymysql.IntegrityError:
+            except aiomysql.IntegrityError:
                 logger.warning(f"User already exists: {user.username}")
-                cursor.execute("SELECT id FROM users WHERE username = %s", (user.username,))
-                result = cursor.fetchone()
+                await cursor.execute("SELECT id FROM users WHERE username = %s", (user.username,))
+                result = await cursor.fetchone()
                 return result[0] if result else 0
             finally:
-                cursor.close()
+                await cursor.close()
                 conn.close()
 
         except Exception as e:
             logger.error(f"Error creating user: {e}")
             raise
 
-    def get_user_by_username(self, username: str) -> dict | None:
-        """根据用户名获取用户"""
+    async def get_user_by_username(self, username: str) -> dict | None:
+        """
+        根据用户名获取用户
+        Get user by username
+
+        Args:
+            username: 用户名
+
+        Returns:
+            Optional[Dict]: 用户信息，不存在返回 None
+        """
         try:
-            conn = self.connection_pool.get_connection()
-            cursor = conn.cursor(pymysql.cursors.DictCursor)
+            conn = await self._get_connection()
+            cursor = await conn.cursor(aiomysql.DictCursor)
 
             try:
-                cursor.execute(
+                await cursor.execute(
                     """
                     SELECT id, username, password_hash, full_name, email, avatar_url,
                            role, is_active, created_at, updated_at, last_login_at
@@ -118,24 +95,33 @@ class MySQLUserMixin:
                     (username,),
                 )
 
-                row = cursor.fetchone()
+                row = await cursor.fetchone()
                 return row
             finally:
-                cursor.close()
+                await cursor.close()
                 conn.close()
 
         except Exception as e:
             logger.error(f"Error getting user by username: {e}")
             return None
 
-    def get_user_by_id(self, user_id: int) -> dict | None:
-        """根据 ID 获取用户"""
+    async def get_user_by_id(self, user_id: int) -> dict | None:
+        """
+        根据 ID 获取用户
+        Get user by ID
+
+        Args:
+            user_id: 用户 ID
+
+        Returns:
+            Optional[Dict]: 用户信息，不存在返回 None
+        """
         try:
-            conn = self.connection_pool.get_connection()
-            cursor = conn.cursor(pymysql.cursors.DictCursor)
+            conn = await self._get_connection()
+            cursor = await conn.cursor(aiomysql.DictCursor)
 
             try:
-                cursor.execute(
+                await cursor.execute(
                     """
                     SELECT id, username, password_hash, full_name, email, avatar_url,
                            role, is_active, created_at, updated_at, last_login_at
@@ -145,23 +131,34 @@ class MySQLUserMixin:
                     (user_id,),
                 )
 
-                row = cursor.fetchone()
+                row = await cursor.fetchone()
                 return row
             finally:
-                cursor.close()
+                await cursor.close()
                 conn.close()
 
         except Exception as e:
             logger.error(f"Error getting user by ID: {e}")
             return None
 
-    def get_all_users(
+    async def get_all_users(
         self, limit: int = 50, offset: int = 0, include_inactive: bool = False
     ) -> tuple[pd.DataFrame, int]:
-        """获取所有用户列表（支持分页）"""
+        """
+        获取所有用户列表（支持分页）
+        Get all users with pagination
+
+        Args:
+            limit: 每页数量
+            offset: 偏移量
+            include_inactive: 是否包含禁用的用户
+
+        Returns:
+            Tuple[pd.DataFrame, int]: (用户列表, 总数)
+        """
         try:
-            conn = self.connection_pool.get_connection()
-            cursor = conn.cursor()
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
 
             try:
                 # 使用参数化查询
@@ -175,9 +172,7 @@ class MySQLUserMixin:
                         ORDER BY created_at DESC
                         LIMIT %s OFFSET %s
                     """
-                    cursor.execute(count_query)
-                    total = cursor.fetchone()[0]
-                    cursor.execute(query, (limit, offset))
+                    params = (limit, offset)
                 else:
                     # 仅查询激活用户（使用参数化查询）
                     count_query = "SELECT COUNT(*) FROM users WHERE is_active = %s"
@@ -189,32 +184,46 @@ class MySQLUserMixin:
                         ORDER BY created_at DESC
                         LIMIT %s OFFSET %s
                     """
-                    cursor.execute(count_query, (1,))
-                    total = cursor.fetchone()[0]
-                    cursor.execute(query, (1, limit, offset))
+                    params = (1, limit, offset)
 
-                rows = cursor.fetchall()
+                # 查询总数
+                await cursor.execute(count_query, (1,) if not include_inactive else ())
+                total = (await cursor.fetchone())[0]
+
+                # 查询数据
+                await cursor.execute(query, params)
+                rows = await cursor.fetchall()
                 columns = [desc[0] for desc in cursor.description]
                 df = pd.DataFrame(rows, columns=columns)
 
                 return df, total
             finally:
-                cursor.close()
+                await cursor.close()
                 conn.close()
 
         except Exception as e:
             logger.error(f"Error getting all users: {e}")
             return pd.DataFrame(), 0
 
-    def update_user_password(self, user_id: int, password_hash: str) -> bool:
-        """更新用户密码"""
+    async def update_user_password(self, user_id: int, password_hash: str) -> bool:
+        """
+        更新用户密码
+        Update user password
+
+        Args:
+            user_id: 用户 ID
+            password_hash: 新密码的哈希值
+
+        Returns:
+            bool: 是否更新成功
+        """
         try:
-            conn = self.connection_pool.get_connection()
-            cursor = conn.cursor()
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
             updated_at = int(time.time())
 
             try:
-                cursor.execute(
+                await cursor.execute(
                     """
                     UPDATE users
                     SET password_hash = %s, updated_at = %s
@@ -223,7 +232,7 @@ class MySQLUserMixin:
                     (password_hash, updated_at, user_id),
                 )
 
-                conn.commit()
+                await conn.commit()
 
                 if cursor.rowcount > 0:
                     logger.info(f"Updated password for user ID: {user_id}")
@@ -232,22 +241,31 @@ class MySQLUserMixin:
                     logger.warning(f"No user found with ID: {user_id}")
                     return False
             finally:
-                cursor.close()
+                await cursor.close()
                 conn.close()
 
         except Exception as e:
             logger.error(f"Error updating user password: {e}")
             return False
 
-    def update_user_login_time(self, user_id: int) -> bool:
-        """更新用户最后登录时间"""
+    async def update_user_login_time(self, user_id: int) -> bool:
+        """
+        更新用户最后登录时间
+        Update user last login time
+
+        Args:
+            user_id: 用户 ID
+
+        Returns:
+            bool: 是否更新成功
+        """
         try:
-            conn = self.connection_pool.get_connection()
-            cursor = conn.cursor()
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
             last_login_at = int(time.time())
 
             try:
-                cursor.execute(
+                await cursor.execute(
                     """
                     UPDATE users
                     SET last_login_at = %s
@@ -256,25 +274,35 @@ class MySQLUserMixin:
                     (last_login_at, user_id),
                 )
 
-                conn.commit()
+                await conn.commit()
                 return True
             finally:
-                cursor.close()
+                await cursor.close()
                 conn.close()
 
         except Exception as e:
             logger.error(f"Error updating user login time: {e}")
             return False
 
-    def toggle_user_active(self, user_id: int, is_active: bool) -> bool:
-        """切换用户启用状态"""
+    async def toggle_user_active(self, user_id: int, is_active: bool) -> bool:
+        """
+        切换用户启用状态
+        Toggle user active status
+
+        Args:
+            user_id: 用户 ID
+            is_active: 是否启用
+
+        Returns:
+            bool: 是否更新成功
+        """
         try:
-            conn = self.connection_pool.get_connection()
-            cursor = conn.cursor()
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
             updated_at = int(time.time())
 
             try:
-                cursor.execute(
+                await cursor.execute(
                     """
                     UPDATE users
                     SET is_active = %s, updated_at = %s
@@ -283,7 +311,7 @@ class MySQLUserMixin:
                     (1 if is_active else 0, updated_at, user_id),
                 )
 
-                conn.commit()
+                await conn.commit()
 
                 if cursor.rowcount > 0:
                     status = "enabled" if is_active else "disabled"
@@ -293,22 +321,31 @@ class MySQLUserMixin:
                     logger.warning(f"No user found with ID: {user_id}")
                     return False
             finally:
-                cursor.close()
+                await cursor.close()
                 conn.close()
 
         except Exception as e:
             logger.error(f"Error toggling user active status: {e}")
             return False
 
-    def add_project_member(self, member: ProjectMemberEntity) -> bool:
-        """添加项目成员"""
+    async def add_project_member(self, member: ProjectMemberEntity) -> bool:
+        """
+        添加项目成员
+        Add project member
+
+        Args:
+            member: ProjectMemberEntity 实例
+
+        Returns:
+            bool: 是否添加成功
+        """
         try:
-            conn = self.connection_pool.get_connection()
-            cursor = conn.cursor()
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
             current_time = int(time.time())
 
             try:
-                cursor.execute(
+                await cursor.execute(
                     """
                     INSERT INTO project_members
                     (project_id, user_id, username, access_level, source, synced_at)
@@ -328,25 +365,34 @@ class MySQLUserMixin:
                     ),
                 )
 
-                conn.commit()
+                await conn.commit()
                 logger.info(f"Added/Updated project member: user {member.username} to project {member.project_id}")
                 return True
             finally:
-                cursor.close()
+                await cursor.close()
                 conn.close()
 
         except Exception as e:
             logger.error(f"Error adding project member: {e}")
             return False
 
-    def get_user_projects(self, user_id: int) -> list[dict]:
-        """获取用户关联的项目列表"""
+    async def get_user_projects(self, user_id: int) -> list[dict]:
+        """
+        获取用户关联的项目列表
+        Get projects associated with user
+
+        Args:
+            user_id: 用户 ID
+
+        Returns:
+            List[Dict]: 项目列表
+        """
         try:
-            conn = self.connection_pool.get_connection()
-            cursor = conn.cursor(pymysql.cursors.DictCursor)
+            conn = await self._get_connection()
+            cursor = await conn.cursor(aiomysql.DictCursor)
 
             try:
-                cursor.execute(
+                await cursor.execute(
                     """
                     SELECT p.id, p.name, p.url, p.description, p.avatar_url,
                            p.namespace, p.created_at, p.updated_at,
@@ -359,24 +405,33 @@ class MySQLUserMixin:
                     (user_id,),
                 )
 
-                rows = cursor.fetchall()
+                rows = await cursor.fetchall()
                 return rows
             finally:
-                cursor.close()
+                await cursor.close()
                 conn.close()
 
         except Exception as e:
             logger.error(f"Error getting user projects: {e}")
             return []
 
-    def get_project_members(self, project_id: int) -> list[dict]:
-        """获取项目的成员列表"""
+    async def get_project_members(self, project_id: int) -> list[dict]:
+        """
+        获取项目的成员列表
+        Get project members
+
+        Args:
+            project_id: 项目 ID
+
+        Returns:
+            List[Dict]: 成员列表
+        """
         try:
-            conn = self.connection_pool.get_connection()
-            cursor = conn.cursor(pymysql.cursors.DictCursor)
+            conn = await self._get_connection()
+            cursor = await conn.cursor(aiomysql.DictCursor)
 
             try:
-                cursor.execute(
+                await cursor.execute(
                     """
                     SELECT pm.id, pm.project_id, pm.user_id, pm.username,
                            pm.access_level, pm.source, pm.synced_at,
@@ -389,24 +444,34 @@ class MySQLUserMixin:
                     (project_id,),
                 )
 
-                rows = cursor.fetchall()
+                rows = await cursor.fetchall()
                 return rows
             finally:
-                cursor.close()
+                await cursor.close()
                 conn.close()
 
         except Exception as e:
             logger.error(f"Error getting project members: {e}")
             return []
 
-    def check_project_membership(self, user_id: int, project_id: int) -> bool:
-        """检查用户是否是项目成员"""
+    async def check_project_membership(self, user_id: int, project_id: int) -> bool:
+        """
+        检查用户是否是项目成员
+        Check if user is a member of project
+
+        Args:
+            user_id: 用户 ID
+            project_id: 项目 ID
+
+        Returns:
+            bool: 是否是成员
+        """
         try:
-            conn = self.connection_pool.get_connection()
-            cursor = conn.cursor()
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
 
             try:
-                cursor.execute(
+                await cursor.execute(
                     """
                     SELECT COUNT(*) FROM project_members
                     WHERE project_id = %s AND user_id = %s
@@ -414,25 +479,36 @@ class MySQLUserMixin:
                     (project_id, user_id),
                 )
 
-                count = cursor.fetchone()[0]
+                count = (await cursor.fetchone())[0]
                 return count > 0
             finally:
-                cursor.close()
+                await cursor.close()
                 conn.close()
 
         except Exception as e:
             logger.error(f"Error checking project membership: {e}")
             return False
 
-    def update_project_member_access(self, project_id: int, user_id: int, access_level: int) -> bool:
-        """更新项目成员权限级别"""
+    async def update_project_member_access(self, project_id: int, user_id: int, access_level: int) -> bool:
+        """
+        更新项目成员权限级别
+        Update project member access level
+
+        Args:
+            project_id: 项目 ID
+            user_id: 用户 ID
+            access_level: 权限级别 (10/30/40/50)
+
+        Returns:
+            bool: 是否更新成功
+        """
         try:
-            conn = self.connection_pool.get_connection()
-            cursor = conn.cursor()
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
             synced_at = int(time.time())
 
             try:
-                cursor.execute(
+                await cursor.execute(
                     """
                     UPDATE project_members
                     SET access_level = %s, synced_at = %s
@@ -441,7 +517,7 @@ class MySQLUserMixin:
                     (access_level, synced_at, project_id, user_id),
                 )
 
-                conn.commit()
+                await conn.commit()
 
                 if cursor.rowcount > 0:
                     logger.info(f"Updated access level for user {user_id} in project {project_id} to {access_level}")
@@ -450,36 +526,46 @@ class MySQLUserMixin:
                     logger.warning(f"No project member found: project {project_id}, user {user_id}")
                     return False
             finally:
-                cursor.close()
+                await cursor.close()
                 conn.close()
 
         except Exception as e:
             logger.error(f"Error updating project member access: {e}")
             return False
 
-    def get_accessible_project_ids(self, user_id: int, role: str) -> list[int]:
-        """获取用户可访问的项目 ID 列表"""
+    async def get_accessible_project_ids(self, user_id: int, role: str) -> list[int]:
+        """
+        获取用户可访问的项目 ID 列表
+        Get accessible project IDs for user
+
+        Args:
+            user_id: 用户 ID
+            role: 用户角色 ('admin' or 'user')
+
+        Returns:
+            List[int]: 可访问的项目 ID 列表
+        """
         try:
-            conn = self.connection_pool.get_connection()
-            cursor = conn.cursor()
+            conn = await self._get_connection()
+            cursor = await conn.cursor()
 
             try:
                 # 管理员可以访问所有项目
                 if role == "admin":
-                    cursor.execute("SELECT id FROM projects")
+                    await cursor.execute("SELECT id FROM projects")
                 else:
                     # 普通用户只能访问关联的项目
-                    cursor.execute(
+                    await cursor.execute(
                         """
                         SELECT DISTINCT project_id FROM project_members WHERE user_id = %s
                     """,
                         (user_id,),
                     )
 
-                rows = cursor.fetchall()
+                rows = await cursor.fetchall()
                 return [row[0] for row in rows]
             finally:
-                cursor.close()
+                await cursor.close()
                 conn.close()
 
         except Exception as e:

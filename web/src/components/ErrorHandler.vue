@@ -25,12 +25,12 @@ onErrorCaptured((err, instance, info) => {
 })
 
 // 全局错误处理
-const handleUnhandledRejection = (event) => {
+const handleUnhandledRejection = event => {
   logger.error('Unhandled promise rejection:', event.reason)
   message.error('操作失败，请稍后重试')
 }
 
-const handleGlobalError = (event) => {
+const handleGlobalError = event => {
   logger.error('Global error:', event.error)
 }
 

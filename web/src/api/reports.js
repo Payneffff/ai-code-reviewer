@@ -17,10 +17,9 @@ export const reportsApi = {
    * @returns {Promise<Object>} 报告列表数据
    */
   getReports(params) {
-    return api.get('/reports', { params })
-      .catch(error => {
-        throw handleApiError(error, '获取报告列表')
-      })
+    return api.get('/reports', { params }).catch(error => {
+      throw handleApiError(error, '获取报告列表')
+    })
   },
 
   /**
@@ -29,10 +28,9 @@ export const reportsApi = {
    * @returns {Promise<Object>} 报告详情数据
    */
   getReportDetail(reportId) {
-    return api.get(`/reports/${reportId}`)
-      .catch(error => {
-        throw handleApiError(error, '获取报告详情')
-      })
+    return api.get(`/reports/${reportId}`).catch(error => {
+      throw handleApiError(error, '获取报告详情')
+    })
   },
 
   /**
@@ -42,10 +40,9 @@ export const reportsApi = {
    * @returns {Promise<Object>} 生成结果
    */
   generateReport(data) {
-    return api.post('/reports/generate', data)
-      .catch(error => {
-        throw handleApiError(error, '生成报告')
-      })
+    return api.post('/reports/generate', data).catch(error => {
+      throw handleApiError(error, '生成报告')
+    })
   },
 
   /**
@@ -59,12 +56,12 @@ export const reportsApi = {
 
     return fetch(`${api.baseURL}/reports/${reportId}/download`, {
       headers: {
-        'Authorization': `Bearer ${token}`
+        Authorization: `Bearer ${token}`
       }
     })
       .then(response => {
         if (!response.ok) {
-        // 将 fetch 错误转换为标准格式
+          // 将 fetch 错误转换为标准格式
           const error = new Error(response.statusText)
           error.response = { status: response.status }
           throw handleApiError(error, '下载报告')
@@ -72,7 +69,7 @@ export const reportsApi = {
         return response.blob()
       })
       .catch(error => {
-      // 如果已经是标准化错误，直接抛出
+        // 如果已经是标准化错误，直接抛出
         if (error.type) {
           throw error
         }
@@ -87,9 +84,8 @@ export const reportsApi = {
    * @returns {Promise<Object>} 最新报告摘要
    */
   getLatestReport(reportType) {
-    return api.get(`/reports/latest/${reportType}`)
-      .catch(error => {
-        throw handleApiError(error, '获取最新报告')
-      })
+    return api.get(`/reports/latest/${reportType}`).catch(error => {
+      throw handleApiError(error, '获取最新报告')
+    })
   }
 }

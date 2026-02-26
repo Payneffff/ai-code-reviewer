@@ -19,13 +19,13 @@ export const useReviewStore = defineStore('review', {
 
   getters: {
     // 根据分数获取颜色类型
-    getScoreColor: () => (score) => {
+    getScoreColor: () => score => {
       if (score >= 80) return 'success'
       if (score >= 60) return 'warning'
       return 'error'
     },
 
-    hasData: (state) => state.logs.length > 0
+    hasData: state => state.logs.length > 0
   },
 
   actions: {

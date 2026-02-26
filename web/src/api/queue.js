@@ -19,14 +19,14 @@ export const queueApi = {
   /**
    * 任务入队
    */
-  enqueue: (data) => {
+  enqueue: data => {
     return request.post('/queue/enqueue', data)
   },
 
   /**
    * 取消任务
    */
-  cancelTask: (taskId) => {
+  cancelTask: taskId => {
     return request.delete(`/queue/cancel/${taskId}`)
   },
 
@@ -40,7 +40,7 @@ export const queueApi = {
   /**
    * 增量审查
    */
-  incrementalReview: (data) => {
+  incrementalReview: data => {
     return request.post('/queue/incremental-review', data)
   },
 

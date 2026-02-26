@@ -4,12 +4,7 @@
       <template #header>
         <div class="card-header">
           <h2>用户管理</h2>
-          <n-button
-            type="primary"
-            @click="fetchUsers"
-          >
-            刷新
-          </n-button>
+          <n-button type="primary" @click="fetchUsers"> 刷新 </n-button>
         </div>
       </template>
 
@@ -38,10 +33,7 @@
           :rules="passwordRules"
           label-width="100px"
         >
-          <n-form-item
-            label="旧密码"
-            path="oldPassword"
-          >
+          <n-form-item label="旧密码" path="oldPassword">
             <n-input
               v-model:value="passwordForm.oldPassword"
               type="password"
@@ -49,10 +41,7 @@
               show-password-on="click"
             />
           </n-form-item>
-          <n-form-item
-            label="新密码"
-            path="newPassword"
-          >
+          <n-form-item label="新密码" path="newPassword">
             <n-input
               v-model:value="passwordForm.newPassword"
               type="password"
@@ -60,10 +49,7 @@
               show-password-on="click"
             />
           </n-form-item>
-          <n-form-item
-            label="确认密码"
-            path="confirmPassword"
-          >
+          <n-form-item label="确认密码" path="confirmPassword">
             <n-input
               v-model:value="passwordForm.confirmPassword"
               type="password"
@@ -74,15 +60,8 @@
         </n-form>
         <template #action>
           <n-space>
-            <n-button @click="passwordDialogVisible = false">
-              取消
-            </n-button>
-            <n-button
-              type="primary"
-              @click="handleSubmitPassword"
-            >
-              确定
-            </n-button>
+            <n-button @click="passwordDialogVisible = false"> 取消 </n-button>
+            <n-button type="primary" @click="handleSubmitPassword"> 确定 </n-button>
           </n-space>
         </template>
       </n-modal>
@@ -113,58 +92,78 @@ const columns = reactive([
     title: '角色',
     key: 'role',
     width: 100,
-    render: (row) => {
-      return h(NTag, {
-        type: row.role === 'admin' ? 'error' : 'primary',
-        bordered: false
-      }, {
-        default: () => row.role === 'admin' ? '管理员' : '普通用户'
-      })
+    render: row => {
+      return h(
+        NTag,
+        {
+          type: row.role === 'admin' ? 'error' : 'primary',
+          bordered: false
+        },
+        {
+          default: () => (row.role === 'admin' ? '管理员' : '普通用户')
+        }
+      )
     }
   },
   {
     title: '状态',
     key: 'is_active',
     width: 100,
-    render: (row) => {
-      return h(NTag, {
-        type: row.is_active ? 'success' : 'info',
-        bordered: false
-      }, {
-        default: () => row.is_active ? '启用' : '禁用'
-      })
+    render: row => {
+      return h(
+        NTag,
+        {
+          type: row.is_active ? 'success' : 'info',
+          bordered: false
+        },
+        {
+          default: () => (row.is_active ? '启用' : '禁用')
+        }
+      )
     }
   },
   {
     title: '创建时间',
     key: 'created_at',
     width: 180,
-    render: (row) => formatTimestamp(row.created_at)
+    render: row => formatTimestamp(row.created_at)
   },
   {
     title: '操作',
     key: 'actions',
     width: 250,
     fixed: 'right',
-    render: (row) => {
+    render: row => {
       return h('div', { class: 'action-buttons' }, [
         row.is_active
-          ? h(NButton, {
+          ? h(
+              NButton,
+              {
+                size: 'small',
+                type: 'warning',
+                onClick: () => handleDisable(row)
+              },
+              { default: () => '禁用' }
+            )
+          : h(
+              NButton,
+              {
+                size: 'small',
+                type: 'success',
+                onClick: () => handleEnable(row)
+              },
+              { default: () => '启用' }
+            ),
+        h(
+          NButton,
+          {
             size: 'small',
-            type: 'warning',
-            onClick: () => handleDisable(row)
-          }, { default: () => '禁用' })
-          : h(NButton, {
-            size: 'small',
-            type: 'success',
-            onClick: () => handleEnable(row)
-          }, { default: () => '启用' }),
-        h(NButton, {
-          size: 'small',
-          type: 'primary',
-          style: 'margin-left: 8px',
-          onClick: () => handleResetPassword(row)
-        }, { default: () => '重置密码' })
+            type: 'primary',
+            style: 'margin-left: 8px',
+            onClick: () => handleResetPassword(row)
+          },
+          { default: () => '重置密码' }
+        )
       ])
     }
   }
@@ -176,11 +175,11 @@ const paginationConfig = reactive({
   pageSize: 20,
   showSizePicker: true,
   pageSizes: [10, 20, 50, 100],
-  onChange: (page) => {
+  onChange: page => {
     paginationConfig.page = page
     fetchUsers()
   },
-  onUpdatePageSize: (pageSize) => {
+  onUpdatePageSize: pageSize => {
     paginationConfig.pageSize = pageSize
     paginationConfig.page = 1
     fetchUsers()
@@ -198,9 +197,7 @@ const passwordForm = reactive({
 })
 
 const passwordRules = {
-  oldPassword: [
-    { required: true, message: '请输入旧密码', trigger: 'blur' }
-  ],
+  oldPassword: [{ required: true, message: '请输入旧密码', trigger: 'blur' }],
   newPassword: [
     { required: true, message: '请输入新密码', trigger: 'blur' },
     { min: 6, message: '密码至少6位', trigger: 'blur' }
@@ -237,7 +234,7 @@ const fetchUsers = async () => {
   }
 }
 
-const handleDisable = async (row) => {
+const handleDisable = async row => {
   dialog.warning({
     title: '确认',
     content: `确定要禁用用户 ${row.username} 吗？`,
@@ -255,7 +252,7 @@ const handleDisable = async (row) => {
   })
 }
 
-const handleEnable = async (row) => {
+const handleEnable = async row => {
   try {
     await usersApi.enableUser(row.id)
     message.success('用户已启用')
@@ -265,7 +262,7 @@ const handleEnable = async (row) => {
   }
 }
 
-const handleResetPassword = async (row) => {
+const handleResetPassword = async row => {
   dialog.warning({
     title: '确认',
     content: `确定要将用户 ${row.username} 的密码重置为默认密码 "123456" 吗？`,

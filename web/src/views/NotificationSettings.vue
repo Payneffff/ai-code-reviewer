@@ -4,33 +4,17 @@
       <template #header>
         <div class="card-header">
           <span>通知配置</span>
-          <n-button
-            type="primary"
-            @click="showConfigHelp"
-          >
-            配置说明
-          </n-button>
+          <n-button type="primary" @click="showConfigHelp"> 配置说明 </n-button>
         </div>
       </template>
 
-      <n-tabs
-        v-model:value="activeTab"
-        type="card"
-      >
+      <n-tabs v-model:value="activeTab" type="card">
         <!-- 钉钉配置 -->
-        <n-tab-pane
-          name="dingtalk"
-          tab="钉钉"
-        >
-          <n-form
-            :model="settings.dingtalk"
-            label-width="150px"
-          >
+        <n-tab-pane name="dingtalk" tab="钉钉">
+          <n-form :model="settings.dingtalk" label-width="150px">
             <n-form-item label="启用钉钉推送">
               <n-switch v-model:value="settings.dingtalk.enabled" />
-              <span class="form-tip">
-                启用后,代码审查结果将发送到钉钉群
-              </span>
+              <span class="form-tip"> 启用后,代码审查结果将发送到钉钉群 </span>
             </n-form-item>
 
             <n-form-item label="默认 Webhook URL">
@@ -40,9 +24,7 @@
                 type="password"
                 show-password-on="click"
               />
-              <span class="form-tip">
-                所有项目的默认推送地址(可通过项目级别配置覆盖)
-              </span>
+              <span class="form-tip"> 所有项目的默认推送地址(可通过项目级别配置覆盖) </span>
             </n-form-item>
 
             <n-form-item label="测试推送">
@@ -54,15 +36,11 @@
               >
                 发送测试消息
               </n-button>
-              <span class="form-tip">
-                发送一条测试消息验证配置是否正确
-              </span>
+              <span class="form-tip"> 发送一条测试消息验证配置是否正确 </span>
             </n-form-item>
 
             <!-- 项目级别配置 -->
-            <n-divider title-placement="left">
-              项目级别配置
-            </n-divider>
+            <n-divider title-placement="left"> 项目级别配置 </n-divider>
             <n-form-item label="添加项目配置">
               <n-space>
                 <n-input
@@ -85,9 +63,7 @@
                   添加
                 </n-button>
               </n-space>
-              <span class="form-tip">
-                为特定项目配置独立的 Webhook URL(优先级高于默认配置)
-              </span>
+              <span class="form-tip"> 为特定项目配置独立的 Webhook URL(优先级高于默认配置) </span>
             </n-form-item>
 
             <n-form-item v-if="hasProjectWebhooks('dingtalk')">
@@ -101,19 +77,11 @@
         </n-tab-pane>
 
         <!-- 企业微信配置 -->
-        <n-tab-pane
-          name="wecom"
-          tab="企业微信"
-        >
-          <n-form
-            :model="settings.wecom"
-            label-width="150px"
-          >
+        <n-tab-pane name="wecom" tab="企业微信">
+          <n-form :model="settings.wecom" label-width="150px">
             <n-form-item label="启用企业微信推送">
               <n-switch v-model:value="settings.wecom.enabled" />
-              <span class="form-tip">
-                启用后,代码审查结果将发送到企业微信群
-              </span>
+              <span class="form-tip"> 启用后,代码审查结果将发送到企业微信群 </span>
             </n-form-item>
 
             <n-form-item label="默认 Webhook URL">
@@ -139,19 +107,11 @@
         </n-tab-pane>
 
         <!-- 飞书配置 -->
-        <n-tab-pane
-          name="feishu"
-          tab="飞书"
-        >
-          <n-form
-            :model="settings.feishu"
-            label-width="150px"
-          >
+        <n-tab-pane name="feishu" tab="飞书">
+          <n-form :model="settings.feishu" label-width="150px">
             <n-form-item label="启用飞书推送">
               <n-switch v-model:value="settings.feishu.enabled" />
-              <span class="form-tip">
-                启用后,代码审查结果将发送到飞书群
-              </span>
+              <span class="form-tip"> 启用后,代码审查结果将发送到飞书群 </span>
             </n-form-item>
 
             <n-form-item label="默认 Webhook URL">
@@ -177,10 +137,7 @@
         </n-tab-pane>
 
         <!-- 配置说明 -->
-        <n-tab-pane
-          name="help"
-          tab="配置说明"
-        >
+        <n-tab-pane name="help" tab="配置说明">
           <div class="help-content">
             <h3>如何获取 Webhook URL</h3>
 
@@ -209,9 +166,7 @@
             <n-divider />
 
             <h3>项目级别配置</h3>
-            <p>
-              可以为不同的项目配置独立的 Webhook URL,实现项目消息的分流推送。
-            </p>
+            <p>可以为不同的项目配置独立的 Webhook URL,实现项目消息的分流推送。</p>
             <ul>
               <li>
                 <strong>项目名称</strong>:使用项目名称(如 "MyProject"),对应环境变量
@@ -222,11 +177,7 @@
                 对应环境变量 <code>DINGTALK_WEBHOOK_URL_WWW_GITLAB_COM</code>
               </li>
             </ul>
-            <n-alert
-              type="warning"
-              title="注意"
-              style="margin-top: 15px"
-            >
+            <n-alert type="warning" title="注意" style="margin-top: 15px">
               项目级别配置需要修改环境变量并重启服务才能生效。
               当前界面仅用于查看和测试,实际修改请联系系统管理员。
             </n-alert>
@@ -236,18 +187,9 @@
     </n-card>
 
     <!-- 配置说明对话框 -->
-    <n-modal
-      v-model:show="configHelpVisible"
-      preset="card"
-      title="配置说明"
-      style="width: 600px"
-    >
+    <n-modal v-model:show="configHelpVisible" preset="card" title="配置说明" style="width: 600px">
       <div class="config-help-content">
-        <n-alert
-          type="info"
-          title="环境变量配置"
-          style="margin-bottom: 15px"
-        >
+        <n-alert type="info" title="环境变量配置" style="margin-bottom: 15px">
           通知配置通过环境变量管理,需要修改 <code>config/.env</code> 文件并重启服务才能生效。
         </n-alert>
 
@@ -278,22 +220,14 @@ FEISHU_ENABLED=1
 FEISHU_WEBHOOK_URL=https://open.feishu.cn/open-apis/bot/v2/hook/xxx`"
         />
 
-        <n-alert
-          type="warning"
-          title="重启服务"
-          style="margin-top: 15px"
-        >
-          修改配置后,请重启服务:<code>docker-compose restart</code> 或 <code>systemctl restart ai-code-reviewer</code>
+        <n-alert type="warning" title="重启服务" style="margin-top: 15px">
+          修改配置后,请重启服务:<code>docker-compose restart</code> 或
+          <code>systemctl restart ai-code-reviewer</code>
         </n-alert>
       </div>
 
       <template #footer>
-        <n-button
-          type="primary"
-          @click="configHelpVisible = false"
-        >
-          我知道了
-        </n-button>
+        <n-button type="primary" @click="configHelpVisible = false"> 我知道了 </n-button>
       </template>
     </n-modal>
   </div>
@@ -361,16 +295,24 @@ const dingtalkWebhookColumns = [
     width: 150,
     render: (row, index) => {
       return h('div', { style: 'display: flex; gap: 8px; justify-content: center' }, [
-        h(NButton, {
-          size: 'small',
-          type: 'primary',
-          onClick: () => testProjectWebhook('dingtalk', row)
-        }, { default: () => '测试' }),
-        h(NButton, {
-          size: 'small',
-          type: 'error',
-          onClick: () => removeProjectWebhook('dingtalk', index)
-        }, { default: () => '删除' })
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'primary',
+            onClick: () => testProjectWebhook('dingtalk', row)
+          },
+          { default: () => '测试' }
+        ),
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'error',
+            onClick: () => removeProjectWebhook('dingtalk', index)
+          },
+          { default: () => '删除' }
+        )
       ])
     }
   }
@@ -384,7 +326,7 @@ const dingtalkProjectWebhooks = computed(() => {
   }))
 })
 
-const hasProjectWebhooks = (platform) => {
+const hasProjectWebhooks = platform => {
   return Object.keys(settings[platform].webhook_urls).length > 0
 }
 
@@ -405,7 +347,7 @@ const showConfigHelp = () => {
 }
 
 // 测试通知
-const testNotification = async (platform) => {
+const testNotification = async platform => {
   testing[platform] = true
   try {
     await api.post('/settings/notification/test', {
@@ -424,7 +366,7 @@ const testNotification = async (platform) => {
 }
 
 // 添加项目 Webhook
-const addProjectWebhook = (platform) => {
+const addProjectWebhook = platform => {
   if (platform === 'dingtalk') {
     const { key, url } = newDingtalkProject
     settings.dingtalk.webhook_urls[key] = url

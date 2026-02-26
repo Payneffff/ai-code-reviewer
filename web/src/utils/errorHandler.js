@@ -133,12 +133,8 @@ export function withErrorHandling(apiCall, context = '', options = {}) {
  * @returns {Function} 包装后的 API 函数
  */
 export function createApiWrapper(apiFunction, context, defaultOptions = {}) {
-  return function(...args) {
-    return withErrorHandling(
-      () => apiFunction(...args),
-      context,
-      defaultOptions
-    )
+  return function (...args) {
+    return withErrorHandling(() => apiFunction(...args), context, defaultOptions)
   }
 }
 
@@ -164,9 +160,10 @@ export async function handleBatchErrors(promises, context = '', options = {}) {
  * @returns {boolean} 是否可重试
  */
 export function isRetryableError(normalizedError) {
-  return normalizedError.type === ErrorTypes.NETWORK_ERROR ||
-         (normalizedError.type === ErrorTypes.SERVER_ERROR &&
-          normalizedError.statusCode >= 500)
+  return (
+    normalizedError.type === ErrorTypes.NETWORK_ERROR ||
+    (normalizedError.type === ErrorTypes.SERVER_ERROR && normalizedError.statusCode >= 500)
+  )
 }
 
 /**

@@ -66,6 +66,8 @@ cython_debug/
 .claude/
 .trae/
 .cursorignore
+.ruff_cache/
+.github/
 
 # Git Worktrees（开发隔离工作区）
 .worktrees/

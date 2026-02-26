@@ -91,7 +91,7 @@ describe('错误处理测试', () => {
     }
 
     // 模拟 error handler
-    const handleError = (error) => {
+    const handleError = error => {
       if (error.response?.status === 401) {
         return 'AUTH_ERROR'
       }
@@ -111,7 +111,7 @@ describe('错误处理测试', () => {
       }
     }
 
-    const handleError = (error) => {
+    const handleError = error => {
       if (error.response?.status === 403) {
         return 'PERMISSION_DENIED'
       }
@@ -130,7 +130,7 @@ describe('错误处理测试', () => {
       }
     }
 
-    const handleError = (error) => {
+    const handleError = error => {
       if (error.response?.status === 404) {
         return 'NOT_FOUND'
       }
@@ -143,7 +143,7 @@ describe('错误处理测试', () => {
     const error = new Error('Network Error')
     error.message = 'Failed to fetch'
 
-    const handleError = (error) => {
+    const handleError = error => {
       if (!error.response) {
         return 'NETWORK_ERROR'
       }
@@ -155,7 +155,7 @@ describe('错误处理测试', () => {
 
 describe('格式化工具测试', () => {
   it('应该正确格式化时间戳', () => {
-    const formatTimestamp = (timestamp) => {
+    const formatTimestamp = timestamp => {
       const date = new Date(timestamp * 1000)
       return date.toLocaleString('zh-CN')
     }
@@ -168,7 +168,7 @@ describe('格式化工具测试', () => {
   })
 
   it('应该正确格式化分数', () => {
-    const formatScore = (score) => {
+    const formatScore = score => {
       if (score >= 8) return '优秀'
       if (score >= 6) return '良好'
       if (score >= 4) return '及格'

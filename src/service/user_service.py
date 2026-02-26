@@ -212,7 +212,7 @@ class UserService:
             logger.error(f"Error auto-registering user from commit: {e}")
             return None
 
-    def authenticate_user(self, username: str, password: str) -> dict | None:
+    async def authenticate_user(self, username: str, password: str) -> dict | None:
         """
         验证用户凭据
         Authenticate user with username and password
@@ -225,7 +225,7 @@ class UserService:
             Optional[Dict]: 用户信息，验证失败返回 None
         """
         try:
-            user = self.db.get_user_by_username(username)
+            user = await self.db.get_user_by_username(username)
 
             if not user:
                 logger.warning(f"User not found: {username}")
@@ -240,7 +240,7 @@ class UserService:
                 return None
 
             # 更新最后登录时间
-            self.db.update_user_login_time(user["id"])
+            await self.db.update_user_login_time(user["id"])
 
             logger.info(f"User authenticated: {username}")
             return user
@@ -249,7 +249,7 @@ class UserService:
             logger.error(f"Error authenticating user: {e}")
             return None
 
-    def change_password(self, user_id: int, old_password: str, new_password: str) -> tuple[bool, str]:
+    async def change_password(self, user_id: int, old_password: str, new_password: str) -> tuple[bool, str]:
         """
         修改用户密码
         Change user password
@@ -263,7 +263,7 @@ class UserService:
             Tuple[bool, str]: (是否成功, 消息)
         """
         try:
-            user = self.db.get_user_by_id(user_id)
+            user = await self.db.get_user_by_id(user_id)
 
             if not user:
                 return False, "用户不存在"
@@ -277,7 +277,7 @@ class UserService:
                 return False, message
 
             new_password_hash = self.hash_password(new_password)
-            success = self.db.update_user_password(user_id, new_password_hash)
+            success = await self.db.update_user_password(user_id, new_password_hash)
 
             if success:
                 logger.info(f"Password changed for user ID: {user_id}")
@@ -289,7 +289,7 @@ class UserService:
             logger.error(f"Error changing password: {e}")
             return False, "密码修改失败"
 
-    def reset_password(self, user_id: int) -> tuple[bool, str]:
+    async def reset_password(self, user_id: int) -> tuple[bool, str]:
         """
         重置用户密码为随机安全密码
         Reset user password to secure random password
@@ -304,7 +304,7 @@ class UserService:
             # 生成安全的随机密码
             new_password = self.generate_reset_password()
             password_hash = self.hash_password(new_password)
-            success = self.db.update_user_password(user_id, password_hash)
+            success = await self.db.update_user_password(user_id, password_hash)
 
             if success:
                 logger.info(f"Password reset for user ID: {user_id}")
@@ -316,7 +316,7 @@ class UserService:
             logger.error(f"Error resetting password: {e}")
             return False, "密码重置失败"
 
-    def toggle_user_active(self, user_id: int, is_active: bool) -> tuple[bool, str]:
+    async def toggle_user_active(self, user_id: int, is_active: bool) -> tuple[bool, str]:
         """
         切换用户启用状态
         Toggle user active status
@@ -329,7 +329,7 @@ class UserService:
             Tuple[bool, str]: (是否成功, 消息)
         """
         try:
-            success = self.db.toggle_user_active(user_id, is_active)
+            success = await self.db.toggle_user_active(user_id, is_active)
 
             if success:
                 status = "启用" if is_active else "禁用"
@@ -385,7 +385,7 @@ class UserService:
             logger.error(f"Error checking project access: {e}")
             return False
 
-    def get_accessible_project_ids(self, user_id: int, role: str) -> list[int]:
+    async def get_accessible_project_ids(self, user_id: int, role: str) -> list[int]:
         """
         获取用户可访问的项目 ID 列表
         Get accessible project IDs for user
@@ -398,7 +398,7 @@ class UserService:
             List[int]: 可访问的项目 ID 列表
         """
         try:
-            return self.db.get_accessible_project_ids(user_id, role)
+            return await self.db.get_accessible_project_ids(user_id, role)
         except Exception as e:
             logger.error(f"Error getting accessible project IDs: {e}")
             return []

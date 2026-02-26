@@ -182,7 +182,7 @@ class ProjectService:
             developers=list(developers),
         )
 
-    def get_project_detail(self, project_id: int) -> dict | None:
+    async def get_project_detail(self, project_id: int) -> dict | None:
         """
         获取项目详情
         Get project detail
@@ -194,7 +194,7 @@ class ProjectService:
             dict: 项目详情字典，不存在返回 None
         """
         try:
-            project = self.db.get_project(project_id)
+            project = await self.db.get_project(project_id)
             if project:
                 return project.to_dict()
             return None

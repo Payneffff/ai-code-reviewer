@@ -81,7 +81,7 @@ def filter_projects_by_permission(func):
         user_id = current_user.get("user_id", 0)
 
         # 获取用户可访问的项目 ID 列表
-        accessible_project_ids = user_service.get_accessible_project_ids(
+        accessible_project_ids = await user_service.get_accessible_project_ids(
             user_id=user_id, role=current_user.get("role", "user")
         )
 
@@ -109,4 +109,4 @@ async def get_accessible_projects_filter(current_user: dict) -> list[int] | None
     user_service = get_user_service()
     user_id = current_user.get("user_id", 0)
 
-    return user_service.get_accessible_project_ids(user_id=user_id, role=current_user.get("role", "user"))
+    return await user_service.get_accessible_project_ids(user_id=user_id, role=current_user.get("role", "user"))

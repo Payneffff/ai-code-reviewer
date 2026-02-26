@@ -3,6 +3,7 @@
 """
 
 import asyncio
+import functools
 import json
 from typing import Any
 
@@ -291,7 +292,7 @@ async def chat_review_stream(
             """生成 SSE 流式响应"""
             try:
                 # 构建上下文（包含历史消息）
-                context = service.build_context(session_id, project_id, max_messages=10)
+                context = await service.build_context(session_id, project_id, max_messages=10)
 
                 # 添加当前用户消息
                 context.append({"role": "user", "content": message})
@@ -377,9 +378,7 @@ async def chat_review_stream(
                     # 【LLM 调用】在线程池中执行流式生成（使用上一次工具调用结果）
                     chunks, llm_client = await loop.run_in_executor(
                         get_global_executor(),
-                        stream_completions_sync,
-                        context,
-                        tools=None,  # 不传递 tools，让 LLM 自己决定是否调用工具
+                        functools.partial(stream_completions_sync, context, tools=None),
                     )
 
                     # 流式输出结果
@@ -563,12 +562,12 @@ async def update_chat_message(
         from src.database.factory import DatabaseFactory
 
         db = DatabaseFactory.create_database()
-        message = db.get_message_by_id(message_id)
+        message = await db.get_message_by_id(message_id)
 
         if not message:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="消息不存在")
 
-        session = db.get_chat_session(message["session_id"])
+        session = await db.get_chat_session(message["session_id"])
         if not session or session["user_id"] != current_user.get("username"):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="无权限编辑此消息")
 
@@ -622,12 +621,12 @@ async def delete_chat_message(message_id: int, current_user: dict[str, Any] = De
         from src.database.factory import DatabaseFactory
 
         db = DatabaseFactory.create_database()
-        message = db.get_message_by_id(message_id)
+        message = await db.get_message_by_id(message_id)
 
         if not message:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="消息不存在")
 
-        session = db.get_chat_session(message["session_id"])
+        session = await db.get_chat_session(message["session_id"])
         if not session or session["user_id"] != current_user.get("username"):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="无权限删除此消息")
 

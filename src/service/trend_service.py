@@ -116,11 +116,11 @@ class TrendService:
             end_time = int(datetime.now(timezone.utc).timestamp())
             start_time = int((datetime.now(timezone.utc) - timedelta(days=days)).timestamp())
 
-            mr_df, mr_total = self.review_service.get_mr_review_logs(
+            mr_df, mr_total = await self.review_service.get_mr_review_logs(
                 updated_at_gte=start_time, updated_at_lte=end_time, limit=TREND_UNLIMITED, offset=0
             )
 
-            push_df, push_total = self.review_service.get_push_review_logs(
+            push_df, push_total = await self.review_service.get_push_review_logs(
                 updated_at_gte=start_time, updated_at_lte=end_time, limit=TREND_UNLIMITED, offset=0
             )
 
@@ -364,7 +364,7 @@ class TrendService:
             end_time = int(datetime.now(timezone.utc).timestamp())
             start_time = int((datetime.now(timezone.utc) - timedelta(days=days)).timestamp())
 
-            mr_df, mr_total = self.review_service.get_mr_review_logs(
+            mr_df, mr_total = await self.review_service.get_mr_review_logs(
                 project_names=project_names,
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
@@ -372,7 +372,7 @@ class TrendService:
                 offset=0,
             )
 
-            push_df, push_total = self.review_service.get_push_review_logs(
+            push_df, push_total = await self.review_service.get_push_review_logs(
                 project_names=project_names,
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
@@ -462,7 +462,7 @@ class TrendService:
             end_time = int(datetime.now(timezone.utc).timestamp())
             start_time = int((datetime.now(timezone.utc) - timedelta(days=days)).timestamp())
 
-            mr_df, _ = self.review_service.get_mr_review_logs(
+            mr_df, _ = await self.review_service.get_mr_review_logs(
                 project_names=[project_name],
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
@@ -553,7 +553,7 @@ class TrendService:
             end_time = int(datetime.now(timezone.utc).timestamp())
             start_time = int((datetime.now(timezone.utc) - timedelta(days=days)).timestamp())
 
-            mr_df, _ = self.review_service.get_mr_review_logs(
+            mr_df, _ = await self.review_service.get_mr_review_logs(
                 authors=[author], updated_at_gte=start_time, updated_at_lte=end_time, limit=TREND_UNLIMITED, offset=0
             )
 

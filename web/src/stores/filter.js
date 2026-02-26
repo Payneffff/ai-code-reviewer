@@ -13,7 +13,7 @@ export const useFilterStore = defineStore('filter', {
   }),
 
   getters: {
-    queryParams: (state) => {
+    queryParams: state => {
       return {
         type: state.reviewType,
         updated_at_gte: state.dateRange?.[0] ? Math.floor(state.dateRange[0] / 1000) : null,

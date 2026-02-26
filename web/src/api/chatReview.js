@@ -112,16 +112,18 @@ export function getHistory(projectId, sessionId, limit = 50, offset = 0) {
     return Promise.resolve(cached.data)
   }
 
-  return api.get(`/projects/${projectId}/chat/history/${sessionId}`, {
-    params: { limit, offset }
-  }).then(data => {
-    cache.set(cacheKey, {
-      data,
-      timestamp: Date.now()
+  return api
+    .get(`/projects/${projectId}/chat/history/${sessionId}`, {
+      params: { limit, offset }
     })
-    cleanExpiredCache()
-    return data
-  })
+    .then(data => {
+      cache.set(cacheKey, {
+        data,
+        timestamp: Date.now()
+      })
+      cleanExpiredCache()
+      return data
+    })
 }
 
 /**
@@ -146,7 +148,7 @@ export function chatStream(projectId, data, { onChunk, onDone, onError }) {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`
+      Authorization: `Bearer ${token}`
     },
     body: JSON.stringify(data),
     signal: controller.signal

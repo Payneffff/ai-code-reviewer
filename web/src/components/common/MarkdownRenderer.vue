@@ -1,8 +1,5 @@
 <template>
-  <div
-    class="markdown-renderer"
-    v-html="renderedContent"
-  />
+  <div class="markdown-renderer" v-html="renderedContent" />
 </template>
 
 <script setup>
@@ -30,7 +27,7 @@ const md = new MarkdownIt({
   html: true, // 启用 HTML 标签
   linkify: true, // 自动转换 URL 为链接
   typographer: true, // 启用排版优化
-  highlight (str, lang) {
+  highlight(str, lang) {
     if (lang && hljs.getLanguage(lang)) {
       try {
         return `<pre class="hljs"><code>${hljs.highlight(str, { language: lang, ignoreIllegals: true }).value}</code></pre>`
@@ -110,7 +107,7 @@ const renderedContent = computed(() => {
 }
 
 .markdown-renderer :deep(code) {
-  font-family: "Consolas", "Monaco", "Courier New", monospace;
+  font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
   font-size: 13px;
   background-color: #f4f4f5;
   padding: 2px 6px;

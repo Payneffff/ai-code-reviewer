@@ -5,10 +5,7 @@
     </div>
 
     <!-- 筛选器 -->
-    <n-card
-      :bordered="false"
-      size="small"
-    >
+    <n-card :bordered="false" size="small">
       <n-space :size="12">
         <n-select
           v-model:value="filters.reportType"
@@ -25,28 +22,15 @@
           style="width: 280px"
           @update:value="handleDateChange"
         />
-        <n-button @click="resetFilters">
-          重置
-        </n-button>
-        <n-button
-          type="primary"
-          @click="showGenerateModal = true"
-        >
-          生成报告
-        </n-button>
+        <n-button @click="resetFilters"> 重置 </n-button>
+        <n-button type="primary" @click="showGenerateModal = true"> 生成报告 </n-button>
       </n-space>
     </n-card>
 
     <!-- 报告列表 -->
-    <n-card
-      :bordered="false"
-      size="small"
-    >
+    <n-card :bordered="false" size="small">
       <n-spin :show="loading">
-        <div
-          v-if="reports.length > 0"
-          class="report-list"
-        >
+        <div v-if="reports.length > 0" class="report-list">
           <div
             v-for="report in reports"
             :key="report.id"
@@ -55,56 +39,30 @@
           >
             <div class="report-header">
               <div class="report-title">
-                <span
-                  class="report-type-badge"
-                  :class="`type-${report.report_type}`"
-                >
+                <span class="report-type-badge" :class="`type-${report.report_type}`">
                   {{ getTypeLabel(report.report_type) }}
                 </span>
                 <span class="report-name">{{ report.report_title }}</span>
               </div>
               <div class="report-actions">
-                <n-button
-                  size="small"
-                  @click.stop="viewReport(report.id)"
-                >
-                  查看
-                </n-button>
-                <n-button
-                  size="small"
-                  @click.stop="downloadReport(report.id)"
-                >
-                  下载
-                </n-button>
+                <n-button size="small" @click.stop="viewReport(report.id)"> 查看 </n-button>
+                <n-button size="small" @click.stop="downloadReport(report.id)"> 下载 </n-button>
               </div>
             </div>
             <div class="report-meta">
               <span>生成时间: {{ formatTimestamp(report.generated_at) }}</span>
-              <span v-if="report.summary">
-                • MR: {{ report.summary.mr_count || 0 }} 个
-              </span>
-              <span v-if="report.summary">
-                • Push: {{ report.summary.push_count || 0 }} 次
-              </span>
-              <span v-if="report.summary">
-                • 问题: {{ report.summary.issues_count || 0 }} 个
-              </span>
+              <span v-if="report.summary"> • MR: {{ report.summary.mr_count || 0 }} 个 </span>
+              <span v-if="report.summary"> • Push: {{ report.summary.push_count || 0 }} 次 </span>
+              <span v-if="report.summary"> • 问题: {{ report.summary.issues_count || 0 }} 个 </span>
             </div>
           </div>
         </div>
-        <n-empty
-          v-if="!loading && reports.length === 0"
-          description="暂无报告数据"
-        />
+        <n-empty v-if="!loading && reports.length === 0" description="暂无报告数据" />
       </n-spin>
     </n-card>
 
     <!-- 分页 -->
-    <n-card
-      v-if="total > 0"
-      :bordered="false"
-      size="small"
-    >
+    <n-card v-if="total > 0" :bordered="false" size="small">
       <n-pagination
         v-model:page="pagination.page"
         v-model:page-size="pagination.pageSize"
@@ -117,36 +75,21 @@
     </n-card>
 
     <!-- 生成报告对话框 -->
-    <n-modal
-      v-model:show="showGenerateModal"
-      preset="dialog"
-      title="生成报告"
-    >
+    <n-modal v-model:show="showGenerateModal" preset="dialog" title="生成报告">
       <n-space vertical>
         <n-select
           v-model:value="generateForm.reportType"
           placeholder="选择报告类型"
           :options="generateTypeOptions"
         />
-        <n-alert
-          type="info"
-          title="提示"
-        >
+        <n-alert type="info" title="提示">
           点击确定后，系统将根据指定的时间范围和数据来源生成报告。
         </n-alert>
       </n-space>
       <template #action>
         <n-space>
-          <n-button @click="showGenerateModal = false">
-            取消
-          </n-button>
-          <n-button
-            type="primary"
-            :loading="generating"
-            @click="handleGenerate"
-          >
-            生成
-          </n-button>
+          <n-button @click="showGenerateModal = false"> 取消 </n-button>
+          <n-button type="primary" :loading="generating" @click="handleGenerate"> 生成 </n-button>
         </n-space>
       </template>
     </n-modal>
@@ -201,10 +144,10 @@ const reportTypeOptions = [
 const generateTypeOptions = REPORT_TYPE_OPTIONS.filter(opt => opt.value !== null)
 
 // 获取报告类型标签
-const getTypeLabel = (type) => getReportTypeLabel(type)
+const getTypeLabel = type => getReportTypeLabel(type)
 
 // 日期范围变化处理
-const handleDateChange = (value) => {
+const handleDateChange = value => {
   if (value && value.length === 2) {
     filters.value.startDate = formatTimestamp(value[0], 'date')
     filters.value.endDate = formatTimestamp(value[1], 'date')
@@ -258,12 +201,12 @@ const fetchReports = async () => {
 }
 
 // 查看报告详情
-const viewReport = (reportId) => {
+const viewReport = reportId => {
   router.push({ name: 'ReportDetail', params: { id: reportId } })
 }
 
 // 下载报告
-const downloadReport = async (reportId) => {
+const downloadReport = async reportId => {
   try {
     const blob = await reportsApi.downloadReport(reportId)
 

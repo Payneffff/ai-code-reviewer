@@ -2,10 +2,7 @@
   <div class="file-review">
     <div class="page-header">
       <div class="header-left">
-        <n-button
-          text
-          @click="goBack"
-        >
+        <n-button text @click="goBack">
           <template #icon>
             <n-icon><ArrowBack /></n-icon>
           </template>
@@ -14,15 +11,8 @@
         <span class="title">文件审查 - {{ project?.name }}</span>
       </div>
       <n-space>
-        <n-button @click="goToHistory">
-          历史
-        </n-button>
-        <n-button
-          :disabled="chatMessages.length === 0"
-          @click="exportResults"
-        >
-          导出
-        </n-button>
+        <n-button @click="goToHistory"> 历史 </n-button>
+        <n-button :disabled="chatMessages.length === 0" @click="exportResults"> 导出 </n-button>
       </n-space>
     </div>
 
@@ -32,11 +22,7 @@
           <template #header>
             <div class="card-header">
               <span>选择文件</span>
-              <n-tag
-                v-if="selectedFiles.length > 0"
-                type="info"
-                size="small"
-              >
+              <n-tag v-if="selectedFiles.length > 0" type="info" size="small">
                 {{ selectedFiles.length }}/5
               </n-tag>
             </div>
@@ -87,17 +73,10 @@
             >
               开始审查 ({{ selectedFiles.length }})
             </n-button>
-            <n-button
-              v-if="reviewing"
-              type="error"
-              @click="handleCancelReview"
-            >
+            <n-button v-if="reviewing" type="error" @click="handleCancelReview">
               取消审查
             </n-button>
-            <n-button
-              :disabled="selectedFiles.length === 0 || reviewing"
-              @click="clearSelection"
-            >
+            <n-button :disabled="selectedFiles.length === 0 || reviewing" @click="clearSelection">
               清空
             </n-button>
           </div>
@@ -113,7 +92,9 @@
                 <!-- 队列状态 -->
                 <n-tag
                   v-if="queueStatus.active_count > 0"
-                  :type="queueStatus.active_count >= queueStatus.max_concurrent ? 'error' : 'warning'"
+                  :type="
+                    queueStatus.active_count >= queueStatus.max_concurrent ? 'error' : 'warning'
+                  "
                   size="small"
                   style="margin-left: 12px"
                 >
@@ -123,20 +104,9 @@
                   </span>
                 </n-tag>
               </div>
-              <n-space
-                v-if="chatMessages.length > 0 || errorMessages.length > 0"
-              >
-                <n-tag
-                  type="success"
-                  size="small"
-                >
-                  {{ chatMessages.length }} 成功
-                </n-tag>
-                <n-tag
-                  v-if="errorMessages.length > 0"
-                  type="error"
-                  size="small"
-                >
+              <n-space v-if="chatMessages.length > 0 || errorMessages.length > 0">
+                <n-tag type="success" size="small"> {{ chatMessages.length }} 成功 </n-tag>
+                <n-tag v-if="errorMessages.length > 0" type="error" size="small">
                   {{ errorMessages.length }} 失败
                 </n-tag>
               </n-space>
@@ -145,36 +115,21 @@
 
           <div class="result-list">
             <div
-              v-if="
-                chatMessages.length === 0 &&
-                  errorMessages.length === 0 &&
-                  !reviewing
-              "
+              v-if="chatMessages.length === 0 && errorMessages.length === 0 && !reviewing"
               class="empty"
             >
               <n-empty description="选择文件后开始审查" />
             </div>
 
-            <div
-              v-for="(msg, index) in chatMessages"
-              :key="index"
-              class="result-item success"
-            >
+            <div v-for="(msg, index) in chatMessages" :key="index" class="result-item success">
               <div class="result-header">
                 <span class="file-name">{{ getFileName(msg.file_path) }}</span>
                 <n-space>
-                  <n-tag
-                    v-if="getFileTiming(msg.file_path)"
-                    size="small"
-                    type="info"
-                  >
+                  <n-tag v-if="getFileTiming(msg.file_path)" size="small" type="info">
                     {{ formatDuration(getFileTiming(msg.file_path)) }}
                   </n-tag>
-                  <n-tag
-                    :type="getScoreType(msg.score)"
-                    size="small"
-                  >
-                    {{ msg.score?.toFixed(1) || "-" }}分
+                  <n-tag :type="getScoreType(msg.score)" size="small">
+                    {{ msg.score?.toFixed(1) || '-' }}分
                   </n-tag>
                 </n-space>
               </div>
@@ -190,22 +145,14 @@
             >
               <div class="result-header">
                 <span class="file-name">{{ getFileName(msg.file_path) }}</span>
-                <n-tag
-                  type="error"
-                  size="small"
-                >
-                  失败
-                </n-tag>
+                <n-tag type="error" size="small"> 失败 </n-tag>
               </div>
               <div class="result-content error-text">
                 {{ msg.error }}
               </div>
             </div>
 
-            <div
-              v-if="reviewing"
-              class="result-item loading"
-            >
+            <div v-if="reviewing" class="result-item loading">
               <div class="loading-content">
                 <div class="loading-header">
                   <n-spin size="small" />
@@ -223,22 +170,14 @@
                   :status="retryStatus.isRetrying ? 'warning' : 'default'"
                   style="margin-top: 8px"
                 />
-                <div
-                  v-if="reviewProgress.currentFile"
-                  class="current-file"
-                >
+                <div v-if="reviewProgress.currentFile" class="current-file">
                   正在审查: {{ getFileName(reviewProgress.currentFile) }}
                 </div>
-                <div
-                  v-if="retryStatus.isRetrying"
-                  class="retry-info"
-                >
-                  <n-alert
-                    type="warning"
-                    :show-icon="false"
-                    size="small"
-                  >
-                    网络中断，正在重试连接 ({{ retryStatus.retryCount }}/{{ retryStatus.maxRetries }})
+                <div v-if="retryStatus.isRetrying" class="retry-info">
+                  <n-alert type="warning" :show-icon="false" size="small">
+                    网络中断，正在重试连接 ({{ retryStatus.retryCount }}/{{
+                      retryStatus.maxRetries
+                    }})
                   </n-alert>
                 </div>
               </div>
@@ -308,9 +247,7 @@ const queueStatus = ref({
 })
 let queuePollingTimer = null
 
-const branchOptions = computed(() =>
-  branches.value.map((b) => ({ label: b.name, value: b.name }))
-)
+const branchOptions = computed(() => branches.value.map(b => ({ label: b.name, value: b.name })))
 
 const treeNodeProps = ({ option }) => ({
   class: option.type === 'blob' ? 'tree-node-file' : 'tree-node-dir'
@@ -323,7 +260,7 @@ const renderTreeLabel = ({ option }) => {
   ])
 }
 
-const getFileName = (path) => (path ? path.split('/').pop() : '')
+const getFileName = path => (path ? path.split('/').pop() : '')
 
 const loadBranches = async () => {
   branchesLoading.value = true
@@ -338,8 +275,7 @@ const loadBranches = async () => {
       branchCache.value[cacheKey] = branches.value
     }
     if (!project.value) project.value = projectStore.currentProject
-    selectedBranch.value =
-      project.value?.default_branch || branches.value[0]?.name
+    selectedBranch.value = project.value?.default_branch || branches.value[0]?.name
     if (selectedBranch.value) await loadRootFileTree()
   } catch (error) {
     message.error('加载分支失败')
@@ -348,7 +284,7 @@ const loadBranches = async () => {
   }
 }
 
-const handleLoad = async (node) => {
+const handleLoad = async node => {
   if (!node.isLeaf) {
     try {
       const pid = parseInt(route.params.id)
@@ -362,7 +298,7 @@ const handleLoad = async (node) => {
         items = resp.data.file_tree || []
         fileTreeCache.value[cacheKey] = items
       }
-      node.children = items.map((i) => ({
+      node.children = items.map(i => ({
         ...i,
         key: i.path,
         label: i.name,
@@ -388,7 +324,7 @@ const loadRootFileTree = async () => {
       items = resp.data.file_tree || []
       fileTreeCache.value[cacheKey] = items
     }
-    fileTreeData.value = items.map((i) => ({
+    fileTreeData.value = items.map(i => ({
       ...i,
       key: i.path,
       label: i.name,
@@ -409,9 +345,9 @@ const onBranchChange = async () => {
   await loadRootFileTree()
 }
 
-const handleCheck = (keys) => {
+const handleCheck = keys => {
   checkedKeys.value = keys
-  selectedFiles.value = keys.filter((key) => {
+  selectedFiles.value = keys.filter(key => {
     const node = findNode(fileTreeData.value, key)
     return node && node.type === 'blob'
   })
@@ -488,14 +424,14 @@ const checkAndRestoreSession = () => {
 }
 
 // 格式化耗时
-const formatDuration = (ms) => {
+const formatDuration = ms => {
   if (!ms) return '-'
   if (ms < 1000) return `${ms}ms`
   return `${(ms / 1000).toFixed(1)}s`
 }
 
 // 获取文件耗时
-const getFileTiming = (filePath) => {
+const getFileTiming = filePath => {
   const timing = fileTimings.value.find(t => t.file === filePath)
   return timing?.duration
 }
@@ -545,12 +481,15 @@ const startReview = async () => {
 
   // 保存会话状态到 localStorage（用于会话恢复）
   const sessionKey = `file_review_${route.params.id}`
-  localStorage.setItem(sessionKey, JSON.stringify({
-    selectedFiles: selectedFiles.value,
-    selectedBranch: selectedBranch.value,
-    startTime: reviewStartTime.value,
-    timestamp: Date.now()
-  }))
+  localStorage.setItem(
+    sessionKey,
+    JSON.stringify({
+      selectedFiles: selectedFiles.value,
+      selectedBranch: selectedBranch.value,
+      startTime: reviewStartTime.value,
+      timestamp: Date.now()
+    })
+  )
 
   try {
     const pid = parseInt(route.params.id)
@@ -563,7 +502,7 @@ const startReview = async () => {
         file_paths: selectedFiles.value
       },
       {
-        onStart: (total) => {
+        onStart: total => {
           reviewProgress.value.total = total
           logger.debug(`开始审查 ${total} 个文件`)
         },
@@ -611,9 +550,13 @@ const startReview = async () => {
 
           // 计算总耗时
           const totalDuration = Date.now() - reviewStartTime.value
-          const avgDuration = fileTimings.value.length > 0
-            ? Math.round(fileTimings.value.reduce((sum, t) => sum + (t.duration || 0), 0) / fileTimings.value.length)
-            : 0
+          const avgDuration =
+            fileTimings.value.length > 0
+              ? Math.round(
+                  fileTimings.value.reduce((sum, t) => sum + (t.duration || 0), 0) /
+                    fileTimings.value.length
+                )
+              : 0
 
           message.success(
             `完成：${totalResults} 成功，${totalErrors} 失败（总耗时: ${Math.round(totalDuration / 1000)}s，平均: ${avgDuration}ms/文件）`
@@ -627,7 +570,7 @@ const startReview = async () => {
           }
           message.warning(`网络中断，正在重连... (${retryCount}/${maxRetries})`)
         },
-        onError: (error) => {
+        onError: error => {
           console.error('审查错误:', error)
           message.error(`审查失败: ${error.message}`)
           reviewing.value = false
@@ -880,10 +823,10 @@ onBeforeUnmount(() => {
 }
 
 .icon-folder::before {
-  content: "📁";
+  content: '📁';
 }
 .icon-doc::before {
-  content: "📄";
+  content: '📄';
 }
 
 @media (max-width: 768px) {

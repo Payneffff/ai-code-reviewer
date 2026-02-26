@@ -9,14 +9,14 @@ export const issuesApi = {
   /**
    * 获取问题列表
    */
-  getIssues: (params) => {
+  getIssues: params => {
     return request.get('/issues/', { params })
   },
 
   /**
    * 获取问题详情
    */
-  getIssue: (id) => {
+  getIssue: id => {
     return request.get(`/issues/${id}`)
   },
 
@@ -37,14 +37,14 @@ export const issuesApi = {
   /**
    * 创建误报规则
    */
-  createFalsePositiveRule: (data) => {
+  createFalsePositiveRule: data => {
     return request.post('/issues/rules/false-positive', data)
   },
 
   /**
    * 获取误报规则列表
    */
-  getFalsePositiveRules: (params) => {
+  getFalsePositiveRules: params => {
     return request.get('/issues/rules/false-positive', { params })
   }
 }

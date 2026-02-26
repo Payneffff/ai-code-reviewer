@@ -1,16 +1,10 @@
 <template>
   <n-layout position="absolute">
     <div class="main-layout">
-      <n-layout-header
-        class="app-header"
-        bordered
-      >
+      <n-layout-header class="app-header" bordered>
         <div class="header-content">
           <div class="logo-section">
-            <n-icon
-              :size="24"
-              color="#F97316"
-            >
+            <n-icon :size="24" color="#F97316">
               <CodeSlash />
             </n-icon>
             <span class="app-title">AI Code Review</span>
@@ -24,17 +18,9 @@
           />
 
           <div class="user-section">
-            <n-dropdown
-              trigger="click"
-              :options="userDropdownOptions"
-              @select="handleUserCommand"
-            >
+            <n-dropdown trigger="click" :options="userDropdownOptions" @select="handleUserCommand">
               <div class="user-trigger">
-                <n-avatar
-                  round
-                  :size="28"
-                  style="background: #f97316"
-                >
+                <n-avatar round :size="28" style="background: #f97316">
                   <n-icon><Person /></n-icon>
                 </n-avatar>
               </div>
@@ -45,10 +31,7 @@
 
       <n-layout-content class="app-main">
         <router-view v-slot="{ Component }">
-          <transition
-            name="fade"
-            mode="out-in"
-          >
+          <transition name="fade" mode="out-in">
             <div class="app-content">
               <component :is="Component" />
             </div>
@@ -89,7 +72,7 @@ const activeMenu = ref(route.path)
 
 watch(
   () => route.path,
-  (newPath) => {
+  newPath => {
     activeMenu.value = newPath
   }
 )
@@ -122,8 +105,7 @@ const menuOptions = computed(() => {
       icon: renderIcon(Warning)
     },
     {
-      label: () =>
-        h(RouterLink, { to: '/reports' }, { default: () => '报告中心' }),
+      label: () => h(RouterLink, { to: '/reports' }, { default: () => '报告中心' }),
       key: '/reports',
       icon: renderIcon(Document)
     }
@@ -149,7 +131,7 @@ const userDropdownOptions = computed(() => [
   }
 ])
 
-const handleUserCommand = (key) => {
+const handleUserCommand = key => {
   if (key === 'logout') {
     handleLogout()
   }

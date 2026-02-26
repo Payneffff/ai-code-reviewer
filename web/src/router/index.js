@@ -93,6 +93,12 @@ const routes = [
         meta: { title: '质量仪表盘' }
       },
       {
+        path: 'review-quality-stats',
+        name: 'ReviewQualityStats',
+        component: () => import('@/views/ReviewQualityStats.vue'),
+        meta: { title: '审查质量' }
+      },
+      {
         path: 'reports',
         name: 'Reports',
         component: () => import('@/views/Reports.vue'),
@@ -118,9 +124,7 @@ router.beforeEach((to, _from, next) => {
   const authStore = useAuthStore()
 
   // 设置页面标题
-  document.title = to.meta.title
-    ? `${to.meta.title} - AI Code Reviewer`
-    : 'AI Code Reviewer'
+  document.title = to.meta.title ? `${to.meta.title} - AI Code Reviewer` : 'AI Code Reviewer'
 
   // 不需要认证的页面（登录页）
   if (to.meta.requiresAuth === false) {

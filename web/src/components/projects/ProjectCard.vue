@@ -1,20 +1,8 @@
 <template>
-  <n-card
-    class="project-card"
-    hoverable
-    @click="$emit('click')"
-  >
+  <n-card class="project-card" hoverable @click="$emit('click')">
     <template #header>
-      <n-space
-        align="center"
-        :size="12"
-      >
-        <n-avatar
-          :src="project.avatar_url"
-          :size="48"
-          class="project-avatar"
-          round
-        >
+      <n-space align="center" :size="12">
+        <n-avatar :src="project.avatar_url" :size="48" class="project-avatar" round>
           <n-icon :size="24">
             <FolderOpen />
           </n-icon>
@@ -23,56 +11,37 @@
           <div class="project-name">
             <n-tooltip placement="top">
               <template #trigger>
-                <span>{{ project.name || "未命名项目" }}</span>
+                <span>{{ project.name || '未命名项目' }}</span>
               </template>
-              {{ project.name || "未命名项目" }}
+              {{ project.name || '未命名项目' }}
             </n-tooltip>
           </div>
           <div class="project-namespace">
-            {{ project.namespace || "无命名空间" }}
+            {{ project.namespace || '无命名空间' }}
           </div>
         </div>
       </n-space>
     </template>
 
-    <n-space
-      vertical
-      :size="12"
-      style="width: 100%"
-    >
+    <n-space vertical :size="12" style="width: 100%">
       <div class="project-description">
-        {{ project.description || "暂无描述" }}
+        {{ project.description || '暂无描述' }}
       </div>
 
-      <n-space
-        wrap
-        :size="8"
-      >
-        <n-tag
-          size="small"
-          type="info"
-          :bordered="false"
-        >
+      <n-space wrap :size="8">
+        <n-tag size="small" type="info" :bordered="false">
           <template #icon>
             <n-icon><DocumentText /></n-icon>
           </template>
           审查: {{ project.review_count || 0 }}
         </n-tag>
-        <n-tag
-          size="small"
-          :type="getScoreType(project.average_score)"
-          :bordered="false"
-        >
+        <n-tag size="small" :type="getScoreType(project.average_score)" :bordered="false">
           <template #icon>
             <n-icon><Star /></n-icon>
           </template>
           {{ formatScore(project.average_score) }}
         </n-tag>
-        <n-tag
-          size="small"
-          type="success"
-          :bordered="false"
-        >
+        <n-tag size="small" type="success" :bordered="false">
           <template #icon>
             <n-icon><Person /></n-icon>
           </template>
@@ -80,11 +49,7 @@
         </n-tag>
       </n-space>
 
-      <n-space
-        v-if="project.developers && project.developers.length > 0"
-        wrap
-        :size="6"
-      >
+      <n-space v-if="project.developers && project.developers.length > 0" wrap :size="6">
         <n-tag
           v-for="dev in project.developers.slice(0, 3)"
           :key="dev"
@@ -94,24 +59,13 @@
         >
           {{ dev }}
         </n-tag>
-        <n-tag
-          v-if="project.developers.length > 3"
-          size="small"
-          type="info"
-          :bordered="false"
-        >
+        <n-tag v-if="project.developers.length > 3" size="small" type="info" :bordered="false">
           +{{ project.developers.length - 3 }}
         </n-tag>
       </n-space>
 
-      <div
-        v-if="project.updated_at"
-        class="project-footer"
-      >
-        <n-icon
-          :size="13"
-          color="#909399"
-        >
+      <div v-if="project.updated_at" class="project-footer">
+        <n-icon :size="13" color="#909399">
           <Time />
         </n-icon>
         <span style="font-size: 12px; color: #909399; margin-left: 4px">
@@ -123,13 +77,7 @@
 </template>
 
 <script setup>
-import {
-  FolderOpen,
-  DocumentText,
-  Star,
-  Person,
-  Time
-} from '@vicons/ionicons5'
+import { FolderOpen, DocumentText, Star, Person, Time } from '@vicons/ionicons5'
 import { formatRelativeTime } from '@/utils/format'
 import { formatScore, getScoreType } from '@/utils/common'
 

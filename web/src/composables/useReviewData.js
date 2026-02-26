@@ -22,10 +22,7 @@ export function useReviewData() {
       const params = filterStore.queryParams
 
       // 并行获取数据和统计
-      await Promise.all([
-        reviewStore.fetchLogs(params),
-        reviewStore.fetchStats(params)
-      ])
+      await Promise.all([reviewStore.fetchLogs(params), reviewStore.fetchStats(params)])
 
       if (import.meta.env.MODE === 'development') {
         logger.debug('[ReviewData] Data loaded successfully')

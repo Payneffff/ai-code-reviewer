@@ -8,6 +8,7 @@
 - 质量指标
 """
 
+import asyncio
 from datetime import datetime, timedelta, timezone
 
 from routes.constants import UNLIMITED
@@ -23,7 +24,7 @@ class ReportService:
         """初始化报告服务"""
         self.db = DatabaseFactory.create_database()
 
-    def collect_report_data(self, report_type: str, start_time: int, end_time: int, data_sources: list[str]) -> dict:
+    async def collect_report_data(self, report_type: str, start_time: int, end_time: int, data_sources: list[str]) -> dict:
         """
         收集报告所需的数据
 
@@ -47,24 +48,24 @@ class ReportService:
 
         # 收集 MR/PR 审查数据
         if ReportConfig.DATA_SOURCE_MR in data_sources:
-            data["mr_data"] = self._collect_mr_data(start_time, end_time)
+            data["mr_data"] = await self._collect_mr_data(start_time, end_time)
 
         # 收集 Push 提交数据
         if ReportConfig.DATA_SOURCE_PUSH in data_sources:
-            data["push_data"] = self._collect_push_data(start_time, end_time)
+            data["push_data"] = await self._collect_push_data(start_time, end_time)
 
         # 收集问题统计数据
         if ReportConfig.DATA_SOURCE_ISSUES in data_sources:
-            data["issues_data"] = self._collect_issues_data(start_time, end_time)
+            data["issues_data"] = await self._collect_issues_data(start_time, end_time)
 
         # 收集质量指标数据
         if ReportConfig.DATA_SOURCE_QUALITY in data_sources:
-            data["quality_data"] = self._collect_quality_data(start_time, end_time)
+            data["quality_data"] = await self._collect_quality_data(start_time, end_time)
 
         logger.info("报告数据收集完成")
         return data
 
-    def _collect_mr_data(self, start_time: int, end_time: int) -> dict:
+    async def _collect_mr_data(self, start_time: int, end_time: int) -> dict:
         """
         收集 MR/PR 审查数据
 
@@ -76,7 +77,7 @@ class ReportService:
             Dict: MR 数据统计
         """
         try:
-            df, total = self.db.get_mr_review_logs(
+            df, total = await self.db.get_mr_review_logs(
                 updated_at_gte=start_time,
                 updated_at_lte=end_time,
                 limit=UNLIMITED,  # 获取所有数据
@@ -130,7 +131,7 @@ class ReportService:
                 "total_deletions": 0,
             }
 
-    def _collect_push_data(self, start_time: int, end_time: int) -> dict:
+    async def _collect_push_data(self, start_time: int, end_time: int) -> dict:
         """
         收集 Push 提交数据
 
@@ -142,7 +143,7 @@ class ReportService:
             Dict: Push 数据统计
         """
         try:
-            df, total = self.db.get_push_review_logs(
+            df, total = await self.db.get_push_review_logs(
                 updated_at_gte=start_time, updated_at_lte=end_time, limit=UNLIMITED
             )
 
@@ -173,7 +174,7 @@ class ReportService:
             logger.error(f"收集 Push 数据失败: {e}")
             return {"total_count": 0, "by_author": {}, "by_project": {}, "total_additions": 0, "total_deletions": 0}
 
-    def _collect_issues_data(self, start_time: int, end_time: int) -> dict:
+    async def _collect_issues_data(self, start_time: int, end_time: int) -> dict:
         """
         收集问题统计数据
 
@@ -185,7 +186,7 @@ class ReportService:
             Dict: 问题统计
         """
         try:
-            df, total = self.db.get_review_issues(limit=UNLIMITED)
+            df, total = await self.db.get_review_issues(limit=UNLIMITED)
 
             if df.empty:
                 return {"total_count": 0, "by_type": {}, "by_severity": {}, "false_positive_count": 0}
@@ -209,7 +210,7 @@ class ReportService:
             logger.error(f"收集问题数据失败: {e}")
             return {"total_count": 0, "by_type": {}, "by_severity": {}, "false_positive_count": 0}
 
-    def _collect_quality_data(self, start_time: int, end_time: int) -> dict:
+    async def _collect_quality_data(self, start_time: int, end_time: int) -> dict:
         """
         收集质量指标数据
 
@@ -222,9 +223,9 @@ class ReportService:
         """
         try:
             # 合并 MR 和 Push 数据来计算质量指标
-            mr_df, _ = self.db.get_mr_review_logs(updated_at_gte=start_time, updated_at_lte=end_time, limit=UNLIMITED)
+            mr_df, _ = await self.db.get_mr_review_logs(updated_at_gte=start_time, updated_at_lte=end_time, limit=UNLIMITED)
 
-            push_df, _ = self.db.get_push_review_logs(
+            push_df, _ = await self.db.get_push_review_logs(
                 updated_at_gte=start_time, updated_at_lte=end_time, limit=UNLIMITED
             )
 

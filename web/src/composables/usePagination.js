@@ -36,11 +36,7 @@
 import { ref } from 'vue'
 
 export function usePagination(loadData, options = {}) {
-  const {
-    defaultPage = 1,
-    defaultPageSize = 10,
-    pageSizes = [10, 20, 50, 100]
-  } = options
+  const { defaultPage = 1, defaultPageSize = 10, pageSizes = [10, 20, 50, 100] } = options
 
   const pagination = ref({
     page: defaultPage,
@@ -54,7 +50,7 @@ export function usePagination(loadData, options = {}) {
    * 处理页码变化
    * @param {number} page - 新的页码
    */
-  const handlePageChange = (page) => {
+  const handlePageChange = page => {
     pagination.value.page = page
     if (typeof loadData === 'function') {
       loadData()
@@ -65,7 +61,7 @@ export function usePagination(loadData, options = {}) {
    * 处理每页大小变化
    * @param {number} pageSize - 新的每页大小
    */
-  const handlePageSizeChange = (pageSize) => {
+  const handlePageSizeChange = pageSize => {
     pagination.value.pageSize = pageSize
     pagination.value.page = 1 // 重置到第一页
     if (typeof loadData === 'function') {
@@ -77,7 +73,7 @@ export function usePagination(loadData, options = {}) {
    * 更新分页总数
    * @param {number} total - 总记录数
    */
-  const updateTotal = (total) => {
+  const updateTotal = total => {
     pagination.value.total = total
     pagination.value.pageCount = Math.ceil(total / pagination.value.pageSize)
   }

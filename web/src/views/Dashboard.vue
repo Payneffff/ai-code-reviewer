@@ -57,53 +57,38 @@
       </div>
 
       <!-- 最新日报卡片 -->
-      <n-card
-        v-if="latestReport"
-        :bordered="false"
-        size="small"
-        class="report-card"
-      >
+      <n-card v-if="latestReport" :bordered="false" size="small" class="report-card">
         <template #header>
           <div class="card-header">
             <span>📊 最新日报</span>
-            <n-button text type="primary" @click="goToReports">
-              查看全部
-            </n-button>
+            <n-button text type="primary" @click="goToReports"> 查看全部 </n-button>
           </div>
         </template>
 
         <div v-if="latestReport.exists" class="latest-report">
           <div class="report-title">
-<n-button text type="primary" size="small" @click="viewReportDetail">
-             <span>{{ latestReport.report_title }}</span>
-          </n-button>
+            <n-button text type="primary" size="small" @click="viewReportDetail">
+              <span>{{ latestReport.report_title }}</span>
+            </n-button>
           </div>
           <div class="report-meta">
-            <span
-              >生成时间: {{ formatTimestamp(latestReport.generated_at, 'datetime') }}</span
-            >
+            <span>生成时间: {{ formatTimestamp(latestReport.generated_at, 'datetime') }}</span>
           </div>
           <div class="report-stats">
             <div class="stat-item">
-              <span class="value">{{
-                latestReport.summary?.mr_count || 0
-              }}</span>
+              <span class="value">{{ latestReport.summary?.mr_count || 0 }}</span>
               <span class="label">个 MR</span>
             </div>
             <div class="stat-item">
-              <span class="value">{{
-                latestReport.summary?.push_count || 0
-              }}</span>
+              <span class="value">{{ latestReport.summary?.push_count || 0 }}</span>
               <span class="label">次提交</span>
             </div>
             <div class="stat-item">
-              <span class="value">{{
-                latestReport.summary?.issues_count || 0
-              }}</span>
+              <span class="value">{{ latestReport.summary?.issues_count || 0 }}</span>
               <span class="label">个问题</span>
             </div>
           </div>
-</div>
+        </div>
 
         <n-empty v-else description="暂无日报数据" size="small" />
       </n-card>
@@ -130,10 +115,7 @@
           <div v-if="!loading && projects.length > 0">
             <n-grid :cols="3" :x-gap="16" :y-gap="16" responsive="screen">
               <n-grid-item v-for="project in projects" :key="project.id">
-                <ProjectCard
-                  :project="project"
-                  @click="goToProject(project.id)"
-                />
+                <ProjectCard :project="project" @click="goToProject(project.id)" />
               </n-grid-item>
             </n-grid>
 
@@ -148,10 +130,7 @@
             </div>
           </div>
 
-          <n-empty
-            v-if="!loading && projects.length === 0"
-            description="暂无项目"
-          />
+          <n-empty v-if="!loading && projects.length === 0" description="暂无项目" />
         </n-spin>
       </n-card>
     </n-space>
@@ -238,18 +217,18 @@ const handleSearch = () => {
   }, 300)
 }
 
-const handlePageChange = (page) => {
+const handlePageChange = page => {
   pagination.value.page = page
   loadProjects()
 }
 
-const handlePageSizeChange = (pageSize) => {
+const handlePageSizeChange = pageSize => {
   pagination.value.pageSize = pageSize
   pagination.value.page = 1
   loadProjects()
 }
 
-const goToProject = (projectId) => {
+const goToProject = projectId => {
   router.push(`/project/${projectId}`)
 }
 

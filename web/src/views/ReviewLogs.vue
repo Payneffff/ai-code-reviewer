@@ -127,7 +127,7 @@ const filters = ref({
   author: null,
   project: null,
   // Phase 1: 添加日期范围筛选
-  dateRange: null,
+  dateRange: null
 })
 
 // Phase 1: 日期预设
@@ -135,7 +135,7 @@ const datePresets = ref([
   { key: 'today', label: '今天', start_date: new Date(), end_date: new Date() },
   { key: 'week', label: '本周', start_date: getWeekStart(), end_date: new Date() },
   { key: 'month', label: '本月', start_date: getMonthStart(), end_date: new Date() },
-  { key: 'quarter', label: '本季度', start_date: getQuarterStart(), end_date: new Date() },
+  { key: 'quarter', label: '本季度', start_date: getQuarterStart(), end_date: new Date() }
 ])
 
 const activeDatePreset = ref(null)
@@ -314,13 +314,13 @@ const resetFilters = () => {
 }
 
 // Phase 1: 日期预设处理
-const applyDatePreset = (preset) => {
+const applyDatePreset = preset => {
   activeDatePreset.value = preset.key
   dateRange.value = { start: preset.start_date, end: preset.end_date }
   fetchLogs()
 }
 
-const handleDateChange = (value) => {
+const handleDateChange = value => {
   if (!value || value.length === 0) {
     filters.value.dateRange = null
   } else {

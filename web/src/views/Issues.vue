@@ -7,10 +7,7 @@ Phase 1 - 智能问题分类和分级
     <n-card :bordered="false">
       <template #header>
         <div class="page-header">
-          <n-icon
-            :size="24"
-            color="#F97316"
-          >
+          <n-icon :size="24" color="#F97316">
             <WarningOutline />
           </n-icon>
           <h2>问题列表</h2>

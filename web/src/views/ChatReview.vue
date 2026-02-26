@@ -49,7 +49,11 @@
 
         <!-- 搜索结果 -->
         <div v-if="searchResults.length > 0" class="search-results">
-          <div v-for="(msg, index) in searchResults" :key="'search-' + index" class="search-result-item">
+          <div
+            v-for="(msg, index) in searchResults"
+            :key="'search-' + index"
+            class="search-result-item"
+          >
             <div class="msg-content">
               <div class="msg-header">
                 <span class="role">{{ msg.role === 'assistant' ? 'AI' : '我' }}</span>
@@ -91,9 +95,7 @@
           </div>
 
           <!-- 加载更多提示 -->
-          <div v-if="loadingMore" class="loading-more">
-            <n-spin size="small" /> 加载更多...
-          </div>
+          <div v-if="loadingMore" class="loading-more"><n-spin size="small" /> 加载更多...</div>
         </div>
       </div>
 
@@ -108,14 +110,24 @@
         />
         <div class="input-actions">
           <span class="hint">{{ userInput.length }} 字符</span>
-          <n-button type="primary" :loading="streaming" :disabled="!userInput.trim()" @click="sendMessage">
+          <n-button
+            type="primary"
+            :loading="streaming"
+            :disabled="!userInput.trim()"
+            @click="sendMessage"
+          >
             发送
           </n-button>
         </div>
       </div>
     </div>
 
-    <n-drawer v-model:show="sessionDialogVisible" placement="right" :width="500" class="session-drawer">
+    <n-drawer
+      v-model:show="sessionDialogVisible"
+      placement="right"
+      :width="500"
+      class="session-drawer"
+    >
       <n-drawer-content title="历史会话" :native-scrollbar="false" :closable="true">
         <!-- 标签过滤 -->
         <div v-if="allTags.length > 0" class="tag-filter">
@@ -160,7 +172,9 @@
                   </n-space>
                 </div>
                 <n-space>
-                  <n-button size="small" text type="primary" @click="loadSession(session)">加载</n-button>
+                  <n-button size="small" text type="primary" @click="loadSession(session)"
+                    >加载</n-button
+                  >
                   <n-button size="small" text @click="openTagDialog(session)">标签</n-button>
                 </n-space>
               </div>
@@ -176,12 +190,7 @@
         <div class="current-tags">
           <span class="label">当前标签：</span>
           <n-space>
-            <n-tag
-              v-for="tag in selectedTags"
-              :key="tag"
-              closable
-              @close="removeTag(tag)"
-            >
+            <n-tag v-for="tag in selectedTags" :key="tag" closable @close="removeTag(tag)">
               {{ tag }}
             </n-tag>
           </n-space>
@@ -210,7 +219,13 @@
               size="small"
               checkable
               :checked="selectedTags.includes(tag)"
-              @update:checked="(checked) => { if (checked) { selectedTags.push(tag) } }"
+              @update:checked="
+                checked => {
+                  if (checked) {
+                    selectedTags.push(tag)
+                  }
+                }
+              "
             >
               {{ tag }}
             </n-tag>
@@ -235,7 +250,13 @@ import { useMessage, useDialog } from 'naive-ui'
 import { ArrowBack, Search, Close } from '@vicons/ionicons5'
 import { projectApi } from '@/api/projects'
 import { fileReviewApi } from '@/api/fileReview'
-import { chatReviewApi, getLatestSession, searchMessages, updateSessionTags, getAllTags } from '@/api/chatReview'
+import {
+  chatReviewApi,
+  getLatestSession,
+  searchMessages,
+  updateSessionTags,
+  getAllTags
+} from '@/api/chatReview'
 import MarkdownRenderer from '@/components/common/MarkdownRenderer.vue'
 import { formatTimestamp } from '@/utils/format'
 
@@ -274,7 +295,7 @@ const pageSize = 50
 
 // 分支选项
 const branchOptions = computed(() => {
-  return branches.value.map((branch) => ({
+  return branches.value.map(branch => ({
     label: branch.name,
     value: branch.name
   }))
@@ -333,7 +354,7 @@ const createSession = async () => {
   }
 }
 
-const loadSession = async (session) => {
+const loadSession = async session => {
   try {
     // 重置分页状态
     currentOffset.value = 0
@@ -382,7 +403,7 @@ const sendMessage = async () => {
       projectId,
       { session_id: currentSessionId.value, message: msg },
       {
-        onChunk: (chunk) => {
+        onChunk: chunk => {
           if (thinkingMessage.isThinking) {
             const index = messages.value.indexOf(thinkingMessage)
             if (index !== -1) {
@@ -408,7 +429,7 @@ const sendMessage = async () => {
           streamingMessage.value = ''
           loadSessions()
         },
-        onError: (error) => {
+        onError: error => {
           if (thinkingMessage.isThinking) {
             const index = messages.value.indexOf(thinkingMessage)
             if (index !== -1) {
@@ -438,7 +459,8 @@ const startNewChat = async () => {
   messages.value = []
   messages.value.push({
     role: 'assistant',
-    content: '👋 你好！我是你的代码审查助手。\n\n我可以帮助你：\n- 🔍 审查代码质量和潜在问题\n- 💡 提供优化建议和最佳实践\n- 📖 解释代码逻辑和设计模式\n- 🐛 帮助定位和修复 Bug\n\n请告诉我你的需求，或者直接粘贴代码开始审查！'
+    content:
+      '👋 你好！我是你的代码审查助手。\n\n我可以帮助你：\n- 🔍 审查代码质量和潜在问题\n- 💡 提供优化建议和最佳实践\n- 📖 解释代码逻辑和设计模式\n- 🐛 帮助定位和修复 Bug\n\n请告诉我你的需求，或者直接粘贴代码开始审查！'
   })
   message.success('新对话已创建')
 }
@@ -458,7 +480,7 @@ const onBranchChange = async () => {
       await startNewChat()
     },
     onNegativeClick: () => {
-      const oldSession = sessions.value.find((s) => s.session_id === currentSessionId.value)
+      const oldSession = sessions.value.find(s => s.session_id === currentSessionId.value)
       if (oldSession) {
         selectedBranch.value = oldSession.branch
       }
@@ -467,7 +489,7 @@ const onBranchChange = async () => {
 }
 
 const exportChat = () => {
-  const content = `# 对话记录\n\n项目：${project.value?.name}\n时间：${formatTimestamp(Date.now() / 1000, 'datetime')}\n\n${messages.value.map((m) => `## ${m.role === 'user' ? '用户' : 'AI'}\n\n${m.content}`).join('\n\n---\n\n')}`
+  const content = `# 对话记录\n\n项目：${project.value?.name}\n时间：${formatTimestamp(Date.now() / 1000, 'datetime')}\n\n${messages.value.map(m => `## ${m.role === 'user' ? '用户' : 'AI'}\n\n${m.content}`).join('\n\n---\n\n')}`
   const blob = new Blob([content], { type: 'text/markdown' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
@@ -538,7 +560,7 @@ const loadMoreMessages = async () => {
 }
 
 // 滚动处理
-const onMessagesScroll = (event) => {
+const onMessagesScroll = event => {
   const { target } = event
   const { scrollTop, scrollHeight, clientHeight } = target
 
@@ -570,7 +592,7 @@ const loadAllTags = async () => {
 }
 
 // 打开标签编辑对话框
-const openTagDialog = (session) => {
+const openTagDialog = session => {
   currentEditingSession.value = session
   // 解析会话的标签
   const sessionTags = session.tags || []
@@ -588,7 +610,7 @@ const addTag = () => {
 }
 
 // 删除标签
-const removeTag = (tag) => {
+const removeTag = tag => {
   const index = selectedTags.value.indexOf(tag)
   if (index !== -1) {
     selectedTags.value.splice(index, 1)
@@ -609,7 +631,9 @@ const saveTags = async () => {
       showTagDialog.value = false
 
       // 更新会话列表中的标签
-      const session = sessions.value.find(s => s.session_id === currentEditingSession.value.session_id)
+      const session = sessions.value.find(
+        s => s.session_id === currentEditingSession.value.session_id
+      )
       if (session) {
         session.tags = selectedTags.value
       }
@@ -623,7 +647,7 @@ const saveTags = async () => {
 }
 
 // 按标签过滤会话
-const filterByTags = (tag) => {
+const filterByTags = tag => {
   if (selectedTags.value.includes(tag)) {
     // 取消选择
     const index = selectedTags.value.indexOf(tag)
@@ -635,7 +659,7 @@ const filterByTags = (tag) => {
 }
 
 // 检查会话是否匹配选中的标签
-const isSessionMatchTags = (session) => {
+const isSessionMatchTags = session => {
   if (selectedTags.value.length === 0) return true
   const sessionTags = session.tags || []
   return selectedTags.value.some(tag => sessionTags.includes(tag))
@@ -644,7 +668,7 @@ const isSessionMatchTags = (session) => {
 onMounted(async () => {
   await loadProject()
   await loadBranches()
-  await loadAllTags()  // 加载所有标签
+  await loadAllTags() // 加载所有标签
 
   // 尝试加载最新会话
   try {
@@ -659,7 +683,12 @@ onMounted(async () => {
       hasMoreMessages.value = true
 
       // 加载会话历史（分页）
-      const historyResponse = await chatReviewApi.getHistory(projectId, session.session_id, pageSize, 0)
+      const historyResponse = await chatReviewApi.getHistory(
+        projectId,
+        session.session_id,
+        pageSize,
+        0
+      )
       if (historyResponse.status === 'SUCCESS') {
         messages.value = historyResponse.data?.messages || []
         const pagination = historyResponse.data?.pagination || {}
@@ -671,7 +700,8 @@ onMounted(async () => {
       currentSessionId.value = await createSession()
       messages.value.push({
         role: 'assistant',
-        content: '👋 你好！我是你的代码审查助手。\n\n我可以帮助你：\n- 🔍 审查代码质量和潜在问题\n- 💡 提供优化建议和最佳实践\n- 📖 解释代码逻辑和设计模式\n- 🐛 帮助定位和修复 Bug\n\n请告诉我你的需求，或者直接粘贴代码开始审查！'
+        content:
+          '👋 你好！我是你的代码审查助手。\n\n我可以帮助你：\n- 🔍 审查代码质量和潜在问题\n- 💡 提供优化建议和最佳实践\n- 📖 解释代码逻辑和设计模式\n- 🐛 帮助定位和修复 Bug\n\n请告诉我你的需求，或者直接粘贴代码开始审查！'
       })
     }
   } catch (error) {
@@ -679,7 +709,8 @@ onMounted(async () => {
     currentSessionId.value = await createSession()
     messages.value.push({
       role: 'assistant',
-      content: '👋 你好！我是你的代码审查助手。\n\n我可以帮助你：\n- 🔍 审查代码质量和潜在问题\n- 💡 提供优化建议和最佳实践\n- 📖 解释代码逻辑和设计模式\n- 🐛 帮助定位和修复 Bug\n\n请告诉我你的需求，或者直接粘贴代码开始审查！'
+      content:
+        '👋 你好！我是你的代码审查助手。\n\n我可以帮助你：\n- 🔍 审查代码质量和潜在问题\n- 💡 提供优化建议和最佳实践\n- 📖 解释代码逻辑和设计模式\n- 🐛 帮助定位和修复 Bug\n\n请告诉我你的需求，或者直接粘贴代码开始审查！'
     })
   }
 })
@@ -795,7 +826,8 @@ onMounted(async () => {
 
 /* 加载动画 */
 @keyframes pulse {
-  0%, 100% {
+  0%,
+  100% {
     opacity: 1;
   }
   50% {

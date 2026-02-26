@@ -35,11 +35,8 @@ export function useErrorHandler() {
    * @param {boolean} options.logToConsole - 是否输出到控制台（默认：true）
    * @returns {string} 错误消息
    */
-  const handleError = (error, defaultMessage = '操作失败', options = {})=> {
-    const {
-      showMessage = true,
-      logToConsole = true
-    } = options
+  const handleError = (error, defaultMessage = '操作失败', options = {}) => {
+    const { showMessage = true, logToConsole = true } = options
 
     let errorMsg = defaultMessage
 

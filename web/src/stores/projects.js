@@ -59,7 +59,7 @@ export const useProjectStore = defineStore('project', () => {
   /**
    * 获取项目详情
    */
-  const fetchProjectDetail = async (projectId) => {
+  const fetchProjectDetail = async projectId => {
     loading.value = true
     error.value = null
 
@@ -77,7 +77,7 @@ export const useProjectStore = defineStore('project', () => {
   /**
    * 获取项目统计信息
    */
-  const fetchProjectStats = async (projectId) => {
+  const fetchProjectStats = async projectId => {
     loading.value = true
     error.value = null
 
@@ -95,7 +95,7 @@ export const useProjectStore = defineStore('project', () => {
   /**
    * 获取项目完整信息（详情 + 统计）
    */
-  const fetchProjectComplete = async (projectId) => {
+  const fetchProjectComplete = async projectId => {
     loading.value = true
     error.value = null
 

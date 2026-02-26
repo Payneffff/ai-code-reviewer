@@ -3,6 +3,7 @@ SQLite 用户相关数据库操作实现
 SQLite user-related database operations implementation
 """
 
+import asyncio
 import sqlite3
 import time
 
@@ -10,6 +11,17 @@ import pandas as pd
 
 from src.entity.user_entity import ProjectMemberEntity, UserEntity
 from src.utils.log import logger
+
+
+def _sync_to_async(func):
+    """装饰器：将同步方法转换为异步方法"""
+
+    async def wrapper(self, *args, **kwargs):
+        # 在事件循环中运行同步函数
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, lambda: func(self, *args, **kwargs))
+
+    return wrapper
 
 
 class SQLiteUserMixin:
@@ -67,6 +79,7 @@ class SQLiteUserMixin:
             logger.error(f"Error creating user: {e}")
             raise
 
+    @_sync_to_async
     def get_user_by_username(self, username: str) -> dict | None:
         """
         根据用户名获取用户
@@ -482,6 +495,7 @@ class SQLiteUserMixin:
             logger.error(f"Error updating project member access: {e}")
             return False
 
+    @_sync_to_async
     def get_accessible_project_ids(self, user_id: int, role: str) -> list[int]:
         """
         获取用户可访问的项目 ID 列表

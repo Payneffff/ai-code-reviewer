@@ -5,82 +5,39 @@ Phase 3 - 数据洞察与质量分析
 
 <template>
   <div class="quality-dashboard">
-    <n-spin
-      :show="internalLoading || loading"
-      description="加载中..."
-    >
+    <n-spin :show="internalLoading || loading" description="加载中...">
       <!-- 关键指标卡片 -->
-      <n-grid
-        :cols="24"
-        :x-gap="16"
-        class="mb-4"
-      >
+      <n-grid :cols="24" :x-gap="16" class="mb-4">
         <n-gi :span="6">
-          <n-card
-            hoverable
-            class="metric-card"
-          >
-            <n-statistic
-              label="质量评分"
-              :value="qualityScore"
-              :precision="1"
-            >
+          <n-card hoverable class="metric-card">
+            <n-statistic label="质量评分" :value="qualityScore" :precision="1">
               <template #suffix>
                 <span class="score-suffix">/ 100</span>
               </template>
             </n-statistic>
             <div class="metric-footer">
-              <n-icon
-                :component="TrendingUpOutline"
-                :size="16"
-              />
-              <span
-                v-if="qualityTrend > 0"
-                class="trend-up"
-              >+{{ qualityTrend }}% ⬆️</span>
-              <span
-                v-else-if="qualityTrend < 0"
-                class="trend-down"
-              >{{ qualityTrend }}% ⬇️</span>
-              <span
-                v-else
-                class="trend-stable"
-              >- 0%</span>
+              <n-icon :component="TrendingUpOutline" :size="16" />
+              <span v-if="qualityTrend > 0" class="trend-up">+{{ qualityTrend }}% ⬆️</span>
+              <span v-else-if="qualityTrend < 0" class="trend-down">{{ qualityTrend }}% ⬇️</span>
+              <span v-else class="trend-stable">- 0%</span>
             </div>
           </n-card>
         </n-gi>
 
         <n-gi :span="6">
-          <n-card
-            hoverable
-            class="metric-card"
-          >
-            <n-statistic
-              label="问题总数"
-              :value="stats.total_issues"
-            />
+          <n-card hoverable class="metric-card">
+            <n-statistic label="问题总数" :value="stats.total_issues" />
             <div class="metric-footer">
-              <n-icon
-                :component="DocumentOutline"
-                :size="16"
-              />
+              <n-icon :component="DocumentOutline" :size="16" />
               <span>近{{ timeRange }}天</span>
             </div>
           </n-card>
         </n-gi>
 
         <n-gi :span="6">
-          <n-card
-            hoverable
-            class="metric-card"
-          >
-            <n-statistic
-              label="误报率"
-              :value="stats.false_positive_rate"
-            >
-              <template #suffix>
-                %
-              </template>
+          <n-card hoverable class="metric-card">
+            <n-statistic label="误报率" :value="stats.false_positive_rate">
+              <template #suffix> % </template>
             </n-statistic>
             <n-progress
               type="line"
@@ -93,70 +50,106 @@ Phase 3 - 数据洞察与质量分析
         </n-gi>
 
         <n-gi :span="6">
-          <n-card
-            hoverable
-            class="metric-card"
-          >
-            <n-statistic
-              label="审查覆盖率"
-              :value="coverageRate"
-            >
+          <n-card hoverable class="metric-card">
+            <n-statistic label="审查覆盖率" :value="coverageRate">
+              <template #suffix> % </template>
+            </n-statistic>
+            <div class="metric-footer">
+              <n-icon :component="CheckmarkCircleOutline" :size="16" />
+              <span>{{ coverageStatus }}</span>
+            </div>
+          </n-card>
+        </n-gi>
+
+        <n-gi :span="6">
+          <n-card hoverable class="metric-card">
+            <n-statistic label="严重问题数" :value="stats.critical_count || 0">
               <template #suffix>
-                %
+                <span class="score-suffix">个</span>
               </template>
             </n-statistic>
             <div class="metric-footer">
-              <n-icon
-                :component="CheckmarkCircleOutline"
-                :size="16"
-              />
-              <span>{{ coverageStatus }}</span>
+              <n-icon :component="DocumentOutline" :size="16" />
+              <span>需重点关注</span>
+            </div>
+          </n-card>
+        </n-gi>
+
+        <n-gi :span="6">
+          <n-card hoverable class="metric-card">
+            <n-statistic label="平均修复率" :value="fixRate">
+              <template #suffix> % </template>
+            </n-statistic>
+            <div class="metric-footer">
+              <n-icon :component="TrendingUpOutline" :size="16" />
+              <span :class="fixRate >= 80 ? 'trend-up' : fixRate >= 50 ? 'trend-stable' : 'trend-down'">
+                {{ fixRate >= 80 ? '优秀' : fixRate >= 50 ? '良好' : '需改进' }}
+              </span>
             </div>
           </n-card>
         </n-gi>
       </n-grid>
 
       <!-- 图表区域 -->
-      <n-grid
-        :cols="24"
-        :x-gap="16"
-        class="mb-4"
-      >
-        <!-- 问题分布雷达图 -->
-        <n-gi :span="12">
+      <n-grid :cols="24" :x-gap="16" class="mb-4">
+        <!-- 问题分布环形图 -->
+        <n-gi :span="8">
           <n-card hoverable>
             <template #header>
-              <span class="card-header">🎯 问题类型分布</span>
+              <span class="card-header">🎯 问题分布</span>
             </template>
-            <canvas
-              ref="radarChartRef"
-              class="chart-container"
-              style="height: 300px"
-            />
+            <canvas ref="doughnutChartRef" class="chart-container" style="height: 280px" />
+            <div class="chart-legend">
+              <n-space justify="center" :size="8">
+                <n-tag
+                  v-for="(item, index) in issueTypeLegend"
+                  :key="index"
+                  :type="item.type"
+                  size="small"
+                >
+                  {{ item.label }}: {{ item.count }}
+                </n-tag>
+              </n-space>
+            </div>
           </n-card>
         </n-gi>
 
-        <!-- 严重程度趋势图 -->
-        <n-gi :span="12">
+        <!-- 问题分布雷达图 -->
+        <n-gi :span="8">
           <n-card hoverable>
             <template #header>
-              <span class="card-header">📈 严重程度趋势</span>
+              <span class="card-header">📊 问题类型雷达</span>
             </template>
-            <canvas
-              ref="trendChartRef"
-              class="chart-container"
-              style="height: 300px"
-            />
+            <canvas ref="radarChartRef" class="chart-container" style="height: 280px" />
+          </n-card>
+        </n-gi>
+
+        <!-- 严重程度分布柱状图 -->
+        <n-gi :span="8">
+          <n-card hoverable>
+            <template #header>
+              <span class="card-header">📈 严重程度分布</span>
+            </template>
+            <canvas ref="severityChartRef" class="chart-container" style="height: 280px" />
+          </n-card>
+        </n-gi>
+      </n-grid>
+
+      <!-- 趋势图 -->
+      <n-grid :cols="24" class="mb-4">
+        <n-gi :span="24">
+          <n-card hoverable>
+            <template #header>
+              <span class="card-header">📉 问题趋势</span>
+            </template>
+            <canvas ref="trendChartRef" class="chart-container" style="height: 320px" />
           </n-card>
         </n-gi>
       </n-grid>
 
       <!-- 团队效能排行 -->
-      <n-grid
-        :cols="24"
-        class="mb-4"
-      >
-        <n-gi :span="24">
+      <n-grid :cols="24" :x-gap="16" class="mb-4">
+        <n-gi :span="12">
           <n-card hoverable>
             <template #header>
               <span class="card-header">👥 团队效能 Top 10</span>
@@ -167,37 +160,55 @@ Phase 3 - 数据洞察与质量分析
               :data="teamMetrics"
               :striped="true"
               :bordered="false"
+              :max-height="300"
+              :pagination="{ pageSize: 5 }"
+            />
+          </n-card>
+        </n-gi>
+
+        <!-- Top 问题文件 -->
+        <n-gi :span="12">
+          <n-card hoverable>
+            <template #header>
+              <span class="card-header">📁 Top 问题文件</span>
+            </template>
+
+            <n-empty v-if="topFiles.length === 0" description="暂无数据" size="small" />
+
+            <n-data-table
+              v-else
+              :columns="fileColumns"
+              :data="topFiles"
+              :striped="true"
+              :bordered="false"
+              :max-height="300"
+              :pagination="{ pageSize: 5 }"
             />
           </n-card>
         </n-gi>
       </n-grid>
 
       <!-- 质量预警 -->
-      <n-grid
-        :cols="24"
-        class="mt-4"
-      >
+      <n-grid :cols="24" class="mt-4">
         <n-gi :span="24">
           <n-card hoverable>
             <template #header>
               <span class="card-header">🚨 质量预警</span>
             </template>
 
-            <n-empty
-              v-if="alerts.length === 0"
-              description="暂无预警"
-              size="100"
-            />
+            <n-empty v-if="alerts.length === 0" description="暂无预警" size="100" />
 
-            <n-space
-              v-else
-              vertical
-              :size="12"
-            >
+            <n-space v-else vertical :size="12">
               <n-alert
                 v-for="(alert, index) in alerts"
                 :key="index"
-                :type="alert.level === 'critical' ? 'error' : alert.level === 'warning' ? 'warning' : 'info'"
+                :type="
+                  alert.level === 'critical'
+                    ? 'error'
+                    : alert.level === 'warning'
+                      ? 'warning'
+                      : 'info'
+                "
                 :title="alert.title"
               >
                 {{ alert.description }}
@@ -215,11 +226,7 @@ import { ref, reactive, computed, h, watch, onUnmounted } from 'vue'
 import { useMessage } from 'naive-ui'
 import { NTag, NProgress } from 'naive-ui'
 import Chart from 'chart.js/auto'
-import {
-  TrendingUpOutline,
-  DocumentOutline,
-  CheckmarkCircleOutline
-} from '@vicons/ionicons5'
+import { TrendingUpOutline, DocumentOutline, CheckmarkCircleOutline } from '@vicons/ionicons5'
 import { qualityApi } from '@/api/quality'
 
 const props = defineProps({
@@ -244,6 +251,7 @@ const timeRange = computed(() => String(props.dateRange))
 const qualityScore = ref(0)
 const qualityTrend = ref(0)
 const coverageRate = ref(0)
+const fixRate = ref(0)
 
 const coverageStatus = computed(() => {
   if (coverageRate.value >= 90) return '优秀'
@@ -253,19 +261,43 @@ const coverageStatus = computed(() => {
 
 const stats = reactive({
   total_issues: 0,
+  critical_count: 0,
   by_type: {},
   by_severity: {},
-  false_positive_rate: 0
+  false_positive_rate: 0,
+  fix_rate: 0
 })
 
 const teamMetrics = ref([])
+const topFiles = ref([])
 const alerts = ref([])
+
+// 问题类型图例
+const issueTypeLegend = computed(() => {
+  const typeMapping = {
+    security: { type: 'success', label: '安全' },
+    bug: { type: 'warning', label: 'Bug' },
+    performance: { type: 'error', label: '性能' },
+    code_smell: { type: 'default', label: '代码异味' },
+    best_practice: { type: 'info', label: '最佳实践' }
+  }
+
+  return Object.entries(stats.by_type || {}).map(([key, value]) => ({
+    type: typeMapping[key]?.type || 'default',
+    label: typeMapping[key]?.label || key,
+    count: value
+  }))
+})
 
 // 图表数据和引用
 const radarChartRef = ref()
 const trendChartRef = ref()
+const doughnutChartRef = ref()
+const severityChartRef = ref()
 const radarChart = ref(null)
 const trendChart = ref(null)
+const doughnutChart = ref(null)
+const severityChart = ref(null)
 const trendData = ref({
   dates: [],
   series: {}
@@ -280,7 +312,7 @@ const teamColumns = [
     key: 'avg_score',
     width: 100,
     sortable: true,
-    render: (row) => {
+    render: row => {
       return h(NTag, { type: getScoreType(row.avg_score) }, { default: () => row.avg_score })
     }
   },
@@ -291,7 +323,7 @@ const teamColumns = [
     title: '修复率',
     key: 'fixRate',
     width: 120,
-    render: (row) => {
+    render: row => {
       const rate = calculateFixRate(row)
       return h(NProgress, {
         type: 'line',
@@ -303,6 +335,90 @@ const teamColumns = [
     }
   }
 ]
+
+// Top 问题文件表格列定义
+const fileColumns = [
+  { title: '文件', key: 'file_path', width: 200, ellipsis: { tooltip: true } },
+  { title: '问题数', key: 'issue_count', width: 100, sortable: true },
+  {
+    title: '严重率',
+    key: 'critical_rate',
+    width: 100,
+    render: row => `${((row.critical_count / row.issue_count) * 100).toFixed(1)}%`
+  },
+  {
+    title: '风险等级',
+    key: 'risk_level',
+    width: 100,
+    render: row => {
+      const level = getRiskLevel(row.issue_count, row.critical_count)
+      return h(NTag, { type: level.type, size: 'small' }, { default: () => level.label })
+    }
+  }
+]
+
+// 获取风险等级
+const getRiskLevel = (issueCount, criticalCount) => {
+  if (criticalCount >= 5 || issueCount >= 20) return { type: 'error', label: '高风险' }
+  if (criticalCount >= 3 || issueCount >= 10) return { type: 'warning', label: '中风险' }
+  return { type: 'default', label: '低风险' }
+}
+
+// 初始化环形图（问题分布）
+const initDoughnutChart = () => {
+  if (!doughnutChartRef.value) return
+
+  if (doughnutChart.value) {
+    doughnutChart.value.destroy()
+  }
+
+  const ctx = doughnutChartRef.value.getContext('2d')
+  const labels = Object.keys(stats.by_type || {})
+  const data = Object.values(stats.by_type || {})
+
+  if (labels.length === 0) return
+
+  const colorMap = {
+    security: '#22C55E',
+    bug: '#F59E0B',
+    performance: '#E0A20F',
+    code_smell: '#909399',
+    best_practice: '#3B82F6'
+  }
+
+  doughnutChart.value = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: labels.map(key => {
+        const typeMapping = {
+          security: '安全',
+          bug: 'Bug',
+          performance: '性能',
+          code_smell: '代码异味',
+          best_practice: '最佳实践'
+        }
+        return typeMapping[key] || key
+      }),
+      datasets: [
+        {
+          data: data,
+          backgroundColor: labels.map(key => colorMap[key] || '#909399'),
+          borderWidth: 2,
+          borderColor: '#fff'
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          display: false
+        }
+      }
+    }
+  })
+}
 
 // 初始化雷达图
 const initRadarChart = () => {
@@ -326,17 +442,19 @@ const initRadarChart = () => {
     type: 'radar',
     data: {
       labels: ['安全', 'Bug', '性能', '代码异味', '最佳实践'],
-      datasets: [{
-        label: '问题数量',
-        data: data,
-        backgroundColor: 'rgba(64, 158, 255, 0.3)',
-        borderColor: 'rgba(64, 158, 255, 1)',
-        borderWidth: 2,
-        pointBackgroundColor: 'rgba(64, 158, 255, 1)',
-        pointBorderColor: '#fff',
-        pointHoverBackgroundColor: '#fff',
-        pointHoverBorderColor: 'rgba(64, 158, 255, 1)'
-      }]
+      datasets: [
+        {
+          label: '问题数量',
+          data: data,
+          backgroundColor: 'rgba(64, 158, 255, 0.3)',
+          borderColor: 'rgba(64, 158, 255, 1)',
+          borderWidth: 2,
+          pointBackgroundColor: 'rgba(64, 158, 255, 1)',
+          pointBorderColor: '#fff',
+          pointHoverBackgroundColor: '#fff',
+          pointHoverBorderColor: 'rgba(64, 158, 255, 1)'
+        }
+      ]
     },
     options: {
       responsive: true,
@@ -352,6 +470,68 @@ const initRadarChart = () => {
       plugins: {
         legend: {
           display: false
+        }
+      }
+    }
+  })
+}
+
+// 初始化严重程度柱状图
+const initSeverityChart = () => {
+  if (!severityChartRef.value) return
+
+  if (severityChart.value) {
+    severityChart.value.destroy()
+  }
+
+  const ctx = severityChartRef.value.getContext('2d')
+  const labels = Object.keys(stats.by_severity || {})
+  const data = Object.values(stats.by_severity || {})
+
+  if (labels.length === 0) return
+
+  const severityMapping = {
+    critical: '严重',
+    high: '高',
+    medium: '中',
+    low: '低',
+    info: '提示'
+  }
+
+  const colorMap = {
+    critical: '#d03050',
+    high: '#f0a020',
+    medium: '#2080f0',
+    low: '#18a058',
+    info: '#909399'
+  }
+
+  severityChart.value = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: labels.map(key => severityMapping[key] || key),
+      datasets: [
+        {
+          data: data,
+          backgroundColor: labels.map(key => colorMap[key] || '#909399'),
+          borderWidth: 0
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          display: false
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: {
+            stepSize: 1
+          }
         }
       }
     }
@@ -470,7 +650,7 @@ const loadQualitySummary = async () => {
     const response = await qualityApi.getSummary({ days })
 
     // 统一格式：检查 status 而不是 success
-    if (response.status === 'SUCCESS' ) {
+    if (response.status === 'SUCCESS') {
       const data = response.data
 
       qualityScore.value = data.quality_score || 0
@@ -523,7 +703,7 @@ const loadTrendData = async () => {
     const response = await qualityApi.getTrends({ days })
 
     // 统一格式：检查 status 而不是 success
-    if (response.status === 'SUCCESS' ) {
+    if (response.status === 'SUCCESS') {
       const data = response.data
       trendData.value = {
         dates: data.historical?.dates || [],
@@ -539,12 +719,7 @@ const loadTrendData = async () => {
 const loadAllData = async () => {
   internalLoading.value = true
   try {
-    await Promise.all([
-      loadQualitySummary(),
-      loadTeamMetrics(),
-      loadAlerts(),
-      loadTrendData()
-    ])
+    await Promise.all([loadQualitySummary(), loadTeamMetrics(), loadAlerts(), loadTrendData()])
 
     // 数据加载完成后初始化图表
     setTimeout(() => {
@@ -559,34 +734,37 @@ const loadAllData = async () => {
   }
 }
 
-const getScoreType = (score) => {
+const getScoreType = score => {
   if (score >= 90) return 'success'
   if (score >= 80) return 'default'
   if (score >= 70) return 'warning'
   return 'error'
 }
 
-const calculateFixRate = (row) => {
+const calculateFixRate = row => {
   return Math.round(row.avg_score * 0.8)
 }
 
-const getFixRateColor = (rate) => {
+const getFixRateColor = rate => {
   if (rate >= 80) return '#18a058'
   if (rate >= 60) return '#f0a020'
   return '#d03050'
 }
 
-const getFalsePositiveRateColor = (rate) => {
+const getFalsePositiveRateColor = rate => {
   if (rate <= 10) return '#18a058'
   if (rate <= 20) return '#f0a020'
   return '#d03050'
 }
 
 // 监听 dateRange 变化
-watch(() => props.dateRange, () => {
-  loadAllData()
-}, { immediate: true })
-
+watch(
+  () => props.dateRange,
+  () => {
+    loadAllData()
+  },
+  { immediate: true }
+)
 </script>
 
 <style scoped>

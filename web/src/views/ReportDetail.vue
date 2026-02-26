@@ -1,10 +1,7 @@
 <template>
   <div class="report-detail-page">
     <div class="page-header">
-      <n-button
-        text
-        @click="goBack"
-      >
+      <n-button text @click="goBack">
         <template #icon>
           <n-icon><ArrowBack /></n-icon>
         </template>
@@ -13,27 +10,13 @@
       <div class="header-info">
         <h2>{{ report?.report_title || '报告详情' }}</h2>
         <div class="header-actions">
-          <n-button
-            :loading="copying"
-            @click="copyContent"
-          >
-            复制
-          </n-button>
-          <n-button
-            type="primary"
-            @click="downloadReport"
-          >
-            下载 MD
-          </n-button>
+          <n-button :loading="copying" @click="copyContent"> 复制 </n-button>
+          <n-button type="primary" @click="downloadReport"> 下载 MD </n-button>
         </div>
       </div>
     </div>
 
-    <n-card
-      v-if="report"
-      :bordered="false"
-      size="small"
-    >
+    <n-card v-if="report" :bordered="false" size="small">
       <!-- 报告元信息 -->
       <div class="report-meta-info">
         <div class="meta-item">
@@ -50,35 +33,22 @@
             {{ formatTimestamp(report.start_time) }} ~ {{ formatTimestamp(report.end_time) }}
           </span>
         </div>
-        <div
-          v-if="report.summary"
-          class="meta-item"
-        >
+        <div v-if="report.summary" class="meta-item">
           <span class="label">统计数据:</span>
           <span class="value">
-            MR: {{ report.summary.mr_count || 0 }} 个 •
-            Push: {{ report.summary.push_count || 0 }} 次 •
-            问题: {{ report.summary.issues_count || 0 }} 个
+            MR: {{ report.summary.mr_count || 0 }} 个 • Push:
+            {{ report.summary.push_count || 0 }} 次 • 问题:
+            {{ report.summary.issues_count || 0 }} 个
           </span>
         </div>
       </div>
     </n-card>
 
     <!-- 报告内容 -->
-    <n-card
-      :bordered="false"
-      size="small"
-      class="content-card"
-    >
+    <n-card :bordered="false" size="small" class="content-card">
       <n-spin :show="loading">
-        <MarkdownRenderer
-          v-if="report"
-          :content="report.report_content"
-        />
-        <n-empty
-          v-if="!loading && !report"
-          description="报告不存在"
-        />
+        <MarkdownRenderer v-if="report" :content="report.report_content" />
+        <n-empty v-if="!loading && !report" description="报告不存在" />
       </n-spin>
     </n-card>
   </div>
@@ -104,7 +74,7 @@ const loading = ref(false)
 const copying = ref(false)
 
 // 获取报告类型标签
-const getTypeLabel = (type) => getReportTypeLabel(type)
+const getTypeLabel = type => getReportTypeLabel(type)
 
 // 返回上一页
 const goBack = () => {
@@ -157,8 +127,8 @@ const fetchReportDetail = async () => {
   const reportId = route.params.id
   loading.value = true
   try {
-    const data= await reportsApi.getReportDetail(reportId)
-    report.value =data.data
+    const data = await reportsApi.getReportDetail(reportId)
+    report.value = data.data
   } catch (error) {
     logger.error('获取报告详情失败:', error)
     if (error.message === '报告不存在') {

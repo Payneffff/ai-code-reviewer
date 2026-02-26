@@ -59,5 +59,5 @@ export const projectApi = {
   syncProject(id) {
     // 调用 getDetail 重新获取项目信息
     return this.getDetail(id)
-  },
+  }
 }

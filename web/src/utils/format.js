@@ -34,9 +34,9 @@ export function formatTimestamp(timestamp, format = 'datetime') {
     // 如果是数字时间戳，可能是秒或毫秒
     // 判断：大于 10000000000（2286-11-20）则认为是毫秒
     if (timestamp > 10000000000) {
-      date = dayjs(timestamp)  // 毫秒时间戳
+      date = dayjs(timestamp) // 毫秒时间戳
     } else {
-      date = dayjs.unix(timestamp)  // 秒时间戳
+      date = dayjs.unix(timestamp) // 秒时间戳
     }
   } else {
     return '-'
@@ -46,7 +46,7 @@ export function formatTimestamp(timestamp, format = 'datetime') {
   if (!date.isValid()) return '-'
 
   if (format === 'date') {
-    return date.format('YYYY-MM-DD')  // 使用 ISO 格式（用于 API 参数）
+    return date.format('YYYY-MM-DD') // 使用 ISO 格式（用于 API 参数）
   }
 
   if (format === 'time') {

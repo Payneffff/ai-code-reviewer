@@ -137,7 +137,7 @@ async def get_project_detail(project_id: int, current_user: dict[str, Any] = Dep
             raise APIException(error_code=PermissionDenied.PERMISSION_DENIED, http_status_code=403)
 
         service = ProjectService()
-        project = service.get_project_detail(project_id)
+        project = await service.get_project_detail(project_id)
 
         if not project:
             raise APIException(error_code=ProjectNotFound.PROJECT_NOT_FOUND, http_status_code=404)
@@ -173,7 +173,7 @@ async def get_project_statistics(project_id: int, current_user: dict[str, Any] =
             raise APIException(error_code=InvalidRequest.INVALID_REQUEST, http_status_code=400)
 
         service = ProjectService()
-        stats = service.get_project_statistics(project_id)
+        stats = await service.get_project_statistics(project_id)
 
         if not stats:
             raise APIException(error_code=ProjectNotFound.PROJECT_NOT_FOUND, http_status_code=404)
@@ -215,7 +215,7 @@ async def get_project_reviews(
 
         # 获取项目信息以获取项目名称
         service = ProjectService()
-        project = service.get_project_detail(project_id)
+        project = await service.get_project_detail(project_id)
 
         if not project:
             raise APIException(error_code=ProjectNotFound.PROJECT_NOT_FOUND, http_status_code=404)
@@ -227,11 +227,11 @@ async def get_project_reviews(
         review_service = ReviewService()
 
         if type == "mr":
-            df, total = review_service.get_mr_review_logs(
+            df, total = await review_service.get_mr_review_logs(
                 project_names=[project["name"]], limit=page_size, offset=offset
             )
         else:
-            df, total = review_service.get_push_review_logs(
+            df, total = await review_service.get_push_review_logs(
                 project_names=[project["name"]], limit=page_size, offset=offset
             )
 

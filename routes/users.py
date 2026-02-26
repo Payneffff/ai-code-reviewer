@@ -63,7 +63,7 @@ async def login(credentials: LoginRequest):
         user_service = get_user_service()
 
         # 尝试数据库用户验证
-        user = user_service.authenticate_user(credentials.username, credentials.password)
+        user = await user_service.authenticate_user(credentials.username, credentials.password)
 
         if user:
             # 数据库用户登录成功
@@ -146,7 +146,7 @@ async def get_current_user(current_user: dict[str, Any] = Depends(get_current_us
             )
 
         # 数据库用户
-        user = user_service.db.get_user_by_id(user_id)
+        user = await user_service.db.get_user_by_id(user_id)
         if not user:
             raise APIException(error_code=UserNotFound.USER_NOT_FOUND, http_status_code=404)
 
@@ -186,7 +186,7 @@ async def get_users(
         user_service = get_user_service()
         offset = (page - 1) * page_size
 
-        df, total = user_service.db.get_all_users(limit=page_size, offset=offset, include_inactive=include_inactive)
+        df, total = await user_service.db.get_all_users(limit=page_size, offset=offset, include_inactive=include_inactive)
 
         users = [dict(row) for _, row in df.iterrows()]
 
@@ -217,7 +217,7 @@ async def disable_user(user_id: int, current_user: dict[str, Any] = Depends(get_
             raise APIException(error_code=InvalidRequest.INVALID_REQUEST, http_status_code=400)
 
         user_service = get_user_service()
-        success, message = user_service.toggle_user_active(user_id, False)
+        success, message = await user_service.toggle_user_active(user_id, False)
 
         if not success:
             raise APIException(error_code=InvalidRequest.INVALID_REQUEST, http_status_code=400)
@@ -243,7 +243,7 @@ async def enable_user(user_id: int, current_user: dict[str, Any] = Depends(get_c
             raise APIException(error_code=PermissionDenied.PERMISSION_DENIED, http_status_code=403)
 
         user_service = get_user_service()
-        success, message = user_service.toggle_user_active(user_id, True)
+        success, message = await user_service.toggle_user_active(user_id, True)
 
         if not success:
             raise APIException(error_code=InvalidRequest.INVALID_REQUEST, http_status_code=400)
@@ -269,7 +269,7 @@ async def reset_user_password(user_id: int, current_user: dict[str, Any] = Depen
             raise APIException(error_code=PermissionDenied.PERMISSION_DENIED, http_status_code=403)
 
         user_service = get_user_service()
-        success, message = user_service.reset_password(user_id)
+        success, message = await user_service.reset_password(user_id)
 
         if not success:
             raise APIException(error_code=InvalidRequest.INVALID_REQUEST, http_status_code=400)
@@ -304,7 +304,7 @@ async def change_my_password(request: ChangePasswordRequest, current_user: dict[
             raise APIException(error_code=InvalidRequest.INVALID_REQUEST, http_status_code=400)
 
         user_service = get_user_service()
-        success, message = user_service.change_password(user_id, request.old_password, request.new_password)
+        success, message = await user_service.change_password(user_id, request.old_password, request.new_password)
 
         if not success:
             raise APIException(error_code=InvalidRequest.INVALID_REQUEST, http_status_code=400)

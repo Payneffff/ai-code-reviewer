@@ -1,9 +1,6 @@
 <template>
   <div class="project-config">
-    <n-page-header
-      title="返回"
-      @back="$router.go(-1)"
-    >
+    <n-page-header title="返回" @back="$router.go(-1)">
       <template #title>
         <div class="flex items-center">
           <span class="text-large font-600">项目配置 - {{ project?.name }}</span>
@@ -14,17 +11,11 @@
     <n-divider />
 
     <div v-if="loading">
-      <n-spin
-        size="large"
-        style="width: 100%"
-      />
+      <n-spin size="large" style="width: 100%" />
     </div>
 
     <div v-else>
-      <n-card
-        v-if="project"
-        :bordered="false"
-      >
+      <n-card v-if="project" :bordered="false">
         <template #header>
           <div class="card-header">
             <n-icon :component="Settings" />
@@ -32,49 +23,28 @@
           </div>
         </template>
 
-        <n-form
-          ref="formRef"
-          :model="formData"
-          label-width="120px"
-          label-placement="left"
-        >
+        <n-form ref="formRef" :model="formData" label-width="120px" label-placement="left">
           <!-- 项目基本信息(只读) -->
-          <n-divider title-placement="left">
-            项目基本信息
-          </n-divider>
+          <n-divider title-placement="left"> 项目基本信息 </n-divider>
 
           <n-form-item label="项目名称">
-            <n-input
-              :value="project.name"
-              disabled
-            />
+            <n-input :value="project.name" disabled />
           </n-form-item>
 
           <n-form-item label="命名空间">
-            <n-input
-              :value="project.namespace"
-              disabled
-            />
+            <n-input :value="project.namespace" disabled />
           </n-form-item>
 
           <n-form-item label="项目地址">
-            <n-a
-              :href="project.url"
-              target="_blank"
-            >
+            <n-a :href="project.url" target="_blank">
               {{ project.url }}
             </n-a>
           </n-form-item>
 
           <!-- 可配置信息 -->
-          <n-divider title-placement="left">
-            代码审查配置
-          </n-divider>
+          <n-divider title-placement="left"> 代码审查配置 </n-divider>
 
-          <n-form-item
-            label="编程语言"
-            path="languages"
-          >
+          <n-form-item label="编程语言" path="languages">
             <div style="width: 100%">
               <n-select
                 v-model:value="formData.languages"
@@ -90,10 +60,7 @@
             </div>
           </n-form-item>
 
-          <n-form-item
-            label="框架/架构"
-            path="frameworks"
-          >
+          <n-form-item label="框架/架构" path="frameworks">
             <div style="width: 100%">
               <n-select
                 v-model:value="formData.frameworks"
@@ -104,29 +71,19 @@
                 :options="frameworkOptions"
               />
               <div class="form-tip">
-                选择项目使用的框架或架构,可多选。如 Spring Boot、Vue2、Vue3、MVC
-                等
+                选择项目使用的框架或架构,可多选。如 Spring Boot、Vue2、Vue3、MVC 等
               </div>
             </div>
           </n-form-item>
 
           <!-- 自定义提示词配置 -->
-          <n-divider title-placement="left">
-            自定义提示词配置
-          </n-divider>
+          <n-divider title-placement="left"> 自定义提示词配置 </n-divider>
 
-          <n-form-item
-            label="启用自定义提示词"
-            path="use_custom_prompt"
-          >
+          <n-form-item label="启用自定义提示词" path="use_custom_prompt">
             <div style="width: 100%">
               <n-switch v-model:value="formData.use_custom_prompt">
-                <template #checked>
-                  启用
-                </template>
-                <template #unchecked>
-                  禁用
-                </template>
+                <template #checked> 启用 </template>
+                <template #unchecked> 禁用 </template>
               </n-switch>
               <div class="form-tip">
                 启用后将使用以下自定义提示词，覆盖全局配置和语言/框架匹配规则
@@ -135,10 +92,7 @@
           </n-form-item>
 
           <template v-if="formData.use_custom_prompt">
-            <n-form-item
-              label="System Prompt"
-              path="custom_system_prompt"
-            >
+            <n-form-item label="System Prompt" path="custom_system_prompt">
               <div style="width: 100%">
                 <n-input
                   v-model:value="formData.custom_system_prompt"
@@ -154,10 +108,7 @@
               </div>
             </n-form-item>
 
-            <n-form-item
-              label="User Prompt"
-              path="custom_user_prompt"
-            >
+            <n-form-item label="User Prompt" path="custom_user_prompt">
               <div style="width: 100%">
                 <n-input
                   v-model:value="formData.custom_user_prompt"
@@ -175,17 +126,8 @@
 
             <n-form-item>
               <n-space>
-                <n-button
-                  size="small"
-                  @click="loadDefaultPrompts"
-                >
-                  加载默认模板
-                </n-button>
-                <n-button
-                  size="small"
-                  type="warning"
-                  @click="clearCustomPrompts"
-                >
+                <n-button size="small" @click="loadDefaultPrompts"> 加载默认模板 </n-button>
+                <n-button size="small" type="warning" @click="clearCustomPrompts">
                   清空自定义
                 </n-button>
               </n-space>
@@ -202,17 +144,8 @@
               >
                 保存配置
               </n-button>
-              <n-button
-                :render-icon="() => h(Refresh)"
-                @click="handleReset"
-              >
-                重置
-              </n-button>
-              <n-button
-                type="info"
-                :render-icon="() => h(Sync)"
-                @click="handleSyncProject"
-              >
+              <n-button :render-icon="() => h(Refresh)" @click="handleReset"> 重置 </n-button>
+              <n-button type="info" :render-icon="() => h(Sync)" @click="handleSyncProject">
                 同步项目
               </n-button>
             </n-space>
@@ -220,10 +153,7 @@
         </n-form>
       </n-card>
 
-      <n-empty
-        v-else
-        description="项目不存在"
-      />
+      <n-empty v-else description="项目不存在" />
     </div>
   </div>
 </template>
@@ -253,7 +183,7 @@ const formData = reactive({
 })
 
 // 辅助函数:将字符串或数组转换为数组
-const parseStringToArray = (value) => {
+const parseStringToArray = value => {
   if (!value) return []
   if (Array.isArray(value)) return value
   if (typeof value === 'string') {
@@ -263,14 +193,14 @@ const parseStringToArray = (value) => {
       return Array.isArray(parsed)
         ? parsed
         : value
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean)
+            .split(',')
+            .map(s => s.trim())
+            .filter(Boolean)
     } catch {
       // 如果不是 JSON,按逗号分割
       return value
         .split(',')
-        .map((s) => s.trim())
+        .map(s => s.trim())
         .filter(Boolean)
     }
   }
@@ -344,14 +274,8 @@ const handleSubmit = async () => {
   try {
     // 将数组转换为 JSON 字符串保存
     const response = await projectApi.updateConfig(projectId, {
-      language:
-        formData.languages.length > 0
-          ? JSON.stringify(formData.languages)
-          : null,
-      architecture:
-        formData.frameworks.length > 0
-          ? JSON.stringify(formData.frameworks)
-          : null,
+      language: formData.languages.length > 0 ? JSON.stringify(formData.languages) : null,
+      architecture: formData.frameworks.length > 0 ? JSON.stringify(formData.frameworks) : null,
       use_custom_prompt: formData.use_custom_prompt,
       custom_system_prompt: formData.custom_system_prompt || null,
       custom_user_prompt: formData.custom_user_prompt || null
@@ -451,7 +375,7 @@ onMounted(() => {
   flex-shrink: 0;
 }
 
-.project-config > div:not([class*="n-"]) {
+.project-config > div:not([class*='n-']) {
   flex: 1;
   overflow-y: auto;
   padding: 16px 24px;

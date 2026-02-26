@@ -3,7 +3,7 @@
     <n-data-table
       :data="reviewStore.logs"
       :loading="reviewStore.loading"
-      :row-key="(row) => row.id || row.project_name + row.author + row.updated_at"
+      :row-key="row => row.id || row.project_name + row.author + row.updated_at"
       :columns="columns"
       :striped="true"
       size="small"
@@ -27,7 +27,7 @@ const reviewStore = useReviewStore()
 const currentPage = ref(1)
 const pageSize = ref(20)
 
-const openUrl = (url) => {
+const openUrl = url => {
   window.open(url, '_blank')
 }
 
@@ -37,14 +37,14 @@ const pagination = computed(() => ({
   pageSizes: [10, 20, 50, 100],
   showSizePicker: true,
   itemCount: reviewStore.total,
-  onChange: (page) => {
+  onChange: page => {
     currentPage.value = page
     reviewStore.fetchLogs({
       page,
       page_size: pageSize.value
     })
   },
-  onUpdatePageSize: (size) => {
+  onUpdatePageSize: size => {
     pageSize.value = size
     currentPage.value = 1
     reviewStore.fetchLogs({
@@ -84,7 +84,7 @@ const columns = computed(() => {
       title: '更新时间',
       key: 'updated_at',
       width: 180,
-      render: (row) => formatTimestamp(row.updated_at)
+      render: row => formatTimestamp(row.updated_at)
     },
     {
       title: '提交信息',
@@ -98,7 +98,7 @@ const columns = computed(() => {
       title: '代码变更',
       key: 'changes',
       width: 120,
-      render: (row) => {
+      render: row => {
         if (row.additions || row.deletions) {
           return h('span', null, [
             h('span', { style: { color: '#13c2c2' } }, `+${row.additions || 0}`),
@@ -112,7 +112,7 @@ const columns = computed(() => {
       title: '分数',
       key: 'score',
       width: 100,
-      render: (row) => {
+      render: row => {
         const score = row.score?.toFixed(1) || '-'
         const scoreNum = parseFloat(score)
         let type = 'default'
@@ -141,7 +141,7 @@ const columns = computed(() => {
       title: '链接',
       key: 'url',
       width: 100,
-      render: (row) => {
+      render: row => {
         if (row.url) {
           return h(
             NButton,

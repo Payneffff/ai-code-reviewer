@@ -76,7 +76,7 @@ async def get_project_branches(project_id: int, current_user: dict[str, Any] = D
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="无效的项目ID")
 
         service = ProjectService()
-        project = service.get_project_detail(project_id)
+        project = await service.get_project_detail(project_id)
 
         if not project:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="项目不存在")
@@ -132,7 +132,7 @@ async def get_project_filetree(
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="无效的项目ID")
 
         service = ProjectService()
-        project = service.get_project_detail(project_id)
+        project = await service.get_project_detail(project_id)
 
         if not project:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="项目不存在")
@@ -193,7 +193,7 @@ async def review_project_file(
         file_paths = request_data.file_paths
 
         service = ProjectService()
-        project = service.get_project_detail(project_id)
+        project = await service.get_project_detail(project_id)
 
         if not project:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="项目不存在")

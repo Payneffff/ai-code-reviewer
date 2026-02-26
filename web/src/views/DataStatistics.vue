@@ -18,26 +18,15 @@
     </div>
 
     <!-- 标签页切换 -->
-    <n-tabs
-      v-model:value="activeTab"
-      type="segment"
-      animated
-      class="stats-tabs"
-    >
+    <n-tabs v-model:value="activeTab" type="segment" animated class="stats-tabs">
       <!-- 代码统计 -->
       <n-tab-pane name="code" tab="代码统计">
-        <CodeStatistics
-          :date-range="dateRange"
-          :loading="loading"
-        />
+        <CodeStatistics :date-range="dateRange" :loading="loading" />
       </n-tab-pane>
 
       <!-- 质量分析 -->
       <n-tab-pane name="quality" tab="质量分析">
-        <QualityDashboard
-          :date-range="dateRange"
-          :loading="loading"
-        />
+        <QualityDashboard :date-range="dateRange" :loading="loading" />
       </n-tab-pane>
     </n-tabs>
   </div>

@@ -27,11 +27,11 @@ class ApiClient {
   buildQueryString(params) {
     if (!params) return ''
     const searchParams = new URLSearchParams()
-    Object.keys(params).forEach((key) => {
+    Object.keys(params).forEach(key => {
       const value = params[key]
       if (value !== undefined && value !== null && value !== '') {
         if (Array.isArray(value)) {
-          value.forEach((v) => searchParams.append(key, v))
+          value.forEach(v => searchParams.append(key, v))
         } else {
           searchParams.append(key, value)
         }
@@ -123,13 +123,9 @@ class ApiClient {
 
       // 处理其他 HTTP 错误
       if (!response.ok) {
-        const errorData = await response
-          .json()
-          .catch(() => ({ error: response.statusText }))
+        const errorData = await response.json().catch(() => ({ error: response.statusText }))
         console.error('[API Response Error]', errorData)
-        throw new Error(
-          errorData.error || errorData.message || 'Request failed'
-        )
+        throw new Error(errorData.error || errorData.message || 'Request failed')
       }
 
       // 解析响应数据
@@ -150,9 +146,7 @@ class ApiClient {
     } catch (error) {
       if (error.name === 'AbortError') {
         console.error('[API Request Timeout]', url)
-        throw new Error(
-          '请求超时（3分钟）。文件审查已提交，请稍后在历史记录中查看结果。'
-        )
+        throw new Error('请求超时（3分钟）。文件审查已提交，请稍后在历史记录中查看结果。')
       }
       console.error('[API Request Error]', error)
       throw error

@@ -12,49 +12,49 @@ export const qualityApi = {
   /**
    * 获取质量概览
    */
-  getSummary: (params) => {
+  getSummary: params => {
     return request.get('/quality/summary', { params })
   },
 
   /**
    * 获取质量趋势
    */
-  getTrends: (params) => {
+  getTrends: params => {
     return request.get('/quality/trends', { params })
   },
 
   /**
    * 获取团队效能排行
    */
-  getTeamMetrics: (params) => {
+  getTeamMetrics: params => {
     return request.get('/quality/team-metrics', { params })
   },
 
   /**
    * 获取问题分布
    */
-  getIssueDistribution: (params) => {
+  getIssueDistribution: params => {
     return request.get('/quality/issue-distribution', { params })
   },
 
   /**
    * 获取质量预警
    */
-  getAlerts: (params) => {
+  getAlerts: params => {
     return request.get('/quality/alerts', { params })
   },
 
   /**
    * 获取文件质量分析
    */
-  getFileAnalysis: (params) => {
+  getFileAnalysis: params => {
     return request.get('/quality/file-analysis', { params })
   },
 
   /**
    * 获取审查覆盖率
    */
-  getCoverageRate: (params) => {
+  getCoverageRate: params => {
     return request.get('/quality/coverage-rate', { params })
   }
 }

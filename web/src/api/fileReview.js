@@ -37,7 +37,11 @@ export const fileReviewApi = {
    * @param {Function} callbacks.onRetrying - 重试回调 (retryCount, maxRetries)
    * @returns {Function} - 取消函数
    */
-  reviewFilesStream(projectId, data, { onStart, onProgress, onResult, onDone, onError, onRetrying }) {
+  reviewFilesStream(
+    projectId,
+    data,
+    { onStart, onProgress, onResult, onDone, onError, onRetrying }
+  ) {
     const token = localStorage.getItem('token')
     const baseURL = import.meta.env.VITE_API_BASE_URL || '/api'
     const url = `${baseURL}/projects/${projectId}/review/file/stream`
@@ -52,7 +56,7 @@ export const fileReviewApi = {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          Authorization: `Bearer ${token}`
         },
         body: JSON.stringify(data),
         signal: controller.signal
@@ -95,7 +99,8 @@ export const fileReviewApi = {
                   if (eventData.type === 'start') {
                     onStart && onStart(eventData.total)
                   } else if (eventData.type === 'progress') {
-                    onProgress && onProgress(eventData.current, eventData.total, eventData.file_path)
+                    onProgress &&
+                      onProgress(eventData.current, eventData.total, eventData.file_path)
                   } else if (eventData.type === 'result') {
                     onResult && onResult(eventData.file_index, eventData.data)
                   } else if (eventData.type === 'done') {
@@ -104,7 +109,11 @@ export const fileReviewApi = {
                   } else if (eventData.type === 'error') {
                     // 文件级别的错误，通过 onResult 回调传递
                     if (eventData.file_index !== undefined) {
-                      onResult && onResult(eventData.file_index, { file_path: eventData.file_path, error: eventData.message })
+                      onResult &&
+                        onResult(eventData.file_index, {
+                          file_path: eventData.file_path,
+                          error: eventData.message
+                        })
                     } else {
                       // 全局错误，不重试
                       onError && onError(new Error(eventData.message))

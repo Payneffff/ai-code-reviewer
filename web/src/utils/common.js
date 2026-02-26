@@ -46,10 +46,10 @@ export function getScoreType(score) {
  */
 export function getSeverityTagType(severity) {
   const types = {
-    'critical': 'error',
-    'major': 'error',
-    'minor': 'warning',
-    'info': 'info'
+    critical: 'error',
+    major: 'error',
+    minor: 'warning',
+    info: 'info'
   }
   return types[severity] || 'default'
 }
@@ -64,11 +64,11 @@ export function getSeverityTagType(severity) {
  */
 export function getIssueTypeTagType(issueType) {
   const types = {
-    'bug': 'error',
-    'vulnerability': 'error',
-    'code_smell': 'warning',
-    'improvement': 'info',
-    'suggestion': 'default'
+    bug: 'error',
+    vulnerability: 'error',
+    code_smell: 'warning',
+    improvement: 'info',
+    suggestion: 'default'
   }
   return types[issueType] || 'default'
 }

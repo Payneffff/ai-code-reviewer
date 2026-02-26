@@ -13,12 +13,12 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import sessionmaker
 
 from src.database.base import BaseDatabase
-from src.database.mysql_user_async_impl import AsyncMySQLUserMixin
+from src.database.mysql_user_impl import MySQLUserMixin
 from src.entity.project_entity import ProjectEntity
 from src.utils.log import logger
 
 
-class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
+class AsyncMySQLDatabase(MySQLUserMixin, BaseDatabase):
     """异步MySQL数据库实现 - 使用连接池和异步IO"""
 
     def __init__(
@@ -57,7 +57,9 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
         # 计算公式：pool_size + max_overflow = 最大并发连接数
         # 300日活用户 ≈ 25-37次查询/小时，峰值约50-100次/分钟
         # 配置10+20=30个连接足够支撑
-        self.pool_config = {
+
+        # aiomysql.connect() 使用的连接配置（不包含连接池参数）
+        self.connect_config = {
             "host": host,
             "port": port,
             "user": username,
@@ -65,11 +67,6 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
             "db": database,
             "charset": "utf8mb4",
             "autocommit": False,  # 使用事务管理
-            "pool_size": pool_size,  # 常驻连接池大小
-            "max_overflow": max_overflow,  # 额外连接数
-            "pool_timeout": pool_timeout,  # 获取连接超时
-            "pool_recycle": pool_recycle,  # 连接回收时间（避免MySQL超时断开）
-            "echo": False,  # 生产环境关闭SQL日志
         }
 
         # 创建异步引擎（SQLAlchemy 2.0+ 语法）
@@ -91,7 +88,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
 
     async def _get_connection(self) -> aiomysql.Connection:
         """获取异步MySQL连接"""
-        return await aiomysql.connect(**self.pool_config)
+        return await aiomysql.connect(**self.connect_config)
 
     async def init_db(self) -> None:
         """初始化数据库表结构"""
@@ -256,7 +253,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
 
             await conn.commit()
             await cursor.close()
-            await conn.close()
+            conn.close()
             logger.info(f"异步MySQL数据库初始化成功: {self.host}:{self.port}/{self.database}")
         except Exception as e:
             logger.error(f"异步MySQL数据库初始化失败: {e}")
@@ -312,13 +309,13 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
                 """
                 INSERT INTO chat_review_sessions
                 (session_id, project_id, user_id, branch, title, created_at)
-                VALUES (%s, %s, %s, %s, %s)
+                VALUES (%s, %s, %s, %s, %s, %s)
             """,
-                (session_id, project_id, user_id, branch, title or created_at),
+                (session_id, project_id, user_id, branch, title, created_at),
             )
             await conn.commit()
             await cursor.close()
-            await conn.close()
+            conn.close()
         except Exception as e:
             logger.error(f"异步插入对话会话失败: {e}")
             raise
@@ -339,7 +336,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
             )
             row = await cursor.fetchone()
             await cursor.close()
-            await conn.close()
+            conn.close()
 
             if row:
                 return {
@@ -403,7 +400,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
                 )
 
             await cursor.close()
-            await conn.close()
+            conn.close()
             return sessions
         except Exception as e:
             logger.error(f"异步获取对话会话列表失败: {e}")
@@ -462,7 +459,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
 
             await conn.commit()
             await cursor.close()
-            await conn.close()
+            conn.close()
         except Exception as e:
             logger.error(f"异步更新对话会话失败: {e}")
             raise
@@ -485,7 +482,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
 
             await conn.commit()
             await cursor.close()
-            await conn.close()
+            conn.close()
             logger.info(f"软删除会话: {session_id}")
         except Exception as e:
             logger.error(f"异步删除对话会话失败: {e}")
@@ -508,7 +505,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
             )
             await conn.commit()
             await cursor.close()
-            await conn.close()
+            conn.close()
         except Exception as e:
             logger.error(f"异步插入对话消息失败: {e}")
             raise
@@ -534,7 +531,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
                 messages.append({"role": row[0], "content": row[1], "created_at": row[2]})
 
             await cursor.close()
-            await conn.close()
+            conn.close()
             return messages
         except Exception as e:
             logger.error(f"异步获取对话消息失败: {e}")
@@ -558,7 +555,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
             )
             row = await cursor.fetchone()
             await cursor.close()
-            await conn.close()
+            conn.close()
 
             if row:
                 return {
@@ -600,7 +597,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
                 )
 
             await cursor.close()
-            await conn.close()
+            conn.close()
             return messages
         except Exception as e:
             logger.error(f"异步搜索对话消息失败: {e}")
@@ -621,7 +618,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
             )
             row = await cursor.fetchone()
             await cursor.close()
-            await conn.close()
+            conn.close()
 
             if row:
                 return {"id": row[0], "session_id": row[1], "role": row[2], "content": row[3], "created_at": row[4]}
@@ -660,7 +657,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
 
             affected_rows = cursor.rowcount
             await cursor.close()
-            await conn.close()
+            conn.close()
             return affected_rows > 0
         except Exception as e:
             logger.error(f"异步更新对话消息失败: {e}")
@@ -691,7 +688,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
             await conn.commit()
             affected_rows = cursor.rowcount
             await cursor.close()
-            await conn.close()
+            conn.close()
             return affected_rows > 0
         except Exception as e:
             logger.error(f"异步删除对话消息失败: {e}")
@@ -745,7 +742,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
                 await conn.commit()
             finally:
                 await cursor.close()
-                await conn.close()
+                conn.close()
         except Exception as e:
             logger.error(f"Error inserting MR review log: {e}")
             raise
@@ -816,7 +813,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
                 return df, total
             finally:
                 await cursor.close()
-                await conn.close()
+                conn.close()
         except Exception as e:
             logger.error(f"Error retrieving MR review logs: {e}")
             return pd.DataFrame(), 0
@@ -851,7 +848,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
                 await conn.commit()
             finally:
                 await cursor.close()
-                await conn.close()
+                conn.close()
         except Exception as e:
             logger.error(f"Error inserting push review log: {e}")
             raise
@@ -922,7 +919,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
                 return df, total
             finally:
                 await cursor.close()
-                await conn.close()
+                conn.close()
         except Exception as e:
             logger.error(f"Error retrieving push review logs: {e}")
             return pd.DataFrame(), 0
@@ -939,7 +936,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
                 return True
             finally:
                 await cursor.close()
-                await conn.close()
+                conn.close()
         except Exception as e:
             logger.error(f"MySQL connection test failed: {e}")
             return False
@@ -997,7 +994,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
                 return result[0] if result else 0
             finally:
                 await cursor.close()
-                await conn.close()
+                conn.close()
         except Exception as e:
             logger.error(f"Error inserting project: {e}")
             raise
@@ -1043,7 +1040,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
                 return None
             finally:
                 await cursor.close()
-                await conn.close()
+                conn.close()
         except Exception as e:
             logger.error(f"Error getting project: {e}")
             return None
@@ -1089,7 +1086,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
                 return None
             finally:
                 await cursor.close()
-                await conn.close()
+                conn.close()
         except Exception as e:
             logger.error(f"Error getting project by name: {e}")
             return None
@@ -1136,7 +1133,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
                 return df, total
             finally:
                 await cursor.close()
-                await conn.close()
+                conn.close()
         except Exception as e:
             logger.error(f"Error listing projects: {e}")
             return pd.DataFrame(), 0
@@ -1176,7 +1173,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
                 return cursor.rowcount > 0
             finally:
                 await cursor.close()
-                await conn.close()
+                conn.close()
         except Exception as e:
             logger.error(f"Error updating project: {e}")
             return False
@@ -1252,7 +1249,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
                 }
             finally:
                 await cursor.close()
-                await conn.close()
+                conn.close()
         except Exception as e:
             logger.error(f"Error getting project stats: {e}")
             return {}
@@ -1347,7 +1344,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
                 return result
             finally:
                 await cursor.close()
-                await conn.close()
+                conn.close()
         except Exception as e:
             logger.error(f"Error batch getting project stats: {e}")
             return {}
@@ -1391,7 +1388,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
                 return detail
             finally:
                 await cursor.close()
-                await conn.close()
+                conn.close()
         except Exception as e:
             logger.error(f"Error getting review log detail: {e}")
             return None
@@ -1447,7 +1444,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
                 return cursor.lastrowid
             finally:
                 await cursor.close()
-                await conn.close()
+                conn.close()
         except Exception as e:
             logger.error(f"Error inserting file review log: {e}")
             logger.error(f"Params: project_id={project_id}, user_id={user_id}, file_paths={file_paths}")
@@ -1523,7 +1520,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
                 return df, total
             finally:
                 await cursor.close()
-                await conn.close()
+                conn.close()
         except Exception as e:
             logger.error(f"Error getting file review logs: {e}")
             return pd.DataFrame(), 0
@@ -1573,7 +1570,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
                     return False
             finally:
                 await cursor.close()
-                await conn.close()
+                conn.close()
         except Exception as e:
             logger.error(f"Error updating review log status: {e}")
             return False
@@ -1622,7 +1619,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
                 logger.info(f"Inserted {len(issues)} review issues")
             finally:
                 await cursor.close()
-                await conn.close()
+                conn.close()
         except Exception as e:
             logger.error(f"Error inserting review issues: {e}")
             raise
@@ -1678,7 +1675,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
                 return df, total
             finally:
                 await cursor.close()
-                await conn.close()
+                conn.close()
         except Exception as e:
             logger.error(f"Error getting review issues: {e}")
             return pd.DataFrame(), 0
@@ -1702,7 +1699,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
                 logger.info(f"Marked issue {issue_id} as false_positive={is_false_positive}")
             finally:
                 await cursor.close()
-                await conn.close()
+                conn.close()
         except Exception as e:
             logger.error(f"Error marking false positive: {e}")
             raise
@@ -1739,7 +1736,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
                 return rule_id
             finally:
                 await cursor.close()
-                await conn.close()
+                conn.close()
         except Exception as e:
             logger.error(f"Error inserting false positive rule: {e}")
             raise
@@ -1768,7 +1765,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
                 return pd.DataFrame(rows, columns=columns)
             finally:
                 await cursor.close()
-                await conn.close()
+                conn.close()
         except Exception as e:
             logger.error(f"Error getting false positive rules: {e}")
             return pd.DataFrame()
@@ -1806,7 +1803,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
                 return cursor.lastrowid
             finally:
                 await cursor.close()
-                await conn.close()
+                conn.close()
         except Exception as e:
             logger.error(f"Error inserting report record: {e}")
             raise
@@ -1826,7 +1823,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
                 return None
             finally:
                 await cursor.close()
-                await conn.close()
+                conn.close()
         except Exception as e:
             logger.error(f"Error getting report record: {e}")
             return None
@@ -1883,7 +1880,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
                 return df, total
             finally:
                 await cursor.close()
-                await conn.close()
+                conn.close()
         except Exception as e:
             logger.error(f"Error getting report records: {e}")
             return pd.DataFrame(), 0
@@ -1911,7 +1908,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
                 return None
             finally:
                 await cursor.close()
-                await conn.close()
+                conn.close()
         except Exception as e:
             logger.error(f"Error getting latest report: {e}")
             return None
@@ -1948,7 +1945,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
                 return rule_id
             finally:
                 await cursor.close()
-                await conn.close()
+                conn.close()
         except Exception as e:
             logger.error(f"Error saving review rule: {e}")
             raise
@@ -1981,7 +1978,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
                 return [dict(row) for row in rows]
             finally:
                 await cursor.close()
-                await conn.close()
+                conn.close()
         except Exception as e:
             logger.error(f"Error getting review rules: {e}")
             return []
@@ -2003,7 +2000,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
                 return pattern_id
             finally:
                 await cursor.close()
-                await conn.close()
+                conn.close()
         except Exception as e:
             logger.error(f"Error saving rule file pattern: {e}")
             raise
@@ -2023,7 +2020,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
                 return [row[0] for row in rows]
             finally:
                 await cursor.close()
-                await conn.close()
+                conn.close()
         except Exception as e:
             logger.error(f"Error getting rule file patterns: {e}")
             return []
@@ -2062,7 +2059,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
                 return strategy_id
             finally:
                 await cursor.close()
-                await conn.close()
+                conn.close()
         except Exception as e:
             logger.error(f"Error saving review strategy: {e}")
             raise
@@ -2093,7 +2090,7 @@ class AsyncMySQLDatabase(AsyncMySQLUserMixin, BaseDatabase):
                 return [dict(row) for row in rows]
             finally:
                 await cursor.close()
-                await conn.close()
+                conn.close()
         except Exception as e:
             logger.error(f"Error getting review strategies: {e}")
             return []

@@ -845,7 +845,7 @@ class BaseDatabase(ABC):
         pass
 
     @abstractmethod
-    def get_latest_report(self, report_type: str) -> dict | None:
+    async def get_latest_report(self, report_type: str) -> dict | None:
         """
         获取指定类型的最新报告
         Get latest report by type

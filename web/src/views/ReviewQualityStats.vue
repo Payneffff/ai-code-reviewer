@@ -15,8 +15,8 @@
           <n-button
             v-for="preset in datePresets"
             :key="preset.key"
-            @click="applyDatePreset(preset)"
             :type="activeDatePreset === preset.key ? 'primary' : 'default'"
+            @click="applyDatePreset(preset)"
           >
             {{ preset.label }}
           </n-button>
@@ -42,16 +42,10 @@
           />
         </n-grid-item>
         <n-grid-item>
-          <n-statistic
-            label="误报数量"
-            :value="overview.false_positive_count"
-          />
+          <n-statistic label="误报数量" :value="overview.false_positive_count" />
         </n-grid-item>
         <n-grid-item>
-          <n-statistic
-            label="平均修复率"
-            :value="`${overview.fix_rate || 0}%`"
-          />
+          <n-statistic label="平均修复率" :value="`${overview.fix_rate || 0}%`" />
         </n-grid-item>
       </n-grid>
 
@@ -82,11 +76,7 @@
       <n-grid-item :span="2">
         <n-card title="严重程度分布" :bordered="false" size="small">
           <div class="chart-container">
-            <Bar
-              v-if="severityChartData"
-              :data="severityChartData"
-              :options="barOptions"
-            />
+            <Bar v-if="severityChartData" :data="severityChartData" :options="barOptions" />
           </div>
         </n-card>
       </n-grid-item>
@@ -104,16 +94,12 @@
           />
         </n-card>
       </n-grid-item>
-      </n-spin>
+    </n-spin>
 
     <!-- 趋势图 -->
     <n-card title="问题趋势" :bordered="false" size="small" class="trend-card">
       <div class="chart-container large">
-        <Line
-          v-if="trendChartData"
-          :data="trendChartData"
-          :options="lineOptions"
-        />
+        <Line v-if="trendChartData" :data="trendChartData" :options="lineOptions" />
       </div>
     </n-card>
   </div>
@@ -164,7 +150,12 @@ const fileColumns = [
   { type: 'selection' },
   { title: '文件', key: 'file_path', width: 200, ellipsis: true },
   { title: '问题数', key: 'issue_count', width: 100 },
-  { title: '严重率', key: 'critical_rate', width: 100, render: row => `${(row.issue_count / row.total * 100).toFixed(1)}%` }
+  {
+    title: '严重率',
+    key: 'critical_rate',
+    width: 100,
+    render: row => `${((row.issue_count / row.total) * 100).toFixed(1)}%`
+  }
 ]
 
 const filePagination = ref({
@@ -212,14 +203,14 @@ const lineOptions = computed(() => ({
   }
 }))
 
-const getValueStyle = (value) => {
+const getValueStyle = value => {
   if (value > 1000) return { color: '#d00' }
   if (value > 500) return { color: '#e0a' }
   if (value > 100) return { color: '#f59e0b' }
   return { color: '#909399' }
 }
 
-const applyDatePreset = (preset) => {
+const applyDatePreset = preset => {
   activeDatePreset.value = preset.key
   dateRange.value = preset.days
   fetchOverview()
@@ -255,14 +246,16 @@ const fetchTrendData = async () => {
       // 处理趋势数据
       trendChartData.value = {
         labels: data.data.dates || [],
-        datasets: [{
-          label: '问题数',
-          data: data.data.counts || [],
-          borderColor: '#3b82f6',
-          backgroundColor: 'rgba(59, 130, 246, 0.1)',
-          tension: 0.3,
-          fill: true
-        }]
+        datasets: [
+          {
+            label: '问题数',
+            data: data.data.counts || [],
+            borderColor: '#3b82f6',
+            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+            tension: 0.3,
+            fill: true
+          }
+        ]
       }
 
       // 问题类型分布
@@ -272,23 +265,24 @@ const fetchTrendData = async () => {
           const typeInfo = issueTypes.find(t => t.label === key)
           return typeInfo ? typeInfo.label : key
         }),
-        datasets: [{
-          data: Object.values(typeDist),
-          backgroundColor: [
-            '#22C55E', '#F59E0B', '#E0A20F',
-            '#909399', '#FAD3CE'
-          ]
-        }]
+        datasets: [
+          {
+            data: Object.values(typeDist),
+            backgroundColor: ['#22C55E', '#F59E0B', '#E0A20F', '#909399', '#FAD3CE']
+          }
+        ]
       }
 
       // 严重程度分布
       const severityDist = data.data.severity_distribution || {}
       severityChartData.value = {
         labels: Object.keys(severityDist),
-        datasets: [{
-          data: Object.values(severityDist),
-          backgroundColor: ['#d00', '#e0a', '#f59e0b', '#909399']
-        }]
+        datasets: [
+          {
+            data: Object.values(severityDist),
+            backgroundColor: ['#d00', '#e0a', '#f59e0b', '#909399']
+          }
+        ]
       }
 
       // Top 文件
@@ -296,7 +290,7 @@ const fetchTrendData = async () => {
         file_path: f.file_path,
         issue_count: f.issue_count,
         total: f.total || f.issue_count,
-        critical_rate: f.total ? ((f.issue_count / f.total) * 100).toFixed(1) : 0)
+        critical_rate: f.total ? ((f.issue_count / f.total) * 100).toFixed(1) : 0
       }))
     }
   } catch (error) {

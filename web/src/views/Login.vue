@@ -1,9 +1,6 @@
 <template>
   <div class="login-container">
-    <n-card
-      class="login-card"
-      :bordered="false"
-    >
+    <n-card class="login-card" :bordered="false">
       <div class="login-header">
         <h1>AI Code Review</h1>
         <p>智能代码质量分析平台</p>
@@ -18,10 +15,7 @@
         size="large"
         @submit.prevent="handleLogin"
       >
-        <n-form-item
-          label="用户名"
-          path="username"
-        >
+        <n-form-item label="用户名" path="username">
           <n-input
             v-model:value="formData.username"
             placeholder="请输入用户名"
@@ -35,10 +29,7 @@
           </n-input>
         </n-form-item>
 
-        <n-form-item
-          label="密码"
-          path="password"
-        >
+        <n-form-item label="密码" path="password">
           <n-input
             v-model:value="formData.password"
             type="password"
@@ -62,15 +53,8 @@
         />
 
         <n-form-item>
-          <n-button
-            type="primary"
-            attr-type="submit"
-            :loading="loading"
-            size="large"
-            block
-            strong
-          >
-            {{ loading ? "登录中..." : "登录" }}
+          <n-button type="primary" attr-type="submit" :loading="loading" size="large" block strong>
+            {{ loading ? '登录中...' : '登录' }}
           </n-button>
         </n-form-item>
       </n-form>

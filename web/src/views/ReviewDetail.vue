@@ -1,9 +1,6 @@
 <template>
   <div class="review-detail">
-    <n-page-header
-      title="返回"
-      @back="goBack"
-    >
+    <n-page-header title="返回" @back="goBack">
       <template #title>
         <div class="flex items-center">
           <span class="text-large font-600">审查详情</span>
@@ -13,15 +10,9 @@
 
     <n-divider />
 
-    <n-spin
-      v-if="detail"
-      :show="loading"
-    >
+    <n-spin v-if="detail" :show="loading">
       <!-- 基本信息 -->
-      <n-card
-        :bordered="false"
-        size="small"
-      >
+      <n-card :bordered="false" size="small">
         <template #header>
           <div class="card-header">
             <n-icon><DocumentText /></n-icon>
@@ -29,26 +20,17 @@
           </div>
         </template>
 
-        <n-descriptions
-          :column="2"
-          bordered
-        >
+        <n-descriptions :column="2" bordered>
           <n-descriptions-item label="项目名称">
             {{ detail.project_name }}
           </n-descriptions-item>
           <n-descriptions-item label="作者/用户">
-            {{ detail.author || detail.user_id || "-" }}
+            {{ detail.author || detail.user_id || '-' }}
           </n-descriptions-item>
-          <n-descriptions-item
-            v-if="detailType !== 'file'"
-            label="分支"
-          >
-            {{ detail.source_branch || detail.branch || "-" }}
+          <n-descriptions-item v-if="detailType !== 'file'" label="分支">
+            {{ detail.source_branch || detail.branch || '-' }}
           </n-descriptions-item>
-          <n-descriptions-item
-            v-if="detail.target_branch"
-            label="目标分支"
-          >
+          <n-descriptions-item v-if="detail.target_branch" label="目标分支">
             {{ detail.target_branch }}
           </n-descriptions-item>
           <n-descriptions-item label="时间">
@@ -56,18 +38,11 @@
           </n-descriptions-item>
           <n-descriptions-item label="分数">
             <n-tag :type="getScoreType(detail.score)">
-              {{ detail.score?.toFixed(1) || "-" }}
+              {{ detail.score?.toFixed(1) || '-' }}
             </n-tag>
           </n-descriptions-item>
-          <n-descriptions-item
-            v-if="detail.url"
-            label="链接"
-            :span="2"
-          >
-            <n-a
-              :href="detail.url"
-              target="_blank"
-            >
+          <n-descriptions-item v-if="detail.url" label="链接" :span="2">
+            <n-a :href="detail.url" target="_blank">
               {{ detail.url }}
             </n-a>
           </n-descriptions-item>
@@ -90,17 +65,10 @@
               {{ getStatusText(detail.status) }}
             </n-tag>
           </n-descriptions-item>
-          <n-descriptions-item
-            v-if="detail.processed_by"
-            label="处理人"
-          >
+          <n-descriptions-item v-if="detail.processed_by" label="处理人">
             {{ detail.processed_by }}
           </n-descriptions-item>
-          <n-descriptions-item
-            v-if="detail.process_note"
-            label="处理备注"
-            :span="2"
-          >
+          <n-descriptions-item v-if="detail.process_note" label="处理备注" :span="2">
             {{ detail.process_note }}
           </n-descriptions-item>
         </n-descriptions>
@@ -108,11 +76,7 @@
 
       <!-- 文件审查特有: 文件列表 -->
       <n-card
-        v-if="
-          detailType === 'file' &&
-            detail.file_paths &&
-            detail.file_paths.length > 0
-        "
+        v-if="detailType === 'file' && detail.file_paths && detail.file_paths.length > 0"
         :bordered="false"
         size="small"
         style="margin-top: 12px"
@@ -125,23 +89,14 @@
         </template>
 
         <n-space wrap>
-          <n-tag
-            v-for="file in detail.file_paths"
-            :key="file"
-            style="margin: 5px"
-          >
+          <n-tag v-for="file in detail.file_paths" :key="file" style="margin: 5px">
             {{ file }}
           </n-tag>
         </n-space>
       </n-card>
 
       <!-- 提交信息 -->
-      <n-card
-        v-if="detail.commit_messages"
-        :bordered="false"
-        size="small"
-        style="margin-top: 12px"
-      >
+      <n-card v-if="detail.commit_messages" :bordered="false" size="small" style="margin-top: 12px">
         <template #header>
           <div class="card-header">
             <n-icon><GitCommit /></n-icon>
@@ -155,11 +110,7 @@
       </n-card>
 
       <!-- 审查结果 -->
-      <n-card
-        :bordered="false"
-        size="small"
-        style="margin-top: 12px"
-      >
+      <n-card :bordered="false" size="small" style="margin-top: 12px">
         <template #header>
           <div class="card-header">
             <n-icon><CheckmarkCircle /></n-icon>
@@ -186,10 +137,7 @@
           </div>
         </template>
 
-        <n-form
-          :model="processForm"
-          label-width="80px"
-        >
+        <n-form :model="processForm" label-width="80px">
           <n-form-item label="备注">
             <n-input
               v-model:value="processForm.note"
@@ -200,26 +148,13 @@
           </n-form-item>
           <n-form-item>
             <n-space>
-              <n-button
-                type="primary"
-                :loading="processLoading"
-                @click="handleProcessReview"
-              >
+              <n-button type="primary" :loading="processLoading" @click="handleProcessReview">
                 标记为已处理
               </n-button>
-              <n-button
-                v-if="detail && detail.url"
-                type="info"
-                @click="openUrl(detail.url)"
-              >
+              <n-button v-if="detail && detail.url" type="info" @click="openUrl(detail.url)">
                 查看源链接
               </n-button>
-              <n-button
-                type="default"
-                @click="exportDetail"
-              >
-                导出
-              </n-button>
+              <n-button type="default" @click="exportDetail"> 导出 </n-button>
             </n-space>
           </n-form-item>
         </n-form>
@@ -240,27 +175,15 @@
         </template>
 
         <n-space>
-          <n-button
-            v-if="detail && detail.url"
-            type="info"
-            @click="openUrl(detail.url)"
-          >
+          <n-button v-if="detail && detail.url" type="info" @click="openUrl(detail.url)">
             查看源链接
           </n-button>
-          <n-button
-            type="default"
-            @click="exportDetail"
-          >
-            导出
-          </n-button>
+          <n-button type="default" @click="exportDetail"> 导出 </n-button>
         </n-space>
       </n-card>
     </n-spin>
 
-    <n-empty
-      v-else-if="!loading"
-      description="数据加载失败"
-    />
+    <n-empty v-else-if="!loading" description="数据加载失败" />
   </div>
 </template>
 
@@ -300,18 +223,18 @@ const goBack = () => {
   router.push({ name: 'ReviewLogs' })
 }
 
-const openUrl = (url) => {
+const openUrl = url => {
   if (url) {
     window.open(url, '_blank')
   }
 }
 
-const getStatusType = (status) => {
+const getStatusType = status => {
   if (status === 'processed') return 'success'
   return 'warning' // pending
 }
 
-const getStatusText = (status) => {
+const getStatusText = status => {
   if (status === 'processed') return '已处理'
   return '未处理'
 }
@@ -339,19 +262,19 @@ const handleProcessReview = async () => {
   }
 }
 
-const formatCommitMessages = (messages) => {
+const formatCommitMessages = messages => {
   if (!messages) return '-'
   try {
     if (typeof messages === 'string') {
       // 尝试解析 JSON
       const parsed = JSON.parse(messages)
       if (Array.isArray(parsed)) {
-        return parsed.map((m) => `- ${m.message || m}`).join('\n')
+        return parsed.map(m => `- ${m.message || m}`).join('\n')
       }
       return messages
     }
     if (Array.isArray(messages)) {
-      return messages.map((m) => `- ${m.message || m}`).join('\n')
+      return messages.map(m => `- ${m.message || m}`).join('\n')
     }
     return messages
   } catch {
@@ -378,7 +301,7 @@ ${
   detailData.file_paths && detailData.file_paths.length > 0
     ? `
 ## 审查文件
-${detailData.file_paths.map((f) => `- ${f}`).join('\n')}
+${detailData.file_paths.map(f => `- ${f}`).join('\n')}
 `
     : ''
 }
@@ -447,7 +370,7 @@ onMounted(() => {
   flex-shrink: 0;
 }
 
-.review-detail > div:not([class*="n-"]) {
+.review-detail > div:not([class*='n-']) {
   padding: 16px 24px;
 }
 

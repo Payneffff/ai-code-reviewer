@@ -738,6 +738,7 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
             logger.error(f"Error getting project by name: {e}")
             return None
 
+    @_sync_to_async
     def list_projects(self, limit: int = 50, offset: int = 0, search: str | None = None) -> tuple[pd.DataFrame, int]:
         """获取项目列表"""
         try:
@@ -1964,6 +1965,7 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
             logger.error(f"Error getting report records: {e}")
             return pd.DataFrame(), 0
 
+    @_sync_to_async
     def get_latest_report(self, report_type: str) -> dict | None:
         """
         获取指定类型的最新报告
