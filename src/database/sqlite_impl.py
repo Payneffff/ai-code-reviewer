@@ -1141,6 +1141,7 @@ class SQLiteDatabase(SQLiteUserMixin, BaseDatabase):
             logger.error(f"Error getting chat sessions: {e}")
             return []
 
+    @_sync_to_async
     def update_chat_session(
         self, session_id: str, title: str | None = None, updated_at: int | None = None, tags: str | None = None
     ) -> None:

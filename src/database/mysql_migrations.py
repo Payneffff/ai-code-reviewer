@@ -53,14 +53,14 @@ class MySQLMigration:
         self.cursor.execute("SELECT version FROM schema_migrations")
         return {row[0] for row in self.cursor.fetchall()}
 
-    def _record_migration(self, version: str, description: str = ""):
+    def _record_migration(self, version: str, description: str | None = None):
         """记录已执行的迁移"""
         self.cursor.execute(
             """
             INSERT INTO schema_migrations (version, description)
             VALUES (%s, %s)
         """,
-            (version, description),
+            (version, description or ""),
         )
 
     def run_migrations(self):

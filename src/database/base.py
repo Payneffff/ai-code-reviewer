@@ -287,7 +287,7 @@ class BaseDatabase(ABC):
         pass
 
     @abstractmethod
-    def update_chat_session(
+    async def update_chat_session(
         self, session_id: str, title: str | None = None, updated_at: int | None = None, tags: str | None = None
     ) -> None:
         """
