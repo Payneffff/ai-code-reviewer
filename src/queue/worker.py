@@ -146,26 +146,25 @@ def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gi
             logger.info("changes: %s", changes)
             changes = filter_changes(changes)
             if not changes:
-                logger.info("未检测到PUSH代码的修改,修改文件可能不满足SUPPORTED_EXTENSIONS。")
-                review_result = "关注的文件没有修改"
-            else:
-                commits_text = ";".join(commit.get("message", "").strip() for commit in commits)
+                logger.info("未检测到PUSH代码的修改,修改文件可能不满足SUPPORTED_EXTENSIONS，跳过审查和推送。")
+                return
 
-                project_name = webhook_data.get("project", {}).get("name", "") or webhook_data.get(
-                    "repository", {}
-                ).get("name", "")
-                project_config = get_project_config(project_name)
+            commits_text = ";".join(commit.get("message", "").strip() for commit in commits)
 
-                review_result = CodeReviewer().review_and_strip_code(changes, commits_text, changes, project_config)
-                score = CodeReviewer.parse_review_score(review_text=review_result)
-                for item in changes:
-                    additions += item["additions"]
-                    deletions += item["deletions"]
+            project_name = webhook_data.get("project", {}).get("name", "") or webhook_data.get(
+                "repository", {}
+            ).get("name", "")
+            project_config = get_project_config(project_name)
+
+            review_result = CodeReviewer().review_and_strip_code(changes, commits_text, changes, project_config)
+            score = CodeReviewer.parse_review_score(review_text=review_result)
+            for item in changes:
+                additions += item["additions"]
+                deletions += item["deletions"]
             handler.add_push_notes(f"Auto Review Result: \n{review_result}")
 
         push_url = commits[0].get("url", "") if commits else ""
 
-        # 直接调用通知和数据库记录函数
         push_data = PushReviewData(
             project_name=webhook_data["project"]["name"],
             author=webhook_data["user_username"],

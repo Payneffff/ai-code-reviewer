@@ -92,7 +92,7 @@ async def get_quality_summary(days: int = 30, project_id: int | None = None):
         HTTPException: 当获取质量概览失败时抛出 500 错误
     """
     try:
-        summary = quality_service.get_quality_summary(project_id=project_id, days=days)
+        summary = await quality_service.get_quality_summary(project_id=project_id, days=days)
 
         return AppResponseModel.success(summary, "获取成功")
     except (DatabaseError, ValidationError) as e:
@@ -118,14 +118,11 @@ async def get_quality_trends(days: int = 30, project_id: int | None = None):
         HTTPException: 当获取质量趋势失败时抛出 500 错误
     """
     try:
-        # 获取历史数据
-        historical_data = quality_service.get_bug_trend(days=days)
+        historical_data = await quality_service.get_bug_trend(days=days)
 
-        # 预测未来趋势
         prediction = trend_predictor.predict_bug_trend(historical_data=historical_data, future_days=7)
 
-        # 检测质量下降
-        recent_scores = quality_service.get_recent_quality_scores(days=7)
+        recent_scores = await quality_service.get_recent_quality_scores(days=7)
         degradation = trend_predictor.detect_quality_degradation(recent_scores)
 
         return AppResponseModel.success(
@@ -154,7 +151,7 @@ async def get_team_metrics(days: int = 30, limit: int = 10):
         HTTPException: 当获取团队效能失败时抛出 500 错误
     """
     try:
-        metrics = quality_service.get_team_metrics(days=days)
+        metrics = await quality_service.get_team_metrics(days=days)
 
         # 限制返回数量
         metrics = metrics[:limit]
@@ -183,8 +180,7 @@ async def get_issue_distribution(days: int = 30, project_id: int | None = None):
         HTTPException: 当获取问题分布失败时抛出 500 错误
     """
     try:
-        # 获取问题分布
-        distribution = quality_service.get_issue_distribution(days=days)
+        distribution = await quality_service.get_issue_distribution(days=days)
 
         return AppResponseModel.success(distribution, "获取成功")
     except (DatabaseError, ValidationError) as e:
@@ -211,8 +207,7 @@ async def get_quality_alerts(threshold: float = 10.0):
     try:
         alerts = []
 
-        # 检测质量下降
-        recent_scores = quality_service.get_recent_quality_scores(days=7)
+        recent_scores = await quality_service.get_recent_quality_scores(days=7)
         degradation = trend_predictor.detect_quality_degradation(recent_scores)
 
         if degradation["is_degrading"]:
@@ -224,8 +219,7 @@ async def get_quality_alerts(threshold: float = 10.0):
                 }
             )
 
-        # 检测覆盖率不足
-        summary = quality_service.get_quality_summary(days=30)
+        summary = await quality_service.get_quality_summary(days=30)
         coverage_rate = summary.get("coverage_rate", 0)
 
         if coverage_rate < 90:
@@ -237,7 +231,6 @@ async def get_quality_alerts(threshold: float = 10.0):
                 }
             )
 
-        # 检测误报率过高
         false_positive_rate = summary.get("false_positive_rate", 0)
         if false_positive_rate > 15:
             alerts.append(
@@ -272,8 +265,7 @@ async def get_file_analysis(project_id: int, days: int = 30):
         HTTPException: 当获取文件分析失败时抛出 500 错误
     """
     try:
-        # 获取文件级别的质量分析
-        analysis = quality_service.get_file_quality_analysis(project_id=project_id, days=days)
+        analysis = await quality_service.get_file_quality_analysis(project_id=project_id, days=days)
 
         return AppResponseModel.success(analysis, "获取成功")
     except (DatabaseError, ValidationError) as e:
@@ -298,7 +290,7 @@ async def get_coverage_rate(days: int = 30):
         HTTPException: 当获取覆盖率失败时抛出 500 错误
     """
     try:
-        summary = quality_service.get_quality_summary(days=days)
+        summary = await quality_service.get_quality_summary(days=days)
         coverage_rate = summary.get("coverage_rate", 0)
 
         return AppResponseModel.success(
@@ -333,8 +325,7 @@ async def get_top_files(days: int = 30, limit: int = 10, project_id: int | None 
         HTTPException: 当获取Top问题文件失败时抛出 500 错误
     """
     try:
-        # 获取Top问题文件数据
-        top_files = quality_service.get_top_files(days=days, limit=limit)
+        top_files = await quality_service.get_top_files(days=days, limit=limit)
 
         return AppResponseModel.success(top_files, "获取成功")
     except (DatabaseError, ValidationError) as e:

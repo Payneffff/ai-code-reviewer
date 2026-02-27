@@ -31,6 +31,7 @@ from src.utils.exceptions import (
     ConfigurationError,
     DatabaseError,
     GitPlatformError,
+    RecordNotFoundError,
     ReviewError,
     ValidationError,
 )
@@ -910,7 +911,7 @@ async def filter_review_logs(
             {"data": data, "total": total, "page": page, "page_size": page_size}, "筛选成功"
         )
 
-    except ValidationError:
+    except RecordNotFoundError:
         raise
     except Exception as e:
         logger.error(f"高级筛选失败: {e}")
@@ -936,7 +937,7 @@ async def mark_issue_as_false_positive(
         操作结果，包含创建的规则 ID
 
     Raises:
-        ValidationError: 当问题不存在时抛出 400 错误
+        RecordNotFoundError: 当问题不存在时抛出 404 错误
         HTTPException: 当操作失败时抛出 500 错误
     """
     try:
@@ -944,18 +945,20 @@ async def mark_issue_as_false_positive(
         from src.service.false_positive_service import FalsePositiveService
 
         db = DatabaseFactory.create_database()
+        if not db.database.is_connected:
+            await db.connect()
+
         fp_service = FalsePositiveService()
 
-        # 1. 获取问题详情
-        df_issue = await db.get_review_issues(limit=1000)
+        df_issue, _ = await db.get_review_issues(limit=1000)
 
         if df_issue.empty:
-            raise ValidationError("问题不存在")
+            raise RecordNotFoundError("Issue", issue_id)
 
         issue = df_issue[df_issue["id"] == issue_id]
 
         if issue.empty:
-            raise ValidationError("问题不存在")
+            raise RecordNotFoundError("Issue", issue_id)
 
         issue_data = issue.iloc[0].to_dict()
 
@@ -975,7 +978,7 @@ async def mark_issue_as_false_positive(
             "已标记为误报并创建过滤规则",
         )
 
-    except ValidationError:
+    except RecordNotFoundError:
         raise
     except Exception as e:
         logger.error(f"标记误报失败: {e}")

@@ -108,24 +108,16 @@ class QualityAnalyticsService:
         if not self.db.database.is_connected:
             await self.db.connect()
 
-    def _filter_by_project_id(self, df: pd.DataFrame, project_id: int) -> pd.DataFrame:
+    async def _filter_by_project_id(self, df: pd.DataFrame, project_id: int) -> pd.DataFrame:
         """根据项目ID过滤 DataFrame（通过 file_path 推断）"""
         if df.empty:
             return df
 
-        # 获取项目名称用于过滤
         try:
-            import asyncio
-
-            async def get_project_name():
-                project = await self.db.get_project(project_id)
-                return project.name if project else None
-
-            project_name = asyncio.run(get_project_name())
+            project = await self.db.get_project(project_id)
+            project_name = project.name if project else None
 
             if project_name and "file_path" in df.columns:
-                # 通过 file_path 中包含项目路径来过滤
-                # 这是一个启发式方法，因为 review_issues 表没有直接的项目ID
                 filtered_df = df[df["file_path"].str.contains(project_name, na=False)]
                 logger.info(f"按项目 '{project_name}' 过滤: {len(df)} -> {len(filtered_df)} 条记录")
                 return filtered_df
@@ -134,17 +126,17 @@ class QualityAnalyticsService:
 
         return df
 
-    def get_quality_summary(self, project_id: int | None = None, days: int = 30) -> dict[str, Any]:
+    async def get_quality_summary(self, project_id: int | None = None, days: int = 30) -> dict[str, Any]:
         """获取质量摘要"""
         try:
-            df, total = self.db.get_review_issues(limit=UNLIMITED)
+            await self._ensure_connected()
+            df, total = await self.db.get_review_issues(limit=UNLIMITED)
 
             if total == 0:
                 return self._empty_quality_summary()
 
-            # 如果指定了项目，过滤数据
             if project_id:
-                df = self._filter_by_project_id(df, project_id)
+                df = await self._filter_by_project_id(df, project_id)
                 if df.empty:
                     return self._empty_quality_summary()
                 total = len(df)
@@ -154,7 +146,7 @@ class QualityAnalyticsService:
             quality_score = self._calculate_quality_score(df)
             false_positive_rate = df[df["is_false_positive"]].shape[0] / total if total > 0 else 0
 
-            df_mr, mr_total = self.db.get_mr_review_logs(limit=UNLIMITED)
+            df_mr, mr_total = await self.db.get_mr_review_logs(limit=UNLIMITED)
             coverage_rate = self._calculate_coverage_rate(df_mr)
             trend_rate = self._calculate_trend_rate(df_mr)
 
@@ -242,10 +234,11 @@ class QualityAnalyticsService:
 
         return max(0, min(100, score))
 
-    def get_team_metrics(self, days: int = 30) -> list[dict[str, Any]]:
+    async def get_team_metrics(self, days: int = 30) -> list[dict[str, Any]]:
         """获取团队效能指标"""
         try:
-            df_mr, _ = self.db.get_mr_review_logs(limit=UNLIMITED)
+            await self._ensure_connected()
+            df_mr, _ = await self.db.get_mr_review_logs(limit=UNLIMITED)
 
             if df_mr.empty:
                 return []
@@ -279,12 +272,13 @@ class QualityAnalyticsService:
             logger.error(f"获取团队指标失败: {e}")
             return []
 
-    def get_trend_data(self, project_id: int | None = None, days: int = 90) -> dict[str, Any]:
+    async def get_trend_data(self, project_id: int | None = None, days: int = 90) -> dict[str, Any]:
         """获取趋势数据（按严重程度分组）"""
         empty_result = {"dates": [], "series": {s: [] for s in ALL_SEVERITY_LEVELS}}
 
         try:
-            df_issues, total = self.db.get_review_issues(limit=UNLIMITED)
+            await self._ensure_connected()
+            df_issues, total = await self.db.get_review_issues(limit=UNLIMITED)
 
             if df_issues.empty:
                 return empty_result
@@ -314,10 +308,11 @@ class QualityAnalyticsService:
             logger.error(f"获取趋势数据失败: {e}")
             return empty_result
 
-    def get_bug_trend(self, days: int = 30) -> list[int]:
+    async def get_bug_trend(self, days: int = 30) -> list[int]:
         """获取Bug数量趋势"""
         try:
-            df, _ = self.db.get_review_issues(limit=UNLIMITED)
+            await self._ensure_connected()
+            df, _ = await self.db.get_review_issues(limit=UNLIMITED)
 
             if df.empty:
                 return []
@@ -338,10 +333,11 @@ class QualityAnalyticsService:
             logger.error(f"获取Bug趋势失败: {e}")
             return []
 
-    def get_recent_quality_scores(self, days: int = 7) -> list[float]:
+    async def get_recent_quality_scores(self, days: int = 7) -> list[float]:
         """获取最近的质量评分列表"""
         try:
-            df_mr, _ = self.db.get_mr_review_logs(limit=UNLIMITED)
+            await self._ensure_connected()
+            df_mr, _ = await self.db.get_mr_review_logs(limit=UNLIMITED)
 
             if df_mr.empty or "score" not in df_mr.columns:
                 return []
@@ -357,10 +353,11 @@ class QualityAnalyticsService:
             logger.error(f"获取最近质量评分失败: {e}")
             return []
 
-    def get_issue_distribution(self, days: int = 30) -> dict[str, Any]:
+    async def get_issue_distribution(self, days: int = 30) -> dict[str, Any]:
         """获取问题分布"""
         try:
-            df, total = self.db.get_review_issues(limit=UNLIMITED)
+            await self._ensure_connected()
+            df, total = await self.db.get_review_issues(limit=UNLIMITED)
 
             if total == 0:
                 return {"by_type": {}, "by_severity": {}, "total": 0}
@@ -374,10 +371,11 @@ class QualityAnalyticsService:
             logger.error(f"获取问题分布失败: {e}")
             return {"by_type": {}, "by_severity": {}, "total": 0}
 
-    def get_file_quality_analysis(self, project_id: int, days: int = 30) -> list[dict[str, Any]]:
+    async def get_file_quality_analysis(self, project_id: int, days: int = 30) -> list[dict[str, Any]]:
         """获取文件质量分析"""
         try:
-            df, total = self.db.get_review_issues(limit=UNLIMITED)
+            await self._ensure_connected()
+            df, total = await self.db.get_review_issues(limit=UNLIMITED)
 
             if total == 0:
                 return []
@@ -388,10 +386,13 @@ class QualityAnalyticsService:
             logger.error(f"获取文件质量分析失败: {e}")
             return []
 
-    def get_top_files(self, project_id: int | None = None, days: int = 30, limit: int = 10) -> list[dict[str, Any]]:
+    async def get_top_files(
+        self, project_id: int | None = None, days: int = 30, limit: int = 10
+    ) -> list[dict[str, Any]]:
         """获取Top问题文件"""
         try:
-            df, total = self.db.get_review_issues(limit=UNLIMITED)
+            await self._ensure_connected()
+            df, total = await self.db.get_review_issues(limit=UNLIMITED)
 
             if total == 0:
                 return []
@@ -469,10 +470,11 @@ class PersonalQualityReport:
         if not self.db.database.is_connected:
             await self.db.connect()
 
-    def generate_weekly_report(self, user_id: int, username: str) -> dict[str, Any]:
+    async def generate_weekly_report(self, user_id: int, username: str) -> dict[str, Any]:
         """生成周报"""
         try:
-            df, _ = self.db.get_mr_review_logs(authors=[username], limit=1000)
+            await self._ensure_connected()
+            df, _ = await self.db.get_mr_review_logs(authors=[username], limit=1000)
 
             if df.empty:
                 return self._empty_report(user_id, username)
@@ -480,7 +482,7 @@ class PersonalQualityReport:
             total_commits = len(df)
             avg_score = df["score"].mean() if "score" in df.columns else 100
 
-            issues_df, _ = self.db.get_review_issues(limit=100)
+            issues_df, _ = await self.db.get_review_issues(limit=100)
 
             top_issues = []
             if not issues_df.empty:
