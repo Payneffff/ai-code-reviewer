@@ -164,7 +164,9 @@ class ToolCallService:
                 lines = [f"**分支**: {branch}", f"**提交数量**: {len(commits)}", "", "**提交列表**:", ""]
 
                 for i, commit in enumerate(commits, 1):
-                    short_id = commit.get("short_id", commit["id"][:8])
+                    # 优先使用完整 SHA，fallback 到短 SHA
+                    commit_id = commit.get("id", "")
+                    short_id = commit.get("short_id", commit_id[:8] if commit_id else "unknown")
                     title = commit.get("title", "")
                     author = commit.get("author_name", "Unknown")
                     created_at = commit.get("created_at", "")
@@ -181,6 +183,7 @@ class ToolCallService:
 
                     lines.append(f"{i}. **{short_id}** - {title}")
                     lines.append(f"   作者: {author} | 时间: {time_str}")
+                    lines.append(f"   完整 SHA: `{commit_id}`")  # 添加完整 SHA
                     lines.append(f"   {message}")
                     lines.append("")
 
@@ -232,8 +235,42 @@ class ToolCallService:
                 ]
 
                 diffs = commit_data.get("diffs", [])
+                stats = commit_data.get("stats", {})
                 if not diffs:
-                    lines.append("此提交没有代码变更（可能是合并提交或空提交）。")
+                    # diffs 为空，显示 stats 和诊断信息
+                    if stats:
+                        lines.append("📊 **变更统计**：")
+                        additions = stats.get("additions", 0)
+                        deletions = stats.get("deletions", 0)
+                        total = stats.get("total", 0)
+                        lines.append(f"- 新增行数: +{additions}")
+                        lines.append(f"- 删除行数: -{deletions}")
+                        lines.append(f"- 总变更: {total}")
+                        lines.append("")
+                        lines.append("⚠️ **未获取到详细 diff 内容**（GitLab API 未返回 diffs 数组）")
+                        lines.append("")
+                        lines.append("**可能原因**：")
+                        lines.append(f"- 提交 SHA: `{commit_sha}`")
+                        lines.append("- 这是合并提交（Merge Commit）")
+                        lines.append("- GitLab API 对某些提交不返回完整 diffs")
+                        lines.append("- 或者包含大文件/二进制文件")
+                        lines.append("")
+                        lines.append("**建议**：")
+                        web_url = commit_data.get("web_url", "")
+                        if web_url:
+                            lines.append(f"- 访问 Web 查看完整变更: {web_url}")
+                        lines.append("- 使用 `get_commits` 查看其他提交")
+                    else:
+                        lines.append("⚠️ 未获取到代码变更数据。")
+                        lines.append("")
+                        lines.append("**可能原因**：")
+                        lines.append(f"- 提交 SHA: `{commit_sha}`")
+                        lines.append("- 这是一个合并提交（Merge Commit）")
+                        lines.append("- 或者这是使用 `--allow-empty` 创建的空提交")
+                        lines.append("")
+                        lines.append("**建议**：")
+                        lines.append("- 如果这是合并提交，建议查看合并的各个子提交")
+                        lines.append("- 可以使用 `get_commits` 查看最近的提交历史")
                 else:
                     for i, diff in enumerate(diffs, 1):
                         old_path = diff.get("old_path", "")

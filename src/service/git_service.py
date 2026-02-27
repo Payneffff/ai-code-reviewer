@@ -234,7 +234,7 @@ class GitLabPlatform:
             response = requests.get(url, headers=headers, params=params, verify=self.ssl_verify, timeout=self.timeout)
             if response.status_code == 200:
                 commit_data = response.json()
-                logger.info(f"✅ 成功获取提交 diff: {commit_sha}")
+                logger.info(f"✅ 成功获取提交 diff: {commit_sha}, diffs 数量: {len(commit_data.get('diffs', []))}")
 
                 # 提取关键信息
                 result = {
@@ -247,9 +247,27 @@ class GitLabPlatform:
                     "web_url": commit_data.get("web_url"),
                 }
 
+                # 添加 stats 信息（即使没有 diffs 也有用）
+                result["stats"] = commit_data.get("stats", {})
+
                 # 处理 diffs
                 diffs = commit_data.get("diffs", [])
                 formatted_diffs = []
+
+                # 如果没有 diffs，记录详细日志用于调试
+                if not diffs:
+                    stats = result["stats"]
+                    logger.warning(
+                        f"提交 {commit_sha} 没有返回 diffs 数据。"
+                        f"响应 keys: {list(commit_data.keys())}，"
+                        f"stats: {stats}"
+                    )
+
+                    # 检查是否是 merge commit
+                    parent_ids = commit_data.get("parent_ids", [])
+                    if len(parent_ids) > 1:
+                        logger.info(f"提交 {commit_sha} 是 merge commit（有 {len(parent_ids)} 个父提交）")
+
                 for diff in diffs:
                     formatted_diffs.append(
                         {
@@ -263,6 +281,7 @@ class GitLabPlatform:
                     )
 
                 result["diffs"] = formatted_diffs
+                result["is_merge"] = len(commit_data.get("parent_ids", [])) > 1
                 return result
             else:
                 logger.error(f"❌ 获取提交 diff 失败({response.status_code}): {response.text[:200]}")
