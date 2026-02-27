@@ -199,8 +199,9 @@ class FileToolExecutor:
             if function_name == "get_file_content":
                 result = self.execute(file_path=arguments.get("file_path"), ref=arguments.get("ref"))
 
-                results.append({"id": call_id, **result})
+                results.append({"id": call_id, "function_name": function_name, **result})
             else:
-                results.append({"id": call_id, "success": False, "error": f"未知的工具: {function_name}"})
+                error_msg = f"未知的工具: {function_name}"
+                results.append({"id": call_id, "function_name": function_name, "success": False, "error": error_msg})
 
         return results

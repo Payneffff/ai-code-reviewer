@@ -146,21 +146,43 @@ class OllamaClient:
             yield error_msg
 
     def _extract_tool_calls(self, tool_calls) -> list[dict]:
-        """从 OpenAI SDK 的 tool_calls 格式提取为标准格式"""
+        """从 OpenAI SDK 或 Ollama 的 tool_calls 格式提取为标准格式"""
         extracted = []
+        import json
 
         for call in tool_calls:
-            function = call.function
-            # 解析 JSON 参数
-            import json
+            # 处理 OpenAI SDK 格式 (有 function 属性)
+            if hasattr(call, "function"):
+                function = call.function
+                try:
+                    args = function.arguments
+                    arguments = json.loads(args) if isinstance(args, str) else args
+                except (json.JSONDecodeError, TypeError):
+                    arguments = {}
 
-            try:
-                arguments = json.loads(function.arguments)
-            except json.JSONDecodeError:
-                arguments = {}
+                extracted.append(
+                    {
+                        "id": getattr(call, "id", f"call_{len(extracted)}"),
+                        "type": getattr(call, "type", "function"),
+                        "function": {"name": function.name, "arguments": arguments},
+                    }
+                )
+            # 处理 Ollama 原生格式 (字典格式)
+            elif isinstance(call, dict):
+                function = call.get("function", {})
+                arguments = function.get("arguments", {})
+                if isinstance(arguments, str):
+                    try:
+                        arguments = json.loads(arguments)
+                    except json.JSONDecodeError:
+                        arguments = {}
 
-            extracted.append(
-                {"id": call.id, "type": call.type, "function": {"name": function.name, "arguments": arguments}}
-            )
+                extracted.append(
+                    {
+                        "id": call.get("id", f"call_{len(extracted)}"),
+                        "type": call.get("type", "function"),
+                        "function": {"name": function.get("name"), "arguments": arguments},
+                    }
+                )
 
         return extracted

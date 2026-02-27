@@ -186,8 +186,9 @@ class CommitToolExecutor:
                     per_page=arguments.get("per_page", 20),
                 )
 
-                results.append({"id": call_id, **result})
+                results.append({"id": call_id, "function_name": function_name, **result})
             else:
-                results.append({"id": call_id, "success": False, "error": f"未知的工具: {function_name}"})
+                error_msg = f"未知的工具: {function_name}"
+                results.append({"id": call_id, "function_name": function_name, "success": False, "error": error_msg})
 
         return results

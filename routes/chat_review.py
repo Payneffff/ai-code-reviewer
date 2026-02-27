@@ -389,15 +389,15 @@ async def chat_review_stream(
                         # 将工具结果注入上下文
                         for result in tool_results:
                                 if isinstance(result, dict) and result.get("success"):
-                                    # 成功：添加工具响应消息
+                                    # 成功：添加工具响应消息（Ollama 格式）
                                     context.append(
                                         {
                                             "role": "tool",
                                             "content": result.get("content", ""),
-                                            "tool_call_id": result["id"],
+                                            "name": result.get("function_name", "unknown_tool"),
                                         }
                                     )
-                                    logger.info(f"工具调用成功: {result['id']}")
+                                    logger.info(f"工具调用成功: {result.get('id', 'N/A')}")
                                 elif isinstance(result, dict):
                                     error_msg = result.get("error", "工具调用失败")
                                     context.append({"role": "system", "content": f"[系统提示] {error_msg}"})
