@@ -72,7 +72,13 @@
 
 #### 故障排查
 
-3. **[项目主 README - 常见问题](../README.md#常见问题faq)**
+3. **[故障排除指南](troubleshooting.md)** ⭐ 新增
+   - GitLab API 问题诊断
+   - 对话审查工具问题
+   - 数据库配置问题
+   - LLM 连接问题
+
+4. **[项目主 README - 常见问题](../README.md#常见问题faq)**
    - MySQL 连接失败
    - Ollama 启动问题
    - 服务启动失败
