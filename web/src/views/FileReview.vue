@@ -670,7 +670,7 @@ onBeforeUnmount(() => {
 
 .main-content {
   display: grid;
-  grid-template-columns: 400px 1fr;
+  grid-template-columns: 500px 1fr;
   gap: 12px;
   flex: 1;
   overflow: hidden;
@@ -809,7 +809,7 @@ onBeforeUnmount(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 200px;
+  max-width: 400px;
 }
 
 .result-content {

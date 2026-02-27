@@ -1,9 +1,8 @@
 """
 对话审查相关路由
+Chat Review Routes - 基于 LangChain 工具调用框架
 """
 
-import asyncio
-import functools
 import json
 from typing import Any
 
@@ -13,9 +12,8 @@ from pydantic import BaseModel, Field
 
 from dependencies import get_current_user_async
 from src.service.chat_review_service import ChatReviewService
+from src.service.tool_call_service import ToolCallService
 from src.utils.api_response import AppResponseModel
-from src.utils.async_utils import get_global_executor
-from src.utils.commit_tool_executor import CommitToolExecutor
 from src.utils.error_handler import handle_exception
 from src.utils.exceptions import (
     AuthenticationError,
@@ -25,7 +23,6 @@ from src.utils.exceptions import (
     ReviewError,
     ValidationError,
 )
-from src.utils.file_tool_executor import FileToolExecutor
 from src.utils.log import logger
 
 router = APIRouter()
@@ -116,7 +113,6 @@ async def create_chat_session(
 
         logger.info(f"用户 {current_user.get('username')} 创建了对话会话 {session_id}")
 
-        # 统一格式：使用 AppResponseModel
         return AppResponseModel.success({"session_id": session_id}, "创建成功")
 
     except HTTPException:
@@ -155,7 +151,6 @@ async def get_chat_sessions(project_id: int, current_user: dict[str, Any] = Depe
             project_id=project_id, user_id=current_user.get("username"), limit=50
         )
 
-        # 统一格式：使用 AppResponseModel
         return AppResponseModel.success({"sessions": sessions}, "查询成功")
 
     except HTTPException:
@@ -218,7 +213,6 @@ async def get_chat_history(
         total_messages = session.get("message_count", 0)
         has_more = (offset + len(messages)) < total_messages
 
-        # 统一格式：使用 AppResponseModel
         return AppResponseModel.success(
             {
                 "messages": messages,
@@ -247,7 +241,7 @@ async def get_chat_history(
 async def chat_review_stream(
     project_id: int, request_data: ChatReviewRequest, current_user: dict[str, Any] = Depends(get_current_user_async)
 ):
-    """SSE 流式对话审查
+    """SSE 流式对话审查 - 基于 LangChain 工具调用框架
 
     Args:
         project_id: 项目 ID
@@ -278,53 +272,6 @@ async def chat_review_stream(
         # 保存用户消息
         await service.save_message(session_id, "user", message)
 
-        # 定义可用工具
-        TOOLS = [
-            {
-                "type": "function",
-                "function": {
-                    "name": "get_file_content",
-                    "description": "获取项目中指定文件的代码内容。当用户要求查看、审查或分析特定文件时使用。",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "file_path": {
-                                "type": "string",
-                                "description": "文件路径，例如: src/main.py, routes/api.py",
-                            }
-                        },
-                        "required": ["file_path"],
-                    },
-                },
-            },
-            {
-                "type": "function",
-                "function": {
-                    "name": "get_commits",
-                    "description": "获取项目的提交历史记录。当用户要求查看最近提交、提交历史或代码变更时使用。",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "ref_name": {"type": "string", "description": "分支名称，例如: main, develop"},
-                            "per_page": {"type": "integer", "description": "返回的提交数量，默认20", "default": 20},
-                            "author": {"type": "string", "description": "按作者筛选"},
-                        },
-                    },
-                },
-            },
-        ]
-
-        # 定义在线程池中执行的流式生成函数
-        def stream_completions_sync(context, tools=None):
-            """在线程池中执行的同步流式生成函数"""
-            from src.llm import get_llm_client
-
-            llm_client = get_llm_client()
-            chunks = []
-            for chunk in llm_client.stream_completions(context, tools=tools):
-                chunks.append(chunk)
-            return chunks, llm_client
-
         async def generate():
             """生成 SSE 流式响应"""
             try:
@@ -334,94 +281,24 @@ async def chat_review_stream(
                 # 添加当前用户消息
                 context.append({"role": "user", "content": message})
 
-                # 创建工具执行器（使用异步工厂方法）
-                file_executor, commit_executor = await asyncio.gather(
-                    FileToolExecutor.create(project_id, branch), CommitToolExecutor.create(project_id, branch)
-                )
+                # 创建工具调用服务
+                tool_service = ToolCallService()
+                await tool_service.initialize_project_tools(project_id, branch)
 
-                # 【并发优化】工具调用循环（最多 5 次迭代，防止无限循环）
-                max_iterations = 5
                 ai_response = ""
-                llm_client = None  # 初始化 LLM 客户端变量
-                tool_results = []  # 初始化工具结果列表
 
-                for iteration in range(max_iterations):
-                    logger.info(f"LLM 调用迭代 {iteration + 1}/{max_iterations}")
+                # 使用 LangChain 流式对话
+                async for event in tool_service.chat_with_tools_stream(context, max_iterations=5):
+                    if event["type"] == "chunk":
+                        ai_response += event["content"]
+                        yield f"data: {json.dumps({'type': 'chunk', 'content': event['content']}, ensure_ascii=False)}\n\n"
 
-                    # 【并发执行】使用 asyncio.gather() 并发执行所有工具调用
-                    loop = asyncio.get_running_loop()
+                    elif event["type"] == "tool_call":
+                        # 工具调用事件（可选：用于前端显示工具调用状态）
+                        logger.info(f"工具调用: {event['tool']}, 参数: {event['args']}")
 
-                    # 检查是否有工具调用（第一次迭代跳过）
-                    if llm_client and hasattr(llm_client, "last_tool_calls") and llm_client.last_tool_calls:
-                        tool_calls = llm_client.last_tool_calls
-                        logger.info(f"检测到 {len(tool_calls)} 个工具调用，准备并发执行")
-
-                        # 按工具类型分发到不同执行器
-                        for tool_call in tool_calls:
-                            function_name = tool_call.get("function", {}).get("name")
-
-                            if function_name == "get_file_content":
-                                # 文件工具调用 - 在线程池中执行
-                                result = await loop.run_in_executor(
-                                    get_global_executor(), file_executor.execute_tool_calls, [tool_call]
-                                )
-                                tool_results.extend(result)
-                                logger.info(f"文件工具任务完成: {tool_call.get('id')}")
-
-                            elif function_name == "get_commits":
-                                # 提交历史工具调用 - 在线程池中执行
-                                result = await loop.run_in_executor(
-                                    get_global_executor(), commit_executor.execute_tool_calls, [tool_call]
-                                )
-                                tool_results.extend(result)
-                                logger.info(f"提交历史任务完成: {tool_call.get('id')}")
-
-                            else:
-                                # 未知工具 - 记录错误
-                                logger.warning(f"未知工具: {function_name}")
-                                tool_results.append(
-                                    {
-                                        "id": tool_call.get("id"),
-                                        "success": False,
-                                        "error": f"未知的工具: {function_name}",
-                                    }
-                                )
-
-                        # 将工具结果注入上下文
-                        for result in tool_results:
-                                if isinstance(result, dict) and result.get("success"):
-                                    # 成功：添加工具响应消息（Ollama 格式）
-                                    context.append(
-                                        {
-                                            "role": "tool",
-                                            "content": result.get("content", ""),
-                                            "name": result.get("function_name", "unknown_tool"),
-                                        }
-                                    )
-                                    logger.info(f"工具调用成功: {result.get('id', 'N/A')}")
-                                elif isinstance(result, dict):
-                                    error_msg = result.get("error", "工具调用失败")
-                                    context.append({"role": "system", "content": f"[系统提示] {error_msg}"})
-                                    logger.warning(f"工具调用失败: {error_msg}")
-
-                    # 【LLM 调用】在线程池中执行流式生成（使用上一次工具调用结果）
-                    chunks, llm_client = await loop.run_in_executor(
-                        get_global_executor(),
-                        functools.partial(stream_completions_sync, context, TOOLS),
-                    )
-
-                    # 流式输出结果
-                    for chunk in chunks:
-                        ai_response += chunk
-                        yield f"data: {json.dumps({'type': 'chunk', 'content': chunk}, ensure_ascii=False)}\n\n"
-
-                    logger.info(f"LLM 调用迭代 {iteration + 1} 完成，生成 {len(chunks)} 个数据块")
-
-                    # 如果没有工具调用，退出循环
-                    if not (llm_client and hasattr(llm_client, "last_tool_calls") and llm_client.last_tool_calls):
+                    elif event["type"] == "done":
                         break
-
-                    logger.info("检测到工具调用，继续下一轮迭代处理工具结果")
 
                 # 保存 AI 响应
                 if ai_response:
@@ -491,7 +368,6 @@ async def get_latest_chat_session(project_id: int, current_user: dict[str, Any] 
             # 如果没有会话，返回空数据而不是 404
             return AppResponseModel.success({"session": None}, "查询成功")
 
-        # 统一格式：使用 AppResponseModel
         return AppResponseModel.success({"session": session}, "查询成功")
 
     except HTTPException:
@@ -547,7 +423,6 @@ async def search_chat_messages(
         # 搜索消息
         messages = await service.search_messages(session_id=session_id, keyword=keyword.strip(), limit=min(limit, 100))
 
-        # 统一格式：使用 AppResponseModel
         return AppResponseModel.success({"messages": messages, "count": len(messages)}, "查询成功")
 
     except HTTPException:
@@ -612,7 +487,6 @@ async def update_chat_message(
         if not success:
             raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="更新消息失败")
 
-        # 统一格式：使用 AppResponseModel
         return AppResponseModel.success({"message_id": message_id}, "更新成功")
 
     except HTTPException:
@@ -671,7 +545,6 @@ async def delete_chat_message(message_id: int, current_user: dict[str, Any] = De
         if not success:
             raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="删除消息失败")
 
-        # 统一格式：使用 AppResponseModel
         return AppResponseModel.success({"message_id": message_id}, "删除成功")
 
     except HTTPException:

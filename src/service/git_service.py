@@ -201,3 +201,189 @@ class GitLabPlatform:
         except Exception as e:
             logger.error(f"❌ 获取提交历史异常: {e}")
             return []
+
+    def get_commit_diff(self, commit_sha: str) -> dict:
+        """获取单个提交的详细代码变更（diff）
+
+        Args:
+            commit_sha: 提交的 SHA 值
+
+        Returns:
+            Dict: 包含提交信息和 diff 的字典
+                {
+                    'id': str,           # 提交 SHA
+                    'short_id': str,     # 短 SHA
+                    'title': str,        # 提交标题
+                    'message': str,      # 提交消息
+                    'author_name': str,  # 作者
+                    'created_at': str,   # 创建时间
+                    'web_url': str,      # Web URL
+                    'diffs': list[dict]  # 文件变更列表
+                }
+        """
+        api_base = self.get_api_base_url()
+        project_id = self.get_project_id()
+        url = urljoin(api_base, f"/api/v4/projects/{project_id}/repository/commits/{commit_sha}")
+
+        headers = {"Private-Token": self.get_token()}
+
+        logger.info(f"正在获取提交 diff: project_id={project_id}, commit_sha={commit_sha}")
+
+        try:
+            response = requests.get(url, headers=headers, verify=self.ssl_verify, timeout=self.timeout)
+            if response.status_code == 200:
+                commit_data = response.json()
+                logger.info(f"✅ 成功获取提交 diff: {commit_sha}")
+
+                # 提取关键信息
+                result = {
+                    "id": commit_data.get("id"),
+                    "short_id": commit_data.get("short_id"),
+                    "title": commit_data.get("title"),
+                    "message": commit_data.get("message"),
+                    "author_name": commit_data.get("author_name"),
+                    "created_at": commit_data.get("created_at"),
+                    "web_url": commit_data.get("web_url"),
+                }
+
+                # 处理 diffs
+                diffs = commit_data.get("diffs", [])
+                formatted_diffs = []
+                for diff in diffs:
+                    formatted_diffs.append(
+                        {
+                            "old_path": diff.get("old_path"),
+                            "new_path": diff.get("new_path"),
+                            "new_file": diff.get("new_file", False),
+                            "renamed_file": diff.get("renamed_file", False),
+                            "deleted_file": diff.get("deleted_file", False),
+                            "diff": diff.get("diff", ""),
+                        }
+                    )
+
+                result["diffs"] = formatted_diffs
+                return result
+            else:
+                logger.error(f"❌ 获取提交 diff 失败({response.status_code}): {response.text[:200]}")
+                return {}
+        except Exception as e:
+            logger.error(f"❌ 获取提交 diff 异常: {e}")
+            return {}
+
+    def compare(self, from_ref: str, to_ref: str) -> dict:
+        """比较两个分支/提交之间的差异
+
+        Args:
+            from_ref: 源分支/提交（如 "main", "dev", "abc123"）
+            to_ref: 目标分支/提交（如 "dev", "feature/xxx", "def456"）
+
+        Returns:
+            Dict: 比较结果
+                {
+                    'diff': list[dict],   # 文件变更列表
+                    'commits': list[dict], # 提交列表
+                    'compare_same_ref': bool,
+                    'compare_timeout': bool,
+                }
+        """
+        api_base = self.get_api_base_url()
+        project_id = self.get_project_id()
+        url = urljoin(api_base, f"/api/v4/projects/{project_id}/repository/compare")
+
+        headers = {"Private-Token": self.get_token()}
+        params = {"from": from_ref, "to": to_ref}
+
+        logger.info(f"正在比较分支: project_id={project_id}, from={from_ref}, to={to_ref}")
+
+        try:
+            response = requests.get(url, headers=headers, params=params, verify=self.ssl_verify, timeout=self.timeout)
+            if response.status_code == 200:
+                compare_data = response.json()
+                logger.info(f"✅ 成功比较分支: {from_ref} -> {to_ref}")
+
+                return {
+                    "diff": compare_data.get("diff", []),
+                    "commits": compare_data.get("commits", []),
+                    "compare_same_ref": compare_data.get("compare_same_ref", False),
+                    "compare_timeout": compare_data.get("compare_timeout", False),
+                }
+            else:
+                logger.error(f"❌ 比较分支失败({response.status_code}): {response.text[:200]}")
+                return {}
+        except Exception as e:
+            logger.error(f"❌ 比较分支异常: {e}")
+            return {}
+
+    def search_files(
+        self, branch: str, query: str, per_page: int = 20
+    ) -> list[dict]:
+        """在项目中搜索文件（按文件名搜索）
+
+        Args:
+            branch: 分支名称
+            query: 搜索关键词（文件名）
+            per_page: 返回数量
+
+        Returns:
+            List[Dict]: 匹配的文件列表
+        """
+        api_base = self.get_api_base_url()
+        project_id = self.get_project_id()
+        url = urljoin(api_base, f"/api/v4/projects/{project_id}/repository/files")
+
+        headers = {"Private-Token": self.get_token()}
+        params = {"ref": branch, "search": query, "per_page": min(per_page, 100)}
+
+        logger.info(f"正在搜索文件: project_id={project_id}, branch={branch}, query={query}")
+
+        try:
+            response = requests.get(url, headers=headers, params=params, verify=self.ssl_verify, timeout=self.timeout)
+            if response.status_code == 200:
+                files = response.json()
+                logger.info(f"✅ 成功搜索文件: {len(files)} 个结果")
+                return files
+            else:
+                logger.error(f"❌ 搜索文件失败({response.status_code}): {response.text[:200]}")
+                return []
+        except Exception as e:
+            logger.error(f"❌ 搜索文件异常: {e}")
+            return []
+
+    def search_code(
+        self, branch: str, query: str, per_page: int = 20
+    ) -> list[dict]:
+        """在代码内容中搜索（GitLab Premium 功能）
+
+        Args:
+            branch: 分支名称
+            query: 搜索关键词（代码内容）
+            per_page: 返回数量
+
+        Returns:
+            List[Dict]: 搜索结果列表
+        """
+        api_base = self.get_api_base_url()
+        project_id = self.get_project_id()
+        url = urljoin(api_base, f"/api/v4/projects/{project_id}/search")
+
+        headers = {"Private-Token": self.get_token()}
+        params = {"scope": "blobs", "search": query, "ref": branch, "per_page": min(per_page, 100)}
+
+        logger.info(f"正在搜索代码: project_id={project_id}, branch={branch}, query={query}")
+
+        try:
+            response = requests.get(url, headers=headers, params=params, verify=self.ssl_verify, timeout=self.timeout)
+            if response.status_code == 200:
+                results = response.json()
+                logger.info(f"✅ 成功搜索代码: {len(results)} 个结果")
+                return results
+            elif response.status_code == 403:
+                # GitLab Premium 功能，免费版不支持
+                logger.warning(f"⚠️ 代码搜索功能需要 GitLab Premium")
+                return []
+            else:
+                logger.error(f"❌ 搜索代码失败({response.status_code}): {response.text[:200]}")
+                return []
+        except Exception as e:
+            logger.error(f"❌ 搜索代码异常: {e}")
+            return []
