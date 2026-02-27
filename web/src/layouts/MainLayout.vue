@@ -62,7 +62,8 @@ import {
   GitBranch,
   CheckmarkCircle,
   BarChart,
-  Albums
+  Albums,
+  Book
 } from '@vicons/ionicons5'
 
 function renderIcon(icon) {
@@ -158,6 +159,11 @@ const menuOptions = computed(() => {
 
 const userDropdownOptions = computed(() => [
   {
+    label: '用户手册',
+    key: 'manual',
+    icon: renderIcon(Book)
+  },
+  {
     label: '退出登录',
     key: 'logout',
     icon: renderIcon(LogOut)
@@ -167,6 +173,8 @@ const userDropdownOptions = computed(() => [
 const handleUserCommand = key => {
   if (key === 'logout') {
     handleLogout()
+  } else if (key === 'manual') {
+    router.push('/manual')
   }
 }
 

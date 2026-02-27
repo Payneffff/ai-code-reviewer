@@ -381,32 +381,27 @@ const columns = computed(() => {
   base.push({
     title: '操作',
     key: 'actions',
-    width: 120,
+    width: 160,
     render: row =>
-      h(
-        NDropdown,
-        {
-          options: [
-            {
-              label: '查看详情',
-              key: 'detail',
-              props: {
-                onClick: () => showDetail(row)
-              }
-            },
-            {
-              label: '标记误报',
-              key: 'false-positive',
-              props: {
-                onClick: () => handleMarkAsFalsePositive(row)
-              }
-            }
-          ]
-        },
-        {
-          default: () => '操作'
-        }
-      )
+      h('div', { class: 'flex gap-2' }, [
+        h(
+          NButton,
+          {
+            size: 'small',
+            onClick: () => showDetail(row)
+          },
+          { default: () => '详情' }
+        ),
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'warning',
+            onClick: () => handleMarkAsFalsePositive(row)
+          },
+          { default: () => '误报' }
+        )
+      ])
   })
 
   return base

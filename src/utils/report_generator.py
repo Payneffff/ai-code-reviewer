@@ -78,7 +78,7 @@ class ReportGenerator:
 
     def _generate_overview(self, data: dict) -> str:
         """生成概览部分"""
-        overview = "## 📊 概览\n\n"
+        overview = "## 概览\n\n"
 
         # 统计总数
         mr_count = data.get("mr_data", {}).get("total_count", 0)
@@ -307,5 +307,5 @@ class ReportGenerator:
 
     def _get_severity_label(self, severity: str) -> str:
         """获取严重程度的中文名称"""
-        severity_labels = {"critical": "🔴 严重", "high": "🟠 高", "medium": "🟡 中", "low": "🟢 低"}
+        severity_labels = {"critical": "严重", "high": "高", "medium": "中", "low": "低"}
         return severity_labels.get(severity, severity)

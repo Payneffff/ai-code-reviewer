@@ -40,7 +40,8 @@ class ToolCallService:
             model=self.model,
             base_url=self.base_url.replace("/v1", ""),  # LangChain 不需要 /v1 后缀
             temperature=0.7,
-            num_ctx=8192,  # 限制上下文窗口为 8K tokens，防止大模型内存溢出
+            num_ctx=32768,  # 上下文窗口为 32K tokens
+            model_kwargs={"think": False},  # 关闭思考模式
         )
 
         # 工具注册表
@@ -249,7 +250,7 @@ class ToolCallService:
                 if not diffs:
                     # diffs 为空，显示 stats 和诊断信息
                     if stats:
-                        lines.append("📊 **变更统计**：")
+                        lines.append(" **变更统计**：")
                         additions = stats.get("additions", 0)
                         deletions = stats.get("deletions", 0)
                         total = stats.get("total", 0)

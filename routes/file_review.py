@@ -165,6 +165,62 @@ async def get_project_filetree(
         )
 
 
+@router.get("/api/projects/{project_id}/file-content", summary="获取文件内容")
+async def get_file_content(
+    project_id: int,
+    branch: str = Query(..., description="分支名称"),
+    file_path: str = Query(..., description="文件路径"),
+    current_user: dict[str, Any] = Depends(get_current_user_async),
+):
+    """获取文件内容
+
+    Args:
+        project_id: 项目 ID
+        branch: 分支名称
+        file_path: 文件路径
+        current_user: 当前登录用户
+
+    Returns:
+        文件内容
+    """
+    try:
+        if project_id < 1:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="无效的项目ID")
+
+        service = ProjectService()
+        project = await service.get_project_detail(project_id)
+
+        if not project:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="项目不存在")
+
+        from src.service.git_service import GitLabPlatform
+
+        platform = GitLabPlatform(project)
+
+        loop = asyncio.get_running_loop()
+        content = await loop.run_in_executor(get_global_executor(), platform.get_file_content, branch, file_path)
+
+        return AppResponseModel.success({"content": content, "file_path": file_path}, "获取成功")
+
+    except HTTPException:
+        raise
+    except (
+        DatabaseError,
+        ValidationError,
+        AuthenticationError,
+        GitPlatformError,
+        ReviewError,
+        ConfigurationError,
+    ) as e:
+        raise handle_exception(e, "获取文件内容")
+    except Exception as e:
+        logger.error(f"Failed to get file content: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="获取文件内容失败",
+        )
+
+
 @router.post(
     "/api/projects/{project_id}/review/file",
     response_model=ReviewFileResponse,

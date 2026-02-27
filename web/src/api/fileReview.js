@@ -16,6 +16,13 @@ export const fileReviewApi = {
   },
 
   /**
+   * 获取文件内容
+   */
+  getFileContent(projectId, params) {
+    return api.get(`/projects/${projectId}/file-content`, { params })
+  },
+
+  /**
    * 审查文件（支持多个文件）- 同步方式
    */
   reviewFiles(projectId, data) {

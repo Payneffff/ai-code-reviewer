@@ -48,6 +48,7 @@ class OllamaClient:
         self,
         messages: list[dict[str, str]],
         model: str | None | NotGiven = NOT_GIVEN,
+        think: bool = False,
     ) -> str:
         """
         发送补全请求到 Ollama
@@ -55,6 +56,7 @@ class OllamaClient:
         Args:
             messages: 对话消息列表
             model: 模型名称（可选）
+            think: 是否启用思考模式（默认关闭）
 
         Returns:
             str: 模型响应内容
@@ -63,7 +65,11 @@ class OllamaClient:
             model = model or self.default_model
             logger.debug(f"发送请求到 Ollama API. 模型: {model}, 消息数: {len(messages)}")
 
-            completion = self.client.chat.completions.create(model=model, messages=messages)
+            completion = self.client.chat.completions.create(
+                model=model,
+                messages=messages,
+                extra_body={"think": think},
+            )
 
             if not completion or not completion.choices:
                 logger.error("Ollama API 返回空响应")
@@ -83,6 +89,7 @@ class OllamaClient:
         self,
         messages: list[dict[str, str]],
         model: str | None | NotGiven = NOT_GIVEN,
+        think: bool = False,
     ) -> Generator[str, None, None]:
         """
         流式补全请求到 Ollama
@@ -90,6 +97,7 @@ class OllamaClient:
         Args:
             messages: 对话消息列表
             model: 模型名称（可选）
+            think: 是否启用思考模式（默认关闭）
 
         Yields:
             str: 响应内容片段
@@ -98,7 +106,12 @@ class OllamaClient:
             model = model or self.default_model
             logger.info(f"发送流式请求到 Ollama API. 模型: {model}")
 
-            stream = self.client.chat.completions.create(model=model, messages=messages, stream=True)
+            stream = self.client.chat.completions.create(
+                model=model,
+                messages=messages,
+                stream=True,
+                extra_body={"think": think},
+            )
 
             for chunk in stream:
                 if chunk.choices and chunk.choices[0].delta:

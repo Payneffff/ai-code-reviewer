@@ -133,6 +133,12 @@ const routes = [
         name: 'ReportDetail',
         component: () => import('@/views/ReportDetail.vue'),
         meta: { title: '报告详情' }
+      },
+      {
+        path: 'manual',
+        name: 'UserManual',
+        component: () => import('@/views/UserManual.vue'),
+        meta: { title: '用户手册' }
       }
     ]
   }

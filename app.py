@@ -10,7 +10,8 @@ from contextlib import asynccontextmanager
 from api_exception import APIException, ExceptionStatus
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from src.utils.log import logger, set_request_id, set_user_id
@@ -165,35 +166,29 @@ def create_app():
 
     # Swagger UI 静态文件路径
     SWAGGER_DIR = os.path.join(BASE_DIR, "static", "swagger-ui")
-    # 优先使用本地静态文件（如果存在），否则使用 CDN
-    use_local_swagger = os.path.exists(
-        os.path.join(SWAGGER_DIR, "swagger-ui-bundle.js")
-    )
-    use_local_redoc = os.path.exists(os.path.join(SWAGGER_DIR, "redoc.standalone.js"))
+    bundle_path = os.path.join(SWAGGER_DIR, "swagger-ui-bundle.js")
+    css_path = os.path.join(SWAGGER_DIR, "swagger-ui.css")
+    redoc_path = os.path.join(SWAGGER_DIR, "redoc.standalone.js")
 
-    # 创建 FastAPI 应用
+    # 调试日志
+    logger.info(f"BASE_DIR: {BASE_DIR}")
+    logger.info(f"SWAGGER_DIR: {SWAGGER_DIR}")
+    logger.info(f"Bundle path: {bundle_path}, exists: {os.path.exists(bundle_path)}")
+    logger.info(f"CSS path: {css_path}, exists: {os.path.exists(css_path)}")
+    logger.info(f"ReDoc path: {redoc_path}, exists: {os.path.exists(redoc_path)}")
+
+    # 优先使用本地静态文件（如果存在），否则使用 CDN
+    use_local_swagger = os.path.exists(bundle_path)
+    use_local_redoc = os.path.exists(redoc_path)
+
+    # 创建 FastAPI 应用（禁用默认 docs/redoc，使用自定义路由）
     app = FastAPI(
         title="AI Code Reviewer API",
         description="基于大模型的自动化代码审查工具",
         version="2.0.0",
         lifespan=lifespan,
-        docs_url="/docs",  # Swagger UI
-        redoc_url="/redoc",  # ReDoc
-        swagger_js_url=(
-            "/static/swagger-ui/swagger-ui-bundle.js"
-            if use_local_swagger
-            else "https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"
-        ),
-        swagger_css_url=(
-            "/static/swagger-ui/swagger-ui.css"
-            if use_local_swagger
-            else "https://unpkg.com/swagger-ui-dist@5/swagger-ui.css"
-        ),
-        redoc_js_url=(
-            "/static/swagger-ui/redoc.standalone.js"
-            if use_local_redoc
-            else "https://unpkg.com/redoc@latest/bundles/redoc.standalone.js"
-        ),
+        docs_url=None,
+        redoc_url=None,
     )
 
     logger.info(f"使用 {'本地' if use_local_swagger else 'CDN'} Swagger UI 资源")
@@ -358,6 +353,41 @@ def create_app():
     app.include_router(quality.router, prefix="/api/quality", tags=["质量分析"])
 
     logger.info("FastAPI 路由已注册完成")
+
+    swagger_js_url = (
+        "/static/swagger-ui/swagger-ui-bundle.js"
+        if use_local_swagger
+        else "https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js"
+    )
+    swagger_css_url = (
+        "/static/swagger-ui/swagger-ui.css"
+        if use_local_swagger
+        else "https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css"
+    )
+    redoc_js_url = (
+        "/static/swagger-ui/redoc.standalone.js"
+        if use_local_redoc
+        else "https://cdn.jsdelivr.net/npm/redoc@2/bundles/redoc.standalone.js"
+    )
+
+    @app.get("/docs", include_in_schema=False)
+    async def custom_swagger_ui_html() -> HTMLResponse:
+        return get_swagger_ui_html(
+            openapi_url=app.openapi_url,
+            title=f"{app.title} - Swagger UI",
+            swagger_js_url=swagger_js_url,
+            swagger_css_url=swagger_css_url,
+        )
+
+    @app.get("/redoc", include_in_schema=False)
+    async def custom_redoc_html() -> HTMLResponse:
+        return get_redoc_html(
+            openapi_url=app.openapi_url,
+            title=f"{app.title} - ReDoc",
+            redoc_js_url=redoc_js_url,
+        )
+
+    logger.info(f"自定义文档路由已注册: /docs, /redoc")
 
     # 挂载 Swagger UI 静态文件（优先挂载）
     SWAGGER_DIR = os.path.join(BASE_DIR, "static", "swagger-ui")

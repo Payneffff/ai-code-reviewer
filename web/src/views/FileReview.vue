@@ -60,6 +60,7 @@
               label-field="name"
               :render-label="renderTreeLabel"
               :cascade="true"
+              expand-on-click
               @update:checked-keys="handleCheck"
             />
           </div>
@@ -186,6 +187,21 @@
         </n-card>
       </div>
     </div>
+
+    <n-modal v-model:show="previewVisible" preset="card" style="width: 80%; max-width: 1200px" title="文件预览">
+      <template #header>
+        <div class="preview-header">
+          <span>{{ getFileName(previewFilePath) }}</span>
+          <n-tag size="small" type="info">{{ previewFilePath }}</n-tag>
+        </div>
+      </template>
+      <n-spin :show="previewLoading">
+        <div class="preview-content">
+          <pre v-if="previewContent">{{ previewContent }}</pre>
+          <n-empty v-else description="文件内容为空" />
+        </div>
+      </n-spin>
+    </n-modal>
   </div>
 </template>
 
@@ -249,15 +265,56 @@ let queuePollingTimer = null
 
 const branchOptions = computed(() => branches.value.map(b => ({ label: b.name, value: b.name })))
 
+const previewVisible = ref(false)
+const previewContent = ref('')
+const previewFilePath = ref('')
+const previewLoading = ref(false)
+
 const treeNodeProps = ({ option }) => ({
   class: option.type === 'blob' ? 'tree-node-file' : 'tree-node-dir'
 })
 
+const handlePreviewFile = async filePath => {
+  previewFilePath.value = filePath
+  previewVisible.value = true
+  previewLoading.value = true
+  previewContent.value = ''
+  try {
+    const pid = parseInt(route.params.id)
+    const resp = await fileReviewApi.getFileContent(pid, {
+      branch: selectedBranch.value,
+      file_path: filePath
+    })
+    previewContent.value = resp.data?.content || ''
+  } catch (error) {
+    message.error('获取文件内容失败')
+    previewContent.value = '// 获取文件内容失败'
+  } finally {
+    previewLoading.value = false
+  }
+}
+
 const renderTreeLabel = ({ option }) => {
-  return h('span', { class: 'tree-node' }, [
+  const children = [
     h('span', { class: option.type === 'tree' ? 'icon-folder' : 'icon-doc' }),
     h('span', { style: 'margin-left: 4px' }, option.name)
-  ])
+  ]
+  if (option.type === 'blob') {
+    children.push(
+      h(
+        'span',
+        {
+          class: 'preview-icon',
+          onClick: e => {
+            e.stopPropagation()
+            handlePreviewFile(option.path)
+          }
+        },
+        '👁'
+      )
+    )
+  }
+  return h('span', { class: 'tree-node' }, children)
 }
 
 const getFileName = path => (path ? path.split('/').pop() : '')
@@ -670,7 +727,7 @@ onBeforeUnmount(() => {
 
 .main-content {
   display: grid;
-  grid-template-columns: 500px 1fr;
+  grid-template-columns: minmax(300px, max-content) 1fr;
   gap: 12px;
   flex: 1;
   overflow: hidden;
@@ -827,6 +884,46 @@ onBeforeUnmount(() => {
 }
 .icon-doc::before {
   content: '📄';
+}
+
+.tree-node {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.preview-icon {
+  margin-left: 8px;
+  cursor: pointer;
+  opacity: 0.5;
+  transition: opacity 0.2s;
+}
+
+.preview-icon:hover {
+  opacity: 1;
+}
+
+.preview-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.preview-content {
+  max-height: 60vh;
+  overflow: auto;
+  background: #f5f5f5;
+  border-radius: 6px;
+  padding: 12px;
+}
+
+.preview-content pre {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-family: 'Fira Code', 'Consolas', monospace;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 @media (max-width: 768px) {
