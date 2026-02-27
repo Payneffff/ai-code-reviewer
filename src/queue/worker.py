@@ -28,7 +28,7 @@ def _send_push_notification(data: PushReviewData):
         )
 
     if data.review_result:
-        im_msg += f"#### AI Review 结果: \n {data.review_result}\n\n"
+        im_msg += f"#### 审查结果: \n {data.review_result}\n\n"
 
     webhook_data = getattr(data, 'webhook_data', None) or {}
     url_slug = getattr(data, 'url_slug', '') or ''
@@ -59,7 +59,7 @@ def _send_merge_request_notification(data: MergeRequestReviewData):
 
 - [查看合并详情]({data.url})
 
-- **AI Review 结果:**
+- **审查结果:**
 
 {data.review_result}
     """
