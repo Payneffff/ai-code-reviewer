@@ -384,11 +384,8 @@ async def chat_review_stream(
 
                     # 流式输出结果
                     for chunk in chunks:
-                        iteration_response = ""
-                        for chunk in chunks:
-                            iteration_response += chunk
                         ai_response += chunk
-                        yield f"data: {json.dumps({'type': 'chunk', 'content': chunk})}\n\n"
+                        yield f"data: {json.dumps({'type': 'chunk', 'content': chunk}, ensure_ascii=False)}\n\n"
 
                     logger.info(f"LLM 调用迭代 {iteration + 1} 完成，生成 {len(chunks)} 个数据块")
                     break
