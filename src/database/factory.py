@@ -4,6 +4,7 @@ Database factory
 """
 
 import os
+import threading
 
 from dotenv import load_dotenv
 
@@ -12,12 +13,26 @@ from src.utils.log import logger
 
 load_dotenv("config/.env")
 
+_is_subprocess: bool = False
+
+
+def mark_as_subprocess():
+    """标记当前进程为子进程"""
+    global _is_subprocess
+    _is_subprocess = True
+
+
+def is_subprocess() -> bool:
+    """检查当前进程是否为子进程"""
+    return _is_subprocess
+
 
 class DatabaseFactory:
     """数据库工厂类"""
 
     _instance: UnifiedDatabase | None = None
     _connected: bool = False
+    _lock = threading.Lock()
 
     @classmethod
     def create_database(cls) -> UnifiedDatabase:
@@ -30,10 +45,11 @@ class DatabaseFactory:
         Raises:
             ValueError: 配置缺失
         """
-        if cls._instance is not None:
-            return cls._instance
+        with cls._lock:
+            if cls._instance is not None and not is_subprocess():
+                return cls._instance
 
-        return cls._create_new_instance()
+            return cls._create_new_instance()
 
     @classmethod
     def _create_new_instance(cls) -> UnifiedDatabase:
@@ -58,18 +74,22 @@ class DatabaseFactory:
 
         database_url = f"mysql+aiomysql://{username}:{password}@{host}:{port}/{database}?charset=utf8mb4"
         logger.info(f"使用 MySQL 数据库: {host}:{port}/{database}")
-        cls._instance = UnifiedDatabase(database_url=database_url)
+        instance = UnifiedDatabase(database_url=database_url)
 
-        return cls._instance
+        if not is_subprocess():
+            cls._instance = instance
+
+        return instance
 
     @classmethod
     async def connect(cls) -> None:
         """连接数据库（仅首次调用时实际连接）"""
-        if cls._connected:
+        if cls._connected and not is_subprocess():
             return
         db = cls.create_database()
         await db.connect()
-        cls._connected = True
+        if not is_subprocess():
+            cls._connected = True
 
     @classmethod
     async def disconnect(cls) -> None:
@@ -81,18 +101,12 @@ class DatabaseFactory:
     @classmethod
     def get_instance(cls) -> UnifiedDatabase:
         """获取数据库实例（必须已初始化）"""
-        if cls._instance is None:
+        if cls._instance is None or is_subprocess():
             return cls.create_database()
         return cls._instance
 
     @classmethod
     def reset(cls) -> None:
         """重置单例（仅用于测试）"""
-        cls._instance = None
-        cls._connected = False
-
-    @classmethod
-    def reset_for_subprocess(cls) -> None:
-        """重置单例用于子进程（子进程需要重新建立数据库连接）"""
         cls._instance = None
         cls._connected = False

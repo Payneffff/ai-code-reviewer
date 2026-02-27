@@ -29,11 +29,10 @@ class ProjectService:
     """项目服务"""
 
     def __init__(self):
-        DatabaseFactory.reset_for_subprocess()
         self.db = DatabaseFactory.create_database()
 
     async def _ensure_connected(self):
-        """确保数据库已连接（用于子进程）"""
+        """确保数据库已连接"""
         if not self.db.database.is_connected:
             await self.db.connect()
 

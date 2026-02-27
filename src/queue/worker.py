@@ -4,12 +4,18 @@ import traceback
 from datetime import datetime, timezone
 
 from src.database import MergeRequestReviewData, PushReviewData
+from src.database.factory import mark_as_subprocess
 from src.gitlab.webhook_handler import MergeRequestHandler, PushHandler, filter_changes
 from src.service.project_service import ProjectService
 from src.service.review_service import ReviewService
 from src.utils.code_reviewer import CodeReviewer
 from src.utils.log import logger
 from src.utils.messaging import notifier
+
+
+def _init_subprocess_db():
+    """初始化子进程数据库连接"""
+    mark_as_subprocess()
 
 
 def _send_push_notification(data: PushReviewData):
@@ -96,6 +102,7 @@ def get_project_config(project_name: str) -> dict:
 
 
 def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gitlab_url_slug: str):
+    _init_subprocess_db()
     push_review_enabled = os.environ.get("PUSH_REVIEW_ENABLED", "0") == "1"
 
     try:
@@ -185,6 +192,7 @@ def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gi
 
 def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gitlab_url_slug: str):
     """处理Merge Request Hook事件"""
+    _init_subprocess_db()
     try:
         project_service = ProjectService()
         project_id = asyncio.run(project_service.create_or_update_project(webhook_data, platform="gitlab"))
