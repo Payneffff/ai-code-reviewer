@@ -319,24 +319,25 @@ async def chat_review_stream(
                         tool_calls = llm_client.last_tool_calls
                         logger.info(f"检测到 {len(tool_calls)} 个工具调用，准备并发执行")
 
-                        # 创建并发任务列表
-                        tasks = []
-
                         # 按工具类型分发到不同执行器
                         for tool_call in tool_calls:
                             function_name = tool_call.get("function", {}).get("name")
 
                             if function_name == "get_file_content":
                                 # 文件工具调用 - 在线程池中执行
-                                task = asyncio.create_task(file_executor.execute_tool_calls, [tool_call])
-                                tasks.append(task)
-                                logger.info(f"创建文件工具任务: {tool_call.get('id')}")
+                                result = await loop.run_in_executor(
+                                    get_global_executor(), file_executor.execute_tool_calls, [tool_call]
+                                )
+                                tool_results.extend(result)
+                                logger.info(f"文件工具任务完成: {tool_call.get('id')}")
 
                             elif function_name == "get_commits":
                                 # 提交历史工具调用 - 在线程池中执行
-                                task = asyncio.create_task(commit_executor.execute_tool_calls, [tool_call])
-                                tasks.append(task)
-                                logger.info(f"创建提交历史任务: {tool_call.get('id')}")
+                                result = await loop.run_in_executor(
+                                    get_global_executor(), commit_executor.execute_tool_calls, [tool_call]
+                                )
+                                tool_results.extend(result)
+                                logger.info(f"提交历史任务完成: {tool_call.get('id')}")
 
                             else:
                                 # 未知工具 - 记录错误
@@ -349,18 +350,8 @@ async def chat_review_stream(
                                     }
                                 )
 
-                        # 并发等待所有工具任务完成
-                        if tasks:
-                            results = await asyncio.gather(*tasks, return_exceptions=True)
-
-                            # 处理工具结果
-                            for result in results:
-                                if not isinstance(result, Exception):
-                                    tool_results.extend(result)
-                                logger.info(f"工具任务完成: {result.get('id', 'N/A')}")
-
-                            # 将工具结果注入上下文
-                            for result in tool_results:
+                        # 将工具结果注入上下文
+                        for result in tool_results:
                                 if isinstance(result, dict) and result.get("success"):
                                     # 成功：添加工具响应消息
                                     context.append(
