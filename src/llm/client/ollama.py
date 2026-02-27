@@ -99,7 +99,7 @@ class OllamaClient:
         """
         try:
             model = model or self.default_model
-            logger.debug(f"Sending streaming request to Ollama API. Model: {model}")
+            logger.info(f"Sending streaming request to Ollama API. Model: {model}, Tools: {len(tools) if tools else 0}")
 
             # 构建请求参数
             request_params = {"model": model, "messages": messages, "stream": True}
@@ -107,24 +107,32 @@ class OllamaClient:
             # 如果提供了工具定义，添加到请求中
             if tools:
                 request_params["tools"] = tools
-                logger.debug(f"Providing {len(tools)} tools to LLM (streaming)")
+                logger.info(f"Providing {len(tools)} tools to LLM: {[t['function']['name'] for t in tools]}")
 
             stream = self.client.chat.completions.create(**request_params)
 
             # 收集完整的消息（用于检测工具调用）
+            collected_tool_calls = []
             for chunk in stream:
                 if chunk.choices and chunk.choices[0].delta:
                     delta = chunk.choices[0].delta
 
-                    # 检查是否有工具调用
+                    # 检查是否有工具调用（Ollama 可能在 delta 中返回 tool_calls）
                     if hasattr(delta, "tool_calls") and delta.tool_calls:
-                        self.last_tool_calls = self._extract_tool_calls(delta.tool_calls)
-                        logger.info(f"LLM 请求调用 {len(self.last_tool_calls)} 个工具 (streaming)")
-                        return  # 工具调用时停止流式输出
+                        for tc in delta.tool_calls:
+                            if tc not in collected_tool_calls:
+                                collected_tool_calls.append(tc)
+                        logger.info(f"收集到工具调用片段: {len(collected_tool_calls)} 个")
 
                     # 流式输出内容
                     if hasattr(delta, "content") and delta.content:
                         yield delta.content
+
+            # 处理收集到的工具调用
+            if collected_tool_calls:
+                self.last_tool_calls = self._extract_tool_calls(collected_tool_calls)
+                logger.info(f"LLM 请求调用 {len(self.last_tool_calls)} 个工具 (streaming)")
+                return  # 工具调用时停止流式输出
 
             self.last_tool_calls = None
 

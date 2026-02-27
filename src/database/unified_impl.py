@@ -1181,7 +1181,7 @@ class UnifiedDatabase:
     ) -> list[dict]:
         """获取对话会话列表"""
         where_clause = "WHERE 1=1"
-        values = {"limit": limit}
+        values = {}
 
         if project_id is not None:
             where_clause += " AND project_id = :project_id"
