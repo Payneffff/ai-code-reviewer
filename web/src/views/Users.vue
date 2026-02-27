@@ -220,12 +220,12 @@ const passwordRules = {
 const fetchUsers = async () => {
   loading.value = true
   try {
-    const { data } = await usersApi.getUsers({
+    const response = await usersApi.getUsers({
       page: paginationConfig.page,
       page_size: paginationConfig.pageSize
     })
-    users.value = data.data
-    paginationConfig.itemCount = data.total
+    users.value = response.data
+    paginationConfig.itemCount = response.total
   } catch (error) {
     message.error('获取用户列表失败')
     console.error(error)

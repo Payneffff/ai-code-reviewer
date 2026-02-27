@@ -356,8 +356,8 @@ const handleSyncProject = async () => {
     return
   }
 
+  const loadingMsg = message.loading('正在同步项目信息...', { duration: 0 })
   try {
-    message.loading('正在同步项目信息...', { duration: 0 })
     const response = await projectApi.syncProject(projectId)
     project.value = response.data
 
@@ -368,9 +368,11 @@ const handleSyncProject = async () => {
     formData.custom_system_prompt = project.value.custom_system_prompt || ''
     formData.custom_user_prompt = project.value.custom_user_prompt || ''
 
+    loadingMsg.destroy()
     message.success('项目信息同步成功')
   } catch (error) {
     console.error('同步项目失败:', error)
+    loadingMsg.destroy()
     message.error(error.response?.data?.error || '同步项目失败')
   }
 }
