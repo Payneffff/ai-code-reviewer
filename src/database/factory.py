@@ -33,6 +33,11 @@ class DatabaseFactory:
         if cls._instance is not None:
             return cls._instance
 
+        return cls._create_new_instance()
+
+    @classmethod
+    def _create_new_instance(cls) -> UnifiedDatabase:
+        """创建新的数据库实例"""
         required_vars = {
             "MYSQL_HOST": os.getenv("MYSQL_HOST"),
             "MYSQL_PORT": os.getenv("MYSQL_PORT"),
@@ -83,5 +88,11 @@ class DatabaseFactory:
     @classmethod
     def reset(cls) -> None:
         """重置单例（仅用于测试）"""
+        cls._instance = None
+        cls._connected = False
+
+    @classmethod
+    def reset_for_subprocess(cls) -> None:
+        """重置单例用于子进程（子进程需要重新建立数据库连接）"""
         cls._instance = None
         cls._connected = False

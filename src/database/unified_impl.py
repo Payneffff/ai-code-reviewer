@@ -1577,7 +1577,12 @@ class UnifiedDatabase:
         current_time = int(time.time())
         if set_password_changed:
             query = "UPDATE users SET password_hash = :password_hash, updated_at = :updated_at, password_changed_at = :password_changed_at WHERE id = :user_id"
-            values = {"password_hash": password_hash, "updated_at": current_time, "password_changed_at": current_time, "user_id": user_id}
+            values = {
+                "password_hash": password_hash,
+                "updated_at": current_time,
+                "password_changed_at": current_time,
+                "user_id": user_id,
+            }
         else:
             query = "UPDATE users SET password_hash = :password_hash, updated_at = :updated_at WHERE id = :user_id"
             values = {"password_hash": password_hash, "updated_at": current_time, "user_id": user_id}

@@ -299,8 +299,7 @@ async def chat_review_stream(
 
                 # 创建工具执行器（使用异步工厂方法）
                 file_executor, commit_executor = await asyncio.gather(
-                    FileToolExecutor.create(project_id, branch),
-                    CommitToolExecutor.create(project_id, branch)
+                    FileToolExecutor.create(project_id, branch), CommitToolExecutor.create(project_id, branch)
                 )
 
                 # 【并发优化】工具调用循环（最多 5 次迭代，防止无限循环）

@@ -151,9 +151,7 @@ async def create_rule(
 
         logger.info(f"用户 {current_user['username']} 创建规则: {req.name} (ID: {rule_id})")
 
-        return AppResponseModel.success(
-            _convert_rule_to_response(rule, file_patterns), "规则创建成功"
-        )
+        return AppResponseModel.success(_convert_rule_to_response(rule, file_patterns), "规则创建成功")
 
     except (DatabaseError, ValidationError, AuthenticationError, ConfigurationError) as e:
         raise handle_exception(e, "创建规则")
@@ -400,9 +398,7 @@ async def toggle_rule(
 
         logger.info(f"用户 {current_user['username']} 切换规则状态: {rule_id} -> {'启用' if new_enabled else '禁用'}")
 
-        return AppResponseModel.success(
-            _convert_rule_to_response(rule, file_patterns), "规则状态已更新"
-        )
+        return AppResponseModel.success(_convert_rule_to_response(rule, file_patterns), "规则状态已更新")
 
     except APIException:
         raise

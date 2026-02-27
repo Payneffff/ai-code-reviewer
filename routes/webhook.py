@@ -58,7 +58,7 @@ async def test_webhook(request: Request) -> dict:
 
 
 @router.post("/review/webhook", include_in_schema=False, summary="处理 Webhook 事件")
-async def handle_webhook(request: Request) -> dict[str, str]:
+async def handle_webhook(request: Request) -> dict:
     """处理来自 GitLab 的 Webhook 事件"""
     logger.info("=" * 80)
     logger.info("收到 Webhook 请求")
@@ -96,7 +96,7 @@ async def handle_webhook(request: Request) -> dict[str, str]:
     return await handle_gitlab_webhook(data, request)
 
 
-async def handle_gitlab_webhook(data: dict, request: Request) -> dict[str, str]:
+async def handle_gitlab_webhook(data: dict, request: Request) -> dict:
     """处理 GitLab Webhook 事件
 
     Args:

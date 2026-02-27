@@ -63,14 +63,19 @@ class FileAnalyzer:
         for severity in ALL_SEVERITY_LEVELS:
             severity_counts[severity] = (df["severity"] == severity).sum()
 
-        file_stats = df.groupby("file_path").agg(
-            issue_count=("id", "count"),
-            **{f"{s}_count": ("severity", lambda x, s=s: (x == s).sum()) for s in ALL_SEVERITY_LEVELS}
-        ).reset_index()
+        file_stats = (
+            df.groupby("file_path")
+            .agg(
+                issue_count=("id", "count"),
+                **{f"{s}_count": ("severity", lambda x, s=s: (x == s).sum()) for s in ALL_SEVERITY_LEVELS},
+            )
+            .reset_index()
+        )
 
         file_stats["risk_score"] = sum(
             file_stats[f"{s}_count"] * self.risk_weights.get(s, 0)
-            for s in ALL_SEVERITY_LEVELS if f"{s}_count" in file_stats.columns
+            for s in ALL_SEVERITY_LEVELS
+            if f"{s}_count" in file_stats.columns
         ) / max(file_stats["issue_count"], 1)
 
         return file_stats.sort_values(["risk_score", "issue_count"], ascending=False)
@@ -250,14 +255,16 @@ class QualityAnalyticsService:
                 total_additions = author_df["additions"].sum() if "additions" in author_df.columns else 0
                 total_deletions = author_df["deletions"].sum() if "deletions" in author_df.columns else 0
 
-                metrics.append({
-                    "author": author,
-                    "commit_count": int(commit_count),
-                    "avg_score": round(float(avg_score), 2),
-                    "total_additions": int(total_additions),
-                    "total_deletions": int(total_deletions),
-                    "total_changes": int(total_additions + total_deletions),
-                })
+                metrics.append(
+                    {
+                        "author": author,
+                        "commit_count": int(commit_count),
+                        "avg_score": round(float(avg_score), 2),
+                        "total_additions": int(total_additions),
+                        "total_deletions": int(total_deletions),
+                        "total_changes": int(total_additions + total_deletions),
+                    }
+                )
 
             metrics.sort(key=lambda x: x["commit_count"], reverse=True)
 
@@ -506,11 +513,9 @@ class PersonalQualityReport:
         suggestions = []
 
         if avg_score < 70:
-            suggestions.append({
-                "type": "quality",
-                "priority": "high",
-                "suggestion": "代码质量评分较低,建议加强代码审查和单元测试"
-            })
+            suggestions.append(
+                {"type": "quality", "priority": "high", "suggestion": "代码质量评分较低,建议加强代码审查和单元测试"}
+            )
 
         issue_types = [issue["type"] for issue in top_issues]
 

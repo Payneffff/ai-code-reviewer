@@ -33,7 +33,5 @@ async def serve_index():
         logger.warning(f"前端构建目录不存在: {WEB_DIR}")
         return JSONResponse(
             status_code=404,
-            content=AppResponseModel.success(
-                None, "前端构建不存在，请先运行 'cd web && npm install && npm run build'"
-            ),
+            content=AppResponseModel.success(None, "前端构建不存在，请先运行 'cd web && npm install && npm run build'"),
         )

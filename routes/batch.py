@@ -91,7 +91,7 @@ async def batch_recheck_reviews(
                     log_id=review_id,
                     status="pending",
                     processed_by=username,
-                    process_note="批量重新审查请求"
+                    process_note="批量重新审查请求",
                 )
 
                 results["success"] += 1
@@ -143,7 +143,9 @@ async def batch_export_reviews(
                     if detail.get("updated_at"):
                         from datetime import datetime
 
-                        detail["created_at"] = datetime.fromtimestamp(detail["updated_at"]).strftime("%Y-%m-%d %H:%M:%S")
+                        detail["created_at"] = datetime.fromtimestamp(detail["updated_at"]).strftime(
+                            "%Y-%m-%d %H:%M:%S"
+                        )
                     reviews.append(detail)
             except Exception as e:
                 logger.warning(f"获取审查记录失败: review_id={review_id}, type={review_type}, error={e}")
@@ -225,9 +227,7 @@ async def batch_export_reviews(
             media_type = "text/markdown"
             filename = f"review_report_{timestamp}.md"
 
-        return AppResponseModel.success(
-            {"report": report, "media_type": media_type, "filename": filename}, "导出成功"
-        )
+        return AppResponseModel.success({"report": report, "media_type": media_type, "filename": filename}, "导出成功")
 
     except Exception as e:
         logger.error(f"批量导出失败: {e}")
@@ -267,7 +267,7 @@ async def batch_mark_processed(
                     log_id=review_id,
                     status=req.status,
                     processed_by=username,
-                    process_note=req.note if req.note else f"批量标记为{req.status}"
+                    process_note=req.note if req.note else f"批量标记为{req.status}",
                 )
 
                 if success:

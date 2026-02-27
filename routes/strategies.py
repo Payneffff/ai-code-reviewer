@@ -51,9 +51,7 @@ class CreateStrategyRequest(BaseModel):
     focus_areas: list[str] = Field(default_factory=list, description="重点关注领域")
     strictness: int = Field(default=5, ge=1, le=10, description="严格程度（1-10）")
     project_id: int | None = Field(None, description="项目ID（null表示全局策略）")
-    developer_level: str | None = Field(
-        None, description="开发者级别 (junior/mid/senior)"
-    )
+    developer_level: str | None = Field(None, description="开发者级别 (junior/mid/senior)")
     enabled: bool = Field(default=True, description="是否启用")
 
 
@@ -148,9 +146,7 @@ async def create_strategy(
         strategy_data = {
             "name": req.name,
             "description": req.description,
-            "trigger_conditions": _convert_trigger_conditions_to_json(
-                req.trigger_conditions
-            ),
+            "trigger_conditions": _convert_trigger_conditions_to_json(req.trigger_conditions),
             "review_depth": req.review_depth,
             "focus_areas": json.dumps(req.focus_areas),
             "strictness": req.strictness,
@@ -165,19 +161,13 @@ async def create_strategy(
         # 获取创建的策略
         strategies = await db.get_review_strategies(strategy_id=strategy_id)
         if not strategies:
-            raise APIException(
-                error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500
-            )
+            raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
 
         strategy = strategies[0]
 
-        logger.info(
-            f"用户 {current_user['username']} 创建策略: {req.name} (ID: {strategy_id})"
-        )
+        logger.info(f"用户 {current_user['username']} 创建策略: {req.name} (ID: {strategy_id})")
 
-        return AppResponseModel.success(
-            _convert_strategy_to_response(strategy), "策略创建成功"
-        )
+        return AppResponseModel.success(_convert_strategy_to_response(strategy), "策略创建成功")
 
     except (
         DatabaseError,
@@ -229,13 +219,9 @@ async def get_strategies(
         end = start + page_size
         paginated_strategies = strategies_response[start:end]
 
-        logger.info(
-            f"用户 {current_user['username']} 查询策略列表: 返回 {len(paginated_strategies)}/{total} 条"
-        )
+        logger.info(f"用户 {current_user['username']} 查询策略列表: 返回 {len(paginated_strategies)}/{total} 条")
 
-        return AppResponseModel.paginated(
-            paginated_strategies, total, page, page_size, "查询成功"
-        )
+        return AppResponseModel.paginated(paginated_strategies, total, page, page_size, "查询成功")
 
     except (
         DatabaseError,
@@ -272,9 +258,7 @@ async def get_strategy(
 
         strategy = strategies[0]
 
-        return AppResponseModel.success(
-            _convert_strategy_to_response(strategy), "查询成功"
-        )
+        return AppResponseModel.success(_convert_strategy_to_response(strategy), "查询成功")
 
     except APIException:
         raise
@@ -321,9 +305,7 @@ async def update_strategy(
         if req.description is not None:
             update_data["description"] = req.description
         if req.trigger_conditions is not None:
-            update_data["trigger_conditions"] = _convert_trigger_conditions_to_json(
-                req.trigger_conditions
-            )
+            update_data["trigger_conditions"] = _convert_trigger_conditions_to_json(req.trigger_conditions)
         if req.review_depth is not None:
             update_data["review_depth"] = req.review_depth
         if req.focus_areas is not None:
@@ -345,9 +327,7 @@ async def update_strategy(
 
         logger.info(f"用户 {current_user['username']} 更新策略: {strategy_id}")
 
-        return AppResponseModel.success(
-            _convert_strategy_to_response(strategy), "策略更新成功"
-        )
+        return AppResponseModel.success(_convert_strategy_to_response(strategy), "策略更新成功")
 
     except APIException:
         raise
@@ -442,9 +422,7 @@ async def toggle_strategy(
             f"用户 {current_user['username']} 切换策略状态: {strategy_id} -> {'启用' if new_enabled else '禁用'}"
         )
 
-        return AppResponseModel.success(
-            _convert_strategy_to_response(strategy), "策略状态已更新"
-        )
+        return AppResponseModel.success(_convert_strategy_to_response(strategy), "策略状态已更新")
 
     except APIException:
         raise

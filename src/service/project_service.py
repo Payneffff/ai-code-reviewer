@@ -29,11 +29,18 @@ class ProjectService:
     """项目服务"""
 
     def __init__(self):
+        DatabaseFactory.reset_for_subprocess()
         self.db = DatabaseFactory.create_database()
+
+    async def _ensure_connected(self):
+        """确保数据库已连接（用于子进程）"""
+        if not self.db.database.is_connected:
+            await self.db.connect()
 
     async def create_or_update_project(self, webhook_data: dict, platform: str = "gitlab") -> int:
         """从 Webhook 数据创建或更新项目"""
         try:
+            await self._ensure_connected()
             project_data = self.extract_project_from_webhook(webhook_data, platform)
             project_id = await self.db.insert_project(project_data)
             logger.info(f"Project {project_data.name} saved/updated with ID {project_id}")
@@ -84,6 +91,7 @@ class ProjectService:
     async def get_project_detail(self, project_id: int) -> dict | None:
         """获取项目详情"""
         try:
+            await self._ensure_connected()
             project = await self.db.get_project(project_id)
             if project:
                 return project.model_dump()

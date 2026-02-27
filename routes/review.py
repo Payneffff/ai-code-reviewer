@@ -889,8 +889,11 @@ async def filter_review_logs(
             if search_keyword:
                 # 搜索标题、作者、项目名称等字段
                 searchable_fields = ["project_name", "author", "mr_title", "source_branch", "target_branch"]
-                mask = df[searchable_fields].fillna("").astype(str).apply(
-                    lambda row: any(search_keyword.lower() in str(val).lower() for val in row), axis=1
+                mask = (
+                    df[searchable_fields]
+                    .fillna("")
+                    .astype(str)
+                    .apply(lambda row: any(search_keyword.lower() in str(val).lower() for val in row), axis=1)
                 )
                 df = df[mask]
                 total = len(df)  # 更新总数

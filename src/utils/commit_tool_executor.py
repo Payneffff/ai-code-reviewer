@@ -27,7 +27,9 @@ class CommitToolExecutor:
         self.project = project_data
 
         self.gitlab = GitLabPlatform(
-            project_data if isinstance(project_data, dict) else {
+            project_data
+            if isinstance(project_data, dict)
+            else {
                 "url": project_data.get("url", ""),
                 "repository_url": project_data.get("repository_url", ""),
                 "default_branch": project_data.get("default_branch", "main"),

@@ -21,13 +21,20 @@ class UserService:
     RESET_PASSWORD_LENGTH = 12
 
     def __init__(self):
+        DatabaseFactory.reset_for_subprocess()
         self.db = DatabaseFactory.create_database()
         self.gitlab_token = None
+
+    async def _ensure_connected(self):
+        """确保数据库已连接（用于子进程）"""
+        if not self.db.database.is_connected:
+            await self.db.connect()
 
     def _get_gitlab_token(self) -> str | None:
         """获取 GitLab Token"""
         if self.gitlab_token is None:
             import os
+
             self.gitlab_token = os.environ.get("GITLAB_ACCESS_TOKEN")
         return self.gitlab_token
 
@@ -83,11 +90,23 @@ class UserService:
     ) -> int | None:
         """从提交记录自动注册用户并关联项目"""
         try:
-            username = commit_data.get("author", {}).get("username") or commit_data.get("author_username")
+            await self._ensure_connected()
+            author = commit_data.get("author", {})
+            username = (
+                author.get("username")
+                or commit_data.get("author_username")
+                or self._extract_username_from_email(author.get("email"))
+            )
 
-            if not username or not self.validate_username(username):
-                logger.warning("Invalid or missing username in commit data")
+            if not username:
+                logger.debug("No username found in commit data, skipping auto-register")
                 return None
+
+            if not self.validate_username(username):
+                username = self._sanitize_username(username)
+                if not username:
+                    logger.debug("Could not sanitize username from commit data")
+                    return None
 
             user = await self.db.get_user_by_username(username)
 
@@ -98,8 +117,8 @@ class UserService:
                 user_data = UserData(
                     username=username,
                     password_hash=self.hash_password(self.DEFAULT_PASSWORD),
-                    full_name=commit_data.get("author", {}).get("name"),
-                    email=commit_data.get("author", {}).get("email"),
+                    full_name=author.get("name"),
+                    email=author.get("email"),
                     role="user",
                     is_active=True,
                 )
@@ -123,6 +142,25 @@ class UserService:
         except Exception as e:
             logger.error(f"Error auto-registering user from commit: {e}")
             return None
+
+    def _extract_username_from_email(self, email: str | None) -> str | None:
+        """从 email 中提取用户名"""
+        if not email or "@" not in email:
+            return None
+        username = email.split("@")[0]
+        if self.validate_username(username):
+            return username
+        return None
+
+    def _sanitize_username(self, username: str) -> str | None:
+        """清理用户名，使其符合格式要求"""
+        if not username:
+            return None
+        sanitized = re.sub(r"[^a-zA-Z0-9_.-]", "_", username)
+        sanitized = sanitized.strip("_.-")
+        if 1 <= len(sanitized) <= 100 and re.match(r"^[a-zA-Z0-9_.-]+$", sanitized):
+            return sanitized
+        return None
 
     async def authenticate_user(self, username: str, password: str) -> dict | None:
         """验证用户凭据"""

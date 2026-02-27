@@ -152,13 +152,15 @@ async def get_feedback_trend(
         trend_data = []
         if rows:
             for row in rows:
-                trend_data.append({
-                    "date": str(row.get("date", "")),
-                    "total_issues": row.get("total_issues") or 0,
-                    "accepted_issues": row.get("accepted_issues") or 0,
-                    "rejected_issues": row.get("rejected_issues") or 0,
-                    "false_positive_issues": row.get("false_positive_issues") or 0,
-                })
+                trend_data.append(
+                    {
+                        "date": str(row.get("date", "")),
+                        "total_issues": row.get("total_issues") or 0,
+                        "accepted_issues": row.get("accepted_issues") or 0,
+                        "rejected_issues": row.get("rejected_issues") or 0,
+                        "false_positive_issues": row.get("false_positive_issues") or 0,
+                    }
+                )
 
         return AppResponseModel.success(trend_data, "查询成功")
 
