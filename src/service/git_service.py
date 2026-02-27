@@ -223,69 +223,71 @@ class GitLabPlatform:
         """
         api_base = self.get_api_base_url()
         project_id = self.get_project_id()
-        url = urljoin(api_base, f"/api/v4/projects/{project_id}/repository/commits/{commit_sha}")
 
+        # 1. 先获取提交基本信息
+        commit_url = urljoin(api_base, f"/api/v4/projects/{project_id}/repository/commits/{commit_sha}")
         headers = {"Private-Token": self.get_token()}
-        params = {"with_diff": True}  # 关键：必须添加此参数才能获取 diff 内容
 
-        logger.info(f"正在获取提交 diff: project_id={project_id}, commit_sha={commit_sha}")
+        logger.info(f"正在获取提交信息: project_id={project_id}, commit_sha={commit_sha}")
 
         try:
-            response = requests.get(url, headers=headers, params=params, verify=self.ssl_verify, timeout=self.timeout)
-            if response.status_code == 200:
-                commit_data = response.json()
-                logger.info(f"✅ 成功获取提交 diff: {commit_sha}, diffs 数量: {len(commit_data.get('diffs', []))}")
+            response = requests.get(commit_url, headers=headers, verify=self.ssl_verify, timeout=self.timeout)
+            if response.status_code != 200:
+                logger.error(f"❌ 获取提交信息失败({response.status_code}): {response.text[:200]}")
+                return {}
 
-                # 提取关键信息
-                result = {
-                    "id": commit_data.get("id"),
-                    "short_id": commit_data.get("short_id"),
-                    "title": commit_data.get("title"),
-                    "message": commit_data.get("message"),
-                    "author_name": commit_data.get("author_name"),
-                    "created_at": commit_data.get("created_at"),
-                    "web_url": commit_data.get("web_url"),
-                }
+            commit_data = response.json()
 
-                # 添加 stats 信息（即使没有 diffs 也有用）
-                result["stats"] = commit_data.get("stats", {})
+            # 提取关键信息
+            result = {
+                "id": commit_data.get("id"),
+                "short_id": commit_data.get("short_id"),
+                "title": commit_data.get("title"),
+                "message": commit_data.get("message"),
+                "author_name": commit_data.get("author_name"),
+                "created_at": commit_data.get("created_at"),
+                "web_url": commit_data.get("web_url"),
+                "stats": commit_data.get("stats", {}),
+            }
+
+            parent_ids = commit_data.get("parent_ids", [])
+            is_merge = len(parent_ids) > 1
+            result["is_merge"] = is_merge
+
+            # 2. 使用专门的 diff 端点获取 diff
+            diff_url = urljoin(api_base, f"/api/v4/projects/{project_id}/repository/commits/{commit_sha}/diff")
+            logger.info(f"正在获取提交 diff: {diff_url}")
+
+            diff_response = requests.get(diff_url, headers=headers, verify=self.ssl_verify, timeout=self.timeout)
+
+            if diff_response.status_code == 200:
+                diffs_data = diff_response.json()
+                logger.info(
+                    f"✅ 成功获取提交 diff: {commit_sha}, diffs 数量: {len(diffs_data) if isinstance(diffs_data, list) else 0}"
+                )
 
                 # 处理 diffs
-                diffs = commit_data.get("diffs", [])
                 formatted_diffs = []
-
-                # 如果没有 diffs，记录详细日志用于调试
-                if not diffs:
-                    stats = result["stats"]
-                    logger.warning(
-                        f"提交 {commit_sha} 没有返回 diffs 数据。"
-                        f"响应 keys: {list(commit_data.keys())}，"
-                        f"stats: {stats}"
-                    )
-
-                    # 检查是否是 merge commit
-                    parent_ids = commit_data.get("parent_ids", [])
-                    if len(parent_ids) > 1:
-                        logger.info(f"提交 {commit_sha} 是 merge commit（有 {len(parent_ids)} 个父提交）")
-
-                for diff in diffs:
-                    formatted_diffs.append(
-                        {
-                            "old_path": diff.get("old_path"),
-                            "new_path": diff.get("new_path"),
-                            "new_file": diff.get("new_file", False),
-                            "renamed_file": diff.get("renamed_file", False),
-                            "deleted_file": diff.get("deleted_file", False),
-                            "diff": diff.get("diff", ""),
-                        }
-                    )
-
+                if isinstance(diffs_data, list):
+                    for diff in diffs_data:
+                        formatted_diffs.append(
+                            {
+                                "old_path": diff.get("old_path"),
+                                "new_path": diff.get("new_path"),
+                                "new_file": diff.get("new_file", False),
+                                "renamed_file": diff.get("renamed_file", False),
+                                "deleted_file": diff.get("deleted_file", False),
+                                "diff": diff.get("diff", ""),
+                            }
+                        )
                 result["diffs"] = formatted_diffs
-                result["is_merge"] = len(commit_data.get("parent_ids", [])) > 1
                 return result
             else:
-                logger.error(f"❌ 获取提交 diff 失败({response.status_code}): {response.text[:200]}")
-                return {}
+                logger.error(f"❌ 获取提交 diff 失败({diff_response.status_code}): {diff_response.text[:200]}")
+                # 即使 diff 获取失败，也返回基本信息
+                result["diffs"] = []
+                return result
+
         except Exception as e:
             logger.error(f"❌ 获取提交 diff 异常: {e}")
             return {}
@@ -334,9 +336,7 @@ class GitLabPlatform:
             logger.error(f"❌ 比较分支异常: {e}")
             return {}
 
-    def search_files(
-        self, branch: str, query: str, per_page: int = 20
-    ) -> list[dict]:
+    def search_files(self, branch: str, query: str, per_page: int = 20) -> list[dict]:
         """在项目中搜索文件（按文件名搜索）
 
         Args:
@@ -369,9 +369,7 @@ class GitLabPlatform:
             logger.error(f"❌ 搜索文件异常: {e}")
             return []
 
-    def search_code(
-        self, branch: str, query: str, per_page: int = 20
-    ) -> list[dict]:
+    def search_code(self, branch: str, query: str, per_page: int = 20) -> list[dict]:
         """在代码内容中搜索（GitLab Premium 功能）
 
         Args:

@@ -40,6 +40,7 @@ class ToolCallService:
             model=self.model,
             base_url=self.base_url.replace("/v1", ""),  # LangChain 不需要 /v1 后缀
             temperature=0.7,
+            num_ctx=8192,  # 限制上下文窗口为 8K tokens，防止大模型内存溢出
         )
 
         # 工具注册表
@@ -105,7 +106,9 @@ class ToolCallService:
                 gitlab = GitLabPlatform(self._project_context["project_data"])
                 branch = self._project_context["branch"]
 
-                logger.info(f"获取文件: project_id={self._project_context['project_id']}, branch={branch}, file_path='{file_path}'")
+                logger.info(
+                    f"获取文件: project_id={self._project_context['project_id']}, branch={branch}, file_path='{file_path}'"
+                )
 
                 content = gitlab.get_file_content(branch, file_path)
 
@@ -151,7 +154,9 @@ class ToolCallService:
                 gitlab = GitLabPlatform(self._project_context["project_data"])
                 branch = ref_name or self._project_context["branch"]
 
-                logger.info(f"获取提交历史: project_id={self._project_context['project_id']}, branch={branch}, per_page={per_page}")
+                logger.info(
+                    f"获取提交历史: project_id={self._project_context['project_id']}, branch={branch}, per_page={per_page}"
+                )
 
                 commits = gitlab.get_commits(ref_name=branch, per_page=per_page, author=author)
 
@@ -216,7 +221,9 @@ class ToolCallService:
             try:
                 gitlab = GitLabPlatform(self._project_context["project_data"])
 
-                logger.info(f"获取提交 diff: project_id={self._project_context['project_id']}, commit_sha='{commit_sha}'")
+                logger.info(
+                    f"获取提交 diff: project_id={self._project_context['project_id']}, commit_sha='{commit_sha}'"
+                )
 
                 commit_data = gitlab.get_commit_diff(commit_sha)
 
@@ -224,8 +231,11 @@ class ToolCallService:
                     return f"错误：未找到提交 '{commit_sha}'。请检查 SHA 值是否正确。"
 
                 # 格式化返回内容
+                is_merge = commit_data.get("is_merge", False)
+                merge_indicator = " 🔀" if is_merge else ""
+
                 lines = [
-                    f"**提交**: {commit_data.get('short_id', commit_sha)}",
+                    f"**提交**: {commit_data.get('short_id', commit_sha)}{merge_indicator}",
                     f"**标题**: {commit_data.get('title', '')}",
                     f"**作者**: {commit_data.get('author_name', 'Unknown')}",
                     f"**时间**: {commit_data.get('created_at', '')}",
@@ -247,13 +257,16 @@ class ToolCallService:
                         lines.append(f"- 删除行数: -{deletions}")
                         lines.append(f"- 总变更: {total}")
                         lines.append("")
-                        lines.append("⚠️ **未获取到详细 diff 内容**（GitLab API 未返回 diffs 数组）")
+                        lines.append("⚠️ **未获取到详细 diff 内容**")
+                        lines.append(
+                            "GitLab API 未返回 diffs 数组，系统已尝试使用 compare API 回退方案但仍未获取到详细内容。"
+                        )
                         lines.append("")
                         lines.append("**可能原因**：")
                         lines.append(f"- 提交 SHA: `{commit_sha}`")
-                        lines.append("- 这是合并提交（Merge Commit）")
                         lines.append("- GitLab API 对某些提交不返回完整 diffs")
-                        lines.append("- 或者包含大文件/二进制文件")
+                        lines.append("- 可能包含大文件或特殊文件类型")
+                        lines.append("- GitLab 服务器配置限制")
                         lines.append("")
                         lines.append("**建议**：")
                         web_url = commit_data.get("web_url", "")
@@ -265,11 +278,10 @@ class ToolCallService:
                         lines.append("")
                         lines.append("**可能原因**：")
                         lines.append(f"- 提交 SHA: `{commit_sha}`")
-                        lines.append("- 这是一个合并提交（Merge Commit）")
-                        lines.append("- 或者这是使用 `--allow-empty` 创建的空提交")
+                        lines.append("- 这是一个空提交（使用 `--allow-empty` 创建）")
+                        lines.append("- 或者这是初始提交但 compare API 失败")
                         lines.append("")
                         lines.append("**建议**：")
-                        lines.append("- 如果这是合并提交，建议查看合并的各个子提交")
                         lines.append("- 可以使用 `get_commits` 查看最近的提交历史")
                 else:
                     for i, diff in enumerate(diffs, 1):
@@ -333,7 +345,9 @@ class ToolCallService:
                 gitlab = GitLabPlatform(self._project_context["project_data"])
                 branch = self._project_context["branch"]
 
-                logger.info(f"获取文件树: project_id={self._project_context['project_id']}, branch={branch}, path='{path}'")
+                logger.info(
+                    f"获取文件树: project_id={self._project_context['project_id']}, branch={branch}, path='{path}'"
+                )
 
                 items = gitlab.get_file_tree(branch, path)
 
@@ -417,9 +431,7 @@ class ToolCallService:
             try:
                 gitlab = GitLabPlatform(self._project_context["project_data"])
 
-                logger.info(
-                    f"比较分支: project_id={self._project_context['project_id']}, from={from_ref}, to={to_ref}"
-                )
+                logger.info(f"比较分支: project_id={self._project_context['project_id']}, from={from_ref}, to={to_ref}")
 
                 result = gitlab.compare(from_ref, to_ref)
 
@@ -578,7 +590,9 @@ class ToolCallService:
                 langchain_messages.append(AIMessage(content=msg["content"]))
             elif msg["role"] == "tool":
                 # 工具消息在循环中处理
-                langchain_messages.append(ToolMessage(content=msg["content"], tool_call_id=msg.get("tool_call_id", "unknown")))
+                langchain_messages.append(
+                    ToolMessage(content=msg["content"], tool_call_id=msg.get("tool_call_id", "unknown"))
+                )
 
         # 绑定工具
         llm_with_tools = self.bind_tools()
@@ -663,7 +677,9 @@ class ToolCallService:
             elif msg["role"] == "assistant":
                 langchain_messages.append(AIMessage(content=msg["content"]))
             elif msg["role"] == "tool":
-                langchain_messages.append(ToolMessage(content=msg["content"], tool_call_id=msg.get("tool_call_id", "unknown")))
+                langchain_messages.append(
+                    ToolMessage(content=msg["content"], tool_call_id=msg.get("tool_call_id", "unknown"))
+                )
 
         # 绑定工具
         llm_with_tools = self.bind_tools()
