@@ -277,6 +277,42 @@ async def chat_review_stream(
         # 保存用户消息
         await service.save_message(session_id, "user", message)
 
+        # 定义可用工具
+        TOOLS = [
+            {
+                "type": "function",
+                "function": {
+                    "name": "get_file_content",
+                    "description": "获取项目中指定文件的代码内容。当用户要求查看、审查或分析特定文件时使用。",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "file_path": {
+                                "type": "string",
+                                "description": "文件路径，例如: src/main.py, routes/api.py",
+                            }
+                        },
+                        "required": ["file_path"],
+                    },
+                },
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "get_commits",
+                    "description": "获取项目的提交历史记录。当用户要求查看最近提交、提交历史或代码变更时使用。",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "ref_name": {"type": "string", "description": "分支名称，例如: main, develop"},
+                            "per_page": {"type": "integer", "description": "返回的提交数量，默认20", "default": 20},
+                            "author": {"type": "string", "description": "按作者筛选"},
+                        },
+                    },
+                },
+            },
+        ]
+
         # 定义在线程池中执行的流式生成函数
         def stream_completions_sync(context, tools=None):
             """在线程池中执行的同步流式生成函数"""
@@ -370,7 +406,7 @@ async def chat_review_stream(
                     # 【LLM 调用】在线程池中执行流式生成（使用上一次工具调用结果）
                     chunks, llm_client = await loop.run_in_executor(
                         get_global_executor(),
-                        functools.partial(stream_completions_sync, context, tools=None),
+                        functools.partial(stream_completions_sync, context, TOOLS),
                     )
 
                     # 流式输出结果
@@ -379,7 +415,12 @@ async def chat_review_stream(
                         yield f"data: {json.dumps({'type': 'chunk', 'content': chunk}, ensure_ascii=False)}\n\n"
 
                     logger.info(f"LLM 调用迭代 {iteration + 1} 完成，生成 {len(chunks)} 个数据块")
-                    break
+
+                    # 如果没有工具调用，退出循环
+                    if not (llm_client and hasattr(llm_client, "last_tool_calls") and llm_client.last_tool_calls):
+                        break
+
+                    logger.info("检测到工具调用，继续下一轮迭代处理工具结果")
 
                 # 保存 AI 响应
                 if ai_response:
