@@ -812,6 +812,105 @@ class CodeReviewer:
 
         return "\n".join(diff_content)
 
+    def review_code_with_log(
+        self,
+        changes_text: str,
+        commits_text: str = "",
+        changes_data: list = None,
+        project_config: dict = None,
+        review_log_id: int = None,
+        project_id: int = None,
+        file_path: str = ""
+    ) -> str:
+        """
+        审查代码并关联到审查日志（新增方法）
+
+        Args:
+            changes_text: 代码变更文本
+            commits_text: 提交信息
+            changes_data: 变更数据列表
+            project_config: 项目配置
+            review_log_id: 审查日志 ID
+            project_id: 项目 ID
+            file_path: 文件路径
+
+        Returns:
+            审查结果
+        """
+        if isinstance(changes_text, list):
+            changes_text = self._convert_changes_to_diff_format(changes_text)
+        elif hasattr(changes_text, "__iter__") and not isinstance(changes_text, str):
+            changes_text = self._convert_changes_to_diff_format(list(changes_text))
+
+        if not changes_text:
+            logger.info("代码为空")
+            return "代码为空"
+
+        detected_language = self._detect_language(changes_text, changes_data)
+        changes_text, final_language = self._truncate_if_needed(changes_text, detected_language)
+
+        # 获取项目上下文
+        prompt_context = {}
+        if project_config or project_id:
+            try:
+                loop = asyncio.new_event_loop()
+                asyncio.set_event_loop(loop)
+                try:
+                    prompt_context = loop.run_until_complete(self._build_prompt_context(project_config, project_id))
+                finally:
+                    loop.close()
+            except Exception as e:
+                logger.warning(f"获取提示词上下文失败: {e}")
+
+        # 加载提示词
+        prompt_key = self.language_mapper.get_prompt_key_for_language(detected_language)
+        prompts = self.prompt_loader.load(prompt_key, context=prompt_context)
+        messages = self._build_messages(prompts, changes_text, commits_text)
+
+        # 调用 LLM（传入 review_log_id 和 project_id）
+        result = self.call_llm_with_log(messages, review_log_id, project_id, file_path)
+
+        # 分类并存储问题（同步方式，确保完成）
+        if review_log_id and result:
+            try:
+                loop = asyncio.new_event_loop()
+                asyncio.set_event_loop(loop)
+                try:
+                    issues = loop.run_until_complete(
+                        self.classify_and_store(
+                            raw_review=result,
+                            file_path=file_path,
+                            review_log_id=review_log_id,
+                            project_id=project_id
+                        )
+                    )
+                    if issues:
+                        logger.info(f"✅ 分类并存储了 {len(issues)} 个问题")
+                finally:
+                    loop.close()
+            except Exception as e:
+                logger.error(f"分类存储问题失败: {e}")
+
+        return result
+
+    def call_llm_with_log(
+        self,
+        messages: list[dict[str, Any]],
+        review_log_id: int = None,
+        project_id: int = None,
+        file_path: str = None
+    ) -> str:
+        """调用 LLM 进行代码审查（带日志 ID）"""
+        logger.info(f"向 AI 发送代码 Review 请求 (review_log_id={review_log_id})")
+
+        if self.rule_service and project_id and file_path:
+            messages = self._apply_custom_rules(messages, project_id, file_path)
+
+        review_result = self.client.completions(messages=messages)
+        logger.info(f"收到 AI 返回结果: {review_result[:200]}...")
+
+        return review_result
+
     @staticmethod
     def parse_review_score(review_text: str) -> int:
         """解析 AI 返回的 Review 结果，返回评分"""

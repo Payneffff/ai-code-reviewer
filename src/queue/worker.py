@@ -306,11 +306,7 @@ def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitlab_url
         project_name = webhook_data.get("project", {}).get("name", "")
         project_config = get_project_config(project_name)
 
-        review_result = CodeReviewer().review_and_strip_code(changes, commits_text, changes, project_config)
-
-        handler.add_merge_request_notes(f"Auto Review Result: \n{review_result}")
-
-        # 直接调用通知和数据库记录函数
+        # 第一步：先创建审查日志记录，获取 review_log_id
         mr_data = MergeRequestReviewData(
             project_name=webhook_data["project"]["name"],
             author=webhook_data["user"]["username"],
@@ -318,14 +314,57 @@ def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitlab_url
             target_branch=webhook_data["object_attributes"]["target_branch"],
             updated_at=int(datetime.now(timezone.utc).timestamp()),
             commit_messages=commits_text,
-            score=CodeReviewer.parse_review_score(review_text=review_result),
+            score=0,  # 初始为 0，审查后更新
             url=webhook_data["object_attributes"]["url"],
-            review_result=review_result,
+            review_result="",  # 初始为空，审查后更新
             url_slug=gitlab_url_slug,
             webhook_data=webhook_data,
             additions=additions,
             deletions=deletions,
         )
+
+        # 保存审查日志，获取 ID
+        review_log_id = ReviewService().insert_mr_review_log(mr_data)
+        logger.info(f"✅ 创建审查日志，ID: {review_log_id}")
+
+        # 第二步：进行审查（传入 review_log_id 和 project_id）
+        if review_log_id > 0:
+            # 更新 mr_data，添加 ID
+            mr_data_dict = mr_data.model_dump()
+            mr_data_dict["id"] = review_log_id
+            mr_data_dict["project_id"] = project_id
+
+            review_result = CodeReviewer().review_code_with_log(
+                changes_text=changes,
+                commits_text=commits_text,
+                changes_data=changes,
+                project_config=project_config,
+                review_log_id=review_log_id,
+                project_id=project_id,
+                file_path=changes[0].get("new_path", "") if changes else ""
+            )
+        else:
+            # 如果无法获取 review_log_id，使用原有流程
+            logger.warning("⚠️ 无法获取 review_log_id，使用原有审查流程")
+            review_result = CodeReviewer().review_and_strip_code(changes, commits_text, changes, project_config)
+
+        # 解析评分
+        score = CodeReviewer.parse_review_score(review_text=review_result)
+
+        # 第三步：更新审查日志的结果和评分
+        if review_log_id > 0:
+            ReviewService().update_mr_review_log(review_log_id, {
+                "review_result": review_result,
+                "score": score
+            })
+            logger.info(f"✅ 更新审查日志，ID: {review_log_id}")
+
+        handler.add_merge_request_notes(f"Auto Review Result: \n{review_result}")
+
+        # 更新 mr_data 的结果和评分
+        mr_data.review_result = review_result
+        mr_data.score = score
+
         _send_merge_request_notification(mr_data)
 
     except Exception as e:

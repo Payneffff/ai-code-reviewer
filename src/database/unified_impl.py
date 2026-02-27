@@ -744,8 +744,8 @@ class UnifiedDatabase:
             logger.error(f"Database connection test failed: {e}")
             return False
 
-    async def insert_mr_review_log(self, data: MergeRequestReviewData | dict) -> None:
-        """插入 MR 审查记录"""
+    async def insert_mr_review_log(self, data: MergeRequestReviewData | dict) -> int:
+        """插入 MR 审查记录，返回新插入记录的 ID"""
         if isinstance(data, dict):
             data = MergeRequestReviewData(**data)
         query = """
@@ -769,6 +769,46 @@ class UnifiedDatabase:
             "deletions": data.deletions,
         }
         await self._execute(query, values)
+
+        # 获取最后插入的 ID
+        result = await self._fetch_one("SELECT LAST_INSERT_ID() as id")
+        if result and result.get("id"):
+            logger.info(f"✅ 插入 MR 审查记录，ID: {result['id']}")
+            return int(result["id"])
+
+        # 备选方案：查询最大的 ID
+        result = await self._fetch_one("SELECT MAX(id) as id FROM mr_review_log")
+        if result and result.get("id"):
+            logger.info(f"✅ 插入 MR 审查记录（备选方案），ID: {result['id']}")
+            return int(result["id"])
+
+        logger.warning("⚠️ 无法获取新插入记录的 ID")
+        return 0
+
+    async def update_mr_review_log(self, log_id: int, updates: dict) -> bool:
+        """更新 MR 审查记录"""
+        if not updates:
+            return False
+
+        set_clauses = []
+        values = {"log_id": log_id}
+
+        for key, value in updates.items():
+            if key in ["review_result", "score"]:
+                set_clauses.append(f"{key} = :{key}")
+                values[key] = value
+
+        if not set_clauses:
+            return False
+
+        query = f"""
+            UPDATE mr_review_log
+            SET {', '.join(set_clauses)}
+            WHERE id = :log_id
+        """
+        await self._execute(query, values)
+        logger.info(f"✅ 更新 MR 审查记录，ID: {log_id}")
+        return True
 
     async def get_mr_review_logs(
         self,
@@ -829,8 +869,8 @@ class UnifiedDatabase:
             return df, total
         return pd.DataFrame(), total
 
-    async def insert_push_review_log(self, data: PushReviewData | dict) -> None:
-        """插入 Push 审查记录"""
+    async def insert_push_review_log(self, data: PushReviewData | dict) -> int:
+        """插入 Push 审查记录，返回新插入记录的 ID"""
         if isinstance(data, dict):
             data = PushReviewData(**data)
         query = """
@@ -853,6 +893,21 @@ class UnifiedDatabase:
             "url": data.url,
         }
         await self._execute(query, values)
+
+        # 获取最后插入的 ID
+        result = await self._fetch_one("SELECT LAST_INSERT_ID() as id")
+        if result and result.get("id"):
+            logger.info(f"✅ 插入 Push 审查记录，ID: {result['id']}")
+            return int(result["id"])
+
+        # 备选方案：查询最大的 ID
+        result = await self._fetch_one("SELECT MAX(id) as id FROM push_review_log")
+        if result and result.get("id"):
+            logger.info(f"✅ 插入 Push 审查记录（备选方案），ID: {result['id']}")
+            return int(result["id"])
+
+        logger.warning("⚠️ 无法获取新插入记录的 ID")
+        return 0
 
     async def get_push_review_logs(
         self,

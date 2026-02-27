@@ -35,8 +35,14 @@ def _safe_int(value, default=None):
     if isinstance(value, float):
         if value != value:  # NaN 检查
             return default
+        # 检查是否可以安全转换
+        if not float('-inf') < value < float('inf'):
+            return default
         return int(value)
-    return int(value) if value is not None else default
+    try:
+        return int(value)
+    except (ValueError, TypeError):
+        return default
 
 
 def _safe_str(value, default=""):
