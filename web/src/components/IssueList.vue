@@ -33,6 +33,24 @@
           />
         </n-form-item>
 
+        <n-form-item label="项目名称">
+          <n-input
+            v-model:value="filters.project_name"
+            placeholder="输入项目名"
+            clearable
+            style="width: 150px"
+          />
+        </n-form-item>
+
+        <n-form-item label="作者">
+          <n-input
+            v-model:value="filters.author"
+            placeholder="输入作者"
+            clearable
+            style="width: 120px"
+          />
+        </n-form-item>
+
         <n-form-item>
           <n-space>
             <n-button type="primary" @click="handleSearch">
@@ -164,6 +182,8 @@ const filters = reactive({
   issue_type: null,
   severity: null,
   is_false_positive: null,
+  project_name: null,
+  author: null,
   page: 1,
   page_size: 20
 })
@@ -178,11 +198,13 @@ const loadData = async () => {
       issue_type: filters.issue_type || undefined,
       severity: filters.severity || undefined,
       is_false_positive: filters.is_false_positive !== null ? filters.is_false_positive : undefined,
+      project_name: filters.project_name || undefined,
+      author: filters.author || undefined,
       page: filters.page,
       page_size: filters.page_size
     })
     issues.value = data.data
-    total.value = data.total // 注意：这里假设API返回的是全部数据，实际应该有total字段
+    total.value = data.total
 
     // 加载统计数据
     const data2 = await issuesApi.getStats()
@@ -206,6 +228,8 @@ const handleReset = () => {
   filters.issue_type = null
   filters.severity = null
   filters.is_false_positive = null
+  filters.project_name = null
+  filters.author = null
   filters.page = 1
   loadData()
 }

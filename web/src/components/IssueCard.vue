@@ -9,6 +9,10 @@
           <n-tag :type="typeTagType" size="small" :bordered="false">
             {{ typeLabel }}
           </n-tag>
+          <!-- 审查类型标签 -->
+          <n-tag v-if="issue.review_type" type="default" size="small" :bordered="false">
+            {{ reviewTypeLabel }}
+          </n-tag>
         </n-space>
         <n-checkbox
           v-if="showCheckbox"
@@ -25,6 +29,24 @@
       <h4 class="issue-title">
         {{ issue.title }}
       </h4>
+
+      <!-- 关联信息 -->
+      <div v-if="issue.project_name || issue.author" class="issue-context">
+        <n-space :size="12" align="center">
+          <div v-if="issue.project_name" class="context-item">
+            <n-icon :component="FolderOutline" :size="14" />
+            <span>{{ issue.project_name }}</span>
+          </div>
+          <div v-if="issue.author" class="context-item">
+            <n-icon :component="PersonOutline" :size="14" />
+            <span>{{ issue.author }}</span>
+          </div>
+          <div class="context-item">
+            <n-icon :component="TimeOutline" :size="14" />
+            <span>{{ formatTime(issue.created_at) }}</span>
+          </div>
+        </n-space>
+      </div>
 
       <!-- 描述 -->
       <n-collapse v-if="issue.description" class="mt-2">
@@ -71,6 +93,15 @@
       <div class="issue-actions mt-3">
         <n-space justify="end">
           <n-button
+            size="small"
+            @click="handleViewReviewLog"
+          >
+            <template #icon>
+              <n-icon :component="EyeOutline" />
+            </template>
+            查看审查记录
+          </n-button>
+          <n-button
             v-if="!issue.is_false_positive"
             size="small"
             type="warning"
@@ -95,14 +126,20 @@
 
 <script setup>
 import { computed } from 'vue'
+import { useRouter } from 'vue-router'
 import { useMessage } from 'naive-ui'
 import {
   LocationOutline,
   InformationCircleOutline,
   WarningOutline,
-  CheckmarkCircleOutline
+  CheckmarkCircleOutline,
+  FolderOutline,
+  PersonOutline,
+  TimeOutline,
+  EyeOutline
 } from '@vicons/ionicons5'
 import { issuesApi } from '@/api/issues'
+import dayjs from 'dayjs'
 
 const props = defineProps({
   issue: {
@@ -116,7 +153,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['updated'])
-
+const router = useRouter()
 const message = useMessage()
 
 const severityTagType = computed(() => {
@@ -163,10 +200,23 @@ const typeLabel = computed(() => {
   return map[props.issue.issue_type] || props.issue.issue_type
 })
 
+const reviewTypeLabel = computed(() => {
+  const map = {
+    push: 'Push',
+    mr: 'MR',
+    file: '文件'
+  }
+  return map[props.issue.review_type] || props.issue.review_type
+})
+
 const getConfidenceColor = confidence => {
   if (confidence >= 0.8) return '#18a058'
   if (confidence >= 0.6) return '#f0a020'
   return '#d03050'
+}
+
+const formatTime = timestamp => {
+  return dayjs.unix(timestamp).format('YYYY-MM-DD HH:mm')
 }
 
 const handleMarkFalsePositive = async () => {
@@ -200,6 +250,15 @@ const handleFalsePositiveChange = async checked => {
   } else {
     await handleUnmarkFalsePositive()
   }
+}
+
+const handleViewReviewLog = () => {
+  // 根据审查类型跳转到对应的详情页
+  const reviewType = props.issue.review_type || 'push'
+  router.push({
+    name: 'ReviewLogDetail',
+    params: { type: reviewType, id: props.issue.review_log_id }
+  })
 }
 </script>
 
@@ -245,6 +304,21 @@ const handleFalsePositiveChange = async checked => {
   font-size: 16px;
   font-weight: 600;
   color: #303133;
+}
+
+.issue-context {
+  padding: 8px 12px;
+  background: #f5f7fa;
+  border-radius: 4px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: #606266;
+}
+
+.issue-context .context-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .issue-description {

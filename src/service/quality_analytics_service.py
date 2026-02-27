@@ -29,7 +29,7 @@ class DataFrameFilter:
             return df
 
         df = df.copy()
-        df["date"] = pd.to_datetime(df[timestamp_column], unit="s")
+        df["date"] = pd.to_datetime(df[timestamp_column], unit="s", utc=True)
         cutoff = datetime.now(timezone.utc) - timedelta(days=days)
         return df[df["date"] > cutoff]
 
@@ -59,24 +59,26 @@ class FileAnalyzer:
 
     def _aggregate_file_stats(self, df: pd.DataFrame) -> pd.DataFrame:
         """聚合文件统计"""
-        severity_counts = {}
+        # 基础统计
+        file_stats = df.groupby("file_path").agg(
+            issue_count=("id", "count")
+        ).reset_index()
+
+        # 为每个严重程度添加计数
         for severity in ALL_SEVERITY_LEVELS:
-            severity_counts[severity] = (df["severity"] == severity).sum()
-
-        file_stats = (
-            df.groupby("file_path")
-            .agg(
-                issue_count=("id", "count"),
-                **{f"{s}_count": ("severity", lambda x, s=s: (x == s).sum()) for s in ALL_SEVERITY_LEVELS},
+            severity_df = df[df["severity"] == severity].groupby("file_path").size()
+            file_stats = file_stats.merge(
+                severity_df.rename(f"{severity}_count"),
+                on="file_path",
+                how="left"
             )
-            .reset_index()
-        )
+            file_stats[f"{severity}_count"] = file_stats[f"{severity}_count"].fillna(0).astype(int)
 
+        # 计算风险评分
         file_stats["risk_score"] = sum(
             file_stats[f"{s}_count"] * self.risk_weights.get(s, 0)
             for s in ALL_SEVERITY_LEVELS
-            if f"{s}_count" in file_stats.columns
-        ) / max(file_stats["issue_count"], 1)
+        ) / file_stats["issue_count"].clip(lower=1)
 
         return file_stats.sort_values(["risk_score", "issue_count"], ascending=False)
 
@@ -144,11 +146,22 @@ class QualityAnalyticsService:
             by_type = df["issue_type"].value_counts().to_dict()
             by_severity = df["severity"].value_counts().to_dict()
             quality_score = self._calculate_quality_score(df)
-            false_positive_rate = df[df["is_false_positive"]].shape[0] / total if total > 0 else 0
+            false_positive_rate = df[df["is_false_positive"] == 1].shape[0] / total if total > 0 else 0
 
-            df_mr, mr_total = await self.db.get_mr_review_logs(limit=UNLIMITED)
-            coverage_rate = self._calculate_coverage_rate(df_mr)
-            trend_rate = self._calculate_trend_rate(df_mr)
+            # 合并 MR 和 Push 数据计算覆盖率和趋势
+            df_mr, _ = await self.db.get_mr_review_logs(limit=UNLIMITED)
+            df_push, _ = await self.db.get_push_review_logs(limit=UNLIMITED)
+
+            df_list = []
+            if not df_mr.empty:
+                df_list.append(df_mr)
+            if not df_push.empty:
+                df_list.append(df_push)
+
+            df_all = pd.concat(df_list, ignore_index=True) if df_list else pd.DataFrame()
+
+            coverage_rate = self._calculate_coverage_rate(df_all)
+            trend_rate = self._calculate_trend_rate(df_all)
 
             return {
                 "total_issues": int(total),
@@ -238,15 +251,27 @@ class QualityAnalyticsService:
         """获取团队效能指标"""
         try:
             await self._ensure_connected()
-            df_mr, _ = await self.db.get_mr_review_logs(limit=UNLIMITED)
+            # 同时从 MR 和 Push 获取数据
+            df_mr, mr_total = await self.db.get_mr_review_logs(limit=UNLIMITED)
+            df_push, push_total = await self.db.get_push_review_logs(limit=UNLIMITED)
 
-            if df_mr.empty:
+            # 合并数据（Push 数据也使用相同的字段）
+            df_list = []
+            if not df_mr.empty:
+                df_list.append(df_mr)
+            if not df_push.empty:
+                # push_review_log 字段与 mr_review_log 兼容
+                df_list.append(df_push)
+
+            if not df_list:
                 return []
+
+            df = pd.concat(df_list, ignore_index=True)
 
             metrics = []
 
-            for author in df_mr["author"].unique():
-                author_df = df_mr[df_mr["author"] == author]
+            for author in df["author"].unique():
+                author_df = df[df["author"] == author]
 
                 commit_count = len(author_df)
                 avg_score = author_df["score"].mean() if "score" in author_df.columns else 0
@@ -337,17 +362,31 @@ class QualityAnalyticsService:
         """获取最近的质量评分列表"""
         try:
             await self._ensure_connected()
+            # 同时从 MR 和 Push 获取数据
             df_mr, _ = await self.db.get_mr_review_logs(limit=UNLIMITED)
+            df_push, _ = await self.db.get_push_review_logs(limit=UNLIMITED)
 
-            if df_mr.empty or "score" not in df_mr.columns:
+            # 合并数据
+            df_list = []
+            if not df_mr.empty:
+                df_list.append(df_mr)
+            if not df_push.empty:
+                df_list.append(df_push)
+
+            if not df_list:
                 return []
 
-            df_mr = DataFrameFilter.filter_by_days(df_mr, "updated_at", days)
+            df = pd.concat(df_list, ignore_index=True)
 
-            if df_mr.empty:
+            if "score" not in df.columns:
                 return []
 
-            return df_mr.groupby(df_mr["date"].dt.date)["score"].mean().tolist()
+            df = DataFrameFilter.filter_by_days(df, "updated_at", days)
+
+            if df.empty:
+                return []
+
+            return df.groupby(df["date"].dt.date)["score"].mean().tolist()
 
         except Exception as e:
             logger.error(f"获取最近质量评分失败: {e}")

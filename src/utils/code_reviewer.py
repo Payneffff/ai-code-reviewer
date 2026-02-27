@@ -745,7 +745,7 @@ class CodeReviewer:
                 ]
 
                 if entities:
-                    self.db.insert_review_issues(entities)
+                    await self.db.insert_review_issues(entities)
                     logger.info(f"✅ 已存储 {len(entities)} 个分类问题到数据库")
 
             return issues if not project_id else []

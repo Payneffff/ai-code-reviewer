@@ -128,7 +128,9 @@
             <template #header>
               <span class="card-header">🎯 问题分布</span>
             </template>
-            <canvas ref="doughnutChartRef" class="chart-container" style="height: 280px" />
+            <div class="chart-wrapper">
+              <canvas ref="doughnutChartRef" class="chart-container" />
+            </div>
             <div class="chart-legend">
               <n-space justify="center" :size="8">
                 <n-tag
@@ -150,7 +152,9 @@
             <template #header>
               <span class="card-header">📊 问题类型雷达</span>
             </template>
-            <canvas ref="radarChartRef" class="chart-container" style="height: 280px" />
+            <div class="chart-wrapper">
+              <canvas ref="radarChartRef" class="chart-container" />
+            </div>
           </n-card>
         </n-gi>
 
@@ -160,7 +164,9 @@
             <template #header>
               <span class="card-header">📈 严重程度分布</span>
             </template>
-            <canvas ref="severityChartRef" class="chart-container" style="height: 280px" />
+            <div class="chart-wrapper">
+              <canvas ref="severityChartRef" class="chart-container" />
+            </div>
           </n-card>
         </n-gi>
       </n-grid>
@@ -172,7 +178,9 @@
             <template #header>
               <span class="card-header">📉 问题趋势</span>
             </template>
-            <canvas ref="trendChartRef" class="chart-container" style="height: 320px" />
+            <div class="chart-wrapper trend-wrapper">
+              <canvas ref="trendChartRef" class="chart-container" />
+            </div>
           </n-card>
         </n-gi>
       </n-grid>
@@ -947,8 +955,20 @@ onMounted(() => {
   color: #303133;
 }
 
-.chart-container {
+.chart-wrapper {
+  position: relative;
   width: 100%;
+  height: 280px;
+}
+
+.trend-wrapper {
+  height: 320px;
+}
+
+.chart-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
 }
 
 .chart-legend {

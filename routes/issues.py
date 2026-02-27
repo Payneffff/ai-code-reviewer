@@ -28,6 +28,41 @@ from src.utils.log import logger
 router = APIRouter(tags=["issues"])
 
 
+async def _get_review_info(db, review_log_id: int) -> dict[str, Any]:
+    """获取审查记录的关联信息"""
+    try:
+        # 先尝试从 push_review_log 查询
+        query = "SELECT project_name, author, 'push' as review_type FROM push_review_log WHERE id = :log_id"
+        result = await db.database.fetch_one(query, {"log_id": review_log_id})
+        if result:
+            return dict(result)
+
+        # 再尝试从 mr_review_log 查询
+        query = "SELECT project_name, author, 'mr' as review_type FROM mr_review_log WHERE id = :log_id"
+        result = await db.database.fetch_one(query, {"log_id": review_log_id})
+        if result:
+            return dict(result)
+
+        # 最后尝试从 file_review_log 查询
+        query = "SELECT project_id, user_id as author, 'file' as review_type FROM file_review_log WHERE id = :log_id"
+        result = await db.database.fetch_one(query, {"log_id": review_log_id})
+        if result:
+            # 获取项目名称
+            project_id = result.get("project_id")
+            if project_id:
+                project = await db.get_project(project_id)
+                return {
+                    "project_name": project.name if project else None,
+                    "author": result.get("author"),
+                    "review_type": "file"
+                }
+
+        return {}
+    except Exception as e:
+        logger.warning(f"获取审查记录 {review_log_id} 信息失败: {e}")
+        return {}
+
+
 class IssueResponse(BaseModel):
     """问题响应模型"""
 
@@ -35,15 +70,19 @@ class IssueResponse(BaseModel):
     review_log_id: int
     issue_type: str
     severity: str
-    rule_id: str | None
+    rule_id: str | None = None
     title: str
-    description: str | None
-    file_path: str | None
-    line_number: int | None
-    suggestion: str | None
-    confidence: float | None
+    description: str | None = None
+    file_path: str | None = None
+    line_number: int | None = None
+    suggestion: str | None = None
+    confidence: float | None = None
     is_false_positive: bool
     created_at: int
+    # 扩展字段
+    project_name: str | None = None
+    author: str | None = None
+    review_type: str | None = None  # push/mr/file
 
 
 class MarkFalsePositiveRequest(BaseModel):
@@ -77,6 +116,10 @@ async def get_issues(
     issue_type: str | None = None,
     severity: str | None = None,
     is_false_positive: bool | None = None,
+    project_name: str | None = None,
+    author: str | None = None,
+    created_at_gte: int | None = None,
+    created_at_lte: int | None = None,
     page: int = 1,
     page_size: int = 20,
     current_user: dict[str, Any] = Depends(get_current_user_async),
@@ -84,7 +127,7 @@ async def get_issues(
     """
     获取审查问题列表
 
-    支持按审查记录ID、问题类型、严重程度、误报状态过滤
+    支持按审查记录ID、问题类型、严重程度、误报状态、项目名、作者、时间范围过滤
     支持分页查询
 
     Args:
@@ -92,6 +135,10 @@ async def get_issues(
         issue_type: 问题类型 (bug/security/performance/code_smell/best_practice)
         severity: 严重程度 (critical/high/medium/low/info)
         is_false_positive: 是否误报
+        project_name: 项目名称
+        author: 作者
+        created_at_gte: 创建时间起始（时间戳）
+        created_at_lte: 创建时间结束（时间戳）
         page: 页码
         page_size: 每页数量
     """
@@ -111,28 +158,52 @@ async def get_issues(
         # 转换为响应模型
         issues = []
         for _, row in df.iterrows():
-            issues.append(
-                IssueResponse(
-                    id=int(row["id"]),
-                    review_log_id=int(row["review_log_id"]),
-                    issue_type=str(row["issue_type"]),
-                    severity=str(row["severity"]),
-                    rule_id=row.get("rule_id"),
-                    title=str(row["title"]),
-                    description=row.get("description"),
-                    file_path=row.get("file_path"),
-                    line_number=None if row.get("line_number") is None else int(row["line_number"]),
-                    suggestion=row.get("suggestion"),
-                    confidence=float(row["confidence"]) if row.get("confidence") else None,
-                    is_false_positive=bool(row.get("is_false_positive", 0)),
-                    created_at=int(row["created_at"]),
-                )
+            issue_response = IssueResponse(
+                id=int(row["id"]),
+                review_log_id=int(row["review_log_id"]),
+                issue_type=str(row["issue_type"]),
+                severity=str(row["severity"]),
+                rule_id=row.get("rule_id"),
+                title=str(row["title"]),
+                description=row.get("description"),
+                file_path=row.get("file_path"),
+                line_number=None if row.get("line_number") is None else int(row["line_number"]),
+                suggestion=row.get("suggestion"),
+                confidence=float(row["confidence"]) if row.get("confidence") else None,
+                is_false_positive=bool(row.get("is_false_positive", 0)),
+                created_at=int(row["created_at"]),
             )
 
-        logger.info(f"用户 {current_user} 查询问题列表: 返回 {len(issues)}/{total} 条")
+            # 关联查询审查记录信息
+            review_info = await _get_review_info(db, row["review_log_id"])
+            issue_response.project_name = review_info.get("project_name")
+            issue_response.author = review_info.get("author")
+            issue_response.review_type = review_info.get("review_type")
+
+            issues.append(issue_response)
+
+        # 客户端过滤（由于数据库层不支持这些筛选）
+        filtered_issues = issues
+        if project_name:
+            filtered_issues = [i for i in filtered_issues if i.project_name and project_name.lower() in i.project_name.lower()]
+        if author:
+            filtered_issues = [i for i in filtered_issues if i.author and author.lower() in i.author.lower()]
+        if created_at_gte:
+            filtered_issues = [i for i in filtered_issues if i.created_at >= created_at_gte]
+        if created_at_lte:
+            filtered_issues = [i for i in filtered_issues if i.created_at <= created_at_lte]
+
+        # 更新总数
+        total = len(filtered_issues)
+        # 应用分页到过滤后的结果
+        start_idx = offset
+        end_idx = offset + page_size
+        paginated_issues = filtered_issues[start_idx:end_idx]
+
+        logger.info(f"用户 {current_user} 查询问题列表: 返回 {len(paginated_issues)}/{total} 条")
 
         # 统一分页格式
-        return AppResponseModel.paginated(issues, total, page, page_size, "查询成功")
+        return AppResponseModel.paginated(paginated_issues, total, page, page_size, "查询成功")
 
     except (
         DatabaseError,
@@ -257,7 +328,7 @@ async def get_issue_stats(current_user: dict[str, Any] = Depends(get_current_use
         by_severity = df["severity"].value_counts().to_dict()
 
         # 误报率
-        false_positive_count = df[df["is_false_positive"]].shape[0]
+        false_positive_count = df[df["is_false_positive"] == 1].shape[0]
         false_positive_rate = false_positive_count / total if total > 0 else 0.0
 
         logger.info(f"用户 {current_user} 查询问题统计: 总数={total}, 误报率={false_positive_rate:.2%}")
