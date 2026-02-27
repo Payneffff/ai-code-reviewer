@@ -791,5 +791,33 @@ class CodeReviewer:
         """解析 AI 返回的 Review 结果，返回评分"""
         if not review_text:
             return 0
-        match = re.search(r"总分[:：]\s*(\d+)分?", review_text)
-        return int(match.group(1)) if match else 0
+
+        # 尝试多种评分格式
+        patterns = [
+            r"\*\*评分\*\*[：:]\s*(\d+)/100",           # **评分**: 85/100
+            r"评分[：:]\s*(\d+)/100",                   # 评分: 85/100
+            r"总分[：:]\s*(\d+)/100",                   # 总分: 85/100
+            r"总分[：:]\s*(\d+)分",                    # 总分：85分
+            r"综合评分[：:]\s*(\d+)/100",               # 综合评分: 85/100
+            r"质量评分[：:]\s*(\d+)/100",               # 质量评分: 85/100
+            r"[评分分][：:]\s*(\d+)/100",              # 评分/分: 85/100 (通用)
+            r"[:：]\s*(\d+)\s*[/／]\s*100",            # : 85/100 或 ： 85／100
+        ]
+
+        for pattern in patterns:
+            match = re.search(pattern, review_text)
+            if match:
+                try:
+                    return int(match.group(1))
+                except (ValueError, IndexError):
+                    continue
+
+        # 如果都没匹配到，尝试查找任何 XX/100 的模式
+        match = re.search(r"(\d{2,3})\s*[/／]\s*100", review_text)
+        if match:
+            try:
+                return int(match.group(1))
+            except (ValueError, IndexError):
+                pass
+
+        return 0
