@@ -379,17 +379,31 @@ const columns = computed(() => {
   base.push({
     title: '操作',
     key: 'actions',
-    width: 80,
+    width: 120,
     render: row =>
       h(
-        NButton,
+        NDropdown,
         {
-          size: 'small',
-          text: true,
-          type: 'primary',
-          onClick: () => showDetail(row)
+          options: [
+            {
+              label: '查看详情',
+              key: 'detail',
+              props: {
+                onClick: () => showDetail(row)
+              }
+            },
+            {
+              label: '标记误报',
+              key: 'false-positive',
+              props: {
+                onClick: () => handleMarkAsFalsePositive(row)
+              }
+            }
+          ]
         },
-        { default: () => '详情' }
+        {
+          default: () => '操作'
+        }
       )
   })
 
@@ -698,6 +712,33 @@ const showDetail = async log => {
     name: 'ReviewDetail',
     params: { id: log.id },
     query: { type: filters.value.type }
+  })
+}
+
+// 标记误报
+const handleMarkAsFalsePositive = async (log) => {
+  const d = h(
+    'p',
+    { style: 'margin-bottom: 12px;' },
+    `确定标记此审查记录为误报吗？标记后，系统会自动创建过滤规则，避免在类似代码中重复报告此类问题。`
+  )
+
+  dialog.warning({
+    title: '标记误报',
+    content: d,
+    positiveText: '确定标记',
+    negativeText: '取消',
+    onPositiveClick: async () => {
+      try {
+        // 需要从 log 中获取 issue_id，这里使用 log.id
+        await reviewApi.markAsFalsePositive(log.id)
+        message.success('已标记为误报并创建过滤规则')
+        // 刷新列表
+        await fetchLogs()
+      } catch (error) {
+        message.error(error.message || '标记误报失败')
+      }
+    }
   })
 }
 

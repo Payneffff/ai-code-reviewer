@@ -56,7 +56,13 @@ import {
   LogOut,
   People,
   Warning,
-  Document
+  Document,
+  Settings,
+  List,
+  GitBranch,
+  CheckmarkCircle,
+  Stats,
+  Albums
 } from '@vicons/ionicons5'
 
 function renderIcon(icon) {
@@ -106,12 +112,44 @@ const menuOptions = computed(() => {
     }
   ]
 
-  // 如果是管理员，添加用户管理菜单
+  // 如果是管理员，添加管理菜单
   if (authStore.isAdmin) {
     options.push({
-      label: () => h(RouterLink, { to: '/users' }, { default: () => '用户管理' }),
-      key: '/users',
-      icon: renderIcon(People)
+      label: '管理',
+      key: 'admin',
+      icon: renderIcon(Settings),
+      children: [
+        {
+          label: () => h(RouterLink, { to: '/rules' }, { default: () => '审查规则' }),
+          key: '/rules',
+          icon: renderIcon(List)
+        },
+        {
+          label: () => h(RouterLink, { to: '/strategies' }, { default: () => '审查策略' }),
+          key: '/strategies',
+          icon: renderIcon(GitBranch)
+        },
+        {
+          label: () => h(RouterLink, { to: '/false-positive-rules' }, { default: () => '误报规则' }),
+          key: '/false-positive-rules',
+          icon: renderIcon(CheckmarkCircle)
+        },
+        {
+          label: () => h(RouterLink, { to: '/feedback' }, { default: () => '反馈统计' }),
+          key: '/feedback',
+          icon: renderIcon(Stats)
+        },
+        {
+          label: () => h(RouterLink, { to: '/queue' }, { default: () => '队列管理' }),
+          key: '/queue',
+          icon: renderIcon(Albums)
+        },
+        {
+          label: () => h(RouterLink, { to: '/users' }, { default: () => '用户管理' }),
+          key: '/users',
+          icon: renderIcon(People)
+        }
+      ]
     })
   }
 

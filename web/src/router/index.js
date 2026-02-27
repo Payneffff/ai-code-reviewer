@@ -99,6 +99,12 @@ const routes = [
         meta: { title: '审查策略管理' }
       },
       {
+        path: 'false-positive-rules',
+        name: 'FalsePositiveRules',
+        component: () => import('@/views/FalsePositiveRules.vue'),
+        meta: { title: '误报规则管理' }
+      },
+      {
         path: 'feedback',
         name: 'FeedbackStats',
         component: () => import('@/views/FeedbackStats.vue'),

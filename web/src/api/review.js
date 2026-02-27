@@ -73,5 +73,17 @@ export const reviewApi = {
   // 高级筛选审查记录
   filterReviewLogs(params) {
     return api.get('/review/filter', { params })
+  },
+
+  // ==================== 误报规则管理 API ====================
+
+  // 标记问题为误报
+  markAsFalsePositive(issueId) {
+    return api.post(`/issues/${issueId}/false-positive`)
+  },
+
+  // 获取误报规则列表
+  getFalsePositiveRules(params) {
+    return api.get('/false-positive/rules', { params })
   }
 }
