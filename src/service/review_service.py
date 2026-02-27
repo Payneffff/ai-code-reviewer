@@ -49,13 +49,27 @@ class ReviewService:
                 result = await coro_factory(db)
                 return result
             except Exception as e:
-                logger.error(f"数据库操作失败: {e}")
+                logger.error(
+                    "数据库操作失败",
+                    exc_info=True,
+                    extra={"extra_data": {
+                        "operation": "database_query",
+                        "error_type": type(e).__name__,
+                    }}
+                )
                 raise
 
         try:
             asyncio.run(_run())
         except Exception as e:
-            logger.error(f"子进程数据库操作失败: {e}")
+            logger.error(
+                "子进程数据库操作失败",
+                exc_info=True,
+                extra={"extra_data": {
+                    "operation": "subprocess_database_query",
+                    "error_type": type(e).__name__,
+                }}
+            )
             raise
 
     def insert_mr_review_log(self, data: MergeRequestReviewData | dict):

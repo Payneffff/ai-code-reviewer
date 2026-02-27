@@ -88,7 +88,16 @@ class PromptLoader:
 
                 return result
         except (FileNotFoundError, KeyError, yaml.YAMLError) as e:
-            logger.error(f"加载提示词配置失败: {e}")
+            logger.error(
+                "加载提示词配置失败",
+                exc_info=True,
+                extra={"extra_data": {
+                    "prompt_key": prompt_key,
+                    "templates_file": self.templates_file,
+                    "has_context": context is not None,
+                    "error_type": type(e).__name__,
+                }}
+            )
             raise Exception(f"提示词配置加载失败: {e}") from e
 
     def _render_template(self, template_str: str, context: dict) -> str:
@@ -675,7 +684,15 @@ class CodeReviewer:
                         logger.info(f"✅ 已存储 {len(entities)} 个问题到数据库")
 
         except Exception as e:
-            logger.error(f"❌ 分类存储失败: {e}")
+            logger.error(
+                "分类存储失败",
+                exc_info=True,
+                extra={"extra_data": {
+                    "file_path": file_path,
+                    "project_id": project_id,
+                    "error_type": type(e).__name__,
+                }}
+            )
 
     async def classify_and_store(
         self,
@@ -750,7 +767,16 @@ class CodeReviewer:
 
             return issues if not project_id else []
         except Exception as e:
-            logger.error(f"❌ 分类存储失败: {e}")
+            logger.error(
+                "分类存储失败",
+                exc_info=True,
+                extra={"extra_data": {
+                    "file_path": file_path,
+                    "review_log_id": review_log_id,
+                    "project_id": project_id,
+                    "error_type": type(e).__name__,
+                }}
+            )
             return []
 
     def _convert_changes_to_diff_format(self, changes: list) -> str:

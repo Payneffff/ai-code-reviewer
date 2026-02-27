@@ -77,7 +77,15 @@ class MergeRequestHandler:
     def get_merge_request_changes(self) -> list:
         # 检查是否为 Merge Request Hook 事件
         if self.event_type != "merge_request":
-            logger.warn(f"Invalid event type: {self.event_type}. Only 'merge_request' event is supported now.")
+            logger.warning(
+                "不支持的 Webhook 事件类型",
+                extra={"extra_data": {
+                    "event_type": self.event_type,
+                    "project_id": self.project_id,
+                    "mr_iid": self.merge_request_iid,
+                    "expected": "merge_request",
+                }}
+            )
             return []
 
         # Gitlab merge request changes API可能存在延迟，多次尝试
@@ -106,7 +114,18 @@ class MergeRequestHandler:
                     )
                     time.sleep(retry_delay)
             else:
-                logger.warn(f"Failed to get changes from GitLab (URL: {url}): {response.status_code}, {response.text}")
+                logger.warning(
+                    "获取 GitLab MR 变更失败",
+                    exc_info=True,
+                    extra={"extra_data": {
+                        "project_id": self.project_id,
+                        "mr_iid": self.merge_request_iid,
+                        "url": url,
+                        "status_code": response.status_code,
+                        "response_text": response.text[:500],  # 限制长度
+                        "attempt": attempt + 1,
+                    }}
+                )
                 return []
 
         logger.warning(f"Max retries ({max_retries}) reached. Changes is still empty.")
@@ -140,10 +159,24 @@ class MergeRequestHandler:
         response = requests.post(url, headers=headers, json=data, verify=False)
         logger.debug(f"Add notes to gitlab {url}: {response.status_code}, {response.text}")
         if response.status_code == 201:
-            logger.info("Note successfully added to merge request.")
+            logger.info(
+                "MR 评论添加成功",
+                extra={"extra_data": {
+                    "project_id": self.project_id,
+                    "mr_iid": self.merge_request_iid,
+                }}
+            )
         else:
-            logger.error(f"Failed to add note: {response.status_code}")
-            logger.error(response.text)
+            logger.error(
+                "MR 评论添加失败",
+                exc_info=True,
+                extra={"extra_data": {
+                    "project_id": self.project_id,
+                    "mr_iid": self.merge_request_iid,
+                    "status_code": response.status_code,
+                    "response_text": response.text[:500],
+                }}
+            )
 
     def target_branch_protected(self) -> bool:
         url = urljoin(f"{self.gitlab_url}/", f"api/v4/projects/{self.project_id}/protected_branches")
@@ -156,7 +189,15 @@ class MergeRequestHandler:
             target_branch = self.webhook_data["object_attributes"]["target_branch"]
             return any(fnmatch.fnmatch(target_branch, item["name"]) for item in data)
         else:
-            logger.warn(f"Failed to get protected branches: {response.status_code}, {response.text}")
+            logger.warning(
+                "获取受保护分支失败",
+                exc_info=True,
+                extra={"extra_data": {
+                    "project_id": self.project_id,
+                    "status_code": response.status_code,
+                    "response_text": response.text[:500],
+                }}
+            )
             return False
 
 
@@ -186,7 +227,15 @@ class PushHandler:
     def get_push_commits(self) -> list:
         # 检查是否为 Push 事件
         if self.event_type != "push":
-            logger.warn(f"Invalid event type: {self.event_type}. Only 'push' event is supported now.")
+            logger.warning(
+                "不支持的 Webhook 事件类型",
+                extra={"extra_data": {
+                    "event_type": self.event_type,
+                    "project_id": self.project_id,
+                    "branch": self.branch_name,
+                    "expected": "push",
+                }}
+            )
             return []
 
         # 提取提交信息
@@ -212,7 +261,15 @@ class PushHandler:
         # 获取最后一个提交的ID
         last_commit_id = self.commit_list[-1].get("id")
         if not last_commit_id:
-            logger.error("Last commit ID not found.")
+            logger.error(
+                "未找到最后的提交 ID",
+                exc_info=True,
+                extra={"extra_data": {
+                    "project_id": self.project_id,
+                    "branch": self.branch_name,
+                    "commit_count": len(self.commit_list),
+                }}
+            )
             return
 
         url = urljoin(
@@ -223,10 +280,24 @@ class PushHandler:
         response = requests.post(url, headers=headers, json=data, verify=False)
         logger.debug(f"Add comment to commit {last_commit_id}: {response.status_code}, {response.text}")
         if response.status_code == 201:
-            logger.info("Comment successfully added to push commit.")
+            logger.info(
+                "Push 提交评论添加成功",
+                extra={"extra_data": {
+                    "project_id": self.project_id,
+                    "commit_id": last_commit_id,
+                }}
+            )
         else:
-            logger.error(f"Failed to add comment: {response.status_code}")
-            logger.error(response.text)
+            logger.error(
+                "Push 提交评论添加失败",
+                exc_info=True,
+                extra={"extra_data": {
+                    "project_id": self.project_id,
+                    "commit_id": last_commit_id,
+                    "status_code": response.status_code,
+                    "response_text": response.text[:500],
+                }}
+            )
 
     def __repository_commits(
         self, ref_name: str = "", since: str = "", until: str = "", pre_page: int = 100, page: int = 1
@@ -269,7 +340,15 @@ class PushHandler:
     def get_push_changes(self) -> list:
         # 检查是否为 Push 事件
         if self.event_type != "push":
-            logger.warn(f"Invalid event type: {self.event_type}. Only 'push' event is supported now.")
+            logger.warning(
+                "不支持的 Webhook 事件类型",
+                extra={"extra_data": {
+                    "event_type": self.event_type,
+                    "project_id": self.project_id,
+                    "branch": self.branch_name,
+                    "expected": "push",
+                }}
+            )
             return []
 
         # 如果没有提交，返回空列表

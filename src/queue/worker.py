@@ -97,7 +97,14 @@ def get_project_config(project_name: str) -> dict:
         logger.info(f"项目 {project_name} 未配置语言和架构信息，将使用自动检测")
         return None
     except Exception as e:
-        logger.error(f"获取项目配置失败: {e}")
+        logger.error(
+            "获取项目配置失败",
+            exc_info=True,
+            extra={"extra_data": {
+                "project_name": project_name,
+                "error_type": type(e).__name__,
+            }}
+        )
         return None
 
 
@@ -110,7 +117,14 @@ def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gi
         project_id = asyncio.run(project_service.create_or_update_project(webhook_data, platform="gitlab"))
         logger.info(f"Project {webhook_data.get('project', {}).get('name')} updated (ID: {project_id})")
     except Exception as e:
-        logger.error(f"Failed to update project info: {e}")
+        logger.error(
+            "更新项目信息失败",
+            exc_info=True,
+            extra={"extra_data": {
+                "project_name": webhook_data.get("project", {}).get("name"),
+                "error_type": type(e).__name__,
+            }}
+        )
         project_id = 0
 
     try:
@@ -127,14 +141,28 @@ def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gi
                 logger.debug(f"Auto-registered user from commit: {user_id}")
 
     except Exception as e:
-        logger.error(f"Failed to auto-register users: {e}")
+        logger.error(
+            "自动注册用户失败",
+            exc_info=True,
+            extra={"extra_data": {
+                "project_id": project_id,
+                "error_type": type(e).__name__,
+            }}
+        )
 
     try:
         handler = PushHandler(webhook_data, gitlab_token, gitlab_url)
         logger.info("Push Hook event received")
         commits = handler.get_push_commits()
         if not commits:
-            logger.error("Failed to get commits")
+            logger.error(
+                "获取提交信息失败",
+                exc_info=True,
+                extra={"extra_data": {
+                    "project_name": webhook_data.get("project", {}).get("name"),
+                    "branch": handler.branch_name if hasattr(handler, "branch_name") else None,
+                }}
+            )
             return
 
         review_result = None
@@ -185,7 +213,15 @@ def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gi
     except Exception as e:
         error_message = f"【代码审查】服务出现未知错误: {str(e)}\n{traceback.format_exc()}"
         send_notification(content=error_message)
-        logger.error("出现未知错误: %s", error_message)
+        logger.error(
+            "队列任务处理失败",
+            exc_info=True,
+            extra={"extra_data": {
+                "event_type": webhook_data.get("object_kind") or webhook_data.get("event_name"),
+                "project_name": webhook_data.get("project", {}).get("name"),
+                "error_type": type(e).__name__,
+            }}
+        )
 
 
 def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gitlab_url_slug: str):
@@ -196,7 +232,14 @@ def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitlab_url
         project_id = asyncio.run(project_service.create_or_update_project(webhook_data, platform="gitlab"))
         logger.info(f"Project {webhook_data.get('project', {}).get('name')} updated (ID: {project_id})")
     except Exception as e:
-        logger.error(f"Failed to update project info: {e}")
+        logger.error(
+            "更新项目信息失败",
+            exc_info=True,
+            extra={"extra_data": {
+                "project_name": webhook_data.get("project", {}).get("name"),
+                "error_type": type(e).__name__,
+            }}
+        )
         project_id = 0
 
     try:
@@ -213,7 +256,14 @@ def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitlab_url
                 logger.debug(f"Auto-registered user from commit: {user_id}")
 
     except Exception as e:
-        logger.error(f"Failed to auto-register users: {e}")
+        logger.error(
+            "自动注册用户失败",
+            exc_info=True,
+            extra={"extra_data": {
+                "project_id": project_id,
+                "error_type": type(e).__name__,
+            }}
+        )
 
     merge_review_only_protected_branches = os.environ.get("MERGE_REVIEW_ONLY_PROTECTED_BRANCHES_ENABLED", "0") == "1"
     try:
@@ -241,7 +291,14 @@ def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitlab_url
 
         commits = handler.get_merge_request_commits()
         if not commits:
-            logger.error("Failed to get commits")
+            logger.error(
+                "获取提交信息失败",
+                exc_info=True,
+                extra={"extra_data": {
+                    "project_name": webhook_data.get("project", {}).get("name"),
+                    "branch": handler.branch_name if hasattr(handler, "branch_name") else None,
+                }}
+            )
             return
 
         commits_text = ";".join(commit.get("title", commit.get("message", "")) for commit in commits)

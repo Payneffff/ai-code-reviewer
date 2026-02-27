@@ -17,7 +17,7 @@ from contextvars import ContextVar
 from datetime import datetime, timezone
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 request_id_var: ContextVar[str | None] = ContextVar("request_id", default=None)
 user_id_var: ContextVar[str | None] = ContextVar("user_id", default=None)
@@ -314,6 +314,93 @@ def log_operation(operation: str, include_timing: bool = True):
                     f"[{operation}] 执行失败: {e}",
                     exc_info=True,
                     extra={"extra_data": {"duration_ms": round(duration * 1000, 2), "error_type": type(e).__name__}},
+                )
+                raise
+
+        import asyncio
+
+        if asyncio.iscoroutinefunction(func):
+            return async_wrapper
+        return sync_wrapper
+
+    return decorator
+
+
+def log_errors(context_builder: Callable[..., dict[str, Any]] | None = None):
+    """错误捕获装饰器 - 自动记录异常时的完整上下文
+
+    Args:
+        context_builder: 可选函数，用于从函数参数提取上下文信息
+                        函数签名: context_builder(*args, **kwargs) -> dict
+
+    Example:
+        def build_mr_context(self, webhook_data: dict, *args, **kwargs):
+            return {
+                "project_id": webhook_data.get("project_id"),
+                "mr_iid": webhook_data.get("object_attributes", {}).get("iid"),
+            }
+
+        @log_errors(context_builder=build_mr_context)
+        def process_webhook(self, webhook_data: dict):
+            ...
+    """
+
+    def decorator(func):
+        import functools
+
+        @functools.wraps(func)
+        async def async_wrapper(*args, **kwargs):
+            try:
+                return await func(*args, **kwargs)
+            except Exception as e:
+                # 构建错误上下文
+                error_context = {
+                    "function": func.__name__,
+                    "module": func.__module__,
+                    "error_type": type(e).__name__,
+                }
+
+                # 如果提供了 context_builder，提取额外上下文
+                if context_builder:
+                    try:
+                        extracted = context_builder(*args, **kwargs)
+                        if extracted:
+                            error_context.update(extracted)
+                    except Exception:
+                        pass  # 避免上下文提取本身出错
+
+                logger.error(
+                    f"{func.__name__} 执行失败: {e}",
+                    exc_info=True,  # 记录完整堆栈
+                    extra={"extra_data": error_context}
+                )
+                raise
+
+        @functools.wraps(func)
+        def sync_wrapper(*args, **kwargs):
+            try:
+                return func(*args, **kwargs)
+            except Exception as e:
+                # 构建错误上下文
+                error_context = {
+                    "function": func.__name__,
+                    "module": func.__module__,
+                    "error_type": type(e).__name__,
+                }
+
+                # 如果提供了 context_builder，提取额外上下文
+                if context_builder:
+                    try:
+                        extracted = context_builder(*args, **kwargs)
+                        if extracted:
+                            error_context.update(extracted)
+                    except Exception:
+                        pass  # 避免上下文提取本身出错
+
+                logger.error(
+                    f"{func.__name__} 执行失败: {e}",
+                    exc_info=True,  # 记录完整堆栈
+                    extra={"extra_data": error_context}
                 )
                 raise
 
