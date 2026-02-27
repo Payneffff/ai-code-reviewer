@@ -1,4 +1,5 @@
 from src.utils.messaging.dingtalk import DingTalkNotifier
+from src.utils.messaging.dingtalk_markdown import DingTalkMarkdownCleaner
 
 
 def send_notification(
@@ -15,9 +16,15 @@ def send_notification(
     """
     if webhook_data is None:
         webhook_data = {}
+
+    # 清理 Markdown 内容以适配钉钉
+    cleaned_content = content
+    if msg_type == "markdown":
+        cleaned_content = DingTalkMarkdownCleaner.clean(content)
+
     dingtalk_notifier = DingTalkNotifier()
     dingtalk_notifier.send_message(
-        content=content,
+        content=cleaned_content,
         msg_type=msg_type,
         title=title,
         is_at_all=is_at_all,
