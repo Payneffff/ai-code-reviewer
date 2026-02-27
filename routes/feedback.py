@@ -99,10 +99,10 @@ async def get_feedback_accuracy(
                 "查询成功",
             )
 
-        total = result.get("total") or 0
-        accepted = result.get("accepted") or 0
-        rejected = result.get("rejected") or 0
-        false_positive = result.get("false_positive") or 0
+        total = result["total"] if result and "total" in result else 0
+        accepted = result["accepted"] if result and "accepted" in result else 0
+        rejected = result["rejected"] if result and "rejected" in result else 0
+        false_positive = result["false_positive"] if result and "false_positive" in result else 0
 
         accuracy = (accepted / total * 100) if total > 0 else 0
         false_positive_rate = (false_positive / total * 100) if total > 0 else 0

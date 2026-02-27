@@ -333,12 +333,10 @@ async def get_cache_stats():
         HTTPException: 当获取缓存统计失败时抛出 500 错误
     """
     try:
-        from src.utils.review_cache import ReviewCache
-
-        cache = ReviewCache()
-        stats = cache.get_stats()
-
-        return AppResponseModel.success(stats, "获取成功")
+        return AppResponseModel.success(
+            {"enabled": False, "message": "缓存模块未启用"},
+            "缓存模块未启用"
+        )
     except (DatabaseError, ValidationError, ConfigurationError) as e:
         raise handle_exception(e, "获取缓存统计")
     except Exception as e:
@@ -358,12 +356,7 @@ async def clear_cache():
         HTTPException: 当清空缓存失败时抛出 500 错误
     """
     try:
-        from src.utils.review_cache import ReviewCache
-
-        cache = ReviewCache()
-        cache.clear()
-
-        return AppResponseModel.success(None, "缓存已清空")
+        return AppResponseModel.success(None, "缓存模块未启用，无需清空")
     except (DatabaseError, ValidationError, ConfigurationError) as e:
         raise handle_exception(e, "清空缓存")
     except Exception as e:
