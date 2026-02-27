@@ -14,10 +14,10 @@ from src.utils.messaging import notifier
 
 def _send_push_notification(data: PushReviewData):
     """发送 Push 审查完成通知"""
-    im_msg = f"### 🚀 {data.project_name}: Push\n\n"
+    im_msg = f"### 【代码审查】{data.project_name}: Push\n\n"
     im_msg += "#### 提交记录:\n"
 
-    commits = getattr(data, 'commits', []) or []
+    commits = getattr(data, "commits", []) or []
     for commit in commits:
         message = commit.get("message", "").strip()
         author = commit.get("author", "Unknown Author")
@@ -30,8 +30,8 @@ def _send_push_notification(data: PushReviewData):
     if data.review_result:
         im_msg += f"#### 审查结果: \n {data.review_result}\n\n"
 
-    webhook_data = getattr(data, 'webhook_data', None) or {}
-    url_slug = getattr(data, 'url_slug', '') or ''
+    webhook_data = getattr(data, "webhook_data", None) or {}
+    url_slug = getattr(data, "url_slug", "") or ""
     notifier.send_notification(
         content=im_msg,
         msg_type="markdown",
@@ -47,7 +47,7 @@ def _send_push_notification(data: PushReviewData):
 def _send_merge_request_notification(data: MergeRequestReviewData):
     """发送 MR 审查完成通知"""
     im_msg = f"""
-### 🔀 {data.project_name}: Merge Request
+### 【代码审查】{data.project_name}: Merge Request
 
 #### 合并请求信息:
 - **提交者:** {data.author}
@@ -63,8 +63,8 @@ def _send_merge_request_notification(data: MergeRequestReviewData):
 
 {data.review_result}
     """
-    webhook_data = getattr(data, 'webhook_data', None) or {}
-    url_slug = getattr(data, 'url_slug', '') or ''
+    webhook_data = getattr(data, "webhook_data", None) or {}
+    url_slug = getattr(data, "url_slug", "") or ""
     notifier.send_notification(
         content=im_msg,
         msg_type="markdown",
@@ -113,9 +113,9 @@ def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gi
 
         commits = webhook_data.get("commits", [])
         for commit in commits:
-            user_id = asyncio.run(user_service.auto_register_from_commit(
-                commit_data=commit, project_id=project_id, gitlab_url=gitlab_url
-            ))
+            user_id = asyncio.run(
+                user_service.auto_register_from_commit(commit_data=commit, project_id=project_id, gitlab_url=gitlab_url)
+            )
             if user_id:
                 logger.debug(f"Auto-registered user from commit: {user_id}")
 
@@ -177,7 +177,7 @@ def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gi
         _send_push_notification(push_data)
 
     except Exception as e:
-        error_message = f"服务出现未知错误: {str(e)}\n{traceback.format_exc()}"
+        error_message = f"【代码审查】服务出现未知错误: {str(e)}\n{traceback.format_exc()}"
         notifier.send_notification(content=error_message)
         logger.error("出现未知错误: %s", error_message)
 
@@ -199,9 +199,9 @@ def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitlab_url
 
         commits = webhook_data.get("commits", [])
         for commit in commits:
-            user_id = asyncio.run(user_service.auto_register_from_commit(
-                commit_data=commit, project_id=project_id, gitlab_url=gitlab_url
-            ))
+            user_id = asyncio.run(
+                user_service.auto_register_from_commit(commit_data=commit, project_id=project_id, gitlab_url=gitlab_url)
+            )
             if user_id:
                 logger.debug(f"Auto-registered user from commit: {user_id}")
 
@@ -265,6 +265,6 @@ def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitlab_url
         _send_merge_request_notification(mr_data)
 
     except Exception as e:
-        error_message = f"AI Code Review 服务出现未知错误: {str(e)}\n{traceback.format_exc()}"
+        error_message = f"【代码审查】AI Code Review 服务出现未知错误: {str(e)}\n{traceback.format_exc()}"
         notifier.send_notification(content=error_message)
         logger.error("出现未知错误: %s", error_message)
