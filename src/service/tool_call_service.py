@@ -550,6 +550,10 @@ class ToolCallService:
         for iteration in range(max_iterations):
             logger.info(f"LLM 调用迭代 {iteration + 1}/{max_iterations}")
 
+            # 防止无限循环：如果达到最大迭代次数的 80%，记录警告
+            if iteration >= max_iterations * 0.8:
+                logger.warning(f"接近最大迭代次数 ({iteration + 1}/{max_iterations})，可能存在工具调用循环")
+
             # 调用 LLM
             response = await llm_with_tools.ainvoke(langchain_messages)
 
@@ -631,6 +635,10 @@ class ToolCallService:
         for iteration in range(max_iterations):
             logger.info(f"LLM 调用迭代 {iteration + 1}/{max_iterations}")
 
+            # 防止无限循环：如果达到最大迭代次数的 80%，记录警告
+            if iteration >= max_iterations * 0.8:
+                logger.warning(f"接近最大迭代次数 ({iteration + 1}/{max_iterations})，可能存在工具调用循环")
+
             # 先用非流式调用检查是否有工具调用
             response = await llm_with_tools.ainvoke(langchain_messages)
 
@@ -677,4 +685,12 @@ class ToolCallService:
             return
 
         logger.warning("达到最大迭代次数")
+
+        # 给前端返回提示信息
+        warning_message = "\n\n⚠️ 已达到最大探索深度。如果你需要更详细的信息，请具体指定要查看的文件或提交。"
+
+        # 流式输出警告消息
+        for char in warning_message:
+            yield {"type": "chunk", "content": char}
+
         yield {"type": "done"}

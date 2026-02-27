@@ -287,8 +287,8 @@ async def chat_review_stream(
 
                 ai_response = ""
 
-                # 使用 LangChain 流式对话
-                async for event in tool_service.chat_with_tools_stream(context, max_iterations=5):
+                # 使用 LangChain 流式对话（增加最大迭代次数以支持更深入的探索）
+                async for event in tool_service.chat_with_tools_stream(context, max_iterations=10):
                     if event["type"] == "chunk":
                         ai_response += event["content"]
                         yield f"data: {json.dumps({'type': 'chunk', 'content': event['content']}, ensure_ascii=False)}\n\n"
