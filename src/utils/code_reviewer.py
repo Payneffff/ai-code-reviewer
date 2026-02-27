@@ -87,39 +87,49 @@ class PromptLoader:
         self._cache: dict[str, dict] = {}
 
     def load(
-        self, prompt_key: str, style: str = DEFAULT_REVIEW_STYLE
+        self, prompt_key: str, style: str = DEFAULT_REVIEW_STYLE, context: dict | None = None
     ) -> dict[str, Any]:
         """加载并渲染提示词模板"""
         cache_key = f"{prompt_key}:{style}"
-        if cache_key in self._cache:
+        if cache_key in self._cache and not context:
             return self._cache[cache_key]
 
         try:
             with open(self.templates_file, encoding="utf-8") as file:
                 prompts = yaml.safe_load(file).get(prompt_key, {})
 
+                # 合并默认上下文和自定义上下文
+                render_context = {"style": style}
+                if context:
+                    render_context.update(context)
+
                 system_prompt = self._render_template(
-                    prompts.get("system_prompt", ""), style
+                    prompts.get("system_prompt", ""), render_context
                 )
                 user_prompt = self._render_template(
-                    prompts.get("user_prompt", ""), style
+                    prompts.get("user_prompt", ""), render_context
                 )
 
                 result = {
                     "system_message": {"role": "system", "content": system_prompt},
                     "user_message": {"role": "user", "content": user_prompt},
                 }
-                self._cache[cache_key] = result
+                if not context:
+                    self._cache[cache_key] = result
                 return result
         except (FileNotFoundError, KeyError, yaml.YAMLError) as e:
             logger.error(f"加载提示词配置失败: {e}")
             raise Exception(f"提示词配置加载失败: {e}") from e
 
-    def _render_template(self, template_str: str, style: str) -> str:
+    def _render_template(self, template_str: str, context: dict) -> str:
         """使用 Jinja2 渲染模板"""
         if not template_str:
             return ""
-        return Template(template_str).render(style=style)
+        try:
+            return Template(template_str).render(**context)
+        except Exception as e:
+            logger.warning(f"渲染模板失败: {e}，使用原始模板")
+            return template_str
 
     def load_with_fallback(
         self, prompt_key: str, style: str = DEFAULT_REVIEW_STYLE
@@ -322,6 +332,70 @@ class CodeReviewer:
             logger.warning(f"⚠️ 误报规则服务初始化失败: {e}")
             return None
 
+    async def _build_prompt_context(
+        self, project_config: dict | None, project_id: int | None = None
+    ) -> dict[str, Any]:
+        """
+        构建提示词上下文
+
+        Args:
+            project_config: 项目配置
+            project_id: 项目 ID
+
+        Returns:
+            包含项目上下文和误报摘要的字典
+        """
+        context = {
+            "language": "Unknown",
+            "architecture": "Unknown",
+            "strategy": "standard",
+            "custom_rules": "无",
+            "false_positive_summary": "无",
+        }
+
+        # 1. 从项目配置获取信息
+        if project_config:
+            language = project_config.get("language", "")
+            if isinstance(language, str) and language:
+                try:
+                    import json
+                    languages = json.loads(language)
+                    context["language"] = ", ".join(languages) if languages else "Unknown"
+                except (json.JSONDecodeError, ValueError):
+                    context["language"] = language
+
+            architecture = project_config.get("architecture", "")
+            if architecture:
+                context["architecture"] = architecture
+
+            # 从策略引擎获取策略信息
+            if self.strategy_engine and project_id:
+                try:
+                    strategy = await self.strategy_engine.get_strategy(project_id)
+                    if strategy:
+                        context["strategy"] = strategy.get("depth", "standard")
+                        custom_rules = strategy.get("custom_rules", [])
+                        if custom_rules:
+                            context["custom_rules"] = "\n".join(f"- {r}" for r in custom_rules)
+                except Exception as e:
+                    logger.warning(f"获取策略信息失败: {e}")
+
+        # 2. 获取误报摘要
+        if self.false_positive_service and project_id:
+            try:
+                patterns = await self.false_positive_service.get_recent_patterns(project_id, limit=5)
+                if patterns:
+                    summary_lines = []
+                    for p in patterns:
+                        line_pattern = p.get("line_pattern", "")
+                        file_pattern = p.get("file_pattern", "")
+                        summary_lines.append(f"- {line_pattern} (文件模式: {file_pattern})")
+                    context["false_positive_summary"] = "\n".join(summary_lines)
+            except Exception as e:
+                logger.warning(f"获取误报摘要失败: {e}")
+
+        return context
+
     def review_and_strip_code(
         self,
         changes_text: str,
@@ -413,10 +487,21 @@ class CodeReviewer:
         if cached_result:
             return cached_result
 
-        prompts = self.prompt_loader.load_with_fallback(prompt_key, style)
+        # 获取项目上下文（包含误报摘要）
+        project_id = project_config.get("project_id") if project_config else None
+        prompt_context = {}
+        if project_config or project_id:
+            try:
+                import asyncio
+                prompt_context = asyncio.run(self._build_prompt_context(project_config, project_id))
+            except Exception as e:
+                logger.warning(f"获取提示词上下文失败: {e}")
+
+        # 使用上下文加载提示词
+        prompts = self.prompt_loader.load(prompt_key, style, context=prompt_context)
         messages = self._build_messages(prompts, diffs_text, commits_text)
 
-        result = self.call_llm(messages)
+        result = self.call_llm(messages, project_id=project_id)
 
         self._cache_result(diffs_text, result, prompt_key)
         return result
@@ -543,7 +628,7 @@ class CodeReviewer:
         review_result = self.client.completions(messages=messages)
         logger.info(f"收到 AI 返回结果: {review_result}")
 
-        self._classify_and_store_background(review_result)
+        self._classify_and_store_background(review_result, project_id=project_id)
         return review_result
 
     def _apply_custom_rules(
@@ -586,7 +671,7 @@ class CodeReviewer:
 
         return messages
 
-    def _classify_and_store_background(self, raw_review: str) -> None:
+    def _classify_and_store_background(self, raw_review: str, project_id: int | None = None) -> None:
         """分类并存储审查结果（后台处理）"""
         if not self.classifier or not self.db:
             return
@@ -599,6 +684,47 @@ class CodeReviewer:
             if issues:
                 logger.info(f"✅ 分类成功: 识别到 {len(issues)} 个问题")
                 logger.debug(f"分类结果: {issues[:2]}")
+
+                # 如果有 project_id，应用误报规则过滤
+                if project_id and self.false_positive_service:
+                    import asyncio
+
+                    async def filter_and_store():
+                        filtered_issues = []
+                        for issue in issues:
+                            should_filter = await self.false_positive_service.should_filter_issue(
+                                issue=issue,
+                                file_path=file_path,
+                                project_id=project_id,
+                            )
+                            if not should_filter:
+                                filtered_issues.append(issue)
+
+                        if len(filtered_issues) < len(issues):
+                            logger.info(f"ℹ️ 过滤了 {len(issues) - len(filtered_issues)} 个误报问题")
+
+                        # 存储过滤后的问题
+                        if filtered_issues:
+                            entities = [
+                                IssueEntity(
+                                    review_log_id=None,  # 后台处理没有 review_log_id
+                                    issue_type=issue.get("issue_type", "best_practice"),
+                                    severity=issue.get("severity", "info"),
+                                    rule_id=issue.get("rule_id"),
+                                    title=issue.get("title", "代码审查建议"),
+                                    description=issue.get("description"),
+                                    file_path=issue.get("file_path") or file_path,
+                                    line_number=issue.get("line_number"),
+                                    suggestion=issue.get("suggestion"),
+                                    confidence=issue.get("confidence"),
+                                )
+                                for issue in filtered_issues
+                            ]
+                            await self.db.insert_review_issues(entities)
+                            logger.info(f"✅ 已存储 {len(entities)} 个问题到数据库")
+
+                    asyncio.run(filter_and_store())
+
         except Exception as e:
             logger.error(f"❌ 分类存储失败: {e}")
 
