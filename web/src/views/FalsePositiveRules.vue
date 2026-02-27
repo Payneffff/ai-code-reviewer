@@ -57,11 +57,11 @@ import { ref, reactive, onMounted, h } from 'vue'
 import { useRouter } from 'vue-router'
 import { useMessage, useDialog, NButton, NTag, NText, NSpace } from 'naive-ui'
 import { reviewApi } from '@/api/review'
-import { projectApi } from '@/api/project'
+import { projectApi } from '@/api/projects'
 import {
   RefreshOutline,
   CheckmarkCircleOutline,
-  DeleteOutline,
+  TrashOutline,
   DocumentOutline
 } from '@vicons/ionicons5'
 
@@ -164,7 +164,7 @@ const columns = [
           onClick: () => handleDelete(row)
         },
         {
-          icon: () => h(DeleteOutline),
+          icon: () => h(TrashOutline),
           default: () => '删除'
         }
       )

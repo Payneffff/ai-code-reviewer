@@ -1,377 +1,432 @@
-## 项目简介
+# 🤖 AI Code Reviewer
 
-AI Code Reviewer 是一个基于大模型的自动化代码审查工具，通过 Webhook 接收 GitLab 事件，调用 Ollama 进行智能代码审查，并将结果发布回平台和钉钉。
+> 基于大模型的自动化代码审查工具，让 AI 帮你 Review 代码！
 
-## 核心功能
-
-### 🚀 智能代码审查
-
-- **模型支持**: Ollama 本地部署
-- **审查类型**: MR 审查、Push 事件审查、文件审查、对话审查
-- **多种风格**: 专业型、毒舌型、绅士型、幽默型四款审查风格
-- **语言识别**: 自动检测代码语言并选择对应的审查提示词
-
-### 🎯 审查队列系统
-
-- **智能队列管理**: 支持多用户并发审查，自动排队处理
-- **任务取消**: 可随时取消排队中的审查任务
-- **进度统计**: 实时显示队列位置、预计等待时间
-- **会话恢复**: 对话审查支持会话恢复和历史查询
-- **SSE 流式输出**: 支持自动重连，稳定可靠的流式响应
-
-### 📊 可视化 Dashboard
-
-- **Vue 3 + Naive UI**: 现代化的前端界面
-- **数据统计**: 项目概览、成员贡献分析、趋势图表
-- **分页查询**: 高效的大数据量查询体验
-- **JWT 认证**: 安全的用户认证机制
-
-### 🎯 智能问题分类（问题分类系统）
-
-- **三层分类策略**: JSON 解析 → 关键词匹配 → LLM 分类
-- **五级严重程度**: Critical、High、Medium、Low、Info
-- **五种问题类型**: 安全、Bug、性能、代码异味、最佳实践
-- **置信度评分**: 0-1 分评估问题可靠性
-- **误报学习**: 支持标记和过滤误报
-
-### ⚡ 智能审查策略与自定义规则（智能策略系统）
-
-- **自定义审查规则**:
-  - 文件模式匹配 (*.py, *.js, *.go 等)
-  - 关键词触发检测 (password, token, secret 等)
-  - 项目级规则 + 全局规则
-  - 优先级自动排序
-  - Jinja2 模板渲染自定义提示词
-
-- **智能审查策略引擎**:
-  - 自动检测 MR 类型: hotfix/feature/refactor/test/docs
-  - 根据分支名称和提交信息智能匹配
-  - 审查深度: quick/standard/thorough
-  - 严格程度: 1-10 可配置
-  - 重点关注领域自动调整 (安全/性能/可维护性等)
-
-- **审查反馈闭环**:
-  - 反馈提交接口 (accepted/rejected/false_positive)
-  - 准确率统计与追踪
-  - 误报分析与过滤
-  - 持续优化建议
-
-- **Webhook 智能集成**:
-  - 自动应用匹配的审查策略
-  - 规则自动匹配与渲染
-  - 完整的端到端工作流
-
-### 📈 数据洞察与质量分析（质量分析系统）
-
-- **质量评分**: 0-100 分算法，基于严重程度加权
-- **趋势预测**: 线性回归预测未来 7 天趋势
-- **团队效能排行**: 多维度对比（提交次数、平均分、代码量、修复率）
-- **质量预警**: 自动检测质量下降、覆盖率不足、误报率过高
-
-### 🔔 平台集成
-
-- **代码托管平台**: GitLab
-- **消息推送**: 钉钉
-- **日报功能**: 自动生成每日代码开发日报
-
-### 💾 数据库支持
-
-- **MySQL**: 生产环境推荐，性能更强
-
-## 原理
-
-在开发者向 **GitLab** 提交代码（包括 Merge Request 创建或 Push 操作）时，GitLab 会根据预设的 Webhook 配置触发回调请求，调用本系统提供的接口。系统接收到事件后，将解析提交内容，并通过 Ollama 对代码变更进行静态审查。
-
-审查内容包括但不限于：代码规范检查、潜在错误识别、安全风险分析及可维护性建议。完成审查后，系统会将结果以评论的形式自动回写至对应的 Merge Request 或 Commit 页面，确保审查反馈能够实时集成至开发工作流中，从而提升代码质量与团队协作效率。
-
-**流程图**
-
-```mermaid
-flowchart TD
-    A["🎯 GitLab"] --> B["🌐 Webhook API Call"]
-    B --> C{"📂 事件类型<br/>Event = ?"}
-
-    %% Merge Request 流程
-    C -- "merge request" --> D["📌 处理合并请求<br/>handle_merge_request"]
-    D --> E{"⚙️ 操作类型？<br/>action = open / update?"}
-    E -- "是" --> F["🧾 获取代码变更<br/>obtain code changes"]
-    F --> G["🤖 Ollama Review<br/>LLM review"]
-    G --> H1["📤 发送代码审核 IM<br/>Send CR IM message"]
-
-    %% Push 流程
-    C -- "push" --> I["📌 处理 Push 请求<br/>handle_push_request"]
-    I --> J["📝 记录日志<br/>log push"]
-    J --> K{"🛠️ 启用 Push Review？<br/>push review enabled?"}
-    K -- "否" --> L["📤 发送 IM 通知<br/>Send IM notice"]
-    K -- "是" --> M["🤖 Ollama Review<br/>LLM review"]
-    M --> H2["📤 发送代码审核 IM<br/>Send CR IM message"]
-
-    %% 定时任务流程
-    Z["⏰ 定时任务触发<br/>Scheduled Timer"] --> P["📂 读取日志<br/>Read logs"]
-    P --> Q["🧠 Ollama 总结<br/>LLM summary"]
-    Q --> H3["📤 发送 IM 日报<br/>Send IM report"]
-
-    %% 虚线提示：日志来源
-    J -.-> P
-
-    %% 样式统一应用，避免遗漏
-    style A fill:#2E86C1,stroke:#1B4F72,stroke-width:3px,color:#FFFFFF,font-weight:bold,font-size:18px
-    style B fill:#117A65,stroke:#0B5345,stroke-width:3px,color:#FFFFFF,font-weight:bold,font-size:16px
-    style C fill:#D68910,stroke:#9A6400,stroke-width:3px,color:#FFFFFF,font-weight:bold,font-size:16px
-
-    style D fill:#85C1E9,stroke:#2874A6,stroke-width:2px,color:#1B2631,font-weight:bold,font-size:14px
-    style E fill:#85C1E9,stroke:#2874A6,stroke-width:2px,color:#1B2631,font-weight:bold,font-size:14px
-    style F fill:#85C1E9,stroke:#2874A6,stroke-width:2px,color:#1B2631,font-weight:bold,font-size:14px
-    style G fill:#85C1E9,stroke:#2874A6,stroke-width:2px,color:#1B2631,font-weight:bold,font-size:14px
-
-    style I fill:#F7DC6F,stroke:#B7950B,stroke-width:2px,color:#5D4037,font-weight:bold,font-size:14px
-    style J fill:#F7DC6F,stroke:#B7950B,stroke-width:2px,color:#5D4037,font-weight:bold,font-size:14px
-    style K fill:#F7DC6F,stroke:#B7950B,stroke-width:2px,color:#5D4037,font-weight:bold,font-size:14px
-    style M fill:#F7DC6F,stroke:#B7950B,stroke-width:2px,color:#5D4037,font-weight:bold,font-size:14px
-
-    style P fill:#AED6F1,stroke:#2980B9,stroke-width:2px,color:#1B2631,font-weight:bold,font-size:14px
-    style Q fill:#AED6F1,stroke:#2980B9,stroke-width:2px,color:#1B2631,font-weight:bold,font-size:14px
-
-    style H1 fill:#27AE60,stroke:#145A32,stroke-width:3px,color:#ECF0F1,font-weight:bold,font-size:15px
-    style H2 fill:#27AE60,stroke:#145A32,stroke-width:3px,color:#ECF0F1,font-weight:bold,font-size:15px
-    style H3 fill:#27AE60,stroke:#145A32,stroke-width:3px,color:#ECF0F1,font-weight:bold,font-size:15px
-
-    style L fill:#E74C3C,stroke:#922B21,stroke-width:3px,color:#FFFFFF,font-weight:bold,font-size:14px
-
-    style Z fill:#BB8FCE,stroke:#6C3483,stroke-width:3px,color:#FFFFFF,font-weight:bold,font-size:16px
-
-```
-
-## 快速开始
-
-### Docker 部署（推荐）
-
-```bash
-# 克隆项目
-git clone https://github.com/Payneffff/ai-code-reviewer.git
-cd ai-code-reviewer
-
-# 配置环境变量
-cp config/.env.dist config/.env
-# 编辑 config/.env，配置 Ollama 和 MySQL 等必要参数
-
-# 启动服务
-docker-compose up -d
-
-# 访问 Dashboard
-open http://localhost:5001
-```
-
-### 环境要求
-
-**必需：**
-
-- **Python**: >=3.10 (推荐 3.11 或 3.13)
-- **Node.js**: >=18.0.0 (推荐 20.18.0)
-- **Git**: >=2.0
-
-**数据库：**
-
-- **MySQL**: >=5.7 (生产环境)
-
-### 本地部署
-
-```bash
-# 克隆项目
-git clone https://github.com/Payneffff/ai-code-reviewer.git
-cd ai-code-reviewer
-
-# 安装 uv 包管理器（如果还没有）
-# Windows: powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
-# Linux/macOS: curl -LsSf https://astral.sh/uv/install.sh | sh
-
-# 同步依赖（推荐使用 uv）
-uv sync
-
-# 配置环境变量
-cp config/.env.dist config/.env
-
-# 启动服务
-uv run python main.py
-
-# 访问 http://localhost:5001
-```
-
-### 前端开发
-
-```bash
-cd web
-npm install
-npm run dev     # 开发服务器（端口 5173）
-npm run build   # 构建生产版本
-```
-
-## 配置 Webhook
-
-### GitLab 配置
-
-**URL**: `http://your-server-ip:5001/review/webhook`
-
-**Trigger Events**:
-
-- Push Events
-- Merge Request Events
-
-**Secret Token**: 可选，用于签名验证
-
-## 项目架构
-
-### 目录结构
-
-```
-src/
-├── database/        # 数据库层（MySQL）
-│   ├── factory.py           # DatabaseFactory 工厂类（单例）
-│   └── unified_impl.py      # MySQL 实现 + Pydantic 数据模型
-│
-├── service/         # 业务服务层
-│   ├── review_service.py    # 审查记录 CRUD
-│   ├── rule_service.py      # 自定义规则服务（智能策略系统）
-│   ├── strategy_engine.py   # 智能策略引擎（智能策略系统）
-│   ├── chat_review_service.py # 对话审查
-│   ├── trend_service.py     # 趋势分析
-│   └── quality_analytics_service.py # 质量分析
-│
-├── llm/             # LLM 客户端工厂
-│   ├── factory.py           # LLM 工厂
-│   └── client/              # Ollama 实现
-│
-├── utils/           # 工具类
-│   ├── code_reviewer.py     # 核心审查逻辑
-│   ├── incremental_reviewer.py # 增量审查引擎
-│   ├── issue_classifier.py  # 问题分类器
-│   └── messaging/           # IM 推送（钉钉）
-│
-├── gitlab/          # GitLab Webhook 处理
-└── queue/           # 异步队列 worker
-
-routes/              # FastAPI 路由模块
-├── auth.py          # JWT 认证
-├── review.py        # 审查记录 API
-├── projects.py      # 项目管理 API
-├── file_review.py   # 文件审查 API
-├── chat_review.py   # 对话审查 API
-├── webhook.py       # Webhook 接收
-├── feedback.py      # 审查反馈 API（智能策略系统）
-├── batch.py         # 批量操作 API（问题分类系统）
-├── daily_report.py  # 日报和定时任务
-└── frontend.py      # 前端页面路由
-
-web/                 # Vue 3 前端
-├── src/             # 源代码
-│   ├── views/       # 页面组件
-│   │   ├── ReviewLogs.vue          # 审查日志（问题分类系统增强）
-│   │   └── ReviewQualityStats.vue  # 质量统计（问题分类系统）
-│   └── ...
-├── dist/            # 构建产物
-└── package.json     # 前端依赖
-```
-
-### 数据库支持
-
-- **MySQL**: 生产环境推荐
-
-项目使用 MySQL 作为唯一数据库后端。
-
-## 前端 Dashboard
-
-### 技术栈
-
-- **框架**: Vue 3
-- **构建工具**: Vite 7.x
-- **UI 组件**: Naive UI
-- **状态管理**: Pinia
-- **路由**: Vue Router
-
-### 主要功能
-
-- 📊 审查日志展示（支持 MR/Push/File 三种类型）
-- 📈 统计图表可视化
-- 🔍 多维度筛选
-- 📄 分页查询
-- 🔐 JWT 认证保护
-
-## 核心配置
-
-### 必要配置
-
-```bash
-# LLM 提供商
-LLM_PROVIDER=ollama
-
-# Ollama 配置
-OLLAMA_API_BASE_URL=http://127.0.0.1:11434/v1
-OLLAMA_API_MODEL=glm-4.7-flash:latest
-
-# 数据库配置
-DATABASE_TYPE=mysql
-MYSQL_HOST=localhost
-MYSQL_PORT=3306
-MYSQL_USERNAME=your_username
-MYSQL_PASSWORD=your_password
-MYSQL_DATABASE=ai_code_review
-```
-
-### 可选配置
-
-```bash
-# Git 平台 Token（用于发布评论）
-GITLAB_ACCESS_TOKEN=your_token
-
-# 审查风格：professional|sarcastic|gentle|humorous
-REVIEW_STYLE=professional
-
-# 队列配置
-QUEUE_MAX_CONCURRENT=3
-QUEUE_AVG_REVIEW_TIME=30
-
-# 功能开关
-PUSH_REVIEW_ENABLED=1
-ENABLE_DAILY_REPORT=1
-```
-
-详细配置请参考 [完整配置文档](config/.env.dist)
-
-### 智能策略系统配置
-
-```bash
-# 自定义审查规则（数据库配置，通过 API 管理）
-# 无需额外环境变量，通过 Web UI 或 API 配置
-
-# 审查策略（数据库配置）
-# 无需额外环境变量，通过 Web UI 或 API 配置
-```
-
-详细配置请参考 [完整配置文档](config/.env.dist)
-
-## 📚 文档
-
-### 配置文件
-
-- **[config/.env.dist](config/.env.dist)** - 环境变量配置模板
-- **[config/prompt_templates.yml](config/prompt_templates.yml)** - 审查提示词模板
-
-### 核心文档
-
-- **[文档中心](docs/README.md)** - 完整文档索引
-- **[智能策略系统功能指南](docs/guides/strategy-system.md)** - 自定义规则与智能策略引擎
-- **[测试指南](docs/TEST_GUIDE.md)** - 后端测试、前端测试、Swagger API 测试
-
-### 问题排查
-
-1. 查看配置文件 `config/.env` 是否正确
-2. 检查日志文件 `logs/code_review.log`
-3. 查看 [GitHub Issues](https://github.com/Payneffff/ai-code-reviewer/issues)
-
-## 📄 许可证
-
-MIT License
+[![Python](https://img.shields.io/badge/Python-3.11+-blue.svg)](https://www.python.org/)
+[![Vue](https://img.shields.io/badge/Vue-3.x-brightgreen.svg)](https://vuejs.org/)
+[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ---
 
-**项目地址**: [AI Code Reviewer](https://github.com/Payneffff/ai-code-reviewer)
+## ✨ 这是什么？
+
+AI Code Reviewer 是一个**智能代码审查助手**，集成到 GitLab 工作流中：
+
+- 🔍 **自动审查**：提交代码后自动检查潜在问题
+- 🤖 **AI 驱动**：使用本地大模型（Ollama），数据不外泄
+- 📊 **可视化面板**：Web 界面查看审查记录、统计数据
+- 🎯 **智能过滤**：支持误报标记，避免重复报告
+- ⚡ **多场景支持**：MR 审查、Push 审查、文件审查、对话审查
+
+**适用场景**：个人开发者、小型团队、代码质量要求较高的项目
+
+---
+
+## 🎯 核心功能
+
+### 基础审查能力
+
+| 功能 | 说明 |
+|------|------|
+| **代码规范检查** | 自动检测不符合规范的代码写法 |
+| **潜在问题识别** | 发现空指针、SQL 注入、内存泄漏等隐患 |
+| **安全风险分析** | 扫描硬编码密钥、不安全配置等安全问题 |
+| **可维护性建议** | 提供代码重构、性能优化建议 |
+
+### 智能特性
+
+- ✅ **自动学习**：标记误报后，下次不再重复报告相同问题
+- ✅ **项目适配**：自动识别项目语言和框架，生成针对性建议
+- ✅ **多种风格**：专业型、毒舌型、绅士型、幽默型四种审查风格
+- ✅ **问题分类**：自动分类为安全、Bug、性能、代码异味、最佳实践
+- ✅ **严重程度**：Critical、High、Medium、Low、Info 五级评分
+
+---
+
+## 🚀 快速开始（新手必读）
+
+### 前置要求检查清单
+
+在开始之前，请确保你的环境满足以下要求：
+
+- [ ] **Python 3.11+** 已安装
+- [ ] **Node.js 18+** 已安装
+- [ ] **MySQL 5.7+** 已安装并运行
+- [ ] **Ollama** 已安装并运行
+- [ ] **GitLab** 服务器访问权限
+
+> ❓ 不知道如何检查？请查看下面的[详细部署步骤](#详细部署步骤)
+
+---
+
+## 📋 详细部署步骤
+
+### 方式一：Docker 部署（推荐，5 分钟上手）
+
+#### 第一步：安装 Ollama
+
+Ollama 是本工具使用的 AI 模型运行环境。
+
+```bash
+# Linux/macOS
+curl -fsSL https://ollama.com/install.sh | sh
+
+# Windows
+# 访问 https://ollama.com/download 下载安装包
+```
+
+**验证安装**：
+```bash
+ollama --version
+# 应显示：ollama version is ...
+```
+
+#### 第二步：下载 AI 模型
+
+```bash
+# 下载代码审查专用模型（推荐）
+ollama pull qwen3-coder:latest
+
+# 或使用其他模型
+# ollama pull llama3.1:latest
+# ollama pull deepseek-coder:latest
+```
+
+**验证模型**：
+```bash
+ollama run qwen3-coder "你好"
+# 应该能正常回复
+```
+
+#### 第三步：准备 MySQL 数据库
+
+```bash
+# 登录 MySQL
+mysql -u root -p
+
+# 创建数据库
+CREATE DATABASE ai_code_review CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+# 创建用户并授权（可选）
+CREATE USER 'code_review'@'localhost' IDENTIFIED BY 'your_password';
+GRANT ALL PRIVILEGES ON ai_code_review.* TO 'code_review'@'localhost';
+FLUSH PRIVILEGES;
+
+# 退出
+EXIT;
+```
+
+#### 第四步：克隆项目并配置
+
+```bash
+# 克隆项目
+git clone https://github.com/Payneffff/ai-code-reviewer.git
+cd ai-code-reviewer
+
+# 复制配置文件模板
+cp config/.env.dist config/.env
+
+# 编辑配置文件
+# Windows: notepad config/.env
+# Linux/macOS: nano config/.env 或 vim config/.env
+```
+
+**必填配置**（`config/.env` 文件）：
+
+```bash
+# ========== 必填项 ==========
+# AI 模型配置
+LLM_PROVIDER=ollama
+OLLAMA_API_BASE_URL=http://127.0.0.1:11434/v1
+OLLAMA_API_MODEL=qwen3-coder:latest
+
+# GitLab 配置（获取 Token：GitLab → Settings → Access Tokens）
+GITLAB_ACCESS_TOKEN=your_gitlab_token_here
+
+# MySQL 数据库配置
+MYSQL_HOST=localhost
+MYSQL_PORT=3306
+MYSQL_USERNAME=root
+MYSQL_PASSWORD=your_mysql_password
+MYSQL_DATABASE=ai_code_review
+
+# ========== 可选项 ==========
+# JWT 密钥（首次启动会自动生成，或手动设置）
+JWT_SECRET_KEY=your_random_secret_key_here
+```
+
+#### 第五步：启动服务
+
+```bash
+# 构建并启动
+docker-compose up -d
+
+# 查看日志（确认启动成功）
+docker-compose logs -f
+
+# 看到 "Application startup complete" 表示成功
+```
+
+#### 第六步：首次访问
+
+```bash
+# 访问 Dashboard
+open http://localhost:5001
+
+# 默认账号（首次启动会自动创建管理员）
+# 用户名: admin
+# 密码: admin123
+```
+
+**登录后立即修改密码！** （右上角 → 个人设置）
+
+---
+
+### 方式二：本地开发部署
+
+如果你是开发者，想要修改代码或参与贡献：
+
+#### 安装依赖
+
+```bash
+# 安装 uv 包管理器（推荐）
+# Windows (PowerShell):
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+# Linux/macOS:
+curl -LsSf https://astral.sh/uv/install.sh | sh
+
+# 同步 Python 依赖
+uv sync
+
+# 安装前端依赖
+cd web
+npm install
+cd ..
+```
+
+#### 启动服务
+
+**后端**：
+```bash
+uv run python main.py
+# 服务运行在 http://localhost:5001
+```
+
+**前端开发**（可选，如需修改前端）：
+```bash
+cd web
+npm run dev
+# 前端开发服务器运行在 http://localhost:5173
+```
+
+---
+
+## 🔗 配置 GitLab Webhook
+
+部署成功后，需要配置 GitLab Webhook 才能接收代码事件。
+
+### 步骤
+
+1. **进入项目设置**
+   GitLab 项目 → Settings → Webhooks
+
+2. **添加 Webhook**
+   点击 "Add new webhook"
+
+3. **填写信息**
+   - **URL**: `http://your-server-ip:5001/review/webhook`
+     （注意：如果 GitLab 和 AI Code Reviewer 在同一台机器，用 `localhost`；否则用实际 IP）
+
+   - **Secret Token**: （可选）自定义一个密钥，用于验证请求来源
+
+   - **Trigger events**: 勾选以下选项
+     - ✅ Merge request events
+     - ✅ Push events
+
+   - 取消勾选 "Enable SSL verification"（如果是 HTTP）
+
+4. **测试 Webhook**
+   点击 "Test" → "Merge request events"
+   看到 "200 OK" 表示配置成功！
+
+---
+
+## 📖 使用指南
+
+### 第一次审查代码
+
+1. **在 GitLab 创建一个 Merge Request**
+2. **等待几秒钟**（AI 正在审查）
+3. **查看 MR 评论页面**
+   你会看到 AI 的审查意见！
+4. **登录 Dashboard**
+   http://localhost:5001 → 审查日志 → 查看详细报告
+
+### 标记误报
+
+如果 AI 的建议不准确：
+
+1. 打开审查日志页面
+2. 找到对应的问题
+3. 点击 "标记误报"
+4. 系统自动学习，下次不再报告类似问题
+
+### 查看统计报表
+
+- **数据统计**：查看审查趋势、项目排行
+- **质量分析**：团队效能、代码质量评分
+- **误报规则**：管理已标记的误报规则
+
+---
+
+## ❓ 常见问题（FAQ）
+
+### Q1：启动失败，提示 "MySQL 连接失败"
+
+**A**: 检查以下几点：
+```bash
+# 1. MySQL 是否运行？
+systemctl status mysql  # Linux
+# 或打开任务管理器查看 MySQL 服务（Windows）
+
+# 2. 数据库是否存在？
+mysql -u root -p
+SHOW DATABASES;
+# 应该看到 ai_code_review
+
+# 3. 配置是否正确？
+cat config/.env | grep MYSQL
+```
+
+### Q2：AI 审查没有响应
+
+**A**: 检查 Ollama：
+```bash
+# 1. Ollama 是否运行？
+ollama list
+
+# 2. 模型是否下载？
+ollama pull qwen3-coder:latest
+
+# 3. 测试模型
+ollama run qwen3-coder "测试"
+```
+
+### Q3：Webhook 测试返回 500 错误
+
+**A**: 查看后端日志：
+```bash
+# Docker 部署
+docker-compose logs -f
+
+# 本地部署
+tail -f logs/code_review.log
+```
+
+### Q4：忘记管理员密码
+
+**A**: 重置密码：
+```bash
+# 停止服务
+docker-compose down
+
+# 删除数据库中的用户表（谨慎操作！）
+mysql -u root -p ai_code_review
+TRUNCATE TABLE users;
+EXIT;
+
+# 重新启动
+docker-compose up -d
+# 新管理员账号：admin / admin123
+```
+
+### Q5：如何更换 AI 模型？
+
+**A**: 修改 `config/.env`：
+```bash
+OLLAMA_API_MODEL=llama3.1:latest
+# 然后重启服务
+docker-compose restart
+```
+
+---
+
+## 🛠️ 高级配置
+
+### 自定义审查规则
+
+通过 Dashboard 或 API 配置自定义规则，例如：
+- 特定文件类型检查（`*.py` 检查 Python 规范）
+- 关键词触发（检测 `password`, `token` 等敏感词）
+- 项目级规则隔离
+
+详细指南：[智能策略系统文档](docs/guides/strategy-system.md)
+
+### 调整审查风格
+
+修改 `config/.env`：
+```bash
+REVIEW_STYLE=professional   # 专业型（默认）
+REVIEW_STYLE=sarcastic      # 毒舌型
+REVIEW_STYLE=gentle         # 绅士型
+REVIEW_STYLE=humorous      # 幽默型
+```
+
+### 启用 Push 审查
+
+默认只审查 MR，启用 Push 审查：
+```bash
+PUSH_REVIEW_ENABLED=1
+```
+
+---
+
+## 📁 项目结构
+
+```
+ai-code-reviewer/
+├── src/                    # Python 后端源码
+│   ├── database/           # 数据库层
+│   ├── service/            # 业务逻辑
+│   ├── utils/              # 工具类
+│   └── llm/                # AI 模型客户端
+├── routes/                 # API 路由
+├── web/                    # Vue 3 前端
+│   ├── src/                # 前端源码
+│   └── dist/               # 构建产物
+├── config/                 # 配置文件
+├── docker-compose.yml      # Docker 编排
+└── main.py                 # 服务入口
+```
+
+---
+
+## 🤝 参与贡献
+
+欢迎提交 Issue 和 Pull Request！
+
+1. Fork 本项目
+2. 创建特性分支 (`git checkout -b feature/AmazingFeature`)
+3. 提交更改 (`git commit -m 'Add some AmazingFeature'`)
+4. 推送到分支 (`git push origin feature/AmazingFeature`)
+5. 开启 Pull Request
+
+---
+
+## 📄 开源协议
+
+MIT License - 详见 [LICENSE](LICENSE) 文件
+
+---
+
+## 🙋 获取帮助
+
+- 📖 [完整文档](docs/README.md)
+- 🐛 [问题反馈](https://github.com/Payneffff/ai-code-reviewer/issues)
+- 💬 [讨论区](https://github.com/Payneffff/ai-code-reviewer/discussions)
+
+---
+
+**⭐ 如果这个项目对你有帮助，请给个 Star 支持一下！**
+
+[![Star History Chart](https://api.star-history.com/svg?repos=Payneffff/ai-code-reviewer&type=Date)](https://star-history.com/#Payneffff/ai-code-reviewer&Date)

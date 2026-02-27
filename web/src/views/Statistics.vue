@@ -1,89 +1,98 @@
 <template>
   <div class="statistics-page">
-    <div class="page-header">
-      <n-space>
-        <n-select
-          v-model:value="dateRange"
-          :options="dateRangeOptions"
-          style="width: 140px"
-          @update:value="loadAllData"
-        />
-        <n-button :loading="loading" @click="loadAllData"> 刷新 </n-button>
-      </n-space>
-    </div>
+    <n-card :bordered="false">
+      <!-- Tab 切换 -->
+      <n-tabs v-model:value="activeTab" type="line" animated>
+        <n-tab-pane name="basic" tab="基础统计">
+          <div class="page-header">
+            <n-space>
+              <n-select
+                v-model:value="dateRange"
+                :options="dateRangeOptions"
+                style="width: 140px"
+                @update:value="loadBasicData"
+              />
+              <n-button :loading="loading" @click="loadBasicData">刷新</n-button>
+            </n-space>
+          </div>
 
-    <n-spin :show="loading">
-      <n-space vertical :size="16">
-        <div class="stats-row">
-          <div class="stat-card orange">
-            <div class="stat-value">
-              {{ formatNumber(overview.total_reviews) }}
-            </div>
-            <div class="stat-label">总审查</div>
-          </div>
-          <div class="stat-card green">
-            <div class="stat-value">
-              {{ overview.avg_score?.toFixed(1) || '0.0' }}
-            </div>
-            <div class="stat-label">平均分</div>
-          </div>
-          <div class="stat-card blue">
-            <div class="stat-value">
-              {{ formatNumber(overview.total_additions) }}
-            </div>
-            <div class="stat-label">代码增加</div>
-          </div>
-          <div class="stat-card red">
-            <div class="stat-value">
-              {{ formatNumber(overview.total_deletions) }}
-            </div>
-            <div class="stat-label">代码删除</div>
-          </div>
-        </div>
-
-        <n-grid :cols="2" :x-gap="16" responsive="screen">
-          <n-grid-item>
-            <n-card title="分数分布" :bordered="false" size="small">
-              <div class="chart-container">
-                <Doughnut v-if="scoreChartData" :data="scoreChartData" :options="doughnutOptions" />
+          <n-spin :show="loading">
+            <n-space vertical :size="16">
+              <div class="stats-row">
+                <div class="stat-card orange">
+                  <div class="stat-value">{{ formatNumber(overview.total_reviews) }}</div>
+                  <div class="stat-label">总审查</div>
+                </div>
+                <div class="stat-card green">
+                  <div class="stat-value">
+                    {{ overview.avg_score?.toFixed(1) || '0.0' }}
+                  </div>
+                  <div class="stat-label">平均分</div>
+                </div>
+                <div class="stat-card blue">
+                  <div class="stat-value">
+                    {{ formatNumber(overview.total_additions) }}
+                  </div>
+                  <div class="stat-label">代码增加</div>
+                </div>
+                <div class="stat-card red">
+                  <div class="stat-value">
+                    {{ formatNumber(overview.total_deletions) }}
+                  </div>
+                  <div class="stat-label">代码删除</div>
+                </div>
               </div>
-            </n-card>
-          </n-grid-item>
-          <n-grid-item>
-            <n-card title="审查类型" :bordered="false" size="small">
-              <div class="chart-container">
-                <Doughnut
-                  v-if="reviewTypeChartData"
-                  :data="reviewTypeChartData"
-                  :options="doughnutOptions"
-                />
-              </div>
-            </n-card>
-          </n-grid-item>
-        </n-grid>
 
-        <n-card title="代码趋势" :bordered="false" size="small">
-          <template #header-extra>
-            <n-select
-              v-model:value="trendInterval"
-              :options="intervalOptions"
-              style="width: 100px"
-              size="small"
-              @update:value="loadTrends"
-            />
-          </template>
-          <div class="chart-container large">
-            <Line v-if="trendChartData" :data="trendChartData" :options="lineOptions" />
-          </div>
-        </n-card>
+              <n-grid :cols="2" :x-gap="16" responsive="screen">
+                <n-grid-item>
+                  <n-card title="分数分布" :bordered="false" size="small">
+                    <div class="chart-container">
+                      <Doughnut v-if="scoreChartData" :data="scoreChartData" :options="doughnutOptions" />
+                    </div>
+                  </n-card>
+                </n-grid-item>
+                <n-grid-item>
+                  <n-card title="审查类型" :bordered="false" size="small">
+                    <div class="chart-container">
+                      <Doughnut
+                        v-if="reviewTypeChartData"
+                        :data="reviewTypeChartData"
+                        :options="doughnutOptions"
+                      />
+                    </div>
+                  </n-card>
+                </n-grid-item>
+              </n-grid>
 
-        <n-card title="Top 项目" :bordered="false" size="small">
-          <div class="chart-container">
-            <Bar v-if="projectChartData" :data="projectChartData" :options="barOptions" />
-          </div>
-        </n-card>
-      </n-space>
-    </n-spin>
+              <n-card title="代码趋势" :bordered="false" size="small">
+                <template #header-extra>
+                  <n-select
+                    v-model:value="trendInterval"
+                    :options="intervalOptions"
+                    style="width: 100px"
+                    size="small"
+                    @update:value="loadTrends"
+                  />
+                </template>
+                <div class="chart-container large">
+                  <Line v-if="trendChartData" :data="trendChartData" :options="lineOptions" />
+                </div>
+              </n-card>
+
+              <n-card title="Top 项目" :bordered="false" size="small">
+                <div class="chart-container">
+                  <Bar v-if="projectChartData" :data="projectChartData" :options="barOptions" />
+                </div>
+              </n-card>
+            </n-space>
+          </n-spin>
+        </n-tab-pane>
+
+        <n-tab-pane name="quality" tab="质量分析">
+          <QualityDashboard />
+        </n-tab-pane>
+      </n-tabs>
+    </n-card>
   </div>
 </template>
 
@@ -105,6 +114,7 @@ import {
 } from 'chart.js'
 import { Doughnut, Line, Bar } from 'vue-chartjs'
 import { reviewApi } from '@/api/review'
+import QualityDashboard from '@/components/QualityDashboard.vue'
 
 ChartJS.register(
   ArcElement,
@@ -119,6 +129,7 @@ ChartJS.register(
 )
 
 const message = useMessage()
+const activeTab = ref('basic')
 const loading = ref(false)
 const dateRange = ref(30)
 const trendInterval = ref('daily')
@@ -140,7 +151,7 @@ const reviewTypes = ref({ types: { mr: { count: 0 }, push: { count: 0 }, file: {
 const projectRankings = ref({ by_count: [] })
 const trends = ref({ data: [] })
 
-const loadAllData = async () => {
+const loadBasicData = async () => {
   loading.value = true
   try {
     const [overviewData, scoreData, typesData, projectData, trendData] = await Promise.all([
@@ -273,7 +284,7 @@ const lineOptions = {
   scales: { y: { beginAtZero: true } }
 }
 
-onMounted(loadAllData)
+onMounted(loadBasicData)
 </script>
 
 <style scoped>

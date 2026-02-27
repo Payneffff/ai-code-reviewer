@@ -4,8 +4,11 @@
 提供代码差异级别的审查功能，支持多语言和自定义规则。
 """
 
+import asyncio
+import json
 import os
 import re
+import threading
 from typing import Any
 
 import yaml
@@ -87,12 +90,17 @@ class PromptLoader:
         self._cache: dict[str, dict] = {}
 
     def load(
-        self, prompt_key: str, style: str = DEFAULT_REVIEW_STYLE, context: dict | None = None
+        self,
+        prompt_key: str,
+        style: str = DEFAULT_REVIEW_STYLE,
+        context: dict | None = None,
     ) -> dict[str, Any]:
         """加载并渲染提示词模板"""
-        cache_key = f"{prompt_key}:{style}"
-        if cache_key in self._cache and not context:
-            return self._cache[cache_key]
+        # 如果没有自定义上下文，尝试使用缓存
+        if not context:
+            cache_key = f"{prompt_key}:{style}"
+            if cache_key in self._cache:
+                return self._cache[cache_key]
 
         try:
             with open(self.templates_file, encoding="utf-8") as file:
@@ -114,8 +122,12 @@ class PromptLoader:
                     "system_message": {"role": "system", "content": system_prompt},
                     "user_message": {"role": "user", "content": user_prompt},
                 }
+
+                # 只在没有自定义上下文时缓存
                 if not context:
+                    cache_key = f"{prompt_key}:{style}"
                     self._cache[cache_key] = result
+
                 return result
         except (FileNotFoundError, KeyError, yaml.YAMLError) as e:
             logger.error(f"加载提示词配置失败: {e}")
@@ -358,10 +370,15 @@ class CodeReviewer:
             language = project_config.get("language", "")
             if isinstance(language, str) and language:
                 try:
-                    import json
                     languages = json.loads(language)
-                    context["language"] = ", ".join(languages) if languages else "Unknown"
-                except (json.JSONDecodeError, ValueError):
+                    if isinstance(languages, list):
+                        context["language"] = (
+                            ", ".join(languages) if languages else "Unknown"
+                        )
+                    else:
+                        context["language"] = str(languages)
+                except json.JSONDecodeError:
+                    # 不是 JSON 格式，直接使用原始值
                     context["language"] = language
 
             architecture = project_config.get("architecture", "")
@@ -376,20 +393,26 @@ class CodeReviewer:
                         context["strategy"] = strategy.get("depth", "standard")
                         custom_rules = strategy.get("custom_rules", [])
                         if custom_rules:
-                            context["custom_rules"] = "\n".join(f"- {r}" for r in custom_rules)
+                            context["custom_rules"] = "\n".join(
+                                f"- {r}" for r in custom_rules
+                            )
                 except Exception as e:
                     logger.warning(f"获取策略信息失败: {e}")
 
         # 2. 获取误报摘要
         if self.false_positive_service and project_id:
             try:
-                patterns = await self.false_positive_service.get_recent_patterns(project_id, limit=5)
+                patterns = await self.false_positive_service.get_recent_patterns(
+                    project_id, limit=5
+                )
                 if patterns:
                     summary_lines = []
                     for p in patterns:
                         line_pattern = p.get("line_pattern", "")
                         file_pattern = p.get("file_pattern", "")
-                        summary_lines.append(f"- {line_pattern} (文件模式: {file_pattern})")
+                        summary_lines.append(
+                            f"- {line_pattern} (文件模式: {file_pattern})"
+                        )
                     context["false_positive_summary"] = "\n".join(summary_lines)
             except Exception as e:
                 logger.warning(f"获取误报摘要失败: {e}")
@@ -492,8 +515,15 @@ class CodeReviewer:
         prompt_context = {}
         if project_config or project_id:
             try:
-                import asyncio
-                prompt_context = asyncio.run(self._build_prompt_context(project_config, project_id))
+                # 在新的事件循环中运行异步代码
+                loop = asyncio.new_event_loop()
+                asyncio.set_event_loop(loop)
+                try:
+                    prompt_context = loop.run_until_complete(
+                        self._build_prompt_context(project_config, project_id)
+                    )
+                finally:
+                    loop.close()
             except Exception as e:
                 logger.warning(f"获取提示词上下文失败: {e}")
 
@@ -636,30 +666,16 @@ class CodeReviewer:
     ) -> list:
         """应用自定义规则"""
         try:
-            import asyncio
-
-            async def apply_rules():
-                rules = await self.rule_service.get_active_rules(project_id, file_path)
-                if not rules:
-                    return None
-
-                logger.info(f"找到 {len(rules)} 条自定义规则")
-
-                context = {
-                    "file_path": file_path,
-                    "diffs_text": messages[-1].get("content", "") if messages else "",
-                }
-
-                matched_rules = await self.rule_service.match_keywords_triggers(
-                    rules, context
+            # 在新的事件循环中运行异步代码
+            loop = asyncio.new_event_loop()
+            asyncio.set_event_loop(loop)
+            try:
+                custom_prompts = loop.run_until_complete(
+                    self._apply_rules_async(project_id, file_path, messages)
                 )
-                if matched_rules:
-                    return await self.rule_service.render_custom_prompts(
-                        matched_rules, context
-                    )
-                return None
+            finally:
+                loop.close()
 
-            custom_prompts = asyncio.run(apply_rules())
             if custom_prompts:
                 messages[-1][
                     "content"
@@ -671,11 +687,52 @@ class CodeReviewer:
 
         return messages
 
-    def _classify_and_store_background(self, raw_review: str, project_id: int | None = None) -> None:
+    async def _apply_rules_async(
+        self, project_id: int, file_path: str, messages: list
+    ) -> str | None:
+        """异步应用自定义规则"""
+        rules = await self.rule_service.get_active_rules(project_id, file_path)
+        if not rules:
+            return None
+
+        logger.info(f"找到 {len(rules)} 条自定义规则")
+
+        context = {
+            "file_path": file_path,
+            "diffs_text": messages[-1].get("content", "") if messages else "",
+        }
+
+        matched_rules = await self.rule_service.match_keywords_triggers(rules, context)
+        if matched_rules:
+            return await self.rule_service.render_custom_prompts(matched_rules, context)
+        return None
+
+    def _classify_and_store_background(
+        self, raw_review: str, project_id: int | None = None
+    ) -> None:
         """分类并存储审查结果（后台处理）"""
         if not self.classifier or not self.db:
             return
 
+        def run_async_task():
+            """在新线程中运行异步任务"""
+            loop = asyncio.new_event_loop()
+            asyncio.set_event_loop(loop)
+            try:
+                loop.run_until_complete(
+                    self._classify_and_store_async(raw_review, project_id)
+                )
+            finally:
+                loop.close()
+
+        # 在后台线程中运行，避免阻塞主线程
+        thread = threading.Thread(target=run_async_task, daemon=True)
+        thread.start()
+
+    async def _classify_and_store_async(
+        self, raw_review: str, project_id: int | None = None
+    ) -> None:
+        """异步分类并存储审查结果"""
         try:
             file_match = re.search(r'[`"\'/]([/\w\-_.]+\.\w+)', raw_review[:500])
             file_path = file_match.group(1) if file_match else ""
@@ -687,43 +744,42 @@ class CodeReviewer:
 
                 # 如果有 project_id，应用误报规则过滤
                 if project_id and self.false_positive_service:
-                    import asyncio
-
-                    async def filter_and_store():
-                        filtered_issues = []
-                        for issue in issues:
-                            should_filter = await self.false_positive_service.should_filter_issue(
+                    filtered_issues = []
+                    for issue in issues:
+                        should_filter = (
+                            await self.false_positive_service.should_filter_issue(
                                 issue=issue,
                                 file_path=file_path,
                                 project_id=project_id,
                             )
-                            if not should_filter:
-                                filtered_issues.append(issue)
+                        )
+                        if not should_filter:
+                            filtered_issues.append(issue)
 
-                        if len(filtered_issues) < len(issues):
-                            logger.info(f"ℹ️ 过滤了 {len(issues) - len(filtered_issues)} 个误报问题")
+                    if len(filtered_issues) < len(issues):
+                        logger.info(
+                            f"ℹ️ 过滤了 {len(issues) - len(filtered_issues)} 个误报问题"
+                        )
 
-                        # 存储过滤后的问题
-                        if filtered_issues:
-                            entities = [
-                                IssueEntity(
-                                    review_log_id=None,  # 后台处理没有 review_log_id
-                                    issue_type=issue.get("issue_type", "best_practice"),
-                                    severity=issue.get("severity", "info"),
-                                    rule_id=issue.get("rule_id"),
-                                    title=issue.get("title", "代码审查建议"),
-                                    description=issue.get("description"),
-                                    file_path=issue.get("file_path") or file_path,
-                                    line_number=issue.get("line_number"),
-                                    suggestion=issue.get("suggestion"),
-                                    confidence=issue.get("confidence"),
-                                )
-                                for issue in filtered_issues
-                            ]
-                            await self.db.insert_review_issues(entities)
-                            logger.info(f"✅ 已存储 {len(entities)} 个问题到数据库")
-
-                    asyncio.run(filter_and_store())
+                    # 存储过滤后的问题
+                    if filtered_issues:
+                        entities = [
+                            IssueEntity(
+                                review_log_id=None,  # 后台处理没有 review_log_id
+                                issue_type=issue.get("issue_type", "best_practice"),
+                                severity=issue.get("severity", "info"),
+                                rule_id=issue.get("rule_id"),
+                                title=issue.get("title", "代码审查建议"),
+                                description=issue.get("description"),
+                                file_path=issue.get("file_path") or file_path,
+                                line_number=issue.get("line_number"),
+                                suggestion=issue.get("suggestion"),
+                                confidence=issue.get("confidence"),
+                            )
+                            for issue in filtered_issues
+                        ]
+                        await self.db.insert_review_issues(entities)
+                        logger.info(f"✅ 已存储 {len(entities)} 个问题到数据库")
 
         except Exception as e:
             logger.error(f"❌ 分类存储失败: {e}")
@@ -762,10 +818,12 @@ class CodeReviewer:
                 for issue_data in issues:
                     # 检查是否应该过滤此问题
                     if self.false_positive_service and project_id:
-                        should_filter = await self.false_positive_service.should_filter_issue(
-                            issue=issue_data,
-                            file_path=issue_data.get("file_path") or file_path,
-                            project_id=project_id,
+                        should_filter = (
+                            await self.false_positive_service.should_filter_issue(
+                                issue=issue_data,
+                                file_path=issue_data.get("file_path") or file_path,
+                                project_id=project_id,
+                            )
                         )
 
                         if should_filter:

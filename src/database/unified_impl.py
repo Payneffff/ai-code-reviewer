@@ -480,23 +480,23 @@ class UnifiedDatabase:
     async def _create_mr_review_log_table(self) -> None:
         query = """
             CREATE TABLE IF NOT EXISTS mr_review_log (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                project_name VARCHAR(255),
-                author VARCHAR(100),
-                source_branch VARCHAR(255),
-                target_branch VARCHAR(255),
-                updated_at BIGINT,
-                commit_messages TEXT,
-                score INT,
-                url VARCHAR(500),
-                review_result TEXT,
-                additions INT DEFAULT 0,
-                deletions INT DEFAULT 0,
-                status VARCHAR(50) DEFAULT 'pending',
-                processed_by VARCHAR(100),
-                processed_at BIGINT,
-                process_note TEXT
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+                id INT AUTO_INCREMENT PRIMARY KEY COMMENT '主键ID',
+                project_name VARCHAR(255) COMMENT '项目名称',
+                author VARCHAR(100) COMMENT '作者',
+                source_branch VARCHAR(255) COMMENT '源分支',
+                target_branch VARCHAR(255) COMMENT '目标分支',
+                updated_at BIGINT COMMENT '更新时间戳',
+                commit_messages TEXT COMMENT '提交信息',
+                score INT COMMENT '审查分数',
+                url VARCHAR(500) COMMENT 'MR链接',
+                review_result TEXT COMMENT '审查结果',
+                additions INT DEFAULT 0 COMMENT '新增行数',
+                deletions INT DEFAULT 0 COMMENT '删除行数',
+                status VARCHAR(50) DEFAULT 'pending' COMMENT '状态',
+                processed_by VARCHAR(100) COMMENT '处理者',
+                processed_at BIGINT COMMENT '处理时间戳',
+                process_note TEXT COMMENT '处理备注'
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='MR审查日志表'
         """
         await self._execute(query)
         await self._create_index_if_not_exists("idx_mr_updated", "mr_review_log", "updated_at DESC")
@@ -504,22 +504,22 @@ class UnifiedDatabase:
     async def _create_push_review_log_table(self) -> None:
         query = """
             CREATE TABLE IF NOT EXISTS push_review_log (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                project_name VARCHAR(255),
-                author VARCHAR(100),
-                branch VARCHAR(255),
-                updated_at BIGINT,
-                commit_messages TEXT,
-                score INT,
-                review_result TEXT,
-                additions INT DEFAULT 0,
-                deletions INT DEFAULT 0,
-                url VARCHAR(500),
-                status VARCHAR(50) DEFAULT 'pending',
-                processed_by VARCHAR(100),
-                processed_at BIGINT,
-                process_note TEXT
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+                id INT AUTO_INCREMENT PRIMARY KEY COMMENT '主键ID',
+                project_name VARCHAR(255) COMMENT '项目名称',
+                author VARCHAR(100) COMMENT '作者',
+                branch VARCHAR(255) COMMENT '分支名称',
+                updated_at BIGINT COMMENT '更新时间戳',
+                commit_messages TEXT COMMENT '提交信息',
+                score INT COMMENT '审查分数',
+                review_result TEXT COMMENT '审查结果',
+                additions INT DEFAULT 0 COMMENT '新增行数',
+                deletions INT DEFAULT 0 COMMENT '删除行数',
+                url VARCHAR(500) COMMENT '提交链接',
+                status VARCHAR(50) DEFAULT 'pending' COMMENT '状态',
+                processed_by VARCHAR(100) COMMENT '处理者',
+                processed_at BIGINT COMMENT '处理时间戳',
+                process_note TEXT COMMENT '处理备注'
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Push审查日志表'
         """
         await self._execute(query)
         await self._create_index_if_not_exists("idx_push_updated", "push_review_log", "updated_at DESC")
@@ -527,26 +527,26 @@ class UnifiedDatabase:
     async def _create_projects_table(self) -> None:
         query = """
             CREATE TABLE IF NOT EXISTS projects (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                name VARCHAR(255) NOT NULL UNIQUE,
-                url VARCHAR(500),
-                description TEXT,
-                avatar_url VARCHAR(500),
-                namespace VARCHAR(255),
-                created_at BIGINT DEFAULT 0,
-                updated_at BIGINT DEFAULT 0,
-                last_activity_at BIGINT DEFAULT 0,
-                repository_url VARCHAR(500),
-                default_branch VARCHAR(100),
-                developers TEXT,
-                stats TEXT,
-                gitlab_project_id INT,
-                language VARCHAR(100),
-                architecture VARCHAR(100),
-                custom_system_prompt TEXT,
-                custom_user_prompt TEXT,
-                use_custom_prompt TINYINT(1) DEFAULT 0
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+                id INT AUTO_INCREMENT PRIMARY KEY COMMENT '主键ID',
+                name VARCHAR(255) NOT NULL UNIQUE COMMENT '项目名称',
+                url VARCHAR(500) COMMENT '项目URL',
+                description TEXT COMMENT '项目描述',
+                avatar_url VARCHAR(500) COMMENT '项目头像',
+                namespace VARCHAR(255) COMMENT '命名空间',
+                created_at BIGINT DEFAULT 0 COMMENT '创建时间戳',
+                updated_at BIGINT DEFAULT 0 COMMENT '更新时间戳',
+                last_activity_at BIGINT DEFAULT 0 COMMENT '最后活动时间',
+                repository_url VARCHAR(500) COMMENT '仓库URL',
+                default_branch VARCHAR(100) COMMENT '默认分支',
+                developers TEXT COMMENT '开发者列表',
+                stats TEXT COMMENT '项目统计信息',
+                gitlab_project_id INT COMMENT 'GitLab项目ID',
+                language VARCHAR(100) COMMENT '主要语言',
+                architecture VARCHAR(100) COMMENT '架构框架',
+                custom_system_prompt TEXT COMMENT '自定义系统提示词',
+                custom_user_prompt TEXT COMMENT '自定义用户提示词',
+                use_custom_prompt TINYINT(1) DEFAULT 0 COMMENT '是否使用自定义提示词'
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='项目表'
         """
         await self._execute(query)
         await self._create_index_if_not_exists("idx_projects_name", "projects", "name")
@@ -554,23 +554,23 @@ class UnifiedDatabase:
     async def _create_file_review_log_table(self) -> None:
         query = """
             CREATE TABLE IF NOT EXISTS file_review_log (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                project_id INT NOT NULL,
-                project_name VARCHAR(255) NOT NULL,
-                user_id VARCHAR(100) NOT NULL,
-                branch VARCHAR(255) NOT NULL,
-                file_paths TEXT NOT NULL,
-                review_result TEXT,
-                score FLOAT,
-                file_count INT DEFAULT 1,
-                additions INT DEFAULT 0,
-                deletions INT DEFAULT 0,
-                created_at BIGINT,
-                status VARCHAR(50) DEFAULT 'pending',
-                processed_by VARCHAR(100),
-                processed_at BIGINT,
-                process_note TEXT
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+                id INT AUTO_INCREMENT PRIMARY KEY COMMENT '主键ID',
+                project_id INT NOT NULL COMMENT '项目ID',
+                project_name VARCHAR(255) NOT NULL COMMENT '项目名称',
+                user_id VARCHAR(100) NOT NULL COMMENT '用户ID',
+                branch VARCHAR(255) NOT NULL COMMENT '分支名',
+                file_paths TEXT NOT NULL COMMENT '文件路径列表（JSON）',
+                review_result TEXT COMMENT '审查结果（JSON）',
+                score FLOAT COMMENT '审查评分',
+                file_count INT DEFAULT 1 COMMENT '文件数量',
+                additions INT DEFAULT 0 COMMENT '新增行数',
+                deletions INT DEFAULT 0 COMMENT '删除行数',
+                created_at BIGINT COMMENT '创建时间戳',
+                status VARCHAR(50) DEFAULT 'pending' COMMENT '处理状态',
+                processed_by VARCHAR(100) COMMENT '处理者',
+                processed_at BIGINT COMMENT '处理时间戳',
+                process_note TEXT COMMENT '处理备注'
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='文件审查日志表'
         """
         await self._execute(query)
         await self._create_index_if_not_exists("idx_file_review_project", "file_review_log", "project_id")
@@ -578,19 +578,19 @@ class UnifiedDatabase:
     async def _create_users_table(self) -> None:
         query = """
             CREATE TABLE IF NOT EXISTS users (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                username VARCHAR(100) UNIQUE NOT NULL,
-                password_hash VARCHAR(255) NOT NULL,
-                full_name VARCHAR(100),
-                email VARCHAR(100),
-                avatar_url VARCHAR(500),
-                role VARCHAR(20) DEFAULT 'user',
-                is_active TINYINT(1) DEFAULT 1,
-                created_at BIGINT,
-                updated_at BIGINT,
-                last_login_at BIGINT,
-                password_changed_at BIGINT
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+                id INT AUTO_INCREMENT PRIMARY KEY COMMENT '主键ID',
+                username VARCHAR(100) UNIQUE NOT NULL COMMENT '用户名',
+                password_hash VARCHAR(255) NOT NULL COMMENT '密码哈希',
+                full_name VARCHAR(100) COMMENT '全名',
+                email VARCHAR(100) COMMENT '邮箱',
+                avatar_url VARCHAR(500) COMMENT '头像URL',
+                role VARCHAR(20) DEFAULT 'user' COMMENT '角色',
+                is_active TINYINT(1) DEFAULT 1 COMMENT '是否激活',
+                created_at BIGINT COMMENT '创建时间戳',
+                updated_at BIGINT COMMENT '更新时间戳',
+                last_login_at BIGINT COMMENT '最后登录时间戳',
+                password_changed_at BIGINT COMMENT '密码修改时间戳'
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户表'
         """
         await self._execute(query)
         await self._create_index_if_not_exists("idx_users_username", "users", "username")
@@ -598,15 +598,15 @@ class UnifiedDatabase:
     async def _create_project_members_table(self) -> None:
         query = """
             CREATE TABLE IF NOT EXISTS project_members (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                project_id INT NOT NULL,
-                user_id INT NOT NULL,
-                username VARCHAR(100) NOT NULL,
-                access_level INT DEFAULT 30,
-                source VARCHAR(20) DEFAULT 'commit',
-                synced_at BIGINT,
+                id INT AUTO_INCREMENT PRIMARY KEY COMMENT '主键ID',
+                project_id INT NOT NULL COMMENT '项目ID',
+                user_id INT NOT NULL COMMENT '用户ID',
+                username VARCHAR(100) NOT NULL COMMENT '用户名',
+                access_level INT DEFAULT 30 COMMENT '访问级别',
+                source VARCHAR(20) DEFAULT 'commit' COMMENT '来源',
+                synced_at BIGINT COMMENT '同步时间戳',
                 UNIQUE(project_id, user_id)
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='项目成员表'
         """
         await self._execute(query)
         await self._create_index_if_not_exists("idx_project_members_project", "project_members", "project_id")
@@ -614,28 +614,28 @@ class UnifiedDatabase:
     async def _create_chat_tables(self) -> None:
         await self._execute("""
             CREATE TABLE IF NOT EXISTS chat_review_sessions (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                session_id VARCHAR(255) UNIQUE NOT NULL,
-                project_id INT NOT NULL,
-                user_id VARCHAR(100) NOT NULL,
-                branch VARCHAR(255),
-                title VARCHAR(500),
-                tags TEXT,
-                created_at BIGINT,
-                updated_at BIGINT,
-                message_count INT DEFAULT 0,
-                is_deleted TINYINT(1) DEFAULT 0
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+                id INT AUTO_INCREMENT PRIMARY KEY COMMENT '主键ID',
+                session_id VARCHAR(255) UNIQUE NOT NULL COMMENT '会话ID',
+                project_id INT NOT NULL COMMENT '项目ID',
+                user_id VARCHAR(100) NOT NULL COMMENT '用户ID',
+                branch VARCHAR(255) COMMENT '分支名',
+                title VARCHAR(500) COMMENT '会话标题',
+                tags TEXT COMMENT '标签（JSON）',
+                created_at BIGINT COMMENT '创建时间戳',
+                updated_at BIGINT COMMENT '更新时间戳',
+                message_count INT DEFAULT 0 COMMENT '消息数量',
+                is_deleted TINYINT(1) DEFAULT 0 COMMENT '是否删除'
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='对话审查会话表'
         """)
 
         await self._execute("""
             CREATE TABLE IF NOT EXISTS chat_review_messages (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                session_id VARCHAR(255) NOT NULL,
-                role VARCHAR(50) NOT NULL,
-                content TEXT NOT NULL,
-                created_at BIGINT
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+                id INT AUTO_INCREMENT PRIMARY KEY COMMENT '主键ID',
+                session_id VARCHAR(255) NOT NULL COMMENT '会话ID',
+                role VARCHAR(50) NOT NULL COMMENT '角色（user/assistant）',
+                content TEXT NOT NULL COMMENT '消息内容',
+                created_at BIGINT COMMENT '创建时间戳'
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='对话审查消息表'
         """)
 
         await self._create_index_if_not_exists("idx_chat_sessions_project", "chat_review_sessions", "project_id")
@@ -644,25 +644,25 @@ class UnifiedDatabase:
     async def _create_review_issues_table(self) -> None:
         query = """
             CREATE TABLE IF NOT EXISTS review_issues (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                review_log_id INT NOT NULL,
-                issue_type VARCHAR(20) NOT NULL,
-                severity VARCHAR(10) NOT NULL,
-                rule_id VARCHAR(50),
-                title VARCHAR(200),
-                description TEXT,
-                file_path VARCHAR(500),
-                line_number INT,
-                suggestion TEXT,
-                confidence DECIMAL(3,2),
-                is_false_positive TINYINT(1) DEFAULT 0,
-                feedback_status VARCHAR(20),
-                feedback_note TEXT,
-                feedback_author VARCHAR(100),
-                feedback_time BIGINT,
-                created_at BIGINT,
-                updated_at BIGINT
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+                id INT AUTO_INCREMENT PRIMARY KEY COMMENT '主键ID',
+                review_log_id INT NOT NULL COMMENT '审查日志ID',
+                issue_type VARCHAR(20) NOT NULL COMMENT '问题类型',
+                severity VARCHAR(10) NOT NULL COMMENT '严重程度',
+                rule_id VARCHAR(50) COMMENT '规则ID',
+                title VARCHAR(200) COMMENT '问题标题',
+                description TEXT COMMENT '问题描述',
+                file_path VARCHAR(500) COMMENT '文件路径',
+                line_number INT COMMENT '行号',
+                suggestion TEXT COMMENT '修复建议',
+                confidence DECIMAL(3,2) COMMENT '置信度',
+                is_false_positive TINYINT(1) DEFAULT 0 COMMENT '是否误报',
+                feedback_status VARCHAR(20) COMMENT '反馈状态',
+                feedback_note TEXT COMMENT '反馈备注',
+                feedback_author VARCHAR(100) COMMENT '反馈者',
+                feedback_time BIGINT COMMENT '反馈时间戳',
+                created_at BIGINT COMMENT '创建时间戳',
+                updated_at BIGINT COMMENT '更新时间戳'
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='审查问题表'
         """
         await self._execute(query)
         await self._create_index_if_not_exists("idx_review_log", "review_issues", "review_log_id")
@@ -670,31 +670,31 @@ class UnifiedDatabase:
     async def _create_false_positive_rules_table(self) -> None:
         query = """
             CREATE TABLE IF NOT EXISTS false_positive_rules (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                project_id INT,
-                rule_id VARCHAR(50) NOT NULL,
-                file_pattern VARCHAR(200),
-                line_pattern VARCHAR(500),
-                created_by INT,
-                created_at BIGINT
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+                id INT AUTO_INCREMENT PRIMARY KEY COMMENT '主键ID',
+                project_id INT COMMENT '项目ID',
+                rule_id VARCHAR(50) NOT NULL COMMENT '规则ID',
+                file_pattern VARCHAR(200) COMMENT '文件模式',
+                line_pattern VARCHAR(500) COMMENT '行模式',
+                created_by INT COMMENT '创建者ID',
+                created_at BIGINT COMMENT '创建时间戳'
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='误报规则表'
         """
         await self._execute(query)
 
     async def _create_report_records_table(self) -> None:
         query = """
             CREATE TABLE IF NOT EXISTS report_records (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                report_type VARCHAR(20) NOT NULL,
-                report_title VARCHAR(200) NOT NULL,
-                report_content TEXT NOT NULL,
-                start_time BIGINT NOT NULL,
-                end_time BIGINT NOT NULL,
-                generated_at BIGINT,
-                summary TEXT,
-                file_path VARCHAR(500),
-                status VARCHAR(20) DEFAULT 'completed'
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+                id INT AUTO_INCREMENT PRIMARY KEY COMMENT '主键ID',
+                report_type VARCHAR(20) NOT NULL COMMENT '报告类型',
+                report_title VARCHAR(200) NOT NULL COMMENT '报告标题',
+                report_content TEXT NOT NULL COMMENT '报告内容',
+                start_time BIGINT NOT NULL COMMENT '开始时间戳',
+                end_time BIGINT NOT NULL COMMENT '结束时间戳',
+                generated_at BIGINT COMMENT '生成时间戳',
+                summary TEXT COMMENT '摘要',
+                file_path VARCHAR(500) COMMENT '文件路径',
+                status VARCHAR(20) DEFAULT 'completed' COMMENT '状态'
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='报告记录表'
         """
         await self._execute(query)
         await self._create_index_if_not_exists("idx_report_type", "report_records", "report_type")
@@ -702,16 +702,16 @@ class UnifiedDatabase:
     async def _create_review_rules_table(self) -> None:
         query = """
             CREATE TABLE IF NOT EXISTS review_rules (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                name VARCHAR(255) NOT NULL,
-                project_id INT,
-                rule_type VARCHAR(20) NOT NULL,
-                keywords TEXT,
-                prompt_template TEXT NOT NULL,
-                priority INT DEFAULT 0,
-                enabled TINYINT(1) DEFAULT 1,
-                created_at BIGINT
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+                id INT AUTO_INCREMENT PRIMARY KEY COMMENT '主键ID',
+                name VARCHAR(255) NOT NULL COMMENT '规则名称',
+                project_id INT COMMENT '项目ID',
+                rule_type VARCHAR(20) NOT NULL COMMENT '规则类型',
+                keywords TEXT COMMENT '关键词',
+                prompt_template TEXT NOT NULL COMMENT '提示词模板',
+                priority INT DEFAULT 0 COMMENT '优先级',
+                enabled TINYINT(1) DEFAULT 1 COMMENT '是否启用',
+                created_at BIGINT COMMENT '创建时间戳'
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='审查规则表'
         """
         await self._execute(query)
         await self._create_index_if_not_exists("idx_review_rules_project", "review_rules", "project_id")
@@ -719,19 +719,19 @@ class UnifiedDatabase:
     async def _create_review_strategies_table(self) -> None:
         query = """
             CREATE TABLE IF NOT EXISTS review_strategies (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                name VARCHAR(255) NOT NULL,
-                description TEXT,
-                trigger_conditions TEXT,
-                review_depth VARCHAR(20) DEFAULT 'standard',
-                focus_areas TEXT,
-                strictness INT DEFAULT 5,
-                project_id INT,
-                branch_pattern VARCHAR(255),
-                developer_level VARCHAR(20),
-                enabled TINYINT(1) DEFAULT 1,
-                created_at BIGINT
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+                id INT AUTO_INCREMENT PRIMARY KEY COMMENT '主键ID',
+                name VARCHAR(255) NOT NULL COMMENT '策略名称',
+                description TEXT COMMENT '描述',
+                trigger_conditions TEXT COMMENT '触发条件（JSON）',
+                review_depth VARCHAR(20) DEFAULT 'standard' COMMENT '审查深度',
+                focus_areas TEXT COMMENT '关注领域（JSON）',
+                strictness INT DEFAULT 5 COMMENT '严格程度（1-10）',
+                project_id INT COMMENT '项目ID',
+                branch_pattern VARCHAR(255) COMMENT '分支模式',
+                developer_level VARCHAR(20) COMMENT '开发者级别',
+                enabled TINYINT(1) DEFAULT 1 COMMENT '是否启用',
+                created_at BIGINT COMMENT '创建时间戳'
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='审查策略表'
         """
         await self._execute(query)
 

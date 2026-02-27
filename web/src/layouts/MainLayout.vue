@@ -61,7 +61,7 @@ import {
   List,
   GitBranch,
   CheckmarkCircle,
-  Stats,
+  BarChart,
   Albums
 } from '@vicons/ionicons5'
 
@@ -137,7 +137,7 @@ const menuOptions = computed(() => {
         {
           label: () => h(RouterLink, { to: '/feedback' }, { default: () => '反馈统计' }),
           key: '/feedback',
-          icon: renderIcon(Stats)
+          icon: renderIcon(BarChart)
         },
         {
           label: () => h(RouterLink, { to: '/queue' }, { default: () => '队列管理' }),

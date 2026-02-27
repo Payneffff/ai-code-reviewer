@@ -112,7 +112,151 @@ GET /api/strategies?project_id=1
 
 ---
 
-## 功能三：审查反馈闭环
+## 功能三：误报规则管理
+
+### 核心概念
+
+基于用户反馈自动学习和过滤误报，避免重复报告相同问题。
+
+**误报规则组成**：
+
+- **文件模式**: `*.py`, `src/utils/*.js` 等
+- **行模式**: 从建议文本中提取关键词
+- **项目范围**: 支持项目级规则隔离
+
+### 工作流程
+
+```mermaid
+graph LR
+    A[LLM 报告问题] --> B{用户审核}
+    B -->|有效问题| C[接受建议]
+    B -->|误报| D[标记误报]
+    D --> E[自动生成规则]
+    E --> F[保存到数据库]
+    F --> G[未来审查过滤]
+```
+
+### API 使用
+
+```bash
+# 标记问题为误报
+POST /api/issues/{issue_id}/false-positive
+# 系统自动生成规则并保存
+
+# 查询误报规则列表
+GET /api/false-positive/rules?project_id=1
+# 返回: 规则ID、文件模式、行模式、创建时间
+
+# 删除误报规则（未来功能）
+DELETE /api/false-positive/rules/{rule_id}
+```
+
+### 规则生成逻辑
+
+**文件模式提取**：
+
+```python
+# 输入: src/service/user_service.py
+# 输出: *.py
+
+# 输入: src/utils/formatters/date_helper.js
+# 输出: *.js
+```
+
+**行模式提取**：
+
+```python
+# 输入: "检测到空指针异常风险"
+# 输出: "空指针"
+
+# 输入: "可能存在 SQL 注入漏洞"
+# 输出: "SQL注入"
+```
+
+### 规则匹配逻辑
+
+```python
+# 文件模式匹配
+matches_file_pattern("src/api/user.py", "*.py")  # True
+matches_file_pattern("src/api/user.py", "*.js")  # False
+
+# 行模式匹配
+matches_line_pattern("检测到空指针风险", "空指针")  # True
+matches_line_pattern("检测到内存泄漏", "空指针")    # False
+```
+
+### Web 界面操作
+
+**审查日志页面**：
+
+1. 点击操作菜单
+2. 选择"标记误报"
+3. 确认后自动生成规则
+
+**误报规则管理页面** (`/false-positive-rules`)：
+
+- 查看所有误报规则
+- 按项目筛选
+- 查看规则详情
+- 删除无效规则
+
+---
+
+## 功能四：提示词工程优化
+
+### 核心概念
+
+通过注入项目上下文、策略配置和反馈总结，让 LLM 生成更精准的审查建议。
+
+### 上下文变量
+
+提示词模板支持的变量：
+
+| 变量名 | 说明 | 示例 |
+|--------|------|------|
+| `{language}` | 项目主要语言 | `Python`, `JavaScript` |
+| `{architecture}` | 架构框架 | `Django`, `Vue 3` |
+| `{strategy}` | 审查策略 | `standard`, `thorough` |
+| `{custom_rules}` | 自定义规则摘要 | 已启用的安全、性能规则 |
+| `{false_positive_summary}` | 误报反馈总结 | 最近的误报模式 |
+
+### 提示词模板
+
+```yaml
+code_review_prompt:
+  system_prompt: |-
+    ### 项目上下文：
+    - 项目语言：{language}
+    - 架构框架：{architecture}
+    - 审查策略：{strategy}
+
+    ### 自定义审查规则：
+    {custom_rules}
+
+    ### 最近误报反馈（请避免重复类似问题）：
+    {false_positive_summary}
+
+    请根据以上信息进行代码审查...
+```
+
+### API 使用
+
+提示词上下文自动注入，无需额外 API 调用：
+
+```bash
+# 审查时自动注入上下文
+POST /api/review
+# 系统自动：
+# 1. 查询项目配置（语言、架构）
+# 2. 匹配审查策略
+# 3. 渲染自定义规则
+# 4. 查询最近误报反馈
+# 5. 生成最终提示词
+```
+
+---
+
+## 功能五：审查反馈闭环
 
 ### 反馈类型
 
