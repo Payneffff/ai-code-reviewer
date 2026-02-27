@@ -280,9 +280,9 @@ async def chat_review_stream(
         # 定义在线程池中执行的流式生成函数
         def stream_completions_sync(context, tools=None):
             """在线程池中执行的同步流式生成函数"""
-            from src.llm.factory import Factory
+            from src.llm import get_llm_client
 
-            llm_client = Factory().getClient()
+            llm_client = get_llm_client()
             chunks = []
             for chunk in llm_client.stream_completions(context, tools=tools):
                 chunks.append(chunk)
