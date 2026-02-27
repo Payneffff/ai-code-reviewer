@@ -55,7 +55,7 @@
                 :options="languageOptions"
               />
               <div class="form-tip">
-                选择项目使用的编程语言,可多选。用于选择合适的代码审查提示词模板
+                选择项目使用的编程语言,可多选。用于提供语言特定的审查要点
               </div>
             </div>
           </n-form-item>
@@ -86,7 +86,7 @@
                 <template #unchecked> 禁用 </template>
               </n-switch>
               <div class="form-tip">
-                启用后将使用以下自定义提示词，覆盖全局配置和语言/框架匹配规则
+                启用后将使用以下自定义提示词，覆盖默认审查模板
               </div>
             </div>
           </n-form-item>
@@ -213,7 +213,6 @@ const languageOptions = [
   { label: 'Python', value: 'Python' },
   { label: 'JavaScript', value: 'JavaScript' },
   { label: 'TypeScript', value: 'TypeScript' },
-  { label: 'Vue', value: 'Vue' },
   { label: 'Kotlin', value: 'Kotlin' },
   { label: 'Go', value: 'Go' },
   { label: 'Rust', value: 'Rust' },
@@ -229,13 +228,38 @@ const languageOptions = [
 
 // 框架/架构选项
 const frameworkOptions = [
+  // Java
   { label: 'Spring Boot', value: 'Spring Boot' },
   { label: 'Spring MVC', value: 'Spring MVC' },
+  // Python
+  { label: 'Django', value: 'Django' },
+  { label: 'Flask', value: 'Flask' },
+  { label: 'FastAPI', value: 'FastAPI' },
+  // JavaScript/TypeScript
+  { label: 'Express', value: 'Express' },
+  { label: 'Koa', value: 'Koa' },
+  { label: 'NestJS', value: 'NestJS' },
+  // 前端框架
   { label: 'Vue2', value: 'Vue2' },
   { label: 'Vue3', value: 'Vue3' },
-  { label: 'Serverless', value: 'Serverless' },
+  { label: 'React', value: 'React' },
+  { label: 'Angular', value: 'Angular' },
+  // Go
+  { label: 'Gin', value: 'Gin' },
+  { label: 'Echo', value: 'Echo' },
+  // PHP
+  { label: 'Laravel', value: 'Laravel' },
+  { label: 'Symfony', value: 'Symfony' },
+  // C#
+  { label: '.NET Core', value: '.NET Core' },
+  // Ruby
+  { label: 'Rails', value: 'Rails' },
+  { label: 'Sinatra', value: 'Sinatra' },
+  // 架构模式
   { label: 'MVC', value: 'MVC' },
-  { label: 'MVVM', value: 'MVVM' }
+  { label: 'MVVM', value: 'MVVM' },
+  { label: 'Serverless', value: 'Serverless' },
+  { label: 'Microservices', value: 'Microservices' }
 ]
 
 // 加载项目详情

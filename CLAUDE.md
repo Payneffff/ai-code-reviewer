@@ -34,6 +34,7 @@ uv run python scripts/setup/generate_secrets.py
 ## 核心架构
 
 **统一服务架构**：所有功能通过 FastAPI 在端口 5001 提供
+
 - [main.py](main.py) - uvicorn 服务器入口
 - [app.py](app.py) - FastAPI 应用配置、路由注册
 - [routes/](routes/) - API 端点模块
@@ -45,6 +46,7 @@ uv run python scripts/setup/generate_secrets.py
 3. **LLM 客户端**：使用 `get_llm_client()` 获取 Ollama 客户端（无需工厂模式）
 
 **重要**：
+
 - `LIMIT`/`OFFSET` 参数需直接嵌入 SQL（databases 库限制）
 - 始终使用 `DatabaseFactory.get_instance()` 获取数据库实例
 
@@ -97,7 +99,6 @@ MYSQL_DATABASE=ai_code_review
 ### 可选配置
 
 ```bash
-REVIEW_STYLE=professional
 PUSH_REVIEW_ENABLED=1
 JWT_SECRET_KEY=your_secret_key
 ```
@@ -134,7 +135,7 @@ routes/webhook.py → gitlab/webhook_handler.py
 
 ### 提示词上下文注入
 
-**方法**：[CodeReviewer._build_prompt_context()](src/utils/code_reviewer.py)
+**方法**：[CodeReviewer.\_build_prompt_context()](src/utils/code_reviewer.py)
 
 - **变量**：`{language}`, `{architecture}`, `{strategy}`, `{custom_rules}`, `{false_positive_summary}`
 - **模板**：[config/prompt_templates.yml](config/prompt_templates.yml)

@@ -26,12 +26,12 @@ AI Code Reviewer 是一个**智能代码审查助手**，集成到 GitLab 工作
 
 ### 基础审查能力
 
-| 功能 | 说明 |
-|------|------|
-| **代码规范检查** | 自动检测不符合规范的代码写法 |
+| 功能             | 说明                                 |
+| ---------------- | ------------------------------------ |
+| **代码规范检查** | 自动检测不符合规范的代码写法         |
 | **潜在问题识别** | 发现空指针、SQL 注入、内存泄漏等隐患 |
 | **安全风险分析** | 扫描硬编码密钥、不安全配置等安全问题 |
-| **可维护性建议** | 提供代码重构、性能优化建议 |
+| **可维护性建议** | 提供代码重构、性能优化建议           |
 
 ### 智能特性
 
@@ -76,6 +76,7 @@ curl -fsSL https://ollama.com/install.sh | sh
 ```
 
 **验证安装**：
+
 ```bash
 ollama --version
 # 应显示：ollama version is ...
@@ -93,6 +94,7 @@ ollama pull qwen3-coder:latest
 ```
 
 **验证模型**：
+
 ```bash
 ollama run qwen3-coder "你好"
 # 应该能正常回复
@@ -207,12 +209,14 @@ cd ..
 #### 启动服务
 
 **后端**：
+
 ```bash
 uv run python main.py
 # 服务运行在 http://localhost:5001
 ```
 
 **前端开发**（可选，如需修改前端）：
+
 ```bash
 cd web
 npm run dev
@@ -284,6 +288,7 @@ npm run dev
 ### Q1：启动失败，提示 "MySQL 连接失败"
 
 **A**: 检查以下几点：
+
 ```bash
 # 1. MySQL 是否运行？
 systemctl status mysql  # Linux
@@ -301,6 +306,7 @@ cat config/.env | grep MYSQL
 ### Q2：AI 审查没有响应
 
 **A**: 检查 Ollama：
+
 ```bash
 # 1. Ollama 是否运行？
 ollama list
@@ -315,6 +321,7 @@ ollama run qwen3-coder "测试"
 ### Q3：Webhook 测试返回 500 错误
 
 **A**: 查看后端日志：
+
 ```bash
 # Docker 部署
 docker-compose logs -f
@@ -326,6 +333,7 @@ tail -f logs/code_review.log
 ### Q4：忘记管理员密码
 
 **A**: 重置密码：
+
 ```bash
 # 停止服务
 docker-compose down
@@ -343,6 +351,7 @@ docker-compose up -d
 ### Q5：如何更换 AI 模型？
 
 **A**: 修改 `config/.env`：
+
 ```bash
 OLLAMA_API_MODEL=llama3.1:latest
 # 然后重启服务
@@ -356,25 +365,17 @@ docker-compose restart
 ### 自定义审查规则
 
 通过 Dashboard 或 API 配置自定义规则，例如：
+
 - 特定文件类型检查（`*.py` 检查 Python 规范）
 - 关键词触发（检测 `password`, `token` 等敏感词）
 - 项目级规则隔离
 
 详细指南：[智能策略系统文档](docs/guides/strategy-system.md)
 
-### 调整审查风格
-
-修改 `config/.env`：
-```bash
-REVIEW_STYLE=professional   # 专业型（默认）
-REVIEW_STYLE=sarcastic      # 毒舌型
-REVIEW_STYLE=gentle         # 绅士型
-REVIEW_STYLE=humorous      # 幽默型
-```
-
 ### 启用 Push 审查
 
 默认只审查 MR，启用 Push 审查：
+
 ```bash
 PUSH_REVIEW_ENABLED=1
 ```

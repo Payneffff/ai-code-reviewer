@@ -23,28 +23,9 @@ from src.utils.log import logger
 from src.utils.token_util import count_tokens, truncate_text_by_tokens
 
 DEFAULT_REVIEW_MAX_TOKENS = 10000
-DEFAULT_REVIEW_STYLE = "professional"
 PROMPT_TEMPLATES_FILE = "config/prompt_templates.yml"
 
-LANGUAGE_PROMPTS_MAPPING = {
-    "python": "python_review_prompt",
-    "javascript": "javascript_review_prompt",
-    "typescript": "javascript_review_prompt",
-    "java": "java_review_prompt",
-    "springboot": "springboot_review_prompt",
-    "go": "go_review_prompt",
-    "php": "php_review_prompt",
-    "cpp": "cpp_review_prompt",
-    "c": "cpp_review_prompt",
-    "js": "javascript_review_prompt",
-    "ts": "javascript_review_prompt",
-    "py": "python_review_prompt",
-    "vue_vue2_js": "vue2_review_prompt",
-    "vue_vue2_ts": "vue2_typescript_review_prompt",
-    "vue_vue3_js": "vue3_review_prompt",
-    "vue_vue3_ts": "vue3_typescript_review_prompt",
-}
-
+# 语言优先级列表（用于语言检测）
 LANGUAGE_PRIORITY = [
     "java",
     "python",
@@ -63,24 +44,6 @@ LANGUAGE_PRIORITY = [
     "c#",
 ]
 
-LANGUAGE_TO_PROMPT_KEY = {
-    "python": "python",
-    "javascript": "javascript",
-    "typescript": "javascript",
-    "java": "java",
-    "go": "go",
-    "rust": "rust",
-    "php": "php",
-    "cpp": "cpp",
-    "c": "c",
-    "ruby": "ruby",
-    "swift": "swift",
-    "kotlin": "kotlin",
-    "scala": "scala",
-    "dart": "dart",
-    "c#": "cpp",
-}
-
 
 class PromptLoader:
     """提示词加载器"""
@@ -92,13 +55,12 @@ class PromptLoader:
     def load(
         self,
         prompt_key: str,
-        style: str = DEFAULT_REVIEW_STYLE,
         context: dict | None = None,
     ) -> dict[str, Any]:
         """加载并渲染提示词模板"""
         # 如果没有自定义上下文，尝试使用缓存
         if not context:
-            cache_key = f"{prompt_key}:{style}"
+            cache_key = prompt_key
             if cache_key in self._cache:
                 return self._cache[cache_key]
 
@@ -107,16 +69,12 @@ class PromptLoader:
                 prompts = yaml.safe_load(file).get(prompt_key, {})
 
                 # 合并默认上下文和自定义上下文
-                render_context = {"style": style}
+                render_context = {}
                 if context:
                     render_context.update(context)
 
-                system_prompt = self._render_template(
-                    prompts.get("system_prompt", ""), render_context
-                )
-                user_prompt = self._render_template(
-                    prompts.get("user_prompt", ""), render_context
-                )
+                system_prompt = self._render_template(prompts.get("system_prompt", ""), render_context)
+                user_prompt = self._render_template(prompts.get("user_prompt", ""), render_context)
 
                 result = {
                     "system_message": {"role": "system", "content": system_prompt},
@@ -125,7 +83,7 @@ class PromptLoader:
 
                 # 只在没有自定义上下文时缓存
                 if not context:
-                    cache_key = f"{prompt_key}:{style}"
+                    cache_key = prompt_key
                     self._cache[cache_key] = result
 
                 return result
@@ -143,29 +101,33 @@ class PromptLoader:
             logger.warning(f"渲染模板失败: {e}，使用原始模板")
             return template_str
 
-    def load_with_fallback(
-        self, prompt_key: str, style: str = DEFAULT_REVIEW_STYLE
-    ) -> dict[str, Any]:
+    def load_with_fallback(self, prompt_key: str) -> dict[str, Any]:
         """加载提示词，失败时回退到通用提示词"""
         try:
-            return self.load(prompt_key, style)
+            return self.load(prompt_key)
         except Exception as e:
             logger.warning(f"加载提示词 {prompt_key} 失败，回退到通用提示词: {e}")
-            return self.load("code_review_prompt", style)
+            return self.load("code_review_prompt")
+
+    def get_language_hints(self, language: str) -> str:
+        """获取语言补充提示"""
+        try:
+            with open(self.templates_file, encoding="utf-8") as file:
+                hints_dict = yaml.safe_load(file).get("language_hints", {})
+                return hints_dict.get(language, "")
+        except Exception as e:
+            logger.warning(f"加载语言提示失败: {e}")
+            return ""
 
 
 class LanguageMapper:
-    """语言配置映射器"""
+    """语言配置映射器（用于检测项目使用的语言）"""
 
     def __init__(self):
-        self.language_prompts = LANGUAGE_PROMPTS_MAPPING
         self.language_priority = LANGUAGE_PRIORITY
-        self.language_to_prompt_key = LANGUAGE_TO_PROMPT_KEY
 
-    def map_config_to_prompt_key(
-        self, project_config: dict[str, Any] | None
-    ) -> str | None:
-        """将项目配置映射到提示词 key"""
+    def detect_language_from_config(self, project_config: dict[str, Any] | None) -> str | None:
+        """从项目配置检测主要语言（用于获取语言提示）"""
         if not project_config:
             return None
 
@@ -179,14 +141,17 @@ class LanguageMapper:
         languages_lower = [lang.lower() for lang in languages]
         frameworks_lower = [fw.lower() for fw in frameworks]
 
-        prompt_key = self._check_special_combinations(languages_lower, frameworks_lower)
-        if prompt_key:
-            return prompt_key
+        # 检查特殊组合
+        lang = self._check_special_combinations(languages_lower, frameworks_lower)
+        if lang:
+            return lang
 
-        prompt_key = self._check_vue_combinations(languages_lower, frameworks_lower)
-        if prompt_key:
-            return prompt_key
+        # 检查 Vue 组合
+        lang = self._check_vue_combinations(languages_lower, frameworks_lower)
+        if lang:
+            return lang
 
+        # 检查单一语言
         return self._check_single_language(languages_lower)
 
     def _parse_config_lists(self, config: dict) -> tuple[list, list]:
@@ -198,9 +163,7 @@ class LanguageMapper:
             try:
                 languages = json.loads(languages_str) if languages_str else []
             except (json.JSONDecodeError, ValueError):
-                languages = [
-                    s.strip().lower() for s in languages_str.split(",") if s.strip()
-                ]
+                languages = [s.strip().lower() for s in languages_str.split(",") if s.strip()]
         else:
             languages = languages_str if languages_str else []
 
@@ -209,21 +172,17 @@ class LanguageMapper:
             try:
                 frameworks = json.loads(frameworks_str) if frameworks_str else []
             except (json.JSONDecodeError, ValueError):
-                frameworks = [
-                    s.strip().lower() for s in frameworks_str.split(",") if s.strip()
-                ]
+                frameworks = [s.strip().lower() for s in frameworks_str.split(",") if s.strip()]
         else:
             frameworks = frameworks_str if frameworks_str else []
 
         return languages, frameworks
 
-    def _check_special_combinations(
-        self, languages: list, frameworks: list
-    ) -> str | None:
+    def _check_special_combinations(self, languages: list, frameworks: list) -> str | None:
         """检查特殊组合：Java + Spring Boot"""
         if "java" in languages and any("spring boot" in fw for fw in frameworks):
             logger.info("✅ 使用项目配置: Java + Spring Boot")
-            return "springboot"
+            return "springboot"  # 匹配 language_hints 中的键
         return None
 
     def _check_vue_combinations(self, languages: list, frameworks: list) -> str | None:
@@ -241,29 +200,21 @@ class LanguageMapper:
         if not vue_version:
             return None
 
-        has_typescript = (
-            any("typescript" in fw or "ts" in fw for fw in frameworks)
-            or "typescript" in languages
-        )
-        script_type = "ts" if has_typescript else "js"
-
-        prompt_key = f"vue_{vue_version}_{script_type}"
-        logger.info(f"✅ 使用项目配置: {prompt_key}")
-        return prompt_key
+        logger.info(f"✅ 检测到 Vue 版本: {vue_version}")
+        return vue_version  # 返回 vue2 或 vue3，匹配 language_hints 中的键
 
     def _check_single_language(self, languages: list) -> str | None:
-        """检查单一语言映射"""
+        """检查单一语言"""
         for lang in self.language_priority:
             if lang in languages:
-                prompt_key = self.language_to_prompt_key.get(lang)
-                if prompt_key:
-                    logger.info(f"✅ 使用项目配置语言: {prompt_key}")
-                    return prompt_key
+                logger.info(f"✅ 检测到语言: {lang}")
+                return lang
         return None
 
     def get_prompt_key_for_language(self, detected_lang: str) -> str:
-        """根据检测到的语言获取提示词 key"""
-        return self.language_prompts.get(detected_lang, "code_review_prompt")
+        """根据检测到的语言获取提示词 key（现在统一使用通用模板）"""
+        # 语言特定提示通过 language_hints 注入，这里始终返回通用模板
+        return "code_review_prompt"
 
 
 class CodeReviewer:
@@ -344,9 +295,7 @@ class CodeReviewer:
             logger.warning(f"⚠️ 误报规则服务初始化失败: {e}")
             return None
 
-    async def _build_prompt_context(
-        self, project_config: dict | None, project_id: int | None = None
-    ) -> dict[str, Any]:
+    async def _build_prompt_context(self, project_config: dict | None, project_id: int | None = None) -> dict[str, Any]:
         """
         构建提示词上下文
 
@@ -355,64 +304,52 @@ class CodeReviewer:
             project_id: 项目 ID
 
         Returns:
-            包含项目上下文和误报摘要的字典
+            包含项目上下文、语言提示和误报摘要的字典
         """
         context = {
             "language": "Unknown",
             "architecture": "Unknown",
-            "strategy": "standard",
-            "custom_rules": "无",
             "false_positive_summary": "无",
         }
 
         # 1. 从项目配置获取信息
+        detected_lang = "Unknown"
         if project_config:
             language = project_config.get("language", "")
             if isinstance(language, str) and language:
                 try:
                     languages = json.loads(language)
                     if isinstance(languages, list):
-                        context["language"] = (
-                            ", ".join(languages) if languages else "Unknown"
-                        )
+                        context["language"] = ", ".join(languages) if languages else "Unknown"
+                        # 转为小写用于查找 language_hints
+                        detected_lang = languages[0].lower() if languages else "Unknown"
                     else:
                         context["language"] = str(languages)
+                        detected_lang = str(languages).lower()
                 except json.JSONDecodeError:
                     # 不是 JSON 格式，直接使用原始值
                     context["language"] = language
+                    detected_lang = language.lower()
 
             architecture = project_config.get("architecture", "")
             if architecture:
                 context["architecture"] = architecture
 
-            # 从策略引擎获取策略信息
-            if self.strategy_engine and project_id:
-                try:
-                    strategy = await self.strategy_engine.get_strategy(project_id)
-                    if strategy:
-                        context["strategy"] = strategy.get("depth", "standard")
-                        custom_rules = strategy.get("custom_rules", [])
-                        if custom_rules:
-                            context["custom_rules"] = "\n".join(
-                                f"- {r}" for r in custom_rules
-                            )
-                except Exception as e:
-                    logger.warning(f"获取策略信息失败: {e}")
+        # 2. 获取语言补充提示
+        language_hints = self.prompt_loader.get_language_hints(detected_lang)
+        if language_hints:
+            context["language_hints"] = language_hints
 
-        # 2. 获取误报摘要
+        # 3. 获取误报摘要
         if self.false_positive_service and project_id:
             try:
-                patterns = await self.false_positive_service.get_recent_patterns(
-                    project_id, limit=5
-                )
+                patterns = await self.false_positive_service.get_recent_patterns(project_id, limit=5)
                 if patterns:
                     summary_lines = []
                     for p in patterns:
                         line_pattern = p.get("line_pattern", "")
                         file_pattern = p.get("file_pattern", "")
-                        summary_lines.append(
-                            f"- {line_pattern} (文件模式: {file_pattern})"
-                        )
+                        summary_lines.append(f"- {line_pattern} (文件模式: {file_pattern})")
                     context["false_positive_summary"] = "\n".join(summary_lines)
             except Exception as e:
                 logger.warning(f"获取误报摘要失败: {e}")
@@ -437,9 +374,7 @@ class CodeReviewer:
             return "代码为空"
 
         detected_language = self._detect_language(changes_text, changes_data)
-        changes_text, final_language = self._truncate_if_needed(
-            changes_text, detected_language
-        )
+        changes_text, final_language = self._truncate_if_needed(changes_text, detected_language)
 
         review_result = self.review_code(
             changes_text, commits_text, final_language, changes_data, project_config
@@ -458,9 +393,7 @@ class CodeReviewer:
 
         return detected
 
-    def _truncate_if_needed(
-        self, diffs_text: str, detected_language: str
-    ) -> tuple[str, str]:
+    def _truncate_if_needed(self, diffs_text: str, detected_language: str) -> tuple[str, str]:
         """如果需要则截断文本"""
         max_tokens = int(os.getenv("REVIEW_MAX_TOKENS", DEFAULT_REVIEW_MAX_TOKENS))
         tokens_count = count_tokens(diffs_text)
@@ -495,16 +428,11 @@ class CodeReviewer:
     ) -> str:
         """审查代码并返回结果"""
         if project_config and project_config.get("use_custom_prompt"):
-            return self._review_with_custom_prompt(
-                diffs_text, commits_text, project_config
-            )
+            return self._review_with_custom_prompt(diffs_text, commits_text, project_config)
 
-        detected_lang = self._determine_language(
-            project_config, pre_detected_language, diffs_text, changes_data
-        )
+        detected_lang = self._determine_language(project_config, pre_detected_language, diffs_text, changes_data)
 
         prompt_key = self.language_mapper.get_prompt_key_for_language(detected_lang)
-        style = os.getenv("REVIEW_STYLE", DEFAULT_REVIEW_STYLE)
 
         cached_result = self._get_cached_result(diffs_text, prompt_key)
         if cached_result:
@@ -519,16 +447,14 @@ class CodeReviewer:
                 loop = asyncio.new_event_loop()
                 asyncio.set_event_loop(loop)
                 try:
-                    prompt_context = loop.run_until_complete(
-                        self._build_prompt_context(project_config, project_id)
-                    )
+                    prompt_context = loop.run_until_complete(self._build_prompt_context(project_config, project_id))
                 finally:
                     loop.close()
             except Exception as e:
                 logger.warning(f"获取提示词上下文失败: {e}")
 
         # 使用上下文加载提示词
-        prompts = self.prompt_loader.load(prompt_key, style, context=prompt_context)
+        prompts = self.prompt_loader.load(prompt_key, context=prompt_context)
         messages = self._build_messages(prompts, diffs_text, commits_text)
 
         result = self.call_llm(messages, project_id=project_id)
@@ -536,24 +462,17 @@ class CodeReviewer:
         self._cache_result(diffs_text, result, prompt_key)
         return result
 
-    def _review_with_custom_prompt(
-        self, diffs_text: str, commits_text: str, project_config: dict
-    ) -> str:
+    def _review_with_custom_prompt(self, diffs_text: str, commits_text: str, project_config: dict) -> str:
         """使用自定义提示词审查"""
         logger.info("✅ 使用项目自定义提示词")
-        style = os.getenv("REVIEW_STYLE", DEFAULT_REVIEW_STYLE)
 
         custom_system = project_config.get("custom_system_prompt", "").strip()
         custom_user = project_config.get("custom_user_prompt", "").strip()
 
-        fallback_prompts = self.prompt_loader.load_with_fallback(
-            "code_review_prompt", style
-        )
+        fallback_prompts = self.prompt_loader.load_with_fallback("code_review_prompt")
 
         system_prompt = custom_system or fallback_prompts["system_message"]["content"]
-        user_prompt = self._build_user_prompt(
-            custom_user, fallback_prompts, diffs_text, commits_text
-        )
+        user_prompt = self._build_user_prompt(custom_user, fallback_prompts, diffs_text, commits_text)
 
         messages = [
             {"role": "system", "content": system_prompt},
@@ -571,15 +490,11 @@ class CodeReviewer:
         """构建用户提示词"""
         if custom_user:
             try:
-                return custom_user.format(
-                    diffs_text=diffs_text, commits_text=commits_text
-                )
+                return custom_user.format(diffs_text=diffs_text, commits_text=commits_text)
             except KeyError as e:
                 logger.warning(f"自定义 user_prompt 缺少变量 {e}，使用通用模板")
 
-        return fallback_prompts["user_message"]["content"].format(
-            diffs_text=diffs_text, commits_text=commits_text
-        )
+        return fallback_prompts["user_message"]["content"].format(diffs_text=diffs_text, commits_text=commits_text)
 
     def _determine_language(
         self,
@@ -588,11 +503,11 @@ class CodeReviewer:
         diffs_text: str,
         changes_data: list | None,
     ) -> str:
-        """确定使用的语言"""
+        """确定使用的语言（用于获取语言提示）"""
         if project_config:
-            detected = self.language_mapper.map_config_to_prompt_key(project_config)
+            detected = self.language_mapper.detect_language_from_config(project_config)
             if detected:
-                logger.info(f"✅ 使用项目配置选择的提示词: {detected}")
+                logger.info(f"✅ 从项目配置检测语言: {detected}")
                 return detected
 
         if pre_detected_language and pre_detected_language != "default":
@@ -629,17 +544,13 @@ class CodeReviewer:
         except Exception as e:
             logger.warning(f"缓存存储失败: {e}")
 
-    def _build_messages(
-        self, prompts: dict, diffs_text: str, commits_text: str
-    ) -> list[dict]:
+    def _build_messages(self, prompts: dict, diffs_text: str, commits_text: str) -> list[dict]:
         """构建消息列表"""
         return [
             prompts["system_message"],
             {
                 "role": "user",
-                "content": prompts["user_message"]["content"].format(
-                    diffs_text=diffs_text, commits_text=commits_text
-                ),
+                "content": prompts["user_message"]["content"].format(diffs_text=diffs_text, commits_text=commits_text),
             },
         ]
 
@@ -661,25 +572,19 @@ class CodeReviewer:
         self._classify_and_store_background(review_result, project_id=project_id)
         return review_result
 
-    def _apply_custom_rules(
-        self, messages: list, project_id: int, file_path: str
-    ) -> list:
+    def _apply_custom_rules(self, messages: list, project_id: int, file_path: str) -> list:
         """应用自定义规则"""
         try:
             # 在新的事件循环中运行异步代码
             loop = asyncio.new_event_loop()
             asyncio.set_event_loop(loop)
             try:
-                custom_prompts = loop.run_until_complete(
-                    self._apply_rules_async(project_id, file_path, messages)
-                )
+                custom_prompts = loop.run_until_complete(self._apply_rules_async(project_id, file_path, messages))
             finally:
                 loop.close()
 
             if custom_prompts:
-                messages[-1][
-                    "content"
-                ] += f"\n\n=== 自定义审查规则 ===\n{custom_prompts}"
+                messages[-1]["content"] += f"\n\n=== 自定义审查规则 ===\n{custom_prompts}"
                 logger.info("已添加自定义规则到提示词")
 
         except Exception as e:
@@ -687,9 +592,7 @@ class CodeReviewer:
 
         return messages
 
-    async def _apply_rules_async(
-        self, project_id: int, file_path: str, messages: list
-    ) -> str | None:
+    async def _apply_rules_async(self, project_id: int, file_path: str, messages: list) -> str | None:
         """异步应用自定义规则"""
         rules = await self.rule_service.get_active_rules(project_id, file_path)
         if not rules:
@@ -707,9 +610,7 @@ class CodeReviewer:
             return await self.rule_service.render_custom_prompts(matched_rules, context)
         return None
 
-    def _classify_and_store_background(
-        self, raw_review: str, project_id: int | None = None
-    ) -> None:
+    def _classify_and_store_background(self, raw_review: str, project_id: int | None = None) -> None:
         """分类并存储审查结果（后台处理）"""
         if not self.classifier or not self.db:
             return
@@ -719,9 +620,7 @@ class CodeReviewer:
             loop = asyncio.new_event_loop()
             asyncio.set_event_loop(loop)
             try:
-                loop.run_until_complete(
-                    self._classify_and_store_async(raw_review, project_id)
-                )
+                loop.run_until_complete(self._classify_and_store_async(raw_review, project_id))
             finally:
                 loop.close()
 
@@ -729,9 +628,7 @@ class CodeReviewer:
         thread = threading.Thread(target=run_async_task, daemon=True)
         thread.start()
 
-    async def _classify_and_store_async(
-        self, raw_review: str, project_id: int | None = None
-    ) -> None:
+    async def _classify_and_store_async(self, raw_review: str, project_id: int | None = None) -> None:
         """异步分类并存储审查结果"""
         try:
             file_match = re.search(r'[`"\'/]([/\w\-_.]+\.\w+)', raw_review[:500])
@@ -746,20 +643,16 @@ class CodeReviewer:
                 if project_id and self.false_positive_service:
                     filtered_issues = []
                     for issue in issues:
-                        should_filter = (
-                            await self.false_positive_service.should_filter_issue(
-                                issue=issue,
-                                file_path=file_path,
-                                project_id=project_id,
-                            )
+                        should_filter = await self.false_positive_service.should_filter_issue(
+                            issue=issue,
+                            file_path=file_path,
+                            project_id=project_id,
                         )
                         if not should_filter:
                             filtered_issues.append(issue)
 
                     if len(filtered_issues) < len(issues):
-                        logger.info(
-                            f"ℹ️ 过滤了 {len(issues) - len(filtered_issues)} 个误报问题"
-                        )
+                        logger.info(f"ℹ️ 过滤了 {len(issues) - len(filtered_issues)} 个误报问题")
 
                     # 存储过滤后的问题
                     if filtered_issues:
@@ -784,7 +677,7 @@ class CodeReviewer:
         except Exception as e:
             logger.error(f"❌ 分类存储失败: {e}")
 
-    def classify_and_store(
+    async def classify_and_store(
         self,
         raw_review: str,
         file_path: str,
@@ -818,12 +711,10 @@ class CodeReviewer:
                 for issue_data in issues:
                     # 检查是否应该过滤此问题
                     if self.false_positive_service and project_id:
-                        should_filter = (
-                            await self.false_positive_service.should_filter_issue(
-                                issue=issue_data,
-                                file_path=issue_data.get("file_path") or file_path,
-                                project_id=project_id,
-                            )
+                        should_filter = await self.false_positive_service.should_filter_issue(
+                            issue=issue_data,
+                            file_path=issue_data.get("file_path") or file_path,
+                            project_id=project_id,
                         )
 
                         if should_filter:
@@ -881,9 +772,7 @@ class CodeReviewer:
                         )
                     diff_content.append(diff_text)
                 elif "new_path" in change and "old_path" in change:
-                    diff_content.append(
-                        f"diff --git a/{change['old_path']} b/{change['new_path']}"
-                    )
+                    diff_content.append(f"diff --git a/{change['old_path']} b/{change['new_path']}")
                     if change.get("new_file"):
                         diff_content.append("new file mode 100644")
                     elif change.get("deleted_file"):
