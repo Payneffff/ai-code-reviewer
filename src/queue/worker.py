@@ -166,6 +166,7 @@ def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gi
             branch=handler.branch_name,
             updated_at=int(datetime.now(timezone.utc).timestamp()),
             commit_messages=";".join(commit.get("message", "").strip() for commit in commits),
+            commits=commits,
             score=score,
             review_result=review_result or "",
             url_slug=gitlab_url_slug,
