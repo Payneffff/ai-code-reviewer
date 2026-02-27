@@ -147,9 +147,8 @@ def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gi
             changes = filter_changes(changes)
             if not changes:
                 logger.info("未检测到PUSH代码的修改,修改文件可能不满足SUPPORTED_EXTENSIONS。")
-            review_result = "关注的文件没有修改"
-
-            if len(changes) > 0:
+                review_result = "关注的文件没有修改"
+            else:
                 commits_text = ";".join(commit.get("message", "").strip() for commit in commits)
 
                 project_name = webhook_data.get("project", {}).get("name", "") or webhook_data.get(
