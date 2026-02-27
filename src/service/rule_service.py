@@ -18,6 +18,11 @@ class RuleService:
     def __init__(self):
         self.db = DatabaseFactory.create_database()
 
+    async def _ensure_connected(self):
+        """确保数据库已连接"""
+        if not self.db.database.is_connected:
+            await self.db.connect()
+
     async def get_active_rules(self, project_id: int | None = None, file_path: str = "") -> list[dict]:
         """
         获取适用于特定项目和文件的活动规则

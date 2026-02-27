@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 import pandas as pd
 
 from src.database import DatabaseFactory, MergeRequestReviewData, PushReviewData
+from src.database.factory import mark_as_subprocess
 from src.utils.log import logger
 
 
@@ -27,9 +28,9 @@ class ReviewService:
         await db.init_db()
 
     async def _ensure_connection(self):
-        """确保数据库连接已建立（用于子进程）"""
-        if not DatabaseFactory._connected:
-            await DatabaseFactory.connect()
+        """确保数据库连接已建立"""
+        if not self.db.database.is_connected:
+            await self.db.connect()
 
     def _run_in_subprocess(self, coro_factory):
         """在子进程中安全地运行异步协程
@@ -42,9 +43,9 @@ class ReviewService:
 
         async def _run():
             try:
-                DatabaseFactory.reset()
-                await DatabaseFactory.connect()
-                db = DatabaseFactory.get_instance()
+                mark_as_subprocess()
+                db = DatabaseFactory.create_database()
+                await db.connect()
                 result = await coro_factory(db)
                 return result
             except Exception as e:

@@ -15,7 +15,6 @@ from src.utils.log import logger
 class FalsePositiveService:
     """误报规则管理服务"""
 
-    # 关键词列表，用于提取行模式
     KEYWORD_PATTERNS = [
         "空指针",
         "SQL注入",
@@ -40,6 +39,11 @@ class FalsePositiveService:
 
     def __init__(self):
         self.db = DatabaseFactory.create_database()
+
+    async def _ensure_connected(self):
+        """确保数据库已连接"""
+        if not self.db.database.is_connected:
+            await self.db.connect()
 
     def extract_file_pattern(self, file_path: str) -> str:
         """

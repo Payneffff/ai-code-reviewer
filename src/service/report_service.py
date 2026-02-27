@@ -25,6 +25,11 @@ class ReportService:
         """初始化报告服务"""
         self.db = DatabaseFactory.create_database()
 
+    async def _ensure_connected(self):
+        """确保数据库已连接"""
+        if not self.db.database.is_connected:
+            await self.db.connect()
+
     async def collect_report_data(
         self, report_type: str, start_time: int, end_time: int, data_sources: list[str]
     ) -> dict:

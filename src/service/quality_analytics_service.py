@@ -103,6 +103,11 @@ class QualityAnalyticsService:
         self.db = DatabaseFactory.create_database()
         self.file_analyzer = FileAnalyzer()
 
+    async def _ensure_connected(self):
+        """确保数据库已连接"""
+        if not self.db.database.is_connected:
+            await self.db.connect()
+
     def _filter_by_project_id(self, df: pd.DataFrame, project_id: int) -> pd.DataFrame:
         """根据项目ID过滤 DataFrame（通过 file_path 推断）"""
         if df.empty:
@@ -458,6 +463,11 @@ class PersonalQualityReport:
     def __init__(self):
         self.db = DatabaseFactory.create_database()
         self.analytics = QualityAnalyticsService()
+
+    async def _ensure_connected(self):
+        """确保数据库已连接"""
+        if not self.db.database.is_connected:
+            await self.db.connect()
 
     def generate_weekly_report(self, user_id: int, username: str) -> dict[str, Any]:
         """生成周报"""

@@ -45,6 +45,11 @@ class ChatReviewService:
         """初始化 ChatReviewService"""
         self.db: UnifiedDatabase = DatabaseFactory.create_database()
 
+    async def _ensure_connected(self):
+        """确保数据库已连接"""
+        if not self.db.database.is_connected:
+            await self.db.connect()
+
     @staticmethod
     async def init_db():
         """
