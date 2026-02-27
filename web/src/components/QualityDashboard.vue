@@ -133,14 +133,14 @@
             </div>
             <div class="chart-legend">
               <n-space justify="center" :size="8">
-                <n-tag
+                <div
                   v-for="(item, index) in issueTypeLegend"
                   :key="index"
-                  :type="item.type"
-                  size="small"
+                  class="legend-item"
                 >
-                  {{ item.label }}: {{ item.count }}
-                </n-tag>
+                  <span class="legend-color" :style="{ backgroundColor: item.color }"></span>
+                  <span class="legend-label">{{ item.label }}: {{ item.count }}</span>
+                </div>
               </n-space>
             </div>
           </n-card>
@@ -262,7 +262,7 @@
 <script setup>
 import { ref, reactive, computed, h, watch, onUnmounted, onMounted } from 'vue'
 import { useMessage } from 'naive-ui'
-import { NTag, NProgress } from 'naive-ui'
+import { NProgress } from 'naive-ui'
 import Chart from 'chart.js/auto'
 import { TrendingUpOutline, DocumentOutline, CheckmarkCircleOutline } from '@vicons/ionicons5'
 import { qualityApi } from '@/api/quality'
@@ -333,15 +333,15 @@ const alerts = ref([])
 // 问题类型图例
 const issueTypeLegend = computed(() => {
   const typeMapping = {
-    security: { type: 'success', label: '安全' },
-    bug: { type: 'warning', label: 'Bug' },
-    performance: { type: 'error', label: '性能' },
-    code_smell: { type: 'default', label: '代码异味' },
-    best_practice: { type: 'info', label: '最佳实践' }
+    security: { color: '#22C55E', label: '安全' },
+    bug: { color: '#F59E0B', label: 'Bug' },
+    performance: { color: '#E0A20F', label: '性能' },
+    code_smell: { color: '#909399', label: '代码异味' },
+    best_practice: { color: '#3B82F6', label: '最佳实践' }
   }
 
   return Object.entries(stats.by_type || {}).map(([key, value]) => ({
-    type: typeMapping[key]?.type || 'default',
+    color: typeMapping[key]?.color || '#909399',
     label: typeMapping[key]?.label || key,
     count: value
   }))
@@ -975,6 +975,28 @@ onMounted(() => {
   margin-top: 12px;
   padding-top: 12px;
   border-top: 1px solid #f0f0f0;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background-color: #f9f9f9;
+}
+
+.legend-color {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.legend-label {
+  color: #606266;
+  font-weight: 500;
 }
 
 .text-right {

@@ -28,6 +28,35 @@ from src.utils.log import logger
 router = APIRouter(tags=["issues"])
 
 
+def _safe_int(value, default=None):
+    """安全地转换为整数，处理 NaN 和 None"""
+    if value is None:
+        return default
+    if isinstance(value, float):
+        if value != value:  # NaN 检查
+            return default
+        return int(value)
+    return int(value) if value is not None else default
+
+
+def _safe_str(value, default=""):
+    """安全地转换为字符串，处理 NaN 和 None"""
+    if value is None:
+        return default
+    if isinstance(value, float) and value != value:  # NaN 检查
+        return default
+    return str(value) if value is not None else default
+
+
+def _safe_float(value, default=None):
+    """安全地转换为浮点数，处理 NaN 和 None"""
+    if value is None:
+        return default
+    if isinstance(value, float) and value != value:  # NaN 检查
+        return default
+    return float(value) if value is not None else default
+
+
 async def _get_review_info(db, review_log_id: int) -> dict[str, Any]:
     """获取审查记录的关联信息"""
     try:
@@ -145,33 +174,48 @@ async def get_issues(
     try:
         db = DatabaseFactory.create_database()
 
-        offset = (page - 1) * page_size
-        df, total = await db.get_review_issues(
-            review_log_id=review_log_id,
-            issue_type=issue_type,
-            severity=severity,
-            is_false_positive=is_false_positive,
-            limit=page_size,
-            offset=offset,
-        )
+        # 检查是否有客户端过滤条件（需要关联查询的字段）
+        has_client_filters = project_name or author or created_at_gte or created_at_lte
+
+        if has_client_filters:
+            # 有客户端过滤条件：获取所有数据（不应用数据库分页）
+            df, db_total = await db.get_review_issues(
+                review_log_id=review_log_id,
+                issue_type=issue_type,
+                severity=severity,
+                is_false_positive=is_false_positive,
+                limit=10000,  # 获取更多数据用于客户端过滤
+                offset=0,
+            )
+        else:
+            # 没有客户端过滤条件：使用数据库分页
+            offset = (page - 1) * page_size
+            df, db_total = await db.get_review_issues(
+                review_log_id=review_log_id,
+                issue_type=issue_type,
+                severity=severity,
+                is_false_positive=is_false_positive,
+                limit=page_size,
+                offset=offset,
+            )
 
         # 转换为响应模型
         issues = []
         for _, row in df.iterrows():
             issue_response = IssueResponse(
-                id=int(row["id"]),
-                review_log_id=int(row["review_log_id"]),
-                issue_type=str(row["issue_type"]),
-                severity=str(row["severity"]),
-                rule_id=row.get("rule_id"),
-                title=str(row["title"]),
-                description=row.get("description"),
-                file_path=row.get("file_path"),
-                line_number=None if row.get("line_number") is None else int(row["line_number"]),
-                suggestion=row.get("suggestion"),
-                confidence=float(row["confidence"]) if row.get("confidence") else None,
+                id=_safe_int(row["id"]),
+                review_log_id=_safe_int(row["review_log_id"]),
+                issue_type=_safe_str(row["issue_type"]),
+                severity=_safe_str(row["severity"]),
+                rule_id=_safe_str(row.get("rule_id")) or None,
+                title=_safe_str(row["title"]),
+                description=_safe_str(row.get("description")) or None,
+                file_path=_safe_str(row.get("file_path")) or None,
+                line_number=_safe_int(row.get("line_number")),
+                suggestion=_safe_str(row.get("suggestion")) or None,
+                confidence=_safe_float(row.get("confidence")),
                 is_false_positive=bool(row.get("is_false_positive", 0)),
-                created_at=int(row["created_at"]),
+                created_at=_safe_int(row["created_at"]),
             )
 
             # 关联查询审查记录信息
@@ -193,12 +237,19 @@ async def get_issues(
         if created_at_lte:
             filtered_issues = [i for i in filtered_issues if i.created_at <= created_at_lte]
 
-        # 更新总数
+        # 计算正确的总数
         total = len(filtered_issues)
+
         # 应用分页到过滤后的结果
-        start_idx = offset
-        end_idx = offset + page_size
-        paginated_issues = filtered_issues[start_idx:end_idx]
+        if has_client_filters:
+            # 有客户端过滤：在内存中分页
+            start_idx = (page - 1) * page_size
+            end_idx = start_idx + page_size
+            paginated_issues = filtered_issues[start_idx:end_idx]
+        else:
+            # 没有客户端过滤：使用数据库分页结果
+            paginated_issues = filtered_issues
+            total = db_total  # 使用数据库返回的总数
 
         logger.info(f"用户 {current_user} 查询问题列表: 返回 {len(paginated_issues)}/{total} 条")
 
@@ -235,19 +286,19 @@ async def get_issue(issue_id: int, current_user: dict[str, Any] = Depends(get_cu
         row = df_filtered.iloc[0]
 
         response = IssueResponse(
-            id=int(row["id"]),
-            review_log_id=int(row["review_log_id"]),
-            issue_type=str(row["issue_type"]),
-            severity=str(row["severity"]),
-            rule_id=row.get("rule_id"),
-            title=str(row["title"]),
-            description=row.get("description"),
-            file_path=row.get("file_path"),
-            line_number=None if row.get("line_number") is None else int(row["line_number"]),
-            suggestion=row.get("suggestion"),
-            confidence=float(row["confidence"]) if row.get("confidence") else None,
+            id=_safe_int(row["id"]),
+            review_log_id=_safe_int(row["review_log_id"]),
+            issue_type=_safe_str(row["issue_type"]),
+            severity=_safe_str(row["severity"]),
+            rule_id=_safe_str(row.get("rule_id")) or None,
+            title=_safe_str(row["title"]),
+            description=_safe_str(row.get("description")) or None,
+            file_path=_safe_str(row.get("file_path")) or None,
+            line_number=_safe_int(row.get("line_number")),
+            suggestion=_safe_str(row.get("suggestion")) or None,
+            confidence=_safe_float(row.get("confidence")),
             is_false_positive=bool(row.get("is_false_positive", 0)),
-            created_at=int(row["created_at"]),
+            created_at=_safe_int(row["created_at"]),
         )
 
         return AppResponseModel.success(response, "获取成功")

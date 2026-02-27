@@ -61,6 +61,13 @@ class FalsePositiveService:
             >>> extract_file_pattern("utils/helper.ts")
             "*.ts"
         """
+        # 处理 None 和 NaN 值（来自数据库的 NULL）
+        if file_path is None or (isinstance(file_path, float) and file_path != file_path):
+            return "*"
+
+        # 确保是字符串类型
+        file_path = str(file_path) if file_path else ""
+
         if not file_path:
             return "*"
 
@@ -90,6 +97,13 @@ class FalsePositiveService:
         Returns:
             关键词或建议的前 20 个字符
         """
+        # 处理 None 和 NaN 值（来自数据库的 NULL）
+        if suggestion is None or (isinstance(suggestion, float) and suggestion != suggestion):
+            return ""
+
+        # 确保是字符串类型
+        suggestion = str(suggestion) if suggestion else ""
+
         if not suggestion:
             return ""
 

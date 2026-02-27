@@ -158,7 +158,7 @@ class IssueClassifier:
         issues = []
         lines = raw_review.split("\n")
 
-        current_issue = {"description": []}
+        current_issue = {"description": [], "matched_keywords": []}
 
         for line in lines:
             line_stripped = line.strip()
@@ -167,19 +167,25 @@ class IssueClassifier:
 
             # 检测问题类型
             detected_type = None
+            matched_keywords = []
             for issue_type, keywords in self.TYPE_KEYWORDS.items():
-                if any(keyword in line_stripped.lower() for keyword in keywords):
-                    detected_type = issue_type
+                for keyword in keywords:
+                    if keyword in line_stripped.lower():
+                        detected_type = issue_type
+                        matched_keywords.append(keyword)
+                        break
+                if detected_type:
                     break
 
             if detected_type:
                 if current_issue.get("issue_type"):
                     # 保存上一个问题
                     issues.append(self._finalize_issue(current_issue, file_path))
-                    current_issue = {"description": []}
+                    current_issue = {"description": [], "matched_keywords": []}
 
                 current_issue["issue_type"] = detected_type
                 current_issue["description"].append(line_stripped)
+                current_issue["matched_keywords"].extend(matched_keywords)
 
         # 保存最后一个问题
         if current_issue.get("issue_type"):
@@ -197,10 +203,15 @@ class IssueClassifier:
         if line_match:
             line_number = int(line_match.group(1) or line_match.group(2))
 
+        issue_type = issue_data.get("issue_type", "best_practice")
+
+        # 动态计算置信度
+        confidence = self._calculate_confidence(issue_data, description, issue_type)
+
         # 计算严重程度
         severity = self.calculate_severity(
-            issue_type=issue_data.get("issue_type", "best_practice"),
-            confidence=0.7,  # 关键词分类的默认置信度
+            issue_type=issue_type,
+            confidence=confidence,
             impact_score=0.6,
         )
 
@@ -208,14 +219,65 @@ class IssueClassifier:
         title = description[:50] + "..." if len(description) > 50 else description
 
         return {
-            "issue_type": issue_data.get("issue_type"),
+            "issue_type": issue_type,
             "severity": severity,
             "title": title,
             "description": description,
             "file_path": file_path,
             "line_number": line_number,
-            "confidence": 0.7,
+            "confidence": confidence,
         }
+
+    def _calculate_confidence(self, issue_data: dict, description: str, issue_type: str) -> float:
+        """
+        动态计算关键词分类的置信度
+
+        Args:
+            issue_data: 当前问题字典（包含 matched_keywords）
+            description: 问题描述
+            issue_type: 检测到的问题类型
+
+        Returns:
+            置信度分数 (0.0-1.0)
+        """
+        confidence = 0.50  # 基础置信度
+
+        # 1. 根据描述长度调整
+        desc_length = len(description)
+        if desc_length > 200:
+            confidence += 0.15
+        elif desc_length > 100:
+            confidence += 0.10
+        elif desc_length > 50:
+            confidence += 0.05
+
+        # 2. 根据匹配的关键词数量调整
+        matched_keywords = issue_data.get("matched_keywords", [])
+        keyword_count = len(set(matched_keywords))  # 去重后计数
+        if keyword_count >= 3:
+            confidence += 0.15
+        elif keyword_count >= 2:
+            confidence += 0.10
+        elif keyword_count >= 1:
+            confidence += 0.05
+
+        # 3. 根据问题类型的明确程度调整
+        if issue_type in ["security", "bug"]:
+            confidence += 0.10
+        elif issue_type in ["performance", "code_smell"]:
+            confidence += 0.05
+
+        # 4. 如果包含具体建议，增加置信度
+        suggestion_indicators = ["建议", "推荐", "应该", "suggest", "recommend", "should", "fix"]
+        if any(indicator in description.lower() for indicator in suggestion_indicators):
+            confidence += 0.10
+
+        # 5. 如果包含代码示例或行号，增加置信度
+        if re.search(r"第\d+行|line\s*\d+|```|代码", description, re.IGNORECASE):
+            confidence += 0.10
+
+        # 确保置信度在 0.35-0.90 之间（关键词分类的合理范围）
+        return round(max(0.35, min(0.90, confidence)), 2)
 
     def _classify_with_llm(self, raw_review: str, file_path: str) -> list[dict[str, Any]]:
         """使用LLM进行分类"""

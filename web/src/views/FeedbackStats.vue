@@ -14,7 +14,12 @@
         </div>
       </template>
 
-      <n-space vertical size="large">
+      <!-- 加载状态 -->
+      <div v-if="loading" style="text-align: center; padding: 40px">
+        <n-spin size="large" />
+      </div>
+
+      <n-space v-if="!loading" vertical size="large">
         <!-- 时间范围选择 -->
         <n-space>
           <span>统计周期:</span>
@@ -63,12 +68,12 @@
             <n-card title="准确率" :bordered="true">
               <n-progress
                 type="circle"
-                :percentage="stats.accuracy"
-                :color="getAccuracyColor(stats.accuracy)"
+                :percentage="stats.accuracy || 0"
+                :color="getAccuracyColor(stats.accuracy || 0)"
                 :stroke-width="12"
               >
-                <template #default="{ percentage }">
-                  <span class="percentage-text">{{ (percentage || 0).toFixed(1) }}%</span>
+                <template #default="slotProps">
+                  <span class="percentage-text">{{ (slotProps?.percentage || stats.accuracy || 0).toFixed(1) }}%</span>
                 </template>
               </n-progress>
             </n-card>
@@ -77,12 +82,12 @@
             <n-card title="误报率" :bordered="true">
               <n-progress
                 type="circle"
-                :percentage="stats.false_positive_rate"
-                :color="getFalsePositiveColor(stats.false_positive_rate)"
+                :percentage="stats.false_positive_rate || 0"
+                :color="getFalsePositiveColor(stats.false_positive_rate || 0)"
                 :stroke-width="12"
               >
-                <template #default="{ percentage }">
-                  <span class="percentage-text">{{ (percentage || 0).toFixed(1) }}%</span>
+                <template #default="slotProps">
+                  <span class="percentage-text">{{ (slotProps?.percentage || stats.false_positive_rate || 0).toFixed(1) }}%</span>
                 </template>
               </n-progress>
             </n-card>
@@ -127,6 +132,7 @@ ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend)
 const message = useMessage()
 
 const days = ref(30)
+const loading = ref(false)
 const stats = reactive({
   total: 0,
   accepted: 0,
@@ -188,12 +194,15 @@ const getFalsePositiveColor = percentage => {
 
 // 加载统计数据
 const loadStats = async () => {
+  loading.value = true
   try {
     const response = await feedbackApi.getAccuracy({ days: days.value })
     Object.assign(stats, response.data)
   } catch (error) {
     console.error('加载统计数据失败:', error)
     message.error('加载统计数据失败: ' + error.message)
+  } finally {
+    loading.value = false
   }
 }
 

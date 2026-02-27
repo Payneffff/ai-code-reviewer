@@ -962,13 +962,21 @@ async def mark_issue_as_false_positive(
 
         issue_data = issue.iloc[0].to_dict()
 
+        # 辅助函数：安全获取字段值，处理 NaN 和 None
+        def safe_get(value, default=""):
+            if value is None:
+                return default
+            if isinstance(value, float) and value != value:  # NaN 检查
+                return default
+            return str(value) if value else default
+
         # 2. 创建误报规则
         rule_id = await fp_service.create_rule_from_issue(
             issue_id=issue_id,
             user_id=current_user.get("user_id") or current_user.get("id", 0),
-            project_id=int(issue_data.get("project_id", 0)),
-            file_path=issue_data.get("file_path", ""),
-            suggestion=issue_data.get("suggestion") or issue_data.get("description", ""),
+            project_id=int(issue_data.get("project_id") or 0),
+            file_path=safe_get(issue_data.get("file_path")),
+            suggestion=safe_get(issue_data.get("suggestion") or issue_data.get("description")),
         )
 
         logger.info(f"用户 {current_user.get('username')} 标记问题 {issue_id} 为误报，创建规则 {rule_id}")
