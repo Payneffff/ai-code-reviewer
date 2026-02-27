@@ -1,0 +1,23 @@
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.1.9
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format
+
+  - repo: local
+    hooks:
+      - id: check-imports
+        name: Check imports
+        entry: uv run python scripts/check_imports.py
+        language: system
+        pass_filenames: false
+        types: [python]
+
+      - id: check-async
+        name: Check async calls
+        entry: uv run python scripts/check_async.py
+        language: system
+        pass_filenames: false
+        types: [python]

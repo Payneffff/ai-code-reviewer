@@ -154,11 +154,11 @@ async def get_feedback_trend(
             for row in rows:
                 trend_data.append(
                     {
-                        "date": str(row.get("date", "")),
-                        "total_issues": row.get("total_issues") or 0,
-                        "accepted_issues": row.get("accepted_issues") or 0,
-                        "rejected_issues": row.get("rejected_issues") or 0,
-                        "false_positive_issues": row.get("false_positive_issues") or 0,
+                        "date": str(row["date"] if "date" in row else ""),
+                        "total_issues": row["total_issues"] if "total_issues" in row else 0,
+                        "accepted_issues": row["accepted_issues"] if "accepted_issues" in row else 0,
+                        "rejected_issues": row["rejected_issues"] if "rejected_issues" in row else 0,
+                        "false_positive_issues": row["false_positive_issues"] if "false_positive_issues" in row else 0,
                     }
                 )
 

@@ -10,7 +10,7 @@ from src.service.project_service import ProjectService
 from src.service.review_service import ReviewService
 from src.utils.code_reviewer import CodeReviewer
 from src.utils.log import logger
-from src.utils.messaging import notifier
+from src.utils.messaging import send_notification
 
 
 def _init_subprocess_db():
@@ -38,7 +38,7 @@ def _send_push_notification(data: PushReviewData):
 
     webhook_data = getattr(data, "webhook_data", None) or {}
     url_slug = getattr(data, "url_slug", "") or ""
-    notifier.send_notification(
+    send_notification(
         content=im_msg,
         msg_type="markdown",
         title=f"{data.project_name} Push Event",
@@ -71,7 +71,7 @@ def _send_merge_request_notification(data: MergeRequestReviewData):
     """
     webhook_data = getattr(data, "webhook_data", None) or {}
     url_slug = getattr(data, "url_slug", "") or ""
-    notifier.send_notification(
+    send_notification(
         content=im_msg,
         msg_type="markdown",
         title="Merge Request Review",
@@ -186,7 +186,7 @@ def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gi
 
     except Exception as e:
         error_message = f"【代码审查】服务出现未知错误: {str(e)}\n{traceback.format_exc()}"
-        notifier.send_notification(content=error_message)
+        send_notification(content=error_message)
         logger.error("出现未知错误: %s", error_message)
 
 
@@ -275,5 +275,5 @@ def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitlab_url
 
     except Exception as e:
         error_message = f"【代码审查】AI Code Review 服务出现未知错误: {str(e)}\n{traceback.format_exc()}"
-        notifier.send_notification(content=error_message)
+        send_notification(content=error_message)
         logger.error("出现未知错误: %s", error_message)

@@ -7,6 +7,22 @@
 from api_exception import BaseExceptionCode
 
 
+class AppErrorCode:
+    """应用错误码聚合类"""
+
+    DATABASE_ERROR = ("DATABASE_ERROR", "数据库操作失败", "数据库操作时发生错误", "", "")
+    DATABASE_CONNECTION_ERROR = ("DATABASE_CONNECTION_ERROR", "数据库连接失败", "无法连接到数据库服务器", "", "")
+    DUPLICATE_RECORD = ("DUPLICATE_RECORD", "记录已存在", "尝试创建重复的记录", "", "")
+    LLM_ERROR = ("LLM_ERROR", "LLM 调用失败", "大语言模型调用时发生错误", "", "")
+    LLM_TIMEOUT = ("LLM_TIMEOUT", "LLM 请求超时", "大语言模型响应超时", "", "")
+    LLM_QUOTA_EXCEEDED = ("LLM_QUOTA_EXCEEDED", "LLM 配额已用完", "大语言模型使用配额已耗尽", "", "")
+    REVIEW_FAILED = ("REVIEW_FAILED", "代码审查失败", "代码审查过程中发生错误", "", "")
+    REVIEW_GENERATION_FAILED = ("REVIEW_GENERATION_FAILED", "审查生成失败", "无法生成代码审查结果", "", "")
+    INVALID_DIFF_FORMAT = ("INVALID_DIFF_FORMAT", "无效的 Diff 格式", "提供的代码差异格式不正确", "", "")
+    WEBHOOK_ERROR = ("WEBHOOK_ERROR", "Webhook 处理失败", "处理 Webhook 请求时发生错误", "", "")
+    CONFIG_ERROR = ("CONFIG_ERROR", "配置错误", "系统配置不正确", "", "")
+
+
 # ==================== 通用错误 (1000-1999) ====================
 class UnknownError(BaseExceptionCode):
     """未知错误"""
