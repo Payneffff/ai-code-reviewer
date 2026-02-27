@@ -282,7 +282,7 @@ async def review_project_file(
             avg_score = sum(scores) / len(scores) if scores else 0
 
             # 保存到数据库
-            log_id = review_service.insert_file_review_log(
+            log_id = await review_service.insert_file_review_log(
                 project_id=project_id,
                 project_name=project["name"],
                 user_id=current_user.get("username", "unknown"),
@@ -478,7 +478,7 @@ async def review_project_file_stream(
                 avg_score = sum(scores) / len(scores) if scores else 0
 
                 # 保存到数据库
-                log_id = review_service.insert_file_review_log(
+                log_id = await review_service.insert_file_review_log(
                     project_id=project_id,
                     project_name=project["name"],
                     user_id=current_user.get("username", "unknown"),
