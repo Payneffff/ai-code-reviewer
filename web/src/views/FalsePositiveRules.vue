@@ -174,7 +174,7 @@ const columns = [
 // 加载项目列表
 const loadProjects = async () => {
   try {
-    const response = await projectApi.getProjects()
+    const response = await projectApi.list()
     if (response.data.success) {
       projectOptions.value = response.data.data.map(p => ({
         label: p.name,
