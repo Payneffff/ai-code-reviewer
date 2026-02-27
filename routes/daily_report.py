@@ -153,6 +153,7 @@ async def generate_report(report_type: str) -> dict:
         logger.info(f"{report_type} 报告生成成功，ID: {report_id}")
 
         return {
+            "success": True,
             "report_id": report_id,
             "report_type": report_type,
             "title": title,
