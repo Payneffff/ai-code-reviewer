@@ -226,11 +226,12 @@ class GitLabPlatform:
         url = urljoin(api_base, f"/api/v4/projects/{project_id}/repository/commits/{commit_sha}")
 
         headers = {"Private-Token": self.get_token()}
+        params = {"with_diff": True}  # 关键：必须添加此参数才能获取 diff 内容
 
         logger.info(f"正在获取提交 diff: project_id={project_id}, commit_sha={commit_sha}")
 
         try:
-            response = requests.get(url, headers=headers, verify=self.ssl_verify, timeout=self.timeout)
+            response = requests.get(url, headers=headers, params=params, verify=self.ssl_verify, timeout=self.timeout)
             if response.status_code == 200:
                 commit_data = response.json()
                 logger.info(f"✅ 成功获取提交 diff: {commit_sha}")
