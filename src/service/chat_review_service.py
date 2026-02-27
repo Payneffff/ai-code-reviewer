@@ -23,6 +23,8 @@ class ChatReviewService:
 - 默认分支：{default_branch}
 - 🎯 **当前工作分支：{branch}**（所有文件和提交操作都将在此分支上进行）
 
+{project_context}
+
 ## 你的职责
 
 1. 📖 帮助开发者理解代码逻辑和架构
@@ -422,11 +424,15 @@ class ChatReviewService:
                 session = await self.db.get_chat_session(session_id)
                 branch = session.get("branch", "main") if session else "main"
 
+                # 构建项目上下文
+                project_context = self._build_project_context(project)
+
                 system_prompt = self.INITIAL_PROMPT_TEMPLATE.format(
                     project_name=project.name or "未知项目",
                     namespace=project.namespace or "",
                     default_branch=project.default_branch or "main",
                     branch=branch,
+                    project_context=project_context,
                 )
                 context.append({"role": "system", "content": system_prompt})
         except Exception as e:
@@ -442,6 +448,48 @@ class ChatReviewService:
             logger.error(f"Failed to load history messages: {e}")
 
         return context
+
+    def _build_project_context(self, project) -> str:
+        """
+        构建项目上下文信息
+
+        Args:
+            project: 项目对象
+
+        Returns:
+            str: 格式化的项目上下文
+        """
+        import json
+
+        context_parts = []
+
+        # 语言信息
+        language = getattr(project, "language", None)
+        if language:
+            try:
+                languages = json.loads(language) if isinstance(language, str) else language
+                if isinstance(languages, list) and languages:
+                    context_parts.append(f"- **编程语言**: {', '.join(languages)}")
+            except (json.JSONDecodeError, TypeError):
+                if language:
+                    context_parts.append(f"- **编程语言**: {language}")
+
+        # 框架信息
+        architecture = getattr(project, "architecture", None)
+        if architecture:
+            context_parts.append(f"- **技术框架**: {architecture}")
+
+        # 项目描述
+        description = getattr(project, "description", None)
+        if description:
+            # 截断过长的描述
+            if len(description) > 200:
+                description = description[:200] + "..."
+            context_parts.append(f"- **项目描述**: {description}")
+
+        if context_parts:
+            return "\n".join(context_parts)
+        return "- **项目信息**: 暂无详细信息"
 
     async def delete_session(self, session_id: str) -> bool:
         """
