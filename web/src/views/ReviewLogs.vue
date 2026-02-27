@@ -67,18 +67,20 @@
           />
         </n-space>
 
-        <!-- 高级筛选按钮 -->
-        <n-divider vertical />
-        <n-button size="small" @click="showAdvancedFilter = !showAdvancedFilter">
-          {{ showAdvancedFilter ? '收起' : '高级筛选' }}
-          <template #icon>
-            <n-icon><FilterOutline /></n-icon>
-          </template>
-        </n-button>
+        <!-- 高级筛选按钮 (暂时隐藏) -->
+        <template v-if="false">
+          <n-divider vertical />
+          <n-button size="small" @click="showAdvancedFilter = !showAdvancedFilter">
+            {{ showAdvancedFilter ? '收起' : '高级筛选' }}
+            <template #icon>
+              <n-icon><FilterOutline /></n-icon>
+            </template>
+          </n-button>
+        </template>
       </n-space>
 
-      <!-- 高级筛选面板 -->
-      <n-collapse-transition>
+      <!-- 高级筛选面板 (暂时隐藏) -->
+      <n-collapse-transition v-if="false">
         <div v-show="showAdvancedFilter" class="advanced-filter-panel">
           <n-divider />
           <n-grid :cols="24" :x-gap="12">
