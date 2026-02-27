@@ -911,4 +911,103 @@ async def filter_review_logs(
         raise
     except Exception as e:
         logger.error(f"高级筛选失败: {e}")
+        return handle_exception(e)
+
+
+# ==================== 误报规则管理 API ====================
+
+
+@router.post("/api/issues/{issue_id}/false-positive", summary="标记问题为误报")
+async def mark_issue_as_false_positive(
+    issue_id: int,
+    current_user: dict[str, Any] = Depends(get_current_user_async),
+):
+    """
+    标记问题为误报，并自动创建过滤规则
+
+    Args:
+        issue_id: 问题 ID
+        current_user: 当前登录用户
+
+    Returns:
+        操作结果，包含创建的规则 ID
+
+    Raises:
+        ValidationError: 当问题不存在时抛出 400 错误
+        HTTPException: 当操作失败时抛出 500 错误
+    """
+    try:
+        from src.database.factory import DatabaseFactory
+        from src.service.false_positive_service import FalsePositiveService
+
+        db = DatabaseFactory.create_database()
+        fp_service = FalsePositiveService()
+
+        # 1. 获取问题详情
+        df_issue = await db.get_review_issues(limit=1000)
+
+        if df_issue.empty:
+            raise ValidationError("问题不存在")
+
+        issue = df_issue[df_issue["id"] == issue_id]
+
+        if issue.empty:
+            raise ValidationError("问题不存在")
+
+        issue_data = issue.iloc[0].to_dict()
+
+        # 2. 创建误报规则
+        rule_id = await fp_service.create_rule_from_issue(
+            issue_id=issue_id,
+            user_id=current_user.get("user_id") or current_user.get("id", 0),
+            project_id=int(issue_data.get("project_id", 0)),
+            file_path=issue_data.get("file_path", ""),
+            suggestion=issue_data.get("suggestion") or issue_data.get("description", ""),
+        )
+
+        logger.info(f"用户 {current_user.get('username')} 标记问题 {issue_id} 为误报，创建规则 {rule_id}")
+
+        return AppResponseModel.success(
+            {"rule_id": rule_id, "issue_id": issue_id},
+            "已标记为误报并创建过滤规则",
+        )
+
+    except ValidationError:
         raise
+    except Exception as e:
+        logger.error(f"标记误报失败: {e}")
+        return handle_exception(e)
+
+
+@router.get("/api/false-positive/rules", summary="获取误报规则列表")
+async def get_false_positive_rules(
+    project_id: int | None = None,
+    current_user: dict[str, Any] = Depends(get_current_user_async),
+):
+    """
+    获取误报规则列表
+
+    Args:
+        project_id: 项目 ID（可选，用于筛选特定项目的规则）
+        current_user: 当前登录用户
+
+    Returns:
+        误报规则列表
+
+    Raises:
+        HTTPException: 当获取规则失败时抛出 500 错误
+    """
+    try:
+        from src.database.factory import DatabaseFactory
+
+        db = DatabaseFactory.create_database()
+
+        df_rules = await db.get_false_positive_rules(project_id=project_id)
+
+        rules = df_rules.to_dict("records") if not df_rules.empty else []
+
+        return AppResponseModel.success(rules, "获取成功")
+
+    except Exception as e:
+        logger.error(f"获取误报规则失败: {e}")
+        return handle_exception(e)

@@ -255,6 +255,7 @@ class CodeReviewer:
         self.classifier = self._init_classifier()
         self.db = self._init_database()
         self.rule_service = self._init_rule_service()
+        self.false_positive_service = self._init_false_positive_service()
         self.strategy_engine = self._init_strategy_engine()
         self.cache = self._init_cache()
 
@@ -307,6 +308,18 @@ class CodeReviewer:
             return cache
         except Exception as e:
             logger.warning(f"⚠️ 缓存初始化失败: {e}")
+            return None
+
+    def _init_false_positive_service(self):
+        """初始化误报规则服务"""
+        try:
+            from src.service.false_positive_service import FalsePositiveService
+
+            service = FalsePositiveService()
+            logger.info("✅ 误报规则服务初始化成功")
+            return service
+        except Exception as e:
+            logger.warning(f"⚠️ 误报规则服务初始化失败: {e}")
             return None
 
     def review_and_strip_code(
@@ -590,9 +603,24 @@ class CodeReviewer:
             logger.error(f"❌ 分类存储失败: {e}")
 
     def classify_and_store(
-        self, raw_review: str, file_path: str, review_log_id: int | None = None
+        self,
+        raw_review: str,
+        file_path: str,
+        review_log_id: int | None = None,
+        project_id: int | None = None,
     ) -> list[dict[str, Any]]:
-        """分类并存储审查结果（公共方法）"""
+        """
+        分类并存储审查结果（公共方法）
+
+        Args:
+            raw_review: 原始审查结果
+            file_path: 文件路径
+            review_log_id: 审查日志 ID
+            project_id: 项目 ID（用于误报规则过滤）
+
+        Returns:
+            过滤后的问题列表
+        """
         if not self.classifier:
             logger.warning("分类器未初始化")
             return []
@@ -601,6 +629,30 @@ class CodeReviewer:
             issues = self.classifier.classify(raw_review, file_path)
 
             if review_log_id and self.db and issues:
+                # 应用误报规则过滤
+                filtered_issues = []
+                skipped_count = 0
+
+                for issue_data in issues:
+                    # 检查是否应该过滤此问题
+                    if self.false_positive_service and project_id:
+                        should_filter = await self.false_positive_service.should_filter_issue(
+                            issue=issue_data,
+                            file_path=issue_data.get("file_path") or file_path,
+                            project_id=project_id,
+                        )
+
+                        if should_filter:
+                            skipped_count += 1
+                            logger.debug(f"过滤误报: {issue_data.get('title', '')}")
+                            continue
+
+                    filtered_issues.append(issue_data)
+
+                if skipped_count > 0:
+                    logger.info(f"ℹ️ 过滤了 {skipped_count} 个误报问题")
+
+                # 存储过滤后的问题
                 entities = [
                     IssueEntity(
                         review_log_id=review_log_id,
@@ -614,12 +666,14 @@ class CodeReviewer:
                         suggestion=issue_data.get("suggestion"),
                         confidence=issue_data.get("confidence"),
                     )
-                    for issue_data in issues
+                    for issue_data in filtered_issues
                 ]
-                self.db.insert_review_issues(entities)
-                logger.info(f"✅ 已存储 {len(entities)} 个分类问题到数据库")
 
-            return issues
+                if entities:
+                    self.db.insert_review_issues(entities)
+                    logger.info(f"✅ 已存储 {len(entities)} 个分类问题到数据库")
+
+            return issues if not project_id else []
         except Exception as e:
             logger.error(f"❌ 分类存储失败: {e}")
             return []
