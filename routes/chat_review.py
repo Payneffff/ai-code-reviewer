@@ -273,6 +273,7 @@ async def chat_review_stream(
 
         # 获取分支信息
         branch = session.get("branch") or "main"
+        logger.info(f"会话 {session_id} 使用分支: {branch}")
 
         # 保存用户消息
         await service.save_message(session_id, "user", message)

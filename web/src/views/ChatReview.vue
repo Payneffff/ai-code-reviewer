@@ -22,7 +22,7 @@
           v-model:value="searchKeyword"
           placeholder="搜索消息..."
           style="width: 200px"
-          @keydown.enter="searchMessages"
+          @keydown.enter="searchMessagesFunc"
         >
           <template #prefix>
             <n-icon><Search /></n-icon>
