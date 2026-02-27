@@ -41,7 +41,9 @@ async def logging_context_middleware(request: Request, call_next: Callable):
     try:
         response = await call_next(request)
         response.headers["X-Request-ID"] = request_id
-        logger.info(f"请求完成: {request.method} {request.url.path} - {response.status_code}")
+        logger.info(
+            f"请求完成: {request.method} {request.url.path} - {response.status_code}"
+        )
         return response
     finally:
         set_request_id(None)
@@ -88,8 +90,6 @@ async def lifespan(app: FastAPI):
         logger.info("数据库初始化完成")
     except Exception as e:
         logger.error(f"数据库初始化失败: {e}")
-
-
 
     # 获取项目根目录
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -146,8 +146,6 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         logger.warning(f"关闭数据库连接失败: {e}")
 
-
-
     # 停止审查队列
     try:
         from src.service.review_queue import review_queue
@@ -165,6 +163,14 @@ def create_app():
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
     WEB_DIR = os.path.join(BASE_DIR, "web", "dist")
 
+    # Swagger UI 静态文件路径
+    SWAGGER_DIR = os.path.join(BASE_DIR, "static", "swagger-ui")
+    # 优先使用本地静态文件（如果存在），否则使用 CDN
+    use_local_swagger = os.path.exists(
+        os.path.join(SWAGGER_DIR, "swagger-ui-bundle.js")
+    )
+    use_local_redoc = os.path.exists(os.path.join(SWAGGER_DIR, "redoc.standalone.js"))
+
     # 创建 FastAPI 应用
     app = FastAPI(
         title="AI Code Reviewer API",
@@ -173,7 +179,25 @@ def create_app():
         lifespan=lifespan,
         docs_url="/docs",  # Swagger UI
         redoc_url="/redoc",  # ReDoc
+        swagger_js_url=(
+            "/static/swagger-ui/swagger-ui-bundle.js"
+            if use_local_swagger
+            else "https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"
+        ),
+        swagger_css_url=(
+            "/static/swagger-ui/swagger-ui.css"
+            if use_local_swagger
+            else "https://unpkg.com/swagger-ui-dist@5/swagger-ui.css"
+        ),
+        redoc_js_url=(
+            "/static/swagger-ui/redoc.standalone.js"
+            if use_local_redoc
+            else "https://unpkg.com/redoc@latest/bundles/redoc.standalone.js"
+        ),
     )
+
+    logger.info(f"使用 {'本地' if use_local_swagger else 'CDN'} Swagger UI 资源")
+    logger.info(f"使用 {'本地' if use_local_redoc else 'CDN'} ReDoc 资源")
 
     logger.info(f"使用 Vue 前端: {WEB_DIR}")
 
@@ -191,7 +215,9 @@ def create_app():
                 if content_length > max_size:
                     return JSONResponse(
                         status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-                        content={"error": f"Request entity too large (max {max_request_size} MB)"},
+                        content={
+                            "error": f"Request entity too large (max {max_request_size} MB)"
+                        },
                     )
         response = await call_next(request)
         return response
@@ -219,7 +245,9 @@ def create_app():
 
     # 全局异常处理器
     @app.exception_handler(RequestValidationError)
-    async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    async def validation_exception_handler(
+        request: Request, exc: RequestValidationError
+    ):
         """请求验证异常处理"""
         logger.warning(f"请求验证失败: {exc.errors()}")
         return JSONResponse(
@@ -237,7 +265,11 @@ def create_app():
         """APIException 全局处理器"""
         error_code_obj = exc.error_code
         error_code_value = getattr(error_code_obj, "code", str(error_code_obj))
-        error_message = exc.message if exc.message else getattr(error_code_obj, "message", str(error_code_obj))
+        error_message = (
+            exc.message
+            if exc.message
+            else getattr(error_code_obj, "message", str(error_code_obj))
+        )
 
         logger.error(f"APIException: {error_message}")
         return JSONResponse(
@@ -326,6 +358,14 @@ def create_app():
     app.include_router(quality.router, prefix="/api/quality", tags=["质量分析"])
 
     logger.info("FastAPI 路由已注册完成")
+
+    # 挂载 Swagger UI 静态文件（优先挂载）
+    SWAGGER_DIR = os.path.join(BASE_DIR, "static", "swagger-ui")
+    if os.path.exists(SWAGGER_DIR):
+        app.mount(
+            "/static/swagger-ui", StaticFiles(directory=SWAGGER_DIR), name="swagger_ui"
+        )
+        logger.info(f"Swagger UI 静态文件已挂载: {SWAGGER_DIR}")
 
     # 挂载静态文件服务（必须在路由之后挂载，作为 fallback）
     if os.path.exists(WEB_DIR):
