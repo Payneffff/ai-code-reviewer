@@ -32,8 +32,7 @@ def main():
     checks = [
         (["uv", "run", "ruff", "check", "src/", "routes/"], "Ruff linting"),
         (["uv", "run", "ruff", "format", "--check", "src/", "routes/"], "Ruff formatting"),
-        (["uv", "run", "python", "scripts/check_imports.py"], "Import validation"),
-        (["uv", "run", "python", "scripts/check_async.py"], "Async call validation"),
+        (["uv", "run", "pytest"], "Run tests"),
     ]
     
     all_passed = True

@@ -105,15 +105,48 @@ JWT_SECRET_KEY=your_secret_key
 
 ## 审查流程
 
+### 事件处理流程（最新架构 2026-02-28）
+
 ```
 GitLab Webhook
     ↓
 routes/webhook.py → gitlab/webhook_handler.py
     ↓
-├── MR → code_reviewer.py → LLM 审查 → 发布评论 + 钉钉推送
-├── Push → 记录日志 → 可选 LLM 审查
-└── 其他 → 忽略
+├── MR 事件
+│   ↓
+│   1. 创建 mr_review_log 记录（获取 review_log_id）
+│   2. review_code_with_log(review_log_id, project_id)
+│   3. classify_and_store() → insert_review_issues()
+│   4. 更新 mr_review_log（review_result, score）
+│   ↓
+│   ✅ 发布评论 + 钉钉推送 + 问题记录（带 review_log_id）
+│
+├── Push 事件
+│   ↓
+│   1. 创建 push_review_log 记录（获取 review_log_id）
+│   2. review_code_with_log(review_log_id, project_id)
+│   3. classify_and_store() → insert_review_issues()
+│   4. 更新 push_review_log（review_result, score）
+│   ↓
+│   ✅ 钉钉推送 + 问题记录（带 review_log_id）
+│
+└── 手动文件审查
+    ↓
+    1. 创建 file_review_log 记录（获取 log_id）
+    2. review_code_with_log(log_id, project_id)
+    3. classify_and_store() → insert_review_issues()
+    4. 更新 file_review_log（review_result, score）
+    ↓
+    ✅ 问题记录（带 log_id）
 ```
+
+### 问题记录生成
+
+所有审查方式（MR、Push、手动）都会：
+1. 创建审查日志记录（`mr_review_log`/`push_review_log`/`file_review_log`）
+2. 使用 `review_code_with_log()` 进行审查
+3. 调用 `classify_and_store()` 生成问题记录
+4. 问题记录关联 `review_log_id`，可追溯来源
 
 ## 功能系统
 
@@ -122,6 +155,45 @@ routes/webhook.py → gitlab/webhook_handler.py
 - **误报规则管理**：自动生成规则、未来审查自动过滤
 - **提示词工程优化**：项目上下文注入、策略注入、误报反馈总结
 - **质量分析系统**：质量评分、趋势预测、团队效能排行
+
+## 最近修复（2026-02-28）
+
+### 1. Record.get() 错误修复
+
+**问题**：`databases` 库返回的 Record 对象不支持 `.get()` 方法
+
+**修复**：
+```python
+# ❌ 错误
+if result and result.get("id"):
+
+# ✅ 正确
+if result and result["id"]:
+```
+
+**影响文件**：
+- [unified_impl.py:775,781,899,905](d:\gitlab\common\ai-code-reviewer\src\database\unified_impl.py)
+
+### 2. 问题列表数据完整支持
+
+**问题**：Push 事件和手动审查不生成问题记录
+
+**修复**：统一使用 `review_code_with_log()` 方法
+
+**影响**：
+- [worker.py:220-250](d:\gitlab\common\ai-code-reviewer\src\queue\worker.py) - Push 事件
+- [file_review.py:310-350](d:\gitlab\common\ai-code-reviewer\routes\file_review.py) - 文件审查
+- [file_review.py:500-565](d:\gitlab\common\ai-code-reviewer\routes\file_review.py) - 流式文件审查
+
+### 3. 新增 update 方法
+
+**新增**：
+- `update_push_review_log()` - 更新 Push 审查记录
+- `update_file_review_log()` - 更新文件审查记录
+
+**文件**：
+- [unified_impl.py:912,1512](d:\gitlab\common\ai-code-reviewer\src\database\unified_impl.py)
+- [review_service.py:128,184](d:\gitlab\common\ai-code-reviewer\src\service\review_service.py)
 
 ## 智能审查增强
 
