@@ -17,8 +17,13 @@ def _init_subprocess_db():
     mark_as_subprocess()
 
 
-async def _send_push_notification(data: PushReviewData):
-    """发送 Push 审查完成通知"""
+async def _send_push_notification(data: PushReviewData, review_log_id: int = None):
+    """发送 Push 审查完成通知
+
+    Args:
+        data: Push 审查数据
+        review_log_id: 审查日志 ID，如果提供则不再插入新记录
+    """
     im_msg = f"### 【代码审查】{data.project_name}: Push\n\n"
     im_msg += "#### 提交记录:\n"
 
@@ -46,7 +51,9 @@ async def _send_push_notification(data: PushReviewData):
         webhook_data=webhook_data,
     )
 
-    await ReviewService().insert_push_review_log(data)
+    # 只有在没有 review_log_id 时才插入新记录（兼容旧流程）
+    if not review_log_id:
+        await ReviewService().insert_push_review_log(data)
 
 
 async def _send_merge_request_notification(data: MergeRequestReviewData):
@@ -273,7 +280,7 @@ async def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: s
                 url=push_url,
             )
 
-        await _send_push_notification(push_data)
+        await _send_push_notification(push_data, review_log_id)
 
     except Exception as e:
         error_message = f"【代码审查】服务出现未知错误: {str(e)}\n{traceback.format_exc()}"
