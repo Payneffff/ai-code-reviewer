@@ -645,6 +645,7 @@ class CodeReviewer:
         project_id: int | None = None,
         review_type: str = "mr",
         project_name: str | None = None,
+        branch: str | None = None,
     ) -> list[dict[str, Any]]:
         """
         分类并存储审查结果（公共方法）
@@ -656,6 +657,7 @@ class CodeReviewer:
             project_id: 项目 ID（用于误报规则过滤）
             review_type: 审查类型 (mr/push/file)
             project_name: 项目名称
+            branch: 分支名
 
         Returns:
             过滤后的问题列表
@@ -706,6 +708,7 @@ class CodeReviewer:
                         review_log_id=review_log_id,
                         review_type=review_type,
                         project_name=project_name,
+                        branch=branch,
                         issue_type=issue_data.get("issue_type", "best_practice"),
                         severity=issue_data.get("severity", "info"),
                         rule_id=issue_data.get("rule_id"),
@@ -789,6 +792,7 @@ class CodeReviewer:
         project_id: int = None,
         file_path: str = "",
         review_type: str = "mr",
+        branch: str = None,
     ) -> str:
         """
         审查代码并关联到审查日志（新增方法）
@@ -802,6 +806,7 @@ class CodeReviewer:
             project_id: 项目 ID
             file_path: 文件路径
             review_type: 审查类型 (mr/push/file)
+            branch: 分支名
 
         Returns:
             审查结果
@@ -854,6 +859,7 @@ class CodeReviewer:
                     project_id=project_id,
                     review_type=review_type,
                     project_name=project_name,
+                    branch=branch,
                 )
                 if issues:
                     logger.info(f"✅ 分类并存储了 {len(issues)} 个问题")

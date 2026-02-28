@@ -232,6 +232,7 @@ async def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: s
                     project_id=project_id,
                     file_path=changes[0].get("new_path", "") if changes else "",
                     review_type="push",
+                    branch=handler.branch_name,
                 )
             else:
                 # 如果无法获取 review_log_id，使用原有流程
@@ -415,6 +416,7 @@ async def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitl
                 project_id=project_id,
                 file_path=changes[0].get("new_path", "") if changes else "",
                 review_type="mr",
+                branch=mr_data.source_branch,
             )
         else:
             # 如果无法获取 review_log_id，使用原有审查流程

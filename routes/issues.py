@@ -87,6 +87,7 @@ class IssueResponse(BaseModel):
     created_at: int
     # 扩展字段
     project_name: str | None = None
+    branch: str | None = None
     author: str | None = None
     review_type: str | None = None  # push/mr/file
 
@@ -195,6 +196,7 @@ async def get_issues(
                 created_at=_safe_int(row["created_at"]),
                 review_type=_safe_str(row.get("review_type")) or None,
                 project_name=_safe_str(row.get("project_name")) or None,
+                branch=_safe_str(row.get("branch")) or None,
             )
 
             # 关联查询审查记录信息（作者）
@@ -207,6 +209,9 @@ async def get_issues(
                 # 如果数据库中没有 project_name，则使用关联查询的结果（兼容旧数据）
                 if not issue_response.project_name:
                     issue_response.project_name = review_info.get("project_name")
+                # 如果数据库中没有 branch，则使用关联查询的结果（兼容旧数据）
+                if not issue_response.branch:
+                    issue_response.branch = review_info.get("branch")
 
             issues.append(issue_response)
 
@@ -287,9 +292,10 @@ async def get_issue(issue_id: int, current_user: dict[str, Any] = Depends(get_cu
             created_at=_safe_int(row["created_at"]),
             review_type=_safe_str(row.get("review_type")) or None,
             project_name=_safe_str(row.get("project_name")) or None,
+            branch=_safe_str(row.get("branch")) or None,
         )
 
-        # 关联查询审查记录信息（作者、项目名称兼容旧数据）
+        # 关联查询审查记录信息（作者、项目名称、分支兼容旧数据）
         review_info = await _get_review_info(row["review_log_id"])
         if review_info:
             response.author = review_info.get("author")
@@ -297,6 +303,8 @@ async def get_issue(issue_id: int, current_user: dict[str, Any] = Depends(get_cu
                 response.review_type = review_info.get("review_type")
             if not response.project_name:
                 response.project_name = review_info.get("project_name")
+            if not response.branch:
+                response.branch = review_info.get("branch")
 
         return AppResponseModel.success(response, "获取成功")
 

@@ -35,6 +35,13 @@
           :options="projectOptions"
           @update:value="fetchLogs"
         />
+        <n-input
+          v-model:value="filters.branch"
+          placeholder="分支"
+          clearable
+          style="width: 150px"
+          @update:value="fetchLogs"
+        />
         <n-button @click="resetFilters"> 重置 </n-button>
 
         <!-- 日期预设 -->
@@ -227,6 +234,7 @@ const filters = ref({
   status: null,
   author: null,
   project: null,
+  branch: null,
   dateRange: null
 })
 
@@ -333,10 +341,8 @@ const columns = computed(() => {
     { title: '作者', key: 'author', width: 100 }
   ]
 
-  if (filters.value.type !== 'file') {
-    const branchKey = filters.value.type === 'push' ? 'branch' : 'source_branch'
-    base.push({ title: '分支', key: branchKey, width: 120, ellipsis: true })
-  }
+  const branchKey = filters.value.type === 'mr' ? 'source_branch' : 'branch'
+  base.push({ title: '分支', key: branchKey, width: 120, ellipsis: true })
 
   base.push({
     title: '分数',
@@ -430,6 +436,7 @@ const fetchLogs = async () => {
           [filters.value.type === 'file' ? 'user_ids' : 'authors']: filters.value.author
         }),
         ...(filters.value.project && { project_names: filters.value.project }),
+        ...(filters.value.branch && { branch: filters.value.branch }),
         ...(filters.value.dateRange && {
           start_date: formatDate(filters.value.dateRange.start),
           end_date: formatDate(filters.value.dateRange.end)
@@ -453,6 +460,7 @@ const fetchLogs = async () => {
           [filters.value.type === 'file' ? 'user_ids' : 'authors']: filters.value.author
         }),
         ...(filters.value.project && { project_names: filters.value.project }),
+        ...(filters.value.branch && { branch: filters.value.branch }),
         ...(filters.value.dateRange && {
           start_date: formatDate(filters.value.dateRange.start),
           end_date: formatDate(filters.value.dateRange.end)
@@ -508,7 +516,7 @@ const handleTypeChange = () => {
 }
 
 const resetFilters = () => {
-  filters.value = { type: filters.value.type, status: null, author: null, project: null, dateRange: null }
+  filters.value = { type: filters.value.type, status: null, author: null, project: null, branch: null, dateRange: null }
   advancedFilters.value = {
     searchKeyword: '',
     issueType: null,

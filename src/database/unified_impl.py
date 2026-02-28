@@ -118,6 +118,7 @@ class IssueData(BaseModel):
     review_log_id: int
     review_type: str = "mr"
     project_name: str | None = ""
+    branch: str | None = ""
     issue_type: str
     severity: str
     rule_id: str | None = ""
@@ -248,6 +249,7 @@ class IssueEntity:
     title: str
     review_type: str = "mr"
     project_name: str | None = None
+    branch: str | None = None
     description: str | None = None
     rule_id: str | None = None
     file_path: str | None = None
@@ -264,6 +266,7 @@ class IssueEntity:
             "review_log_id": self.review_log_id,
             "review_type": self.review_type,
             "project_name": self.project_name,
+            "branch": self.branch,
             "issue_type": self.issue_type,
             "severity": self.severity,
             "rule_id": self.rule_id,
@@ -674,6 +677,7 @@ class UnifiedDatabase:
                 review_log_id INT NOT NULL COMMENT '审查日志ID',
                 review_type VARCHAR(20) DEFAULT 'mr' COMMENT '审查类型 (mr/push/file)',
                 project_name VARCHAR(255) COMMENT '项目名称',
+                branch VARCHAR(255) COMMENT '分支名',
                 issue_type VARCHAR(20) NOT NULL COMMENT '问题类型',
                 severity VARCHAR(10) NOT NULL COMMENT '严重程度',
                 rule_id VARCHAR(50) COMMENT '规则ID',
@@ -729,6 +733,22 @@ class UnifiedDatabase:
                 logger.info("✅ 已添加 project_name 字段到 review_issues 表")
             else:
                 logger.debug("project_name 字段已存在，跳过迁移")
+
+            # 检查并添加 branch 字段
+            check_query = """
+                SELECT COUNT(*) as count FROM information_schema.columns
+                WHERE table_name = 'review_issues' AND column_name = 'branch'
+            """
+            result = await self._fetch_one(check_query)
+            if result and result["count"] == 0:
+                alter_query = """
+                    ALTER TABLE review_issues
+                    ADD COLUMN branch VARCHAR(255) COMMENT '分支名' AFTER project_name
+                """
+                await self._execute(alter_query)
+                logger.info("✅ 已添加 branch 字段到 review_issues 表")
+            else:
+                logger.debug("branch 字段已存在，跳过迁移")
         except Exception as e:
             logger.warning(f"迁移 review_issues 表失败: {e}")
 
@@ -907,12 +927,17 @@ class UnifiedDatabase:
         status: str | None = None,
         updated_at_gte: int | None = None,
         updated_at_lte: int | None = None,
+        branch: str | None = None,
         limit: int = 50,
         offset: int = 0,
     ) -> tuple[pd.DataFrame, int]:
         """查询 MR 审查记录"""
         where_clause = "WHERE 1=1"
         values = {}
+
+        if branch:
+            where_clause += " AND source_branch = :branch"
+            values["branch"] = branch
 
         if authors:
             placeholders = ", ".join([f":author_{i}" for i in range(len(authors))])
@@ -1006,12 +1031,17 @@ class UnifiedDatabase:
         status: str | None = None,
         updated_at_gte: int | None = None,
         updated_at_lte: int | None = None,
+        branch: str | None = None,
         limit: int = 50,
         offset: int = 0,
     ) -> tuple[pd.DataFrame, int]:
         """查询 Push 审查记录"""
         where_clause = "WHERE 1=1"
         values = {}
+
+        if branch:
+            where_clause += " AND branch = :branch"
+            values["branch"] = branch
 
         if authors:
             placeholders = ", ".join([f":author_{i}" for i in range(len(authors))])
@@ -1886,11 +1916,11 @@ class UnifiedDatabase:
 
         query = """
             INSERT INTO review_issues (
-                review_log_id, review_type, project_name, issue_type, severity, rule_id,
+                review_log_id, review_type, project_name, branch, issue_type, severity, rule_id,
                 title, description, file_path, line_number,
                 suggestion, confidence, is_false_positive,
                 created_at, updated_at
-            ) VALUES (:review_log_id, :review_type, :project_name, :issue_type, :severity, :rule_id,
+            ) VALUES (:review_log_id, :review_type, :project_name, :branch, :issue_type, :severity, :rule_id,
                       :title, :description, :file_path, :line_number,
                       :suggestion, :confidence, :is_false_positive,
                       :created_at, :updated_at)
@@ -1905,6 +1935,7 @@ class UnifiedDatabase:
                 "review_log_id": issue.review_log_id,
                 "review_type": issue.review_type,
                 "project_name": issue.project_name,
+                "branch": issue.branch,
                 "issue_type": issue.issue_type,
                 "severity": issue.severity,
                 "rule_id": issue.rule_id,

@@ -31,11 +31,15 @@
       </h4>
 
       <!-- 关联信息 -->
-      <div v-if="issue.project_name || issue.author" class="issue-context">
+      <div v-if="issue.project_name || issue.branch || issue.author" class="issue-context">
         <n-space :size="12" align="center">
           <div v-if="issue.project_name" class="context-item">
             <n-icon :component="FolderOutline" :size="14" />
             <span>{{ issue.project_name }}</span>
+          </div>
+          <div v-if="issue.branch" class="context-item">
+            <n-icon :component="GitBranchOutline" :size="14" />
+            <span>{{ issue.branch }}</span>
           </div>
           <div v-if="issue.author" class="context-item">
             <n-icon :component="PersonOutline" :size="14" />
@@ -133,7 +137,8 @@ import {
   FolderOutline,
   PersonOutline,
   TimeOutline,
-  EyeOutline
+  EyeOutline,
+  GitBranchOutline
 } from '@vicons/ionicons5'
 import { issuesApi } from '@/api/issues'
 import dayjs from 'dayjs'

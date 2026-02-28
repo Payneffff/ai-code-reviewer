@@ -42,6 +42,15 @@
           />
         </n-form-item>
 
+        <n-form-item label="分支">
+          <n-input
+            v-model:value="filters.branch"
+            placeholder="输入分支名"
+            clearable
+            style="width: 150px"
+          />
+        </n-form-item>
+
         <n-form-item label="作者">
           <n-input
             v-model:value="filters.author"
@@ -183,6 +192,7 @@ const filters = reactive({
   severity: null,
   is_false_positive: null,
   project_name: null,
+  branch: null,
   author: null,
   page: 1,
   page_size: 20
@@ -199,6 +209,7 @@ const loadData = async () => {
       severity: filters.severity || undefined,
       is_false_positive: filters.is_false_positive !== null ? filters.is_false_positive : undefined,
       project_name: filters.project_name || undefined,
+      branch: filters.branch || undefined,
       author: filters.author || undefined,
       page: filters.page,
       page_size: filters.page_size
@@ -229,6 +240,7 @@ const handleReset = () => {
   filters.severity = null
   filters.is_false_positive = null
   filters.project_name = null
+  filters.branch = null
   filters.author = null
   filters.page = 1
   loadData()

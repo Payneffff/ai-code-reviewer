@@ -72,6 +72,7 @@ async def get_review_logs(
     status: str | None = Query(default=None, description="状态 (pending/processed)"),
     updated_at_gte: int | None = Query(default=None, description="更新时间起始（时间戳）"),
     updated_at_lte: int | None = Query(default=None, description="更新时间结束（时间戳）"),
+    branch: str | None = Query(default=None, description="分支名"),
     current_user: dict[str, Any] = Depends(get_current_user_async),
 ):
     """
@@ -132,6 +133,7 @@ async def get_review_logs(
                 status=status,
                 updated_at_gte=updated_at_gte,
                 updated_at_lte=updated_at_lte,
+                branch=branch,
                 limit=page_size,
                 offset=offset,
             )
@@ -142,6 +144,7 @@ async def get_review_logs(
                 status=status,
                 updated_at_gte=updated_at_gte,
                 updated_at_lte=updated_at_lte,
+                branch=branch,
                 limit=page_size,
                 offset=offset,
             )
@@ -150,6 +153,7 @@ async def get_review_logs(
                 user_id=user_ids[0] if user_ids else None,
                 status=status,
                 project_names=project_names,
+                branch=branch,
                 limit=page_size,
                 offset=offset,
             )
@@ -278,9 +282,7 @@ async def get_review_log_detail(
 
         # 清理 review_result 中的 JSON 结构化数据，只保留 Markdown 报告
         if detail.get("review_result"):
-            detail["review_result"] = DingTalkMarkdownCleaner.extract_markdown_for_dingtalk(
-                detail["review_result"]
-            )
+            detail["review_result"] = DingTalkMarkdownCleaner.extract_markdown_for_dingtalk(detail["review_result"])
 
         return AppResponseModel.success(detail, "查询成功")
 

@@ -112,19 +112,19 @@ class IssueService:
         """
         try:
             # 先尝试从 push_review_log 查询
-            query = "SELECT project_name, author, 'push' as review_type FROM push_review_log WHERE id = :log_id"
+            query = "SELECT project_name, author, branch, 'push' as review_type FROM push_review_log WHERE id = :log_id"
             result = await self.db.database.fetch_one(query, {"log_id": review_log_id})
             if result:
                 return dict(result)
 
             # 再尝试从 mr_review_log 查询
-            query = "SELECT project_name, author, 'mr' as review_type FROM mr_review_log WHERE id = :log_id"
+            query = "SELECT project_name, author, source_branch as branch, 'mr' as review_type FROM mr_review_log WHERE id = :log_id"
             result = await self.db.database.fetch_one(query, {"log_id": review_log_id})
             if result:
                 return dict(result)
 
             # 最后尝试从 file_review_log 查询
-            query = "SELECT project_id, user_id as author, 'file' as review_type FROM file_review_log WHERE id = :log_id"
+            query = "SELECT project_id, user_id as author, branch, 'file' as review_type FROM file_review_log WHERE id = :log_id"
             result = await self.db.database.fetch_one(query, {"log_id": review_log_id})
             if result:
                 # 获取项目名称
@@ -134,6 +134,7 @@ class IssueService:
                     return {
                         "project_name": project.name if project else None,
                         "author": result.get("author"),
+                        "branch": result.get("branch"),
                         "review_type": "file",
                     }
 

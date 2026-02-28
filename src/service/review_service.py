@@ -39,6 +39,7 @@ class ReviewService:
         status=None,
         updated_at_gte=None,
         updated_at_lte=None,
+        branch=None,
         limit=50,
         offset=0,
     ) -> tuple[pd.DataFrame, int]:
@@ -49,6 +50,7 @@ class ReviewService:
             status=status,
             updated_at_gte=updated_at_gte,
             updated_at_lte=updated_at_lte,
+            branch=branch,
             limit=limit,
             offset=offset,
         )
@@ -68,6 +70,7 @@ class ReviewService:
         status=None,
         updated_at_gte=None,
         updated_at_lte=None,
+        branch=None,
         limit=50,
         offset=0,
     ) -> tuple[pd.DataFrame, int]:
@@ -78,6 +81,7 @@ class ReviewService:
             status=status,
             updated_at_gte=updated_at_gte,
             updated_at_lte=updated_at_lte,
+            branch=branch,
             limit=limit,
             offset=offset,
         )
