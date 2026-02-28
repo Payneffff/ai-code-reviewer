@@ -772,13 +772,13 @@ class UnifiedDatabase:
 
         # 获取最后插入的 ID
         result = await self._fetch_one("SELECT LAST_INSERT_ID() as id")
-        if result and result.get("id"):
+        if result and result["id"]:
             logger.info(f"✅ 插入 MR 审查记录，ID: {result['id']}")
             return int(result["id"])
 
         # 备选方案：查询最大的 ID
         result = await self._fetch_one("SELECT MAX(id) as id FROM mr_review_log")
-        if result and result.get("id"):
+        if result and result["id"]:
             logger.info(f"✅ 插入 MR 审查记录（备选方案），ID: {result['id']}")
             return int(result["id"])
 
@@ -896,13 +896,13 @@ class UnifiedDatabase:
 
         # 获取最后插入的 ID
         result = await self._fetch_one("SELECT LAST_INSERT_ID() as id")
-        if result and result.get("id"):
+        if result and result["id"]:
             logger.info(f"✅ 插入 Push 审查记录，ID: {result['id']}")
             return int(result["id"])
 
         # 备选方案：查询最大的 ID
         result = await self._fetch_one("SELECT MAX(id) as id FROM push_review_log")
-        if result and result.get("id"):
+        if result and result["id"]:
             logger.info(f"✅ 插入 Push 审查记录（备选方案），ID: {result['id']}")
             return int(result["id"])
 
