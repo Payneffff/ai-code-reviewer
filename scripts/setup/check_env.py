@@ -37,8 +37,9 @@ class EnvChecker:
             "DASHBOARD_USER": "Dashboard 用户名",
             "DASHBOARD_PASSWORD": "Dashboard 密码",
             "GITLAB_WEBHOOK_SECRET": "GitLab Webhook 密钥",
-            "OLLAMA_API_BASE_URL": "Ollama API 地址",
-            "OLLAMA_API_MODEL": "Ollama 模型名称",
+            "LLM_BASE_URL": "LLM API 地址",
+            "LLM_MODEL": "LLM 模型名称",
+            "LLM_API_KEY": "LLM API 密钥（OpenAI 需要）",
             "MYSQL_HOST": "MySQL 主机地址",
             "MYSQL_PORT": "MySQL 端口",
             "MYSQL_USERNAME": "MySQL 用户名",
@@ -47,7 +48,9 @@ class EnvChecker:
         }
 
         self.llm_requirements = {
-            "ollama": ["OLLAMA_API_BASE_URL", "OLLAMA_API_MODEL"],
+            "ollama": ["LLM_BASE_URL", "LLM_MODEL"],
+            "vllm": ["LLM_BASE_URL", "LLM_MODEL"],
+            "openai": ["LLM_BASE_URL", "LLM_MODEL", "LLM_API_KEY"],
         }
 
     def check_env_file(self) -> bool:
@@ -221,7 +224,8 @@ class EnvChecker:
             "   cp config/.env.dist config/.env",
             "",
             "2. 编辑 config/.env 配置必要的环境变量:",
-            "   - LLM_PROVIDER=ollama 和对应的 Ollama 配置",
+            "   - LLM_BASE_URL (Ollama: http://host:11434/v1, vLLM: http://host:8000/v1)",
+            "   - LLM_MODEL (如: qwen3-coder:latest)",
             "   - GITLAB_URL 和 GITLAB_ACCESS_TOKEN",
             "   - DATABASE_TYPE=mysql 和 MySQL 配置",
             "",

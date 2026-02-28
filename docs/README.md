@@ -180,6 +180,6 @@
 | 构建工具 | Vite | 7.x |
 | UI 组件 | Naive UI | 最新 |
 | 数据库 | MySQL | 5.7+ |
-| LLM | Ollama | 最新 |
+| LLM | Ollama/vLLM/OpenAI | 兼容 OpenAI API |
 | 消息推送 | 钉钉 | - |
 | Git 平台 | GitLab | - |

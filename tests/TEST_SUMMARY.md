@@ -10,9 +10,7 @@
 |------|---------|------|
 | `test_database.py` | 数据库层（UnifiedDatabase） | ✅ |
 | `test_service.py` | 服务层（ReviewService, ProjectService 等） | ✅ |
-| `test_llm_factory.py` | LLM 客户端工厂 | ✅ |
-| `test_security.py` | 安全工具 | ✅ |
-| `test_utils_security.py` | 安全工具详细测试 | ✅ |
+| `test_utils_security.py` | 安全工具测试 | ✅ |
 | `test_utils_exceptions.py` | 异常类 | ✅ |
 | `test_utils_token.py` | Token 工具 | ✅ |
 | `test_format.py` | 格式化工具 | ✅ |

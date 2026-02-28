@@ -13,10 +13,12 @@ REQUIRED_ENV_VARS = [
     "LLM_PROVIDER",
 ]
 
-LLM_PROVIDERS = {"ollama"}
+LLM_PROVIDERS = {"ollama", "vllm", "openai"}
 
 LLM_REQUIRED_KEYS = {
-    "ollama": ["OLLAMA_API_MODEL"],
+    "ollama": ["LLM_MODEL"],
+    "vllm": ["LLM_MODEL"],
+    "openai": ["LLM_MODEL", "LLM_API_KEY"],
 }
 
 

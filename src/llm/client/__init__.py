@@ -1,8 +1,3 @@
-from src.llm.client.ollama import OllamaClient
+from src.llm.client.openai_compatible import OpenAICompatibleClient, get_llm_client
 
-__all__ = ["OllamaClient"]
-
-
-def get_llm_client() -> OllamaClient:
-    """获取 LLM 客户端实例"""
-    return OllamaClient()
+__all__ = ["OpenAICompatibleClient", "get_llm_client"]

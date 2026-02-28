@@ -1,11 +1,15 @@
 """
 基于 LangChain 的工具调用服务
 Tool Call Service - Unified tool calling using LangChain framework
+
+支持：Ollama、vLLM、OpenAI 等 OpenAI 兼容接口
 """
+
+import os
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_core.tools import BaseTool, tool
-from langchain_ollama import ChatOllama
+from langchain_openai import ChatOpenAI
 
 from src.database.factory import DatabaseFactory
 from src.service.git_service import GitLabPlatform
@@ -20,28 +24,31 @@ class ToolCallService:
     1. 统一工具调用格式
     2. 自动处理工具调用循环
     3. 提供流式对话接口
+
+    支持：Ollama、vLLM、OpenAI 等 OpenAI 兼容服务
     """
 
-    def __init__(self, model: str = None, base_url: str = None):
+    def __init__(self, model: str = None, base_url: str = None, api_key: str = None):
         """
         初始化工具调用服务
 
         Args:
-            model: Ollama 模型名称
-            base_url: Ollama API 地址
+            model: 模型名称
+            base_url: API 地址（Ollama: http://host:11434/v1, vLLM: http://host:8000/v1）
+            api_key: API 密钥（Ollama/vLLM 不需要，OpenAI 需要）
         """
-        import os
+        self.model = model or os.getenv("LLM_MODEL", "qwen3-coder:latest")
+        self.base_url = base_url or os.getenv("LLM_BASE_URL", "http://localhost:11434/v1")
+        self.api_key = api_key or os.getenv("LLM_API_KEY", "not-needed")
 
-        self.model = model or os.getenv("OLLAMA_API_MODEL", "qwen3-coder:latest")
-        self.base_url = base_url or os.getenv("OLLAMA_API_BASE_URL", "http://localhost:11434/v1")
-
-        # 创建 LangChain LLM 实例
-        self.llm = ChatOllama(
+        # 统一使用 OpenAI 兼容接口
+        # Ollama (0.1.24+) 和 vLLM 都支持 OpenAI API 格式
+        self.llm = ChatOpenAI(
             model=self.model,
-            base_url=self.base_url.replace("/v1", ""),  # LangChain 不需要 /v1 后缀
+            base_url=self.base_url,
+            api_key=self.api_key,
             temperature=0.7,
-            num_ctx=32768,  # 上下文窗口为 32K tokens
-            model_kwargs={"think": False},  # 关闭思考模式
+            max_tokens=32768,
         )
 
         # 工具注册表

@@ -82,8 +82,9 @@ config/                # 配置文件（.env, prompt_templates.yml）
 ```bash
 # LLM
 LLM_PROVIDER=ollama
-OLLAMA_API_BASE_URL=http://127.0.0.1:11434/v1
-OLLAMA_API_MODEL=qwen3-coder:latest
+LLM_BASE_URL=http://127.0.0.1:11434/v1
+LLM_MODEL=qwen3-coder:latest
+LLM_API_KEY=not-needed
 
 # GitLab
 GITLAB_ACCESS_TOKEN=your_token

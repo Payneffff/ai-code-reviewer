@@ -9,7 +9,6 @@ scripts/
 ├── setup/              # 初始化和设置脚本
 ├── maintenance/        # 维护和升级脚本
 ├── debug/              # 调试和诊断工具
-├── restore/            # 数据恢复工具
 └── README.md           # 本文档
 ```
 
@@ -112,26 +111,6 @@ uv run python scripts/debug/check_issues.py
 - `mr_review_log` 表记录数
 - `push_review_log` 表记录数
 - 最近的审查记录
-
----
-
-## ⚠️ 危险工具 (restore/)
-
-### restore_review_issues.py
-**用途**：从备份恢复问题记录
-
-**使用场景**：
-- 误删除数据后恢复
-- 数据迁移时使用
-
-**命令**：
-```bash
-uv run python scripts/restore/restore_review_issues.py <backup_file>
-```
-
-**⚠️ 警告**：
-- 仅用于紧急恢复
-- 使用前请备份数据库
 
 ---
 

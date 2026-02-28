@@ -218,8 +218,9 @@ Error: Connection error to Ollama
    ```bash
    # .env 文件
    LLM_PROVIDER=ollama
-   OLLAMA_API_BASE_URL=http://localhost:11434/v1
-   OLLAMA_API_MODEL=qwen3-coder:latest
+   LLM_BASE_URL=http://localhost:11434/v1
+   LLM_MODEL=qwen3-coder:latest
+   LLM_API_KEY=not-needed
    ```
 
 3. **检查模型是否已下载**：

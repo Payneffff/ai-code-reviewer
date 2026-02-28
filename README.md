@@ -136,10 +136,11 @@ cp config/.env.dist config/.env
 
 ```bash
 # ========== 必填项 ==========
-# AI 模型配置
+# AI 模型配置（支持 Ollama、vLLM、OpenAI 等 OpenAI 兼容服务）
 LLM_PROVIDER=ollama
-OLLAMA_API_BASE_URL=http://127.0.0.1:11434/v1
-OLLAMA_API_MODEL=qwen3-coder:latest
+LLM_BASE_URL=http://127.0.0.1:11434/v1
+LLM_MODEL=qwen3-coder:latest
+LLM_API_KEY=not-needed  # Ollama/vLLM 不需要，OpenAI 需要
 
 # GitLab 配置（获取 Token：GitLab → Settings → Access Tokens）
 GITLAB_ACCESS_TOKEN=your_gitlab_token_here
@@ -155,6 +156,11 @@ MYSQL_DATABASE=ai_code_review
 # JWT 密钥（首次启动会自动生成，或手动设置）
 JWT_SECRET_KEY=your_random_secret_key_here
 ```
+
+**支持的后端服务**：
+- **Ollama**: `LLM_BASE_URL=http://host:11434/v1`
+- **vLLM**: `LLM_BASE_URL=http://host:8000/v1`
+- **OpenAI**: `LLM_BASE_URL=https://api.openai.com/v1`, `LLM_API_KEY=sk-...`
 
 #### 第五步：启动服务
 
@@ -397,9 +403,15 @@ docker-compose up -d
 **A**: 修改 `config/.env`：
 
 ```bash
-OLLAMA_API_MODEL=llama3.1:latest
+LLM_MODEL=llama3.1:latest
 # 然后重启服务
 docker-compose restart
+```
+
+**切换到 vLLM**：
+```bash
+LLM_BASE_URL=http://host:8000/v1
+LLM_MODEL=qwen3-coder:latest
 ```
 
 ---
