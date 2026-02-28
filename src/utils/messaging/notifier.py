@@ -20,7 +20,10 @@ def send_notification(
     # 清理 Markdown 内容以适配钉钉
     cleaned_content = content
     if msg_type == "markdown":
-        cleaned_content = DingTalkMarkdownCleaner.clean(content)
+        # 首先提取 Markdown 部分（移除 JSON 结构化数据）
+        cleaned_content = DingTalkMarkdownCleaner.extract_markdown_for_dingtalk(content)
+        # 然后清理格式以适配钉钉
+        cleaned_content = DingTalkMarkdownCleaner.clean(cleaned_content)
 
     dingtalk_notifier = DingTalkNotifier()
     dingtalk_notifier.send_message(

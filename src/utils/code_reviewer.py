@@ -876,11 +876,30 @@ class CodeReviewer:
 
     @staticmethod
     def parse_review_score(review_text: str) -> int:
-        """解析 AI 返回的 Review 结果，返回评分"""
+        """解析 AI 返回的 Review 结果，返回评分
+
+        优先从JSON结构化数据中提取，其次从Markdown文本中提取
+        """
         if not review_text:
             return 0
 
-        # 尝试多种评分格式
+        # 方法1: 优先从JSON结构化数据中提取（最可靠）
+        try:
+            json_matches = re.findall(r"```json\s*(.*?)\s*```", review_text, re.DOTALL)
+            for json_str in json_matches:
+                try:
+                    data = json.loads(json_str)
+                    if isinstance(data, dict) and "score" in data:
+                        score = data["score"]
+                        if isinstance(score, (int, float)) and 0 <= score <= 100:
+                            logger.debug(f"从JSON结构化数据中提取到评分: {score}")
+                            return int(score)
+                except json.JSONDecodeError:
+                    continue
+        except Exception as e:
+            logger.debug(f"从JSON提取评分失败: {e}")
+
+        # 方法2: 从Markdown文本中提取（兼容旧格式）
         patterns = [
             r"\*\*评分\*\*[：:]\s*(\d+)/100",  # **评分**: 85/100
             r"评分[：:]\s*(\d+)/100",  # 评分: 85/100
@@ -896,7 +915,9 @@ class CodeReviewer:
             match = re.search(pattern, review_text)
             if match:
                 try:
-                    return int(match.group(1))
+                    score = int(match.group(1))
+                    logger.debug(f"从Markdown文本中提取到评分: {score}")
+                    return score
                 except (ValueError, IndexError):
                     continue
 
@@ -904,8 +925,11 @@ class CodeReviewer:
         match = re.search(r"(\d{2,3})\s*[/／]\s*100", review_text)
         if match:
             try:
-                return int(match.group(1))
+                score = int(match.group(1))
+                logger.debug(f"从通用模式中提取到评分: {score}")
+                return score
             except (ValueError, IndexError):
                 pass
 
+        logger.warning("未能从审查结果中提取到评分")
         return 0

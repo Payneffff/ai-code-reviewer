@@ -202,7 +202,7 @@ import {
 import { reviewApi } from '@/api/review'
 import MarkdownRenderer from '@/components/common/MarkdownRenderer.vue'
 import { formatTimestamp } from '@/utils/format'
-import { getScoreType } from '@/utils/common'
+import { getScoreType, extractMarkdownFromReview } from '@/utils/common'
 
 const route = useRoute()
 const router = useRouter()
@@ -286,6 +286,9 @@ const exportDetail = () => {
   if (!detail.value) return
 
   const detailData = detail.value
+  // 清理 review_result 中的 JSON 结构化数据
+  const cleanedReviewResult = extractMarkdownFromReview(detailData.review_result)
+
   const content = `# 审查详情
 
 ## 基本信息
@@ -317,7 +320,7 @@ ${formatCommitMessages(detailData.commit_messages)}
 
 ## 审查结果
 
-${detailData.review_result || '无'}
+${cleanedReviewResult || '无'}
 `
 
   const blob = new Blob([content], { type: 'text/markdown' })

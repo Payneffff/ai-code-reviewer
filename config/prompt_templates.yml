@@ -45,7 +45,9 @@ code_review_prompt:
 
     ### 输出格式
 
-    首先输出审查汇总（如果发现至少1个问题）:
+    你需要输出两部分内容：
+
+    **第一部分 - 审查报告（Markdown格式，供人类阅读）:**
     ```markdown
     ##  审查汇总
 
@@ -87,6 +89,34 @@ code_review_prompt:
     - **影响**: 这会影响哪些功能/模块，不修复的风险
     - **原因**: 为什么这样改进
     ```
+
+    **第二部分 - 结构化数据（JSON格式，供系统处理）:**
+    在报告的最后，必须输出以下JSON格式的结构化数据：
+    ```json
+    {
+      "score": 85,
+      "summary": {
+        "critical": 0,
+        "high": 1,
+        "medium": 2,
+        "low": 3,
+        "info": 1
+      },
+      "issues": [
+        {
+          "type": "bug|security|performance|code_smell|best_practice",
+          "severity": "critical|high|medium|low|info",
+          "title": "问题标题",
+          "description": "问题详细描述",
+          "file_path": "path/to/file.ext",
+          "line_number": 42,
+          "suggestion": "修复建议"
+        }
+      ]
+    }
+    ```
+
+    **重要**: JSON数据必须紧跟在Markdown报告之后，用 ```json 和 ``` 包裹。
 
   user_prompt: |-
     请详细审查以下代码变更，并按照指定的优先级分类标准和输出格式进行反馈。

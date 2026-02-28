@@ -120,6 +120,36 @@ export function deepClone(obj) {
   return clonedObj
 }
 
+/**
+ * 从审查结果中提取 Markdown 内容（移除 JSON 结构化数据）
+ *
+ * 审查结果可能包含两部分：
+ * 1. Markdown 报告（供人类阅读）
+ * 2. JSON 结构化数据（供系统处理）
+ *
+ * 此方法提取并返回 Markdown 部分，移除 JSON 部分
+ *
+ * @param {string} reviewResult - 完整的审查结果
+ * @returns {string} 清理后的 Markdown 内容
+ */
+export function extractMarkdownFromReview(reviewResult) {
+  if (!reviewResult) return ''
+
+  // 匹配 ```json ... ``` 代码块（包含 JSON 结构化数据）
+  const jsonPattern = /```json\s*\{[\s\S]*?\}\s*```/g
+
+  // 移除 JSON 代码块
+  let cleaned = reviewResult.replace(jsonPattern, '')
+
+  // 清理多余的空行（连续3个及以上换行符替换为2个）
+  cleaned = cleaned.replace(/\n{3,}/g, '\n\n')
+
+  // 清理首尾空白
+  cleaned = cleaned.trim()
+
+  return cleaned
+}
+
 export default {
   formatScore,
   getScoreType,
@@ -127,5 +157,6 @@ export default {
   getIssueTypeTagType,
   calculatePercentage,
   truncateText,
-  deepClone
+  deepClone,
+  extractMarkdownFromReview
 }

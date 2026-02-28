@@ -131,13 +131,21 @@ class ReviewService:
             offset=offset,
         )
 
-    def insert_push_review_log(self, data: PushReviewData | dict):
-        """插入推送审核日志"""
+    def insert_push_review_log(self, data: PushReviewData | dict) -> int:
+        """插入推送审核日志，返回新插入记录的 ID"""
 
-        async def _insert(db):
-            await db.insert_push_review_log(data)
+        async def _insert(db) -> int:
+            return await db.insert_push_review_log(data)
 
-        self._run_in_subprocess(_insert)
+        return self._run_in_subprocess(_insert)
+
+    def update_push_review_log(self, log_id: int, updates: dict) -> bool:
+        """更新 Push 审查记录"""
+
+        async def _update(db):
+            return await db.update_push_review_log(log_id, updates)
+
+        return self._run_in_subprocess(_update)
 
     async def get_push_review_logs(
         self,

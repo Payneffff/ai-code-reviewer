@@ -456,16 +456,31 @@ class UnifiedDatabase:
         await self._create_review_strategies_table()
         logger.info("Database tables initialized for MySQL")
 
+    async def _ensure_connection(self) -> None:
+        """确保数据库连接是活跃的"""
+        # 检查连接池是否存在且运行中
+        if not hasattr(self.database, '_pool') or self.database._pool is None:
+            logger.warning("数据库连接池未初始化，尝试重新连接...")
+            try:
+                await self.connect()
+                logger.info("✅ 数据库重新连接成功")
+            except Exception as e:
+                logger.error(f"数据库重新连接失败: {e}")
+                raise
+
     async def _execute(self, query: str, values: dict | None = None) -> Any:
         """执行 SQL 查询"""
+        await self._ensure_connection()
         return await self.database.execute(query=query, values=values or {})
 
     async def _fetch_all(self, query: str, values: dict | None = None) -> list:
         """获取所有结果"""
+        await self._ensure_connection()
         return await self.database.fetch_all(query=query, values=values or {})
 
     async def _fetch_one(self, query: str, values: dict | None = None) -> Any:
         """获取单个结果"""
+        await self._ensure_connection()
         return await self.database.fetch_one(query=query, values=values or {})
 
     def _safe_pagination(self, limit: int, offset: int) -> tuple[int, int]:
@@ -835,6 +850,31 @@ class UnifiedDatabase:
         """
         await self._execute(query, values)
         logger.info(f"✅ 更新 MR 审查记录，ID: {log_id}")
+        return True
+
+    async def update_push_review_log(self, log_id: int, updates: dict) -> bool:
+        """更新 Push 审查记录"""
+        if not updates:
+            return False
+
+        set_clauses = []
+        values = {"log_id": log_id}
+
+        for key, value in updates.items():
+            if key in ["review_result", "score"]:
+                set_clauses.append(f"{key} = :{key}")
+                values[key] = value
+
+        if not set_clauses:
+            return False
+
+        query = f"""
+            UPDATE push_review_log
+            SET {", ".join(set_clauses)}
+            WHERE id = :log_id
+        """
+        await self._execute(query, values)
+        logger.info(f"✅ 更新 Push 审查记录，ID: {log_id}")
         return True
 
     async def get_mr_review_logs(
@@ -1805,7 +1845,13 @@ class UnifiedDatabase:
         return [row["id"] if "id" in row else row["project_id"] for row in rows]
 
     async def insert_review_issues(self, issues: list[IssueData | dict]) -> None:
-        """批量插入审查问题"""
+        """批量插入审查问题
+
+        使用 executemany 进行批量插入，提高性能
+        """
+        if not issues:
+            return
+
         query = """
             INSERT INTO review_issues (
                 review_log_id, review_type, issue_type, severity, rule_id,
@@ -1817,6 +1863,9 @@ class UnifiedDatabase:
                       :suggestion, :confidence, :is_false_positive,
                       :created_at, :updated_at)
         """
+
+        # 将所有问题转换为参数列表
+        values_list = []
         for issue in issues:
             if isinstance(issue, dict):
                 issue = IssueData(**issue)
@@ -1836,7 +1885,19 @@ class UnifiedDatabase:
                 "created_at": issue.created_at,
                 "updated_at": issue.updated_at,
             }
-            await self._execute(query, values)
+            values_list.append(values)
+
+        # 使用批量插入提高性能
+        try:
+            async with self.database.connection() as connection:
+                await connection.execute_many(query, values_list)
+            logger.debug(f"批量插入 {len(values_list)} 条问题记录成功")
+        except Exception as e:
+            logger.error(f"批量插入问题记录失败: {e}")
+            # 如果批量插入失败，回退到逐条插入
+            logger.warning("回退到逐条插入模式")
+            for values in values_list:
+                await self._execute(query, values)
 
     async def get_review_issues(
         self,

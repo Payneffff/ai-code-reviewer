@@ -223,7 +223,7 @@ def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gi
             logger.info(f"✅ 创建 Push 审查日志，ID: {review_log_id}")
 
             # 第二步：进行审查（传入 review_log_id 和 project_id）
-            if review_log_id > 0:
+            if review_log_id and review_log_id > 0:
                 review_result = CodeReviewer().review_code_with_log(
                     changes_text=changes,
                     commits_text=commits_text,
@@ -243,7 +243,7 @@ def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gi
             score = CodeReviewer.parse_review_score(review_text=review_result)
 
             # 第三步：更新审查日志的结果和评分
-            if review_log_id > 0:
+            if review_log_id and review_log_id > 0:
                 ReviewService().update_push_review_log(review_log_id, {"review_result": review_result, "score": score})
                 logger.info(f"✅ 更新 Push 审查日志，ID: {review_log_id}")
 
@@ -399,7 +399,7 @@ def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitlab_url
         logger.info(f"✅ 创建审查日志，ID: {review_log_id}")
 
         # 第二步：进行审查（传入 review_log_id 和 project_id）
-        if review_log_id > 0:
+        if review_log_id and review_log_id > 0:
             # 更新 mr_data，添加 ID
             mr_data_dict = mr_data.model_dump()
             mr_data_dict["id"] = review_log_id
@@ -424,7 +424,7 @@ def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitlab_url
         score = CodeReviewer.parse_review_score(review_text=review_result)
 
         # 第三步：更新审查日志的结果和评分
-        if review_log_id > 0:
+        if review_log_id and review_log_id > 0:
             ReviewService().update_mr_review_log(review_log_id, {"review_result": review_result, "score": score})
             logger.info(f"✅ 更新审查日志，ID: {review_log_id}")
 

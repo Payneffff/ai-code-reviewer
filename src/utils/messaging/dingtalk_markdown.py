@@ -208,6 +208,43 @@ class DingTalkMarkdownCleaner:
         return "\n".join(formatted)
 
     @classmethod
+    def extract_markdown_for_dingtalk(cls, review_result: str) -> str:
+        """
+        从审查结果中提取适合钉钉显示的 Markdown 内容
+
+        新的审查结果格式包含两部分：
+        1. Markdown 报告（供人类阅读）
+        2. JSON 结构化数据（供系统处理）
+
+        此方法提取并返回 Markdown 部分，移除 JSON 部分
+
+        Args:
+            review_result: 完整的审查结果（包含 Markdown + JSON）
+
+        Returns:
+            清理后的 Markdown 内容（不含 JSON）
+        """
+        if not review_result:
+            return ""
+
+        # 查找 JSON 代码块的位置
+        import re
+
+        # 匹配 ```json ... ``` 代码块
+        json_pattern = r"```json\s*\{[\s\S]*?\}\s*```"
+
+        # 移除 JSON 代码块
+        cleaned = re.sub(json_pattern, "", review_result)
+
+        # 清理可能的残余空行
+        cleaned = cls._clean_extra_blank_lines(cleaned)
+
+        # 清理首尾空白
+        cleaned = cleaned.strip()
+
+        return cleaned
+
+    @classmethod
     def _may_be_code_line(cls, line: str) -> bool:
         """判断一行是否可能是代码"""
         code_indicators = [

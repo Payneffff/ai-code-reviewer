@@ -36,6 +36,7 @@ from src.utils.exceptions import (
     ValidationError,
 )
 from src.utils.log import logger
+from src.utils.messaging.dingtalk_markdown import DingTalkMarkdownCleaner
 from src.utils.pandas_helper import clean_dataframe_for_json
 
 router = APIRouter()
@@ -274,6 +275,12 @@ async def get_review_log_detail(
                 detail["file_paths"] = json.loads(detail["file_paths"])
             except (json.JSONDecodeError, TypeError, KeyError):
                 detail["file_paths"] = []
+
+        # 清理 review_result 中的 JSON 结构化数据，只保留 Markdown 报告
+        if detail.get("review_result"):
+            detail["review_result"] = DingTalkMarkdownCleaner.extract_markdown_for_dingtalk(
+                detail["review_result"]
+            )
 
         return AppResponseModel.success(detail, "查询成功")
 

@@ -141,7 +141,7 @@ import { ArrowForward, Download } from '@vicons/ionicons5'
 import { reviewApi } from '@/api/review'
 import MarkdownRenderer from '@/components/common/MarkdownRenderer.vue'
 import { formatTimestamp } from '@/utils/format'
-import { getScoreType } from '@/utils/common'
+import { getScoreType, extractMarkdownFromReview } from '@/utils/common'
 
 const message = useMessage()
 
@@ -251,6 +251,9 @@ const exportDetail = () => {
   if (!props.detail) return
 
   const detail = props.detail
+  // 清理 review_result 中的 JSON 结构化数据
+  const cleanedReviewResult = extractMarkdownFromReview(detail.review_result)
+
   const content = `# 审查详情
 
 ## 基本信息
@@ -282,7 +285,7 @@ ${formatCommitMessages(detail.commit_messages)}
 
 ## 审查结果
 
-${detail.review_result || '无'}
+${cleanedReviewResult || '无'}
 `
 
   const blob = new Blob([content], { type: 'text/markdown' })

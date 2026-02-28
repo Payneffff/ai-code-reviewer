@@ -7,6 +7,7 @@ from urllib.parse import urljoin
 import requests
 
 from src.utils.log import logger
+from src.utils.messaging.dingtalk_markdown import DingTalkMarkdownCleaner
 
 
 def filter_changes(changes: list):
@@ -151,11 +152,14 @@ class MergeRequestHandler:
             return []
 
     def add_merge_request_notes(self, review_result):
+        # 清理 JSON 结构化数据，只保留 Markdown 报告
+        cleaned_result = DingTalkMarkdownCleaner.extract_markdown_for_dingtalk(review_result)
+
         url = urljoin(
             f"{self.gitlab_url}/", f"api/v4/projects/{self.project_id}/merge_requests/{self.merge_request_iid}/notes"
         )
         headers = {"Private-Token": self.gitlab_token, "Content-Type": "application/json"}
-        data = {"body": review_result}
+        data = {"body": cleaned_result}
         response = requests.post(url, headers=headers, json=data, verify=False)
         logger.debug(f"Add notes to gitlab {url}: {response.status_code}, {response.text}")
         if response.status_code == 201:
@@ -272,11 +276,14 @@ class PushHandler:
             )
             return
 
+        # 清理 JSON 结构化数据，只保留 Markdown 报告
+        cleaned_message = DingTalkMarkdownCleaner.extract_markdown_for_dingtalk(message)
+
         url = urljoin(
             f"{self.gitlab_url}/", f"api/v4/projects/{self.project_id}/repository/commits/{last_commit_id}/comments"
         )
         headers = {"Private-Token": self.gitlab_token, "Content-Type": "application/json"}
-        data = {"note": message}
+        data = {"note": cleaned_message}
         response = requests.post(url, headers=headers, json=data, verify=False)
         logger.debug(f"Add comment to commit {last_commit_id}: {response.status_code}, {response.text}")
         if response.status_code == 201:
