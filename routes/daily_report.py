@@ -14,7 +14,7 @@ from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 from fastapi import APIRouter
 
-from src.database import DatabaseFactory, ReportConfig, ReportEntity
+from src.database import ReportConfig, ReportEntity
 from src.service.report_service import ReportService
 from src.utils.api_response import AppResponseModel
 from src.utils.error_codes import UnknownError
@@ -99,7 +99,6 @@ async def generate_report(report_type: str) -> dict:
         # 初始化服务
         report_service = ReportService()
         generator = ReportGenerator()
-        db = DatabaseFactory.create_database()
 
         # 获取时间范围
         start_time, end_time = report_service.get_time_range(report_type)
@@ -142,7 +141,7 @@ async def generate_report(report_type: str) -> dict:
         )
 
         # 保存到数据库
-        report_id = await db.insert_report_record(report_entity)
+        report_id = await report_service.save_report(report_entity.to_dict())
 
         # 导出文件（如果启用）
         export_enabled = os.environ.get("REPORT_EXPORT_FILE_ENABLED", "1") == "1"

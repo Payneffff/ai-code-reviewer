@@ -11,7 +11,7 @@ from pydantic import BaseModel
 
 from dependencies import get_current_user_async
 from routes.constants import UNLIMITED
-from src.database.factory import DatabaseFactory
+from src.service.issue_service import IssueService
 from src.utils.api_response import AppResponseModel
 from src.utils.error_codes import NotFound, UnknownError
 from src.utils.error_handler import handle_exception
@@ -63,39 +63,10 @@ def _safe_float(value, default=None):
     return float(value) if value is not None else default
 
 
-async def _get_review_info(db, review_log_id: int) -> dict[str, Any]:
+async def _get_review_info(review_log_id: int) -> dict[str, Any] | None:
     """获取审查记录的关联信息"""
-    try:
-        # 先尝试从 push_review_log 查询
-        query = "SELECT project_name, author, 'push' as review_type FROM push_review_log WHERE id = :log_id"
-        result = await db.database.fetch_one(query, {"log_id": review_log_id})
-        if result:
-            return dict(result)
-
-        # 再尝试从 mr_review_log 查询
-        query = "SELECT project_name, author, 'mr' as review_type FROM mr_review_log WHERE id = :log_id"
-        result = await db.database.fetch_one(query, {"log_id": review_log_id})
-        if result:
-            return dict(result)
-
-        # 最后尝试从 file_review_log 查询
-        query = "SELECT project_id, user_id as author, 'file' as review_type FROM file_review_log WHERE id = :log_id"
-        result = await db.database.fetch_one(query, {"log_id": review_log_id})
-        if result:
-            # 获取项目名称
-            project_id = result.get("project_id")
-            if project_id:
-                project = await db.get_project(project_id)
-                return {
-                    "project_name": project.name if project else None,
-                    "author": result.get("author"),
-                    "review_type": "file",
-                }
-
-        return {}
-    except Exception as e:
-        logger.warning(f"获取审查记录 {review_log_id} 信息失败: {e}")
-        return {}
+    service = IssueService()
+    return await service.get_review_info(review_log_id)
 
 
 class IssueResponse(BaseModel):
@@ -178,14 +149,14 @@ async def get_issues(
         page_size: 每页数量
     """
     try:
-        db = DatabaseFactory.create_database()
+        service = IssueService()
 
         # 检查是否有客户端过滤条件（需要关联查询的字段）
         has_client_filters = project_name or author or created_at_gte or created_at_lte
 
         if has_client_filters:
             # 有客户端过滤条件：获取所有数据（不应用数据库分页）
-            df, db_total = await db.get_review_issues(
+            df, db_total = await service.get_issues(
                 review_log_id=review_log_id,
                 issue_type=issue_type,
                 severity=severity,
@@ -196,7 +167,7 @@ async def get_issues(
         else:
             # 没有客户端过滤条件：使用数据库分页
             offset = (page - 1) * page_size
-            df, db_total = await db.get_review_issues(
+            df, db_total = await service.get_issues(
                 review_log_id=review_log_id,
                 issue_type=issue_type,
                 severity=severity,
@@ -226,12 +197,13 @@ async def get_issues(
             )
 
             # 关联查询审查记录信息（项目名称、作者）
-            review_info = await _get_review_info(db, row["review_log_id"])
-            issue_response.project_name = review_info.get("project_name")
-            issue_response.author = review_info.get("author")
-            # 如果数据库中没有 review_type，则使用关联查询的结果
-            if not issue_response.review_type:
-                issue_response.review_type = review_info.get("review_type")
+            review_info = await _get_review_info(row["review_log_id"])
+            if review_info:
+                issue_response.project_name = review_info.get("project_name")
+                issue_response.author = review_info.get("author")
+                # 如果数据库中没有 review_type，则使用关联查询的结果
+                if not issue_response.review_type:
+                    issue_response.review_type = review_info.get("review_type")
 
             issues.append(issue_response)
 
@@ -285,8 +257,8 @@ async def get_issues(
 async def get_issue(issue_id: int, current_user: dict[str, Any] = Depends(get_current_user_async)):
     """获取单个问题详情"""
     try:
-        db = DatabaseFactory.create_database()
-        df, total = await db.get_review_issues(limit=1, offset=0)
+        service = IssueService()
+        df, total = await service.get_issues(limit=1, offset=0)
 
         # 过滤指定ID
         df_filtered = df[df["id"] == issue_id]
@@ -340,7 +312,7 @@ async def mark_false_positive(
     需要登录
     """
     try:
-        db = DatabaseFactory.create_database()
+        service = IssueService()
 
         await db.mark_false_positive(issue_id, request.is_false_positive)
 
@@ -373,10 +345,10 @@ async def get_issue_stats(current_user: dict[str, Any] = Depends(get_current_use
     返回各类问题数量、严重程度分布、误报率等
     """
     try:
-        db = DatabaseFactory.create_database()
+        service = IssueService()
 
         # 获取所有问题
-        df, total = await db.get_review_issues(limit=UNLIMITED, offset=0)
+        df, total = await service.get_issues(limit=UNLIMITED, offset=0)
 
         if total == 0:
             return AppResponseModel.success(
@@ -437,7 +409,7 @@ async def create_false_positive_rule(
     try:
         from src.database import FalsePositiveRuleEntity
 
-        db = DatabaseFactory.create_database()
+        service = IssueService()
 
         rule = FalsePositiveRuleEntity(
             project_id=request.project_id,
@@ -447,7 +419,7 @@ async def create_false_positive_rule(
             created_by=0,  # 配置文件用户 ID 为 0
         )
 
-        rule_id = await db.insert_false_positive_rule(rule)
+        rule_id = await service.mark_as_false_positive(rule)
 
         logger.info(f"用户 {current_user} 创建误报规则 {rule_id}: {request.rule_id}")
 
@@ -475,7 +447,7 @@ async def get_false_positive_rules(
 ) -> dict:
     """获取误报规则列表"""
     try:
-        db = DatabaseFactory.create_database()
+        service = IssueService()
 
         df = await db.get_false_positive_rules(project_id=project_id, rule_id=rule_id)
 

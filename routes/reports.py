@@ -15,7 +15,8 @@ from pydantic import BaseModel
 
 from routes.constants import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, MIN_PAGE_SIZE
 from routes.daily_report import generate_report
-from src.database import DatabaseFactory, ReportConfig
+from src.database import ReportConfig
+from src.service.report_service import ReportService
 from src.utils.api_response import AppResponseModel
 from src.utils.error_codes import InvalidRequest, NotFound, UnknownError
 from src.utils.error_handler import handle_exception
@@ -68,7 +69,7 @@ async def get_reports(
     支持按报告类型、时间范围筛选和分页
     """
     try:
-        db = DatabaseFactory.get_instance()
+        service = ReportService()
 
         # 解析时间范围
         start_time_gte = None
@@ -93,7 +94,7 @@ async def get_reports(
         offset = (page - 1) * page_size
 
         # 查询报告列表
-        df, total = await db.get_report_records(
+        df, total = await service.list_reports(
             report_type=report_type,
             start_time_gte=start_time_gte,
             start_time_lte=start_time_lte,
@@ -155,9 +156,9 @@ async def get_latest_report(report_type: str):
         if not ReportConfig.is_valid_type(report_type):
             raise APIException(error_code=InvalidRequest(), http_status_code=400)
 
-        db = DatabaseFactory.create_database()
+        service = ReportService()
 
-        report = await db.get_latest_report(report_type)
+        report = await service.get_latest_report(report_type)
 
         if not report:
             return AppResponseModel.success(
@@ -215,9 +216,9 @@ async def get_report_detail(report_id: int):
     返回完整的报告内容（Markdown）
     """
     try:
-        db = DatabaseFactory.create_database()
+        service = ReportService()
 
-        report = await db.get_report_record(report_id)
+        report = await service.get_report(report_id)
 
         if not report:
             raise APIException(error_code=NotFound(), http_status_code=404)
@@ -313,9 +314,9 @@ async def download_report(report_id: int):
     返回 Markdown 格式的报告文件
     """
     try:
-        db = DatabaseFactory.create_database()
+        service = ReportService()
 
-        report = await db.get_report_record(report_id)
+        report = await service.get_report(report_id)
 
         if not report:
             raise APIException(error_code=NotFound(), http_status_code=404)

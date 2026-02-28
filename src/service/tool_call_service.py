@@ -56,7 +56,7 @@ class ToolCallService:
             project_id: 项目 ID
             branch: 分支名称
         """
-        db = DatabaseFactory.create_database()
+        db = DatabaseFactory.get_instance()
         project = await db.get_project(project_id)
 
         if not project:

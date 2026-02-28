@@ -386,12 +386,7 @@ class ChatReviewService:
 
     def __init__(self):
         """初始化 ChatReviewService"""
-        self.db: UnifiedDatabase = DatabaseFactory.create_database()
-
-    async def _ensure_connected(self):
-        """确保数据库已连接"""
-        if not self.db.database.is_connected:
-            await self.db.connect()
+        self.db: UnifiedDatabase = DatabaseFactory.get_instance()
 
     @staticmethod
     async def init_db():
@@ -399,7 +394,7 @@ class ChatReviewService:
         初始化对话审查数据库表（异步）
         Initialize chat review database tables (async)
         """
-        db = DatabaseFactory.create_database()
+        db = DatabaseFactory.get_instance()
         await db.init_chat_review_db()
 
     async def create_session(
@@ -811,3 +806,42 @@ class ChatReviewService:
         except Exception as e:
             logger.error(f"Failed to get all tags: {e}")
             return []
+
+    async def get_message_by_id(self, message_id: int) -> dict | None:
+        """
+        根据 ID 获取消息
+        Get message by ID
+
+        Args:
+            message_id: 消息 ID
+
+        Returns:
+            消息数据或 None
+        """
+        try:
+            messages = await self.db.get_chat_messages(limit=1000)
+            for msg in messages:
+                if msg["id"] == message_id:
+                    return msg
+            return None
+        except Exception as e:
+            logger.error(f"Failed to get message by ID: {e}")
+            return None
+
+    async def get_session_by_id(self, session_id: str) -> dict | None:
+        """
+        根据 ID 获取会话
+        Get session by ID
+
+        Args:
+            session_id: 会话 ID
+
+        Returns:
+            会话数据或 None
+        """
+        try:
+            return await self.db.get_chat_session(session_id)
+        except Exception as e:
+            logger.error(f"Failed to get session by ID: {e}")
+            return None
+

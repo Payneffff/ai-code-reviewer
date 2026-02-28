@@ -226,8 +226,52 @@ if result and result["id"]:
 
 ### 数据库操作
 
-- 使用 `DatabaseFactory.get_instance()` 获取实例
-- 不要直接实例化数据库类
+**统一入口**：
+
+- ✅ **始终使用** `DatabaseFactory.get_instance()` 获取数据库实例
+- ❌ **不要使用** `DatabaseFactory.create_database()`（已废弃）
+- ❌ **不要直接实例化** `UnifiedDatabase`
+
+**连接管理**：
+
+- 数据库连接由 `UnifiedDatabase` 自动管理
+- ❌ **不要手动检查** `db.database.is_connected`
+- ❌ **不要手动调用** `await db.connect()`
+- ✅ **直接使用**数据库方法，连接会自动建立
+
+**Service 层模式**：
+
+```python
+class MyService:
+    def __init__(self):
+        # ✅ 正确：使用 get_instance()
+        self.db = DatabaseFactory.get_instance()
+
+    async def do_something(self):
+        # ✅ 正确：直接使用，无需检查连接
+        result = await self.db.get_projects()
+        return result
+```
+
+**路由层最佳实践**：
+
+- ✅ 通过 Service 层访问数据
+- ❌ 避免在路由中直接使用数据库
+
+```python
+# ✅ 正确：通过 Service 层
+@router.get("/api/projects")
+async def get_projects():
+    service = ProjectService()
+    return await service.list_projects()
+
+# ❌ 错误：路由层直接使用数据库
+@router.get("/api/projects")
+async def get_projects():
+    db = DatabaseFactory.get_instance()
+    df, total = await db.list_projects()
+    # ...
+```
 
 ### 异常处理
 

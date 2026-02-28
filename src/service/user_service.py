@@ -21,13 +21,8 @@ class UserService:
     RESET_PASSWORD_LENGTH = 12
 
     def __init__(self):
-        self.db = DatabaseFactory.create_database()
+        self.db = DatabaseFactory.get_instance()
         self.gitlab_token = None
-
-    async def _ensure_connected(self):
-        """确保数据库已连接"""
-        if not self.db.database.is_connected:
-            await self.db.connect()
 
     def _get_gitlab_token(self) -> str | None:
         """获取 GitLab Token"""
@@ -89,7 +84,6 @@ class UserService:
     ) -> int | None:
         """从提交记录自动注册用户并关联项目"""
         try:
-            await self._ensure_connected()
             author = commit_data.get("author", {})
             username = (
                 author.get("username")

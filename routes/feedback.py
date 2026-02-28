@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from dependencies import get_current_user_async
-from src.database.factory import DatabaseFactory
+from src.service.feedback_service import FeedbackService
 from src.utils.api_response import AppResponseModel
 from src.utils.error_handler import handle_exception
 from src.utils.log import logger
@@ -33,29 +33,13 @@ async def submit_feedback(
 ):
     """提交对审查问题的反馈"""
     try:
-        db = DatabaseFactory.get_instance()
-
-        query = """
-            UPDATE review_issues
-            SET feedback_status = :status,
-                feedback_note = :note,
-                feedback_author = :author,
-                feedback_time = :feedback_time,
-                updated_at = :updated_at
-            WHERE id = :issue_id
-        """
-        current_time = int(time.time())
-        values = {
-            "status": req.status,
-            "note": req.note,
-            "author": current_user["username"],
-            "feedback_time": current_time,
-            "updated_at": current_time,
-            "issue_id": req.issue_id,
-        }
-        await db._execute(query, values)
-
-        logger.info(f"收到反馈: issue_id={req.issue_id}, status={req.status}")
+        service = FeedbackService()
+        await service.submit_feedback(
+            issue_id=req.issue_id,
+            status=req.status,
+            note=req.note,
+            author=current_user["username"],
+        )
 
         return AppResponseModel.success({"message": "反馈已提交"}, "提交成功")
 
@@ -71,53 +55,17 @@ async def get_feedback_accuracy(
 ):
     """获取审查准确率统计"""
     try:
-        db = DatabaseFactory.get_instance()
+        service = FeedbackService()
+        result = await service.get_feedback_accuracy(days=days)
 
-        start_time = int(time.time()) - (days * 24 * 60 * 60)
-
-        query = """
-            SELECT
-                COUNT(*) as total,
-                SUM(CASE WHEN feedback_status = 'accepted' THEN 1 ELSE 0 END) as accepted,
-                SUM(CASE WHEN feedback_status = 'rejected' THEN 1 ELSE 0 END) as rejected,
-                SUM(CASE WHEN feedback_status = 'false_positive' THEN 1 ELSE 0 END) as false_positive
-            FROM review_issues
-            WHERE created_at >= :start_time
-        """
-        result = await db._fetch_one(query, {"start_time": start_time})
-
-        if not result:
-            return AppResponseModel.success(
-                {
-                    "total": 0,
-                    "accepted": 0,
-                    "rejected": 0,
-                    "false_positive": 0,
-                    "accuracy": 0,
-                    "false_positive_rate": 0,
-                },
-                "查询成功",
-            )
-
-        total = result["total"] if result and "total" in result else 0
-        accepted = result["accepted"] if result and "accepted" in result else 0
-        rejected = result["rejected"] if result and "rejected" in result else 0
-        false_positive = result["false_positive"] if result and "false_positive" in result else 0
-
-        accuracy = (accepted / total * 100) if total > 0 else 0
+        # 添加 false_positive_rate 计算
+        total = result.get("total", 0)
+        false_positive = result.get("false_positive", 0)
         false_positive_rate = (false_positive / total * 100) if total > 0 else 0
 
-        return AppResponseModel.success(
-            {
-                "total": total,
-                "accepted": accepted,
-                "rejected": rejected,
-                "false_positive": false_positive,
-                "accuracy": round(accuracy, 2),
-                "false_positive_rate": round(false_positive_rate, 2),
-            },
-            "查询成功",
-        )
+        result["false_positive_rate"] = round(false_positive_rate, 2)
+
+        return AppResponseModel.success(result, "查询成功")
 
     except Exception as e:
         logger.error(f"获取准确率失败: {e}")
@@ -131,37 +79,8 @@ async def get_feedback_trend(
 ):
     """获取反馈趋势数据"""
     try:
-        db = DatabaseFactory.get_instance()
-
-        start_time = int(time.time()) - (days * 24 * 60 * 60)
-
-        query = """
-            SELECT 
-                DATE(FROM_UNIXTIME(created_at)) as date,
-                COUNT(*) as total_issues,
-                SUM(CASE WHEN feedback_status = 'accepted' THEN 1 ELSE 0 END) as accepted_issues,
-                SUM(CASE WHEN feedback_status = 'rejected' THEN 1 ELSE 0 END) as rejected_issues,
-                SUM(CASE WHEN feedback_status = 'false_positive' THEN 1 ELSE 0 END) as false_positive_issues
-            FROM review_issues
-            WHERE created_at >= :start_time
-            GROUP BY DATE(FROM_UNIXTIME(created_at))
-            ORDER BY date
-        """
-        rows = await db._fetch_all(query, {"start_time": start_time})
-
-        trend_data = []
-        if rows:
-            for row in rows:
-                trend_data.append(
-                    {
-                        "date": str(row["date"] if "date" in row else ""),
-                        "total_issues": row["total_issues"] if "total_issues" in row else 0,
-                        "accepted_issues": row["accepted_issues"] if "accepted_issues" in row else 0,
-                        "rejected_issues": row["rejected_issues"] if "rejected_issues" in row else 0,
-                        "false_positive_issues": row["false_positive_issues"] if "false_positive_issues" in row else 0,
-                    }
-                )
-
+        service = FeedbackService()
+        trend_data = await service.get_feedback_trend(days=days)
         return AppResponseModel.success(trend_data, "查询成功")
 
     except Exception as e:

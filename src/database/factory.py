@@ -35,23 +35,6 @@ class DatabaseFactory:
     _lock = threading.Lock()
 
     @classmethod
-    def create_database(cls) -> UnifiedDatabase:
-        """
-        根据配置创建数据库实例（单例模式）
-
-        Returns:
-            UnifiedDatabase: 数据库实例（单例）
-
-        Raises:
-            ValueError: 配置缺失
-        """
-        with cls._lock:
-            if cls._instance is not None and not is_subprocess():
-                return cls._instance
-
-            return cls._create_new_instance()
-
-    @classmethod
     def _create_new_instance(cls) -> UnifiedDatabase:
         """创建新的数据库实例"""
         required_vars = {
@@ -86,7 +69,7 @@ class DatabaseFactory:
         """连接数据库（仅首次调用时实际连接）"""
         if cls._connected and not is_subprocess():
             return
-        db = cls.create_database()
+        db = cls.get_instance()
         await db.connect()
         if not is_subprocess():
             cls._connected = True
@@ -100,10 +83,21 @@ class DatabaseFactory:
 
     @classmethod
     def get_instance(cls) -> UnifiedDatabase:
-        """获取数据库实例（必须已初始化）"""
-        if cls._instance is None or is_subprocess():
-            return cls.create_database()
-        return cls._instance
+        """
+        获取数据库实例（统一入口）
+
+        这是获取数据库实例的**唯一推荐方法**。
+
+        Returns:
+            UnifiedDatabase: 数据库实例（单例）
+
+        Raises:
+            ValueError: 配置缺失
+        """
+        with cls._lock:
+            if cls._instance is None or is_subprocess():
+                cls._instance = cls._create_new_instance()
+            return cls._instance
 
     @classmethod
     def reset(cls) -> None:

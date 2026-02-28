@@ -13,12 +13,7 @@ class StrategyEngine:
     """智能审查策略引擎"""
 
     def __init__(self):
-        self.db = DatabaseFactory.create_database()
-
-    async def _ensure_connected(self):
-        """确保数据库已连接"""
-        if not self.db.database.is_connected:
-            await self.db.connect()
+        self.db = DatabaseFactory.get_instance()
 
     async def match_strategy(
         self,

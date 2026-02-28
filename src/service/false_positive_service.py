@@ -38,12 +38,7 @@ class FalsePositiveService:
     ]
 
     def __init__(self):
-        self.db = DatabaseFactory.create_database()
-
-    async def _ensure_connected(self):
-        """确保数据库已连接"""
-        if not self.db.database.is_connected:
-            await self.db.connect()
+        self.db = DatabaseFactory.get_instance()
 
     def extract_file_pattern(self, file_path: str) -> str:
         """
@@ -221,6 +216,23 @@ class FalsePositiveService:
         except Exception as e:
             logger.error(f"检查误报规则失败: {e}")
             return False
+
+    async def get_rules(self, project_id: int | None = None) -> list[dict]:
+        """
+        获取误报规则列表
+
+        Args:
+            project_id: 项目 ID（可选）
+
+        Returns:
+            误报规则列表
+        """
+        try:
+            df_rules = await self.db.get_false_positive_rules(project_id=project_id)
+            return df_rules.to_dict("records") if not df_rules.empty else []
+        except Exception as e:
+            logger.error(f"获取误报规则失败: {e}")
+            return []
 
     async def get_recent_patterns(self, project_id: int, limit: int = 5) -> list[dict]:
         """

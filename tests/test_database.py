@@ -15,13 +15,8 @@ from src.database.unified_impl import UnifiedDatabase
 class TestDatabaseFactory:
     """测试数据库工厂"""
 
-    def test_factory_has_create_database_method(self):
-        """测试工厂有 create_database 方法"""
-        assert hasattr(DatabaseFactory, "create_database")
-        assert callable(DatabaseFactory.create_database)
-
     def test_factory_has_get_instance_method(self):
-        """测试工厂有 get_instance 方法"""
+        """测试工厂有 get_instance 方法（统一入口）"""
         assert hasattr(DatabaseFactory, "get_instance")
         assert callable(DatabaseFactory.get_instance)
 
@@ -46,7 +41,7 @@ class TestDatabaseFactory:
             m.setenv("MYSQL_PORT", "")
 
             with pytest.raises(ValueError) as exc_info:
-                DatabaseFactory.create_database()
+                DatabaseFactory.get_instance()
 
             assert "MySQL 配置缺少必需的环境变量" in str(exc_info.value)
 

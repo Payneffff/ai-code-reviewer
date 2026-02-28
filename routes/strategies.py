@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
 from dependencies import get_current_user_async
-from src.database.factory import DatabaseFactory
+from src.service.strategy_service import StrategyService
 from src.utils.api_response import AppResponseModel
 from src.utils.error_codes import NotFound, UnknownError
 from src.utils.error_handler import handle_exception
@@ -140,15 +140,15 @@ async def create_strategy(
         创建的策略信息
     """
     try:
-        db = DatabaseFactory.create_database()
+        service = StrategyService()
 
         # 构建策略数据
         strategy_data = {
             "name": req.name,
             "description": req.description,
-            "trigger_conditions": _convert_trigger_conditions_to_json(req.trigger_conditions),
+            "trigger_conditions": service.convert_trigger_conditions_to_json(req.trigger_conditions),
             "review_depth": req.review_depth,
-            "focus_areas": json.dumps(req.focus_areas),
+            "focus_areas": service.convert_focus_areas_to_json(req.focus_areas),
             "strictness": req.strictness,
             "project_id": req.project_id,
             "developer_level": req.developer_level,
@@ -156,10 +156,10 @@ async def create_strategy(
         }
 
         # 保存策略
-        strategy_id = await db.save_review_strategy(strategy_data)
+        strategy_id = await service.create_strategy(strategy_data)
 
         # 获取创建的策略
-        strategies = await db.get_review_strategies(strategy_id=strategy_id)
+        strategies = await service.get_strategies(strategy_id=strategy_id)
         if not strategies:
             raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
 
@@ -202,12 +202,12 @@ async def get_strategies(
         page_size: 每页数量
     """
     try:
-        db = DatabaseFactory.create_database()
+        service = StrategyService()
 
         # 获取所有匹配的策略（不分页）
-        all_strategies = await db.get_review_strategies(
+        all_strategies = await service.get_strategies(
             project_id=project_id,
-            enabled=1 if enabled is True else (0 if enabled is False else None),
+            enabled=enabled,
         )
 
         # 转换为响应格式
@@ -250,9 +250,9 @@ async def get_strategy(
         策略详情
     """
     try:
-        db = DatabaseFactory.create_database()
+        service = StrategyService()
 
-        strategies = await db.get_review_strategies(strategy_id=strategy_id)
+        strategies = await service.get_strategies(strategy_id=strategy_id)
         if not strategies:
             raise APIException(error_code=NotFound.NOT_FOUND, http_status_code=404)
 
@@ -291,10 +291,10 @@ async def update_strategy(
         更新后的策略信息
     """
     try:
-        db = DatabaseFactory.create_database()
+        service = StrategyService()
 
         # 检查策略是否存在
-        strategies = await db.get_review_strategies(strategy_id=strategy_id)
+        strategies = await service.get_strategies(strategy_id=strategy_id)
         if not strategies:
             raise APIException(error_code=NotFound.NOT_FOUND, http_status_code=404)
 
@@ -319,10 +319,10 @@ async def update_strategy(
 
         if update_data:
             update_data["id"] = strategy_id
-            await db.update_review_strategy(strategy_id, update_data)
+            await service.update_strategy(strategy_id, update_data)
 
         # 获取更新后的策略
-        strategies = await db.get_review_strategies(strategy_id=strategy_id)
+        strategies = await service.get_strategies(strategy_id=strategy_id)
         strategy = strategies[0]
 
         logger.info(f"用户 {current_user['username']} 更新策略: {strategy_id}")
@@ -358,15 +358,15 @@ async def delete_strategy(
         删除结果
     """
     try:
-        db = DatabaseFactory.create_database()
+        service = StrategyService()
 
         # 检查策略是否存在
-        strategies = await db.get_review_strategies(strategy_id=strategy_id)
+        strategies = await service.get_strategies(strategy_id=strategy_id)
         if not strategies:
             raise APIException(error_code=NotFound.NOT_FOUND, http_status_code=404)
 
         # 删除策略
-        await db.delete_review_strategy(strategy_id)
+        await service.delete_strategy(strategy_id)
 
         logger.info(f"用户 {current_user['username']} 删除策略: {strategy_id}")
 
@@ -401,10 +401,10 @@ async def toggle_strategy(
         更新后的策略信息
     """
     try:
-        db = DatabaseFactory.create_database()
+        service = StrategyService()
 
         # 检查策略是否存在
-        strategies = await db.get_review_strategies(strategy_id=strategy_id)
+        strategies = await service.get_strategies(strategy_id=strategy_id)
         if not strategies:
             raise APIException(error_code=NotFound.NOT_FOUND, http_status_code=404)
 
@@ -412,10 +412,10 @@ async def toggle_strategy(
         new_enabled = 0 if strategy.get("enabled", 1) else 1
 
         # 更新启用状态
-        await db.update_review_strategy(strategy_id, {"enabled": new_enabled})
+        await service.update_strategy(strategy_id, {"enabled": new_enabled})
 
         # 获取更新后的策略
-        strategies = await db.get_review_strategies(strategy_id=strategy_id)
+        strategies = await service.get_strategies(strategy_id=strategy_id)
         strategy = strategies[0]
 
         logger.info(

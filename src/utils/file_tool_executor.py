@@ -57,7 +57,7 @@ class FileToolExecutor:
         Raises:
             ValueError: 项目不存在
         """
-        db = DatabaseFactory.create_database()
+        db = DatabaseFactory.get_instance()
         project = await db.get_project(project_id)
 
         if not project:

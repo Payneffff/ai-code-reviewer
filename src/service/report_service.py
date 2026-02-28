@@ -2,6 +2,7 @@
 报告数据收集服务
 """
 
+import pandas as pd
 from datetime import datetime, timedelta, timezone
 
 from routes.constants import UNLIMITED
@@ -23,12 +24,63 @@ class ReportService:
 
     def __init__(self):
         """初始化报告服务"""
-        self.db = DatabaseFactory.create_database()
+        self.db = DatabaseFactory.get_instance()
 
-    async def _ensure_connected(self):
-        """确保数据库已连接"""
-        if not self.db.database.is_connected:
-            await self.db.connect()
+    async def get_latest_report(self, report_type: str) -> dict | None:
+        """获取指定类型的最新报告"""
+        return await self.db.get_latest_report(report_type)
+
+    async def get_report(self, report_id: int) -> dict | None:
+        """获取报告详情"""
+        return await self.db.get_report_record(report_id)
+
+    async def list_reports(
+        self,
+        report_type: str | None = None,
+        start_time_gte: int | None = None,
+        start_time_lte: int | None = None,
+        limit: int = 20,
+        offset: int = 0,
+    ) -> tuple[pd.DataFrame, int]:
+        """获取报告列表"""
+        return await self.db.get_report_records(
+            report_type=report_type,
+            start_time_gte=start_time_gte,
+            start_time_lte=start_time_lte,
+            limit=limit,
+            offset=offset,
+        )
+
+    async def save_report(self, report_data: dict) -> int:
+        """保存报告"""
+        report_id = await self.db.insert_report_record(report_data)
+        logger.info(f"报告保存成功: {report_data.get('report_title')} (ID: {report_id})")
+        return report_id
+
+    async def update_report(
+        self,
+        report_id: int,
+        report_content: str | None = None,
+        status: str | None = None,
+    ) -> bool:
+        """更新报告"""
+        update_data = {}
+        if report_content is not None:
+            update_data["report_content"] = report_content
+        if status is not None:
+            update_data["status"] = status
+
+        success = await self.db.update_report_record(report_id, update_data)
+        if success:
+            logger.info(f"报告更新成功: ID {report_id}")
+        return success
+
+    async def delete_report(self, report_id: int) -> bool:
+        """删除报告"""
+        success = await self.db.delete_report_record(report_id)
+        if success:
+            logger.info(f"报告删除成功: ID {report_id}")
+        return success
 
     async def collect_report_data(
         self, report_type: str, start_time: int, end_time: int, data_sources: list[str]

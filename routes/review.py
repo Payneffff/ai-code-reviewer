@@ -948,26 +948,16 @@ async def mark_issue_as_false_positive(
         HTTPException: 当操作失败时抛出 500 错误
     """
     try:
-        from src.database.factory import DatabaseFactory
         from src.service.false_positive_service import FalsePositiveService
+        from src.service.issue_service import IssueService
 
-        db = DatabaseFactory.create_database()
-        if not db.database.is_connected:
-            await db.connect()
-
+        issue_service = IssueService()
         fp_service = FalsePositiveService()
 
-        df_issue, _ = await db.get_review_issues(limit=1000)
-
-        if df_issue.empty:
+        # 获取问题数据
+        issue_data = await issue_service.get_issue_for_false_positive(issue_id)
+        if not issue_data:
             raise RecordNotFoundError("Issue", issue_id)
-
-        issue = df_issue[df_issue["id"] == issue_id]
-
-        if issue.empty:
-            raise RecordNotFoundError("Issue", issue_id)
-
-        issue_data = issue.iloc[0].to_dict()
 
         # 辅助函数：安全获取字段值，处理 NaN 和 None
         def safe_get(value, default=""):
@@ -977,7 +967,7 @@ async def mark_issue_as_false_positive(
                 return default
             return str(value) if value else default
 
-        # 2. 创建误报规则
+        # 创建误报规则
         rule_id = await fp_service.create_rule_from_issue(
             issue_id=issue_id,
             user_id=current_user.get("user_id") or current_user.get("id", 0),
@@ -1019,13 +1009,10 @@ async def get_false_positive_rules(
         HTTPException: 当获取规则失败时抛出 500 错误
     """
     try:
-        from src.database.factory import DatabaseFactory
+        from src.service.false_positive_service import FalsePositiveService
 
-        db = DatabaseFactory.create_database()
-
-        df_rules = await db.get_false_positive_rules(project_id=project_id)
-
-        rules = df_rules.to_dict("records") if not df_rules.empty else []
+        fp_service = FalsePositiveService()
+        rules = await fp_service.get_rules(project_id=project_id)
 
         return AppResponseModel.success(rules, "获取成功")
 

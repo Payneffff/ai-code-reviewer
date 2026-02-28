@@ -465,15 +465,15 @@ async def update_chat_message(
         service = ChatReviewService()
 
         # 验证消息是否属于当前用户
-        from src.database.factory import DatabaseFactory
+        
 
-        db = DatabaseFactory.create_database()
-        message = await db.get_message_by_id(message_id)
+        # Removed: using service methods instead
+        message = await service.get_message_by_id(message_id)
 
         if not message:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="消息不存在")
 
-        session = await db.get_chat_session(message["session_id"])
+        session = await service.get_session_by_id(message["session_id"])
         if not session or session["user_id"] != current_user.get("username"):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="无权限编辑此消息")
 
@@ -523,15 +523,15 @@ async def delete_chat_message(message_id: int, current_user: dict[str, Any] = De
         service = ChatReviewService()
 
         # 验证消息是否属于当前用户
-        from src.database.factory import DatabaseFactory
+        
 
-        db = DatabaseFactory.create_database()
-        message = await db.get_message_by_id(message_id)
+        # Removed: using service methods instead
+        message = await service.get_message_by_id(message_id)
 
         if not message:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="消息不存在")
 
-        session = await db.get_chat_session(message["session_id"])
+        session = await service.get_session_by_id(message["session_id"])
         if not session or session["user_id"] != current_user.get("username"):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="无权限删除此消息")
 

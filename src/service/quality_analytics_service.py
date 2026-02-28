@@ -102,13 +102,8 @@ class QualityAnalyticsService:
     """质量分析服务"""
 
     def __init__(self):
-        self.db = DatabaseFactory.create_database()
+        self.db = DatabaseFactory.get_instance()
         self.file_analyzer = FileAnalyzer()
-
-    async def _ensure_connected(self):
-        """确保数据库已连接"""
-        if not self.db.database.is_connected:
-            await self.db.connect()
 
     async def _filter_by_project_id(self, df: pd.DataFrame, project_id: int) -> pd.DataFrame:
         """根据项目ID过滤 DataFrame（通过 file_path 推断）"""
@@ -131,7 +126,6 @@ class QualityAnalyticsService:
     async def get_quality_summary(self, project_id: int | None = None, days: int = 30) -> dict[str, Any]:
         """获取质量摘要"""
         try:
-            await self._ensure_connected()
             df, total = await self.db.get_review_issues(limit=UNLIMITED)
 
             if total == 0:
@@ -250,7 +244,6 @@ class QualityAnalyticsService:
     async def get_team_metrics(self, days: int = 30) -> list[dict[str, Any]]:
         """获取团队效能指标"""
         try:
-            await self._ensure_connected()
             # 同时从 MR 和 Push 获取数据
             df_mr, mr_total = await self.db.get_mr_review_logs(limit=UNLIMITED)
             df_push, push_total = await self.db.get_push_review_logs(limit=UNLIMITED)
@@ -302,7 +295,6 @@ class QualityAnalyticsService:
         empty_result = {"dates": [], "series": {s: [] for s in ALL_SEVERITY_LEVELS}}
 
         try:
-            await self._ensure_connected()
             df_issues, total = await self.db.get_review_issues(limit=UNLIMITED)
 
             if df_issues.empty:
@@ -336,7 +328,6 @@ class QualityAnalyticsService:
     async def get_bug_trend(self, days: int = 30) -> list[int]:
         """获取Bug数量趋势"""
         try:
-            await self._ensure_connected()
             df, _ = await self.db.get_review_issues(limit=UNLIMITED)
 
             if df.empty:
@@ -361,7 +352,6 @@ class QualityAnalyticsService:
     async def get_recent_quality_scores(self, days: int = 7) -> list[float]:
         """获取最近的质量评分列表"""
         try:
-            await self._ensure_connected()
             # 同时从 MR 和 Push 获取数据
             df_mr, _ = await self.db.get_mr_review_logs(limit=UNLIMITED)
             df_push, _ = await self.db.get_push_review_logs(limit=UNLIMITED)
@@ -395,7 +385,6 @@ class QualityAnalyticsService:
     async def get_issue_distribution(self, days: int = 30) -> dict[str, Any]:
         """获取问题分布"""
         try:
-            await self._ensure_connected()
             df, total = await self.db.get_review_issues(limit=UNLIMITED)
 
             if total == 0:
@@ -413,7 +402,6 @@ class QualityAnalyticsService:
     async def get_file_quality_analysis(self, project_id: int, days: int = 30) -> list[dict[str, Any]]:
         """获取文件质量分析"""
         try:
-            await self._ensure_connected()
             df, total = await self.db.get_review_issues(limit=UNLIMITED)
 
             if total == 0:
@@ -430,7 +418,6 @@ class QualityAnalyticsService:
     ) -> list[dict[str, Any]]:
         """获取Top问题文件"""
         try:
-            await self._ensure_connected()
             df, total = await self.db.get_review_issues(limit=UNLIMITED)
 
             if total == 0:
@@ -501,18 +488,12 @@ class PersonalQualityReport:
     """个人质量报告生成器"""
 
     def __init__(self):
-        self.db = DatabaseFactory.create_database()
+        self.db = DatabaseFactory.get_instance()
         self.analytics = QualityAnalyticsService()
-
-    async def _ensure_connected(self):
-        """确保数据库已连接"""
-        if not self.db.database.is_connected:
-            await self.db.connect()
 
     async def generate_weekly_report(self, user_id: int, username: str) -> dict[str, Any]:
         """生成周报"""
         try:
-            await self._ensure_connected()
             df, _ = await self.db.get_mr_review_logs(authors=[username], limit=1000)
 
             if df.empty:

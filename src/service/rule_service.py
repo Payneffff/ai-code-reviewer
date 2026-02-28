@@ -16,12 +16,72 @@ class RuleService:
     """自定义审查规则管理服务"""
 
     def __init__(self):
-        self.db = DatabaseFactory.create_database()
+        self.db = DatabaseFactory.get_instance()
 
-    async def _ensure_connected(self):
-        """确保数据库已连接"""
-        if not self.db.database.is_connected:
-            await self.db.connect()
+    async def create_rule(self, rule_data: dict, file_patterns: list[str] = None) -> int:
+        """创建规则"""
+        rule_id = await self.db.save_review_rule(rule_data)
+        logger.info(f"规则创建成功: {rule_data.get('name')} (ID: {rule_id})")
+
+        # 保存文件模式关联
+        if file_patterns:
+            for pattern in file_patterns:
+                if pattern.strip():
+                    await self.db.save_rule_file_pattern(rule_id, pattern.strip())
+
+        return rule_id
+
+    async def get_rules(
+        self,
+        rule_id: int | None = None,
+        project_id: int | None = None,
+        enabled: bool | None = None,
+        rule_type: str | None = None,
+    ) -> list[dict]:
+        """获取规则列表"""
+        rules = await self.db.get_review_rules(
+            project_id=project_id,
+            enabled=enabled,
+        )
+
+        # 按 rule_id 过滤
+        if rule_id:
+            rules = [r for r in rules if r["id"] == rule_id]
+
+        # 按类型过滤
+        if rule_type:
+            rules = [r for r in rules if r["rule_type"] == rule_type]
+
+        return rules
+
+    async def get_rule_with_patterns(self, rule_id: int) -> dict | None:
+        """获取规则及其文件模式"""
+        rules = await self.db.get_review_rules()
+        if not rules:
+            return None
+
+        # 过滤出指定 rule_id
+        rules = [r for r in rules if r["id"] == rule_id]
+        if not rules:
+            return None
+
+        rule = rules[0]
+        file_patterns = await self.db.get_rule_file_patterns(rule_id)
+        return {"rule": rule, "file_patterns": file_patterns}
+
+    async def update_rule(self, rule_id: int, rule_data: dict) -> bool:
+        """更新规则"""
+        success = await self.db.update_review_rule(rule_id, rule_data)
+        if success:
+            logger.info(f"规则更新成功: ID {rule_id}")
+        return success
+
+    async def delete_rule(self, rule_id: int) -> bool:
+        """删除规则"""
+        success = await self.db.delete_review_rule(rule_id)
+        if success:
+            logger.info(f"规则删除成功: ID {rule_id}")
+        return success
 
     async def get_active_rules(self, project_id: int | None = None, file_path: str = "") -> list[dict]:
         """

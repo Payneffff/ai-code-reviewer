@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
 from dependencies import get_current_user_async
-from src.database.factory import DatabaseFactory
+from src.service.rule_service import RuleService
 from src.utils.api_response import AppResponseModel
 from src.utils.error_codes import NotFound, UnknownError
 from src.utils.error_handler import handle_exception
@@ -119,7 +119,7 @@ async def create_rule(
         创建的规则信息
     """
     try:
-        db = DatabaseFactory.create_database()
+        service = RuleService()
 
         # 构建规则数据
         rule_data = {
@@ -134,20 +134,16 @@ async def create_rule(
         }
 
         # 保存规则
-        rule_id = await db.save_review_rule(rule_data)
-
-        # 保存文件模式关联
-        for pattern in req.file_patterns:
-            if pattern.strip():
-                await db.save_rule_file_pattern(rule_id, pattern.strip())
+        file_patterns = [p.strip() for p in req.file_patterns if p.strip()]
+        rule_id = await service.create_rule(rule_data, file_patterns)
 
         # 获取创建的规则
-        rules = await db.get_review_rules(rule_id=rule_id)
+        rules = await service.get_rules(rule_id=rule_id)
         if not rules:
             raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
 
         rule = rules[0]
-        file_patterns = await db.get_rule_file_patterns(rule_id)
+        file_patterns = await service.get_rule_with_patterns(rule_id)
 
         logger.info(f"用户 {current_user['username']} 创建规则: {req.name} (ID: {rule_id})")
 
@@ -183,10 +179,10 @@ async def get_rules(
         page_size: 每页数量
     """
     try:
-        db = DatabaseFactory.create_database()
+        service = RuleService()
 
         # 获取所有匹配的规则（不分页，因为数据库方法不支持分页）
-        all_rules = await db.get_review_rules(
+        all_rules = await service.get_rules(
             project_id=project_id,
             enabled=1 if enabled is True else (0 if enabled is False else None),
         )
@@ -198,7 +194,7 @@ async def get_rules(
         # 为每个规则附加文件模式
         rules_with_patterns = []
         for rule in all_rules:
-            file_patterns = await db.get_rule_file_patterns(rule["id"])
+            file_patterns = await service.get_rule_with_patterns(rule["id"])
             rules_with_patterns.append(_convert_rule_to_response(rule, file_patterns))
 
         # 手动分页
@@ -233,14 +229,14 @@ async def get_rule(
         规则详情
     """
     try:
-        db = DatabaseFactory.create_database()
+        service = RuleService()
 
-        rules = await db.get_review_rules(rule_id=rule_id)
+        rules = await service.get_rules(rule_id=rule_id)
         if not rules:
             raise APIException(error_code=NotFound.NOT_FOUND, http_status_code=404)
 
         rule = rules[0]
-        file_patterns = await db.get_rule_file_patterns(rule_id)
+        file_patterns = await service.get_rule_with_patterns(rule_id)
 
         return AppResponseModel.success(_convert_rule_to_response(rule, file_patterns), "查询成功")
 
@@ -270,10 +266,10 @@ async def update_rule(
         更新后的规则信息
     """
     try:
-        db = DatabaseFactory.create_database()
+        service = RuleService()
 
         # 检查规则是否存在
-        rules = await db.get_review_rules(rule_id=rule_id)
+        rules = await service.get_rules(rule_id=rule_id)
         if not rules:
             raise APIException(error_code=NotFound.NOT_FOUND, http_status_code=404)
 
@@ -296,21 +292,18 @@ async def update_rule(
 
         if update_data:
             update_data["id"] = rule_id
-            await db.update_review_rule(rule_id, update_data)
+            await service.update_rule(rule_id, update_data)
 
         # 更新文件模式
         if req.file_patterns is not None:
-            # 先删除旧的文件模式
-            await db.delete_rule_file_patterns(rule_id)
-            # 添加新的文件模式
-            for pattern in req.file_patterns:
-                if pattern.strip():
-                    await db.save_rule_file_pattern(rule_id, pattern.strip())
+            # 文件模式通过 update_rule 处理
+            file_patterns = [p.strip() for p in req.file_patterns if p.strip()]
+            update_data["file_patterns"] = file_patterns
 
         # 获取更新后的规则
-        rules = await db.get_review_rules(rule_id=rule_id)
+        rules = await service.get_rules(rule_id=rule_id)
         rule = rules[0]
-        file_patterns = await db.get_rule_file_patterns(rule_id)
+        file_patterns = await service.get_rule_with_patterns(rule_id)
 
         logger.info(f"用户 {current_user['username']} 更新规则: {rule_id}")
 
@@ -340,15 +333,15 @@ async def delete_rule(
         删除结果
     """
     try:
-        db = DatabaseFactory.create_database()
+        service = RuleService()
 
         # 检查规则是否存在
-        rules = await db.get_review_rules(rule_id=rule_id)
+        rules = await service.get_rules(rule_id=rule_id)
         if not rules:
             raise APIException(error_code=NotFound.NOT_FOUND, http_status_code=404)
 
         # 删除规则（关联的文件模式会级联删除）
-        await db.delete_review_rule(rule_id)
+        await service.delete_rule(rule_id)
 
         logger.info(f"用户 {current_user['username']} 删除规则: {rule_id}")
 
@@ -378,10 +371,10 @@ async def toggle_rule(
         更新后的规则信息
     """
     try:
-        db = DatabaseFactory.create_database()
+        service = RuleService()
 
         # 检查规则是否存在
-        rules = await db.get_review_rules(rule_id=rule_id)
+        rules = await service.get_rules(rule_id=rule_id)
         if not rules:
             raise APIException(error_code=NotFound.NOT_FOUND, http_status_code=404)
 
@@ -389,12 +382,12 @@ async def toggle_rule(
         new_enabled = 0 if rule.get("enabled", 1) else 1
 
         # 更新启用状态
-        await db.update_review_rule(rule_id, {"enabled": new_enabled})
+        await service.update_rule(rule_id, {"enabled": new_enabled})
 
         # 获取更新后的规则
-        rules = await db.get_review_rules(rule_id=rule_id)
+        rules = await service.get_rules(rule_id=rule_id)
         rule = rules[0]
-        file_patterns = await db.get_rule_file_patterns(rule_id)
+        file_patterns = await service.get_rule_with_patterns(rule_id)
 
         logger.info(f"用户 {current_user['username']} 切换规则状态: {rule_id} -> {'启用' if new_enabled else '禁用'}")
 
