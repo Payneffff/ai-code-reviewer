@@ -776,7 +776,7 @@ class CodeReviewer:
 
         return "\n".join(diff_content)
 
-    def review_code_with_log(
+    async def review_code_with_log(
         self,
         changes_text: str,
         commits_text: str = "",
@@ -819,12 +819,7 @@ class CodeReviewer:
         prompt_context = {}
         if project_config or project_id:
             try:
-                loop = asyncio.new_event_loop()
-                asyncio.set_event_loop(loop)
-                try:
-                    prompt_context = loop.run_until_complete(self._build_prompt_context(project_config, project_id))
-                finally:
-                    loop.close()
+                prompt_context = await self._build_prompt_context(project_config, project_id)
             except Exception as e:
                 logger.warning(f"获取提示词上下文失败: {e}")
 
@@ -836,25 +831,18 @@ class CodeReviewer:
         # 调用 LLM（传入 review_log_id 和 project_id）
         result = self.call_llm_with_log(messages, review_log_id, project_id, file_path)
 
-        # 分类并存储问题（同步方式，确保完成）
+        # 分类并存储问题
         if review_log_id and result:
             try:
-                loop = asyncio.new_event_loop()
-                asyncio.set_event_loop(loop)
-                try:
-                    issues = loop.run_until_complete(
-                        self.classify_and_store(
-                            raw_review=result,
-                            file_path=file_path,
-                            review_log_id=review_log_id,
-                            project_id=project_id,
-                            review_type=review_type,
-                        )
-                    )
-                    if issues:
-                        logger.info(f"✅ 分类并存储了 {len(issues)} 个问题")
-                finally:
-                    loop.close()
+                issues = await self.classify_and_store(
+                    raw_review=result,
+                    file_path=file_path,
+                    review_log_id=review_log_id,
+                    project_id=project_id,
+                    review_type=review_type,
+                )
+                if issues:
+                    logger.info(f"✅ 分类并存储了 {len(issues)} 个问题")
             except Exception as e:
                 logger.error(f"分类存储问题失败: {e}")
 

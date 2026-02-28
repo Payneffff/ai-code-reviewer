@@ -1,4 +1,3 @@
-import asyncio
 import os
 import traceback
 from datetime import datetime, timezone
@@ -18,7 +17,7 @@ def _init_subprocess_db():
     mark_as_subprocess()
 
 
-def _send_push_notification(data: PushReviewData):
+async def _send_push_notification(data: PushReviewData):
     """发送 Push 审查完成通知"""
     im_msg = f"### 【代码审查】{data.project_name}: Push\n\n"
     im_msg += "#### 提交记录:\n"
@@ -47,10 +46,10 @@ def _send_push_notification(data: PushReviewData):
         webhook_data=webhook_data,
     )
 
-    ReviewService().insert_push_review_log(data)
+    await ReviewService().insert_push_review_log(data)
 
 
-def _send_merge_request_notification(data: MergeRequestReviewData):
+async def _send_merge_request_notification(data: MergeRequestReviewData):
     """发送 MR 审查完成通知"""
     im_msg = f"""
 ### 【代码审查】{data.project_name}: Merge Request
@@ -80,14 +79,14 @@ def _send_merge_request_notification(data: MergeRequestReviewData):
         webhook_data=webhook_data,
     )
 
-    ReviewService().insert_mr_review_log(data)
+    await ReviewService().insert_mr_review_log(data)
 
 
-def get_project_config(project_name: str) -> dict:
+async def get_project_config(project_name: str) -> dict:
     """获取项目配置信息"""
     try:
         project_service = ProjectService()
-        project = asyncio.run(project_service.get_project_detail(project_name))
+        project = await project_service.get_project_detail(project_name)
 
         if project and (project.get("language") or project.get("architecture")):
             config = {"language": project.get("language"), "architecture": project.get("architecture")}
@@ -110,13 +109,13 @@ def get_project_config(project_name: str) -> dict:
         return None
 
 
-def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gitlab_url_slug: str):
+async def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gitlab_url_slug: str):
     _init_subprocess_db()
     push_review_enabled = os.environ.get("PUSH_REVIEW_ENABLED", "0") == "1"
 
     try:
         project_service = ProjectService()
-        project_id = asyncio.run(project_service.create_or_update_project(webhook_data, platform="gitlab"))
+        project_id = await project_service.create_or_update_project(webhook_data, platform="gitlab")
         logger.info(f"Project {webhook_data.get('project', {}).get('name')} updated (ID: {project_id})")
     except Exception as e:
         logger.error(
@@ -138,8 +137,8 @@ def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gi
 
         commits = webhook_data.get("commits", [])
         for commit in commits:
-            user_id = asyncio.run(
-                user_service.auto_register_from_commit(commit_data=commit, project_id=project_id, gitlab_url=gitlab_url)
+            user_id = await user_service.auto_register_from_commit(
+                commit_data=commit, project_id=project_id, gitlab_url=gitlab_url
             )
             if user_id:
                 logger.debug(f"Auto-registered user from commit: {user_id}")
@@ -192,7 +191,7 @@ def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gi
             project_name = webhook_data.get("project", {}).get("name", "") or webhook_data.get("repository", {}).get(
                 "name", ""
             )
-            project_config = get_project_config(project_name)
+            project_config = await get_project_config(project_name)
 
             # 计算变更统计
             for item in changes:
@@ -219,12 +218,12 @@ def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gi
             )
 
             # 保存审查日志，获取 ID
-            review_log_id = ReviewService().insert_push_review_log(push_data)
+            review_log_id = await ReviewService().insert_push_review_log(push_data)
             logger.info(f"✅ 创建 Push 审查日志，ID: {review_log_id}")
 
             # 第二步：进行审查（传入 review_log_id 和 project_id）
             if review_log_id and review_log_id > 0:
-                review_result = CodeReviewer().review_code_with_log(
+                review_result = await CodeReviewer().review_code_with_log(
                     changes_text=changes,
                     commits_text=commits_text,
                     changes_data=changes,
@@ -244,7 +243,9 @@ def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gi
 
             # 第三步：更新审查日志的结果和评分
             if review_log_id and review_log_id > 0:
-                ReviewService().update_push_review_log(review_log_id, {"review_result": review_result, "score": score})
+                await ReviewService().update_push_review_log(
+                    review_log_id, {"review_result": review_result, "score": score}
+                )
                 logger.info(f"✅ 更新 Push 审查日志，ID: {review_log_id}")
 
             handler.add_push_notes(f"Auto Review Result: \n{review_result}")
@@ -271,7 +272,7 @@ def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gi
                 url=push_url,
             )
 
-        _send_push_notification(push_data)
+        await _send_push_notification(push_data)
 
     except Exception as e:
         error_message = f"【代码审查】服务出现未知错误: {str(e)}\n{traceback.format_exc()}"
@@ -289,12 +290,12 @@ def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gi
         )
 
 
-def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gitlab_url_slug: str):
+async def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gitlab_url_slug: str):
     """处理Merge Request Hook事件"""
     _init_subprocess_db()
     try:
         project_service = ProjectService()
-        project_id = asyncio.run(project_service.create_or_update_project(webhook_data, platform="gitlab"))
+        project_id = await project_service.create_or_update_project(webhook_data, platform="gitlab")
         logger.info(f"Project {webhook_data.get('project', {}).get('name')} updated (ID: {project_id})")
     except Exception as e:
         logger.error(
@@ -316,8 +317,8 @@ def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitlab_url
 
         commits = webhook_data.get("commits", [])
         for commit in commits:
-            user_id = asyncio.run(
-                user_service.auto_register_from_commit(commit_data=commit, project_id=project_id, gitlab_url=gitlab_url)
+            user_id = await user_service.auto_register_from_commit(
+                commit_data=commit, project_id=project_id, gitlab_url=gitlab_url
             )
             if user_id:
                 logger.debug(f"Auto-registered user from commit: {user_id}")
@@ -375,7 +376,7 @@ def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitlab_url
         commits_text = ";".join(commit.get("title", commit.get("message", "")) for commit in commits)
 
         project_name = webhook_data.get("project", {}).get("name", "")
-        project_config = get_project_config(project_name)
+        project_config = await get_project_config(project_name)
 
         # 第一步：先创建审查日志记录，获取 review_log_id
         mr_data = MergeRequestReviewData(
@@ -395,7 +396,7 @@ def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitlab_url
         )
 
         # 保存审查日志，获取 ID
-        review_log_id = ReviewService().insert_mr_review_log(mr_data)
+        review_log_id = await ReviewService().insert_mr_review_log(mr_data)
         logger.info(f"✅ 创建审查日志，ID: {review_log_id}")
 
         # 第二步：进行审查（传入 review_log_id 和 project_id）
@@ -405,7 +406,7 @@ def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitlab_url
             mr_data_dict["id"] = review_log_id
             mr_data_dict["project_id"] = project_id
 
-            review_result = CodeReviewer().review_code_with_log(
+            review_result = await CodeReviewer().review_code_with_log(
                 changes_text=changes,
                 commits_text=commits_text,
                 changes_data=changes,
@@ -416,7 +417,7 @@ def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitlab_url
                 review_type="mr",
             )
         else:
-            # 如果无法获取 review_log_id，使用原有流程
+            # 如果无法获取 review_log_id，使用原有审查流程
             logger.warning("⚠️ 无法获取 review_log_id，使用原有审查流程")
             review_result = CodeReviewer().review_and_strip_code(changes, commits_text, changes, project_config)
 
@@ -425,7 +426,7 @@ def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitlab_url
 
         # 第三步：更新审查日志的结果和评分
         if review_log_id and review_log_id > 0:
-            ReviewService().update_mr_review_log(review_log_id, {"review_result": review_result, "score": score})
+            await ReviewService().update_mr_review_log(review_log_id, {"review_result": review_result, "score": score})
             logger.info(f"✅ 更新审查日志，ID: {review_log_id}")
 
         handler.add_merge_request_notes(f"Auto Review Result: \n{review_result}")
@@ -434,7 +435,7 @@ def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitlab_url
         mr_data.review_result = review_result
         mr_data.score = score
 
-        _send_merge_request_notification(mr_data)
+        await _send_merge_request_notification(mr_data)
 
     except Exception as e:
         error_message = f"【代码审查】AI Code Review 服务出现未知错误: {str(e)}\n{traceback.format_exc()}"

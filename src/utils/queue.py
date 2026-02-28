@@ -3,6 +3,7 @@
 使用多进程模式处理后台任务
 """
 
+import asyncio
 import atexit
 from multiprocessing import Process
 
@@ -12,18 +13,29 @@ from src.utils.log import logger
 active_processes: dict[str, list[Process]] = {}
 
 
+def _run_async_function(async_func, *args):
+    """在子进程中运行异步函数的包装器"""
+    asyncio.run(async_func(*args))
+
+
 def handle_queue(function: callable, data: any, token: str, url: str, url_slug: str):
     """将任务放入队列（多进程模式）
 
     Args:
-        function: 要执行的函数
+        function: 要执行的函数（可以是同步或异步函数）
         data: 函数参数
         token: 访问令牌
         url: Git 平台 URL
         url_slug: URL 标识符
     """
     # 使用守护进程，避免僵尸进程
-    process = Process(target=function, args=(data, token, url, url_slug), daemon=True)
+    # 如果 function 是异步函数，使用包装器运行
+    import inspect
+
+    if inspect.iscoroutinefunction(function):
+        process = Process(target=_run_async_function, args=(function, data, token, url, url_slug), daemon=True)
+    else:
+        process = Process(target=function, args=(data, token, url, url_slug), daemon=True)
     process.start()
 
     # 跟踪进程，用于监控和清理
