@@ -21,7 +21,7 @@ class RuleService:
     async def create_rule(self, rule_data: dict, file_patterns: list[str] = None) -> int:
         """创建规则"""
         rule_id = await self.db.save_review_rule(rule_data)
-        logger.info(f"规则创建成功: {rule_data.get('name')} (ID: {rule_id})")
+        logger.debug(f"规则创建成功: {rule_data.get('name')} (ID: {rule_id})")
 
         # 保存文件模式关联
         if file_patterns:
@@ -73,14 +73,14 @@ class RuleService:
         """更新规则"""
         success = await self.db.update_review_rule(rule_id, rule_data)
         if success:
-            logger.info(f"规则更新成功: ID {rule_id}")
+            logger.debug(f"规则更新成功: ID {rule_id}")
         return success
 
     async def delete_rule(self, rule_id: int) -> bool:
         """删除规则"""
         success = await self.db.delete_review_rule(rule_id)
         if success:
-            logger.info(f"规则删除成功: ID {rule_id}")
+            logger.debug(f"规则删除成功: ID {rule_id}")
         return success
 
     async def get_active_rules(self, project_id: int | None = None, file_path: str = "") -> list[dict]:

@@ -146,7 +146,7 @@ class LanguageMapper:
         if not languages and not frameworks:
             return None
 
-        logger.info(f"项目配置 - 语言: {languages}, 框架: {frameworks}")
+        logger.debug(f"项目配置 - 语言: {languages}, 框架: {frameworks}")
 
         languages_lower = [lang.lower() for lang in languages]
         frameworks_lower = [fw.lower() for fw in frameworks]
@@ -191,7 +191,7 @@ class LanguageMapper:
     def _check_special_combinations(self, languages: list, frameworks: list) -> str | None:
         """检查特殊组合：Java + Spring Boot"""
         if "java" in languages and any("spring boot" in fw for fw in frameworks):
-            logger.info("✅ 使用项目配置: Java + Spring Boot")
+            logger.debug("使用项目配置: Java + Spring Boot")
             return "springboot"  # 匹配 language_hints 中的键
         return None
 
@@ -210,14 +210,14 @@ class LanguageMapper:
         if not vue_version:
             return None
 
-        logger.info(f"✅ 检测到 Vue 版本: {vue_version}")
+        logger.debug(f"检测到 Vue 版本: {vue_version}")
         return vue_version  # 返回 vue2 或 vue3，匹配 language_hints 中的键
 
     def _check_single_language(self, languages: list) -> str | None:
         """检查单一语言"""
         for lang in self.language_priority:
             if lang in languages:
-                logger.info(f"✅ 检测到语言: {lang}")
+                logger.debug(f"检测到语言: {lang}")
                 return lang
         return None
 
@@ -245,20 +245,20 @@ class CodeReviewer:
     def _init_classifier(self) -> IssueClassifier | None:
         try:
             classifier = IssueClassifier()
-            logger.info("✅ 分类器初始化成功")
+            logger.debug("分类器初始化成功")
             return classifier
         except Exception as e:
-            logger.warning(f"⚠️ 分类器初始化失败: {e}")
+            logger.warning(f"分类器初始化失败: {e}")
             return None
 
     def _init_database(self):
         try:
             # 使用 get_instance 获取已初始化的数据库实例
             db = DatabaseFactory.get_instance()
-            logger.info("✅ 数据库初始化成功")
+            logger.debug("数据库初始化成功")
             return db
         except Exception as e:
-            logger.warning(f"⚠️ 数据库初始化失败: {e}")
+            logger.warning(f"数据库初始化失败: {e}")
             return None
 
     def _init_rule_service(self):
@@ -266,10 +266,10 @@ class CodeReviewer:
             from src.service.rule_service import RuleService
 
             service = RuleService()
-            logger.info("✅ 规则服务初始化成功")
+            logger.debug("规则服务初始化成功")
             return service
         except Exception as e:
-            logger.warning(f"⚠️ 规则服务初始化失败: {e}")
+            logger.warning(f"规则服务初始化失败: {e}")
             return None
 
     def _init_strategy_engine(self):
@@ -277,10 +277,10 @@ class CodeReviewer:
             from src.service.strategy_engine import StrategyEngine
 
             engine = StrategyEngine()
-            logger.info("✅ 策略引擎初始化成功")
+            logger.debug("策略引擎初始化成功")
             return engine
         except Exception as e:
-            logger.warning(f"⚠️ 策略引擎初始化失败: {e}")
+            logger.warning(f"策略引擎初始化失败: {e}")
             return None
 
     def _init_cache(self):
@@ -288,10 +288,10 @@ class CodeReviewer:
             from src.utils.cache import ReviewCache
 
             cache = ReviewCache()
-            logger.info("✅ 缓存初始化成功")
+            logger.debug("缓存初始化成功")
             return cache
         except Exception as e:
-            logger.warning(f"⚠️ 缓存初始化失败: {e}")
+            logger.warning(f"缓存初始化失败: {e}")
             return None
 
     def _init_false_positive_service(self):
@@ -300,10 +300,10 @@ class CodeReviewer:
             from src.service.false_positive_service import FalsePositiveService
 
             service = FalsePositiveService()
-            logger.info("✅ 误报规则服务初始化成功")
+            logger.debug("误报规则服务初始化成功")
             return service
         except Exception as e:
-            logger.warning(f"⚠️ 误报规则服务初始化失败: {e}")
+            logger.warning(f"误报规则服务初始化失败: {e}")
             return None
 
     async def _build_prompt_context(self, project_config: dict | None, project_id: int | None = None) -> dict[str, Any]:
@@ -382,7 +382,7 @@ class CodeReviewer:
             changes_text = self._convert_changes_to_diff_format(list(changes_text))
 
         if not changes_text:
-            logger.info("代码为空")
+            logger.debug("代码为空")
             return "代码为空"
 
         detected_language = self._detect_language(changes_text, changes_data)
@@ -397,11 +397,11 @@ class CodeReviewer:
     def _detect_language(self, diffs_text: str, changes_data: list = None) -> str:
         """检测代码语言"""
         detected = self.language_detector.detect_from_diff(diffs_text)
-        logger.info(f"检测到的语言: {detected}")
+        logger.debug(f"检测到的语言: {detected}")
 
         if detected == "default" and changes_data:
             detected = self.language_detector.detect_from_changes(changes_data)
-            logger.info(f"从 changes 数据检测到的语言: {detected}")
+            logger.debug(f"从 changes 数据检测到的语言: {detected}")
 
         return detected
 
@@ -413,7 +413,7 @@ class CodeReviewer:
         if tokens_count <= max_tokens:
             return diffs_text, detected_language
 
-        logger.info(f"代码过长，从 {tokens_count} tokens 截断到 {max_tokens} tokens")
+        logger.debug(f"代码过长，从 {tokens_count} tokens 截断到 {max_tokens} tokens")
         truncated_text = truncate_text_by_tokens(diffs_text, max_tokens)
 
         truncated_language = self.language_detector.detect_from_diff(truncated_text)
@@ -491,7 +491,7 @@ class CodeReviewer:
 
     def _review_with_custom_prompt(self, diffs_text: str, commits_text: str, project_config: dict) -> str:
         """使用自定义提示词审查"""
-        logger.info("✅ 使用项目自定义提示词")
+        logger.debug("使用项目自定义提示词")
 
         custom_system = project_config.get("custom_system_prompt", "").strip()
         custom_user = project_config.get("custom_user_prompt", "").strip()
@@ -534,17 +534,17 @@ class CodeReviewer:
         if project_config:
             detected = self.language_mapper.detect_language_from_config(project_config)
             if detected:
-                logger.info(f"✅ 从项目配置检测语言: {detected}")
+                logger.debug(f"从项目配置检测语言: {detected}")
                 return detected
 
         if pre_detected_language and pre_detected_language != "default":
-            logger.info(f"使用预先检测到的语言: {pre_detected_language}")
+            logger.debug(f"使用预先检测到的语言: {pre_detected_language}")
             return pre_detected_language
 
         detected = self.language_detector.detect_from_diff(diffs_text)
         if detected == "default" and changes_data:
             detected = self.language_detector.detect_from_changes(changes_data)
-            logger.info(f"从 changes 数据检测到的语言: {detected}")
+            logger.debug(f"从 changes 数据检测到的语言: {detected}")
 
         return detected
 
@@ -555,7 +555,7 @@ class CodeReviewer:
         try:
             cached = self.cache.get("", diffs_text, prompt_key)
             if cached:
-                logger.info("✅ 缓存命中，跳过 LLM 调用")
+                logger.debug("缓存命中，跳过 LLM 调用")
                 return cached
         except Exception as e:
             logger.warning(f"缓存读取失败: {e}")
@@ -567,7 +567,7 @@ class CodeReviewer:
             return
         try:
             self.cache.set("", diffs_text, result, prompt_key)
-            logger.info("✅ 结果已存储到缓存")
+            logger.debug("结果已存储到缓存")
         except Exception as e:
             logger.warning(f"缓存存储失败: {e}")
 
@@ -588,13 +588,13 @@ class CodeReviewer:
         file_path: str = None,
     ) -> str:
         """调用 LLM 进行代码审核（不自动分类存储，由调用方决定）"""
-        logger.info(f"向 AI 发送代码 Review 请求, messages: {messages}")
+        logger.debug(f"向 AI 发送代码 Review 请求, messages: {messages}")
 
         if self.rule_service and project_id and file_path:
             messages = self._apply_custom_rules(messages, project_id, file_path)
 
         review_result = self.client.completions(messages=messages)
-        logger.info(f"收到 AI 返回结果: {review_result}")
+        logger.debug(f"收到 AI 返回结果: {review_result[:200]}...")
 
         # 注意：不在此自动分类存储，由调用方（如 review_code_with_log）决定何时调用 classify_and_store
         return review_result
@@ -612,7 +612,7 @@ class CodeReviewer:
 
             if custom_prompts:
                 messages[-1]["content"] += f"\n\n=== 自定义审查规则 ===\n{custom_prompts}"
-                logger.info("已添加自定义规则到提示词")
+                logger.debug("已添加自定义规则到提示词")
 
         except Exception as e:
             logger.warning(f"应用自定义规则失败: {e}")
@@ -625,7 +625,7 @@ class CodeReviewer:
         if not rules:
             return None
 
-        logger.info(f"找到 {len(rules)} 条自定义规则")
+        logger.debug(f"找到 {len(rules)} 条自定义规则")
 
         context = {
             "file_path": file_path,
@@ -667,18 +667,18 @@ class CodeReviewer:
             return []
 
         try:
-            logger.info(
+            logger.debug(
                 f"开始分类审查结果，文件: {file_path}, review_log_id: {review_log_id}, review_type: {review_type}"
             )
             issues = self.classifier.classify(raw_review, file_path)
             logger.info(f"分类完成，识别到 {len(issues)} 个问题")
 
             if not issues:
-                logger.warning(f"未识别到任何问题，原始内容前200字符: {raw_review[:200]}")
+                logger.debug(f"未识别到任何问题，原始内容前200字符: {raw_review[:200]}")
                 return []
 
             if review_log_id and self.db:
-                logger.info("数据库连接正常，准备处理和存储问题")
+                logger.debug("数据库连接正常，准备处理和存储问题")
                 # 应用误报规则过滤
                 filtered_issues = []
                 skipped_count = 0
@@ -700,7 +700,7 @@ class CodeReviewer:
                     filtered_issues.append(issue_data)
 
                 if skipped_count > 0:
-                    logger.info(f"ℹ️ 过滤了 {skipped_count} 个误报问题")
+                    logger.debug(f"过滤了 {skipped_count} 个误报问题")
 
                 # 存储过滤后的问题
                 entities = [
@@ -723,13 +723,13 @@ class CodeReviewer:
                 ]
 
                 if entities:
-                    logger.info(f"准备存储 {len(entities)} 个问题到数据库")
+                    logger.debug(f"准备存储 {len(entities)} 个问题到数据库")
                     await self.db.insert_review_issues(entities)
-                    logger.info(f"✅ 已存储 {len(entities)} 个分类问题到数据库")
+                    logger.info(f"已存储 {len(entities)} 个分类问题到数据库")
                 else:
-                    logger.warning("没有实体需要存储")
+                    logger.debug("没有实体需要存储")
             else:
-                logger.warning(
+                logger.debug(
                     f"无法存储问题: review_log_id={review_log_id}, db={'已初始化' if self.db else '未初始化'}"
                 )
 
@@ -817,7 +817,7 @@ class CodeReviewer:
             changes_text = self._convert_changes_to_diff_format(list(changes_text))
 
         if not changes_text:
-            logger.info("代码为空")
+            logger.debug("代码为空")
             return "代码为空"
 
         detected_language = self._detect_language(changes_text, changes_data)
@@ -862,7 +862,7 @@ class CodeReviewer:
                     branch=branch,
                 )
                 if issues:
-                    logger.info(f"✅ 分类并存储了 {len(issues)} 个问题")
+                    logger.info(f"分类并存储了 {len(issues)} 个问题")
             except Exception as e:
                 logger.error(f"分类存储问题失败: {e}")
 
@@ -872,13 +872,13 @@ class CodeReviewer:
         self, messages: list[dict[str, Any]], review_log_id: int = None, project_id: int = None, file_path: str = None
     ) -> str:
         """调用 LLM 进行代码审查（带日志 ID）"""
-        logger.info(f"向 AI 发送代码 Review 请求 (review_log_id={review_log_id})")
+        logger.debug(f"向 AI 发送代码 Review 请求 (review_log_id={review_log_id})")
 
         if self.rule_service and project_id and file_path:
             messages = self._apply_custom_rules(messages, project_id, file_path)
 
         review_result = self.client.completions(messages=messages)
-        logger.info(f"收到 AI 返回结果: {review_result[:200]}...")
+        logger.debug(f"收到 AI 返回结果: {review_result[:200]}...")
 
         return review_result
 

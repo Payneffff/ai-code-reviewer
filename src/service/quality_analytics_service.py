@@ -116,7 +116,7 @@ class QualityAnalyticsService:
 
             if project_name and "file_path" in df.columns:
                 filtered_df = df[df["file_path"].str.contains(project_name, na=False)]
-                logger.info(f"按项目 '{project_name}' 过滤: {len(df)} -> {len(filtered_df)} 条记录")
+                logger.debug(f"按项目 '{project_name}' 过滤: {len(df)} -> {len(filtered_df)} 条记录")
                 return filtered_df
         except Exception as e:
             logger.warning(f"项目过滤失败: {e}")

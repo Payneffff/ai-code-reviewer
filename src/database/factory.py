@@ -56,7 +56,7 @@ class DatabaseFactory:
         database = required_vars["MYSQL_DATABASE"]
 
         database_url = f"mysql+aiomysql://{username}:{password}@{host}:{port}/{database}?charset=utf8mb4"
-        logger.info(f"使用 MySQL 数据库: {host}:{port}/{database}")
+        logger.debug(f"使用 MySQL 数据库: {host}:{port}/{database}")
         instance = UnifiedDatabase(database_url=database_url)
 
         if not is_subprocess():

@@ -266,7 +266,7 @@ async def review_project_file(
                 "language": project.get("language"),
                 "architecture": project.get("architecture"),
             }
-            logger.info(f"使用项目配置: {project_config}")
+            logger.debug(f"使用项目配置: {project_config}")
 
         # 调用代码审查器
         reviewer = CodeReviewer()
@@ -360,7 +360,7 @@ async def review_project_file(
                 deletions=0,
             )
 
-            logger.info(
+            logger.debug(
                 f"File review saved to database: log_id={log_id}, project={project['name']}, files={len(all_file_paths)}"
             )
 
@@ -378,7 +378,7 @@ async def review_project_file(
                                 project_name=project.get("name"),
                                 branch=branch,
                             )
-                    logger.info(f"✅ 已生成并存储问题记录，log_id={log_id}")
+                    logger.debug(f"已生成并存储问题记录，log_id={log_id}")
                 except Exception as e:
                     logger.warning(f"生成问题记录失败: {e}")
                     # 不影响返回结果，只记录错误
@@ -465,7 +465,7 @@ async def review_project_file_stream(
                     "custom_system_prompt": project.get("custom_system_prompt"),
                     "custom_user_prompt": project.get("custom_user_prompt"),
                 }
-                logger.info(
+                logger.debug(
                     f"使用项目配置: language={project_config.get('language')}, architecture={project_config.get('architecture')}, use_custom_prompt={project_config.get('use_custom_prompt')}"
                 )
 
@@ -573,7 +573,7 @@ async def review_project_file_stream(
                 avg_score = sum(scores) / len(scores) if scores else 0
 
                 # 保存到数据库
-                logger.info(
+                logger.debug(
                     f"准备保存文件审查日志: project_id={project_id}, project_name={project['name']}, files={len(all_file_paths)}"
                 )
                 log_id = await review_service.insert_file_review_log(
@@ -588,7 +588,7 @@ async def review_project_file_stream(
                     deletions=0,
                 )
 
-                logger.info(
+                logger.debug(
                     f"File review saved to database: log_id={log_id}, project={project['name']}, files={len(all_file_paths)}"
                 )
 
@@ -609,7 +609,7 @@ async def review_project_file_stream(
                                     project_name=project.get("name"),
                                     branch=branch,
                                 )
-                        logger.info(f"✅ 已生成并存储问题记录，log_id={log_id}")
+                        logger.debug(f"已生成并存储问题记录，log_id={log_id}")
                     except Exception as e:
                         logger.warning(f"生成问题记录失败: {e}")
                         # 不影响返回结果，只记录错误

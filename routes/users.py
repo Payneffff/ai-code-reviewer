@@ -66,7 +66,7 @@ async def login(credentials: LoginRequest):
 
         if user:
             access_token = create_access_token(username=user["username"], role=user["role"], user_id=user["id"])
-            logger.info(f"Database user logged in: {user['username']}")
+            logger.debug(f"Database user logged in: {user['username']}")
 
             need_change_password = user.get("password_changed_at") is None
 
@@ -92,7 +92,7 @@ async def login(credentials: LoginRequest):
                 role="admin",
                 user_id=0,
             )
-            logger.info(f"Config user logged in: {config_username}")
+            logger.debug(f"Config user logged in: {config_username}")
 
             return AppResponseModel.success(
                 {

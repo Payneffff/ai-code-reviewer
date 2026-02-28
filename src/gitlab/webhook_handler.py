@@ -253,7 +253,7 @@ class PushHandler:
             }
             commit_details.append(commit_info)
 
-        logger.info(f"Collected {len(commit_details)} commits from push event.")
+        logger.debug(f"Collected {len(commit_details)} commits from push event.")
         return commit_details
 
     def add_push_notes(self, message: str):
@@ -360,7 +360,7 @@ class PushHandler:
 
         # 如果没有提交，返回空列表
         if not self.commit_list:
-            logger.info("No commits found in push event.")
+            logger.debug("No commits found in push event.")
             return []
 
         # 优先尝试compare API获取变更

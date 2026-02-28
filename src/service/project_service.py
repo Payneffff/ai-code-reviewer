@@ -36,7 +36,7 @@ class ProjectService:
         try:
             project_data = self.extract_project_from_webhook(webhook_data, platform)
             project_id = await self.db.insert_project(project_data)
-            logger.info(f"Project {project_data.name} saved/updated with ID {project_id}")
+            logger.debug(f"Project {project_data.name} saved/updated with ID {project_id}")
             return project_id
         except Exception as e:
             logger.error(f"Error creating/updating project: {e}")

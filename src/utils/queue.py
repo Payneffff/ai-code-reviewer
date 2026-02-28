@@ -70,11 +70,11 @@ def _cleanup_finished_processes(url_slug: str = None):
 
 def cleanup_all_processes():
     """清理所有活动的子进程（应用退出时调用）"""
-    logger.info("正在清理所有子进程...")
+    logger.debug("正在清理所有子进程...")
     for url_slug, processes in active_processes.items():
         for process in processes:
             if process.is_alive():
-                logger.info(f"终止进程: {url_slug} (PID: {process.pid})")
+                logger.debug(f"终止进程: {url_slug} (PID: {process.pid})")
                 process.terminate()
                 # 等待最多 5 秒让进程优雅退出
                 process.join(timeout=5)
@@ -84,7 +84,7 @@ def cleanup_all_processes():
                     process.kill()
                     process.join(timeout=1)
     active_processes.clear()
-    logger.info("所有子进程已清理完成")
+    logger.debug("所有子进程已清理完成")
 
 
 # 注册清理函数，确保程序退出时清理所有子进程

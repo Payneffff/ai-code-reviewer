@@ -141,7 +141,7 @@ class FalsePositiveService:
         )
 
         rule_id = await self.db.insert_false_positive_rule(rule)
-        logger.info(f"创建误报规则: rule_id={rule_id}, file_pattern={rule.file_pattern}")
+        logger.debug(f"创建误报规则: rule_id={rule_id}, file_pattern={rule.file_pattern}")
         return rule_id
 
     def matches_rule(self, issue: dict, file_path: str, rule: dict) -> bool:
@@ -209,7 +209,7 @@ class FalsePositiveService:
             # 检查是否匹配任何规则
             for _, rule in df_rules.iterrows():
                 if self.matches_rule(issue, file_path, rule.to_dict()):
-                    logger.info(f"匹配误报规则: rule_id={rule.get('rule_id')}, file_pattern={rule.get('file_pattern')}")
+                    logger.debug(f"匹配误报规则: rule_id={rule.get('rule_id')}, file_pattern={rule.get('file_pattern')}")
                     return True
 
             return False

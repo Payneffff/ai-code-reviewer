@@ -19,9 +19,9 @@ ACCESS_TOKEN_EXPIRE_MINUTES = 1440  # 24 小时
 
 # 安全检查：如果未配置 JWT 密钥，生成警告
 if not SECRET_KEY:
-    logger.warning("⚠️  JWT_SECRET_KEY 未配置！使用临时密钥，生产环境请立即配置！")
-    logger.warning('⚠️  配置方法: python -c "import secrets; print(secrets.token_urlsafe(32))"')
-    logger.warning("⚠️  然后在 config/.env 中设置: JWT_SECRET_KEY=<生成的密钥>")
+    logger.warning("JWT_SECRET_KEY 未配置！使用临时密钥，生产环境请立即配置！")
+    logger.warning('配置方法: python -c "import secrets; print(secrets.token_urlsafe(32))"')
+    logger.warning("然后在 config/.env 中设置: JWT_SECRET_KEY=<生成的密钥>")
     import secrets
 
     SECRET_KEY = secrets.token_urlsafe(32)

@@ -116,7 +116,7 @@ class UserService:
                     is_active=True,
                 )
                 user_id = await self.db.create_user(user_data)
-                logger.info(f"Auto-registered new user: {username} (ID: {user_id})")
+                logger.debug(f"Auto-registered new user: {username} (ID: {user_id})")
 
             member = ProjectMemberData(
                 project_id=project_id,
@@ -169,7 +169,7 @@ class UserService:
                 logger.warning(f"Invalid password for user: {username}")
                 return None
             await self.db.update_user_login_time(user["id"])
-            logger.info(f"User authenticated: {username}")
+            logger.debug(f"User authenticated: {username}")
             return user
         except Exception as e:
             logger.error(f"Error authenticating user: {e}")
@@ -189,7 +189,7 @@ class UserService:
             new_password_hash = self.hash_password(new_password)
             success = await self.db.update_user_password(user_id, new_password_hash, set_password_changed=True)
             if success:
-                logger.info(f"Password changed for user ID: {user_id}")
+                logger.debug(f"Password changed for user ID: {user_id}")
                 return True, "密码修改成功"
             return False, "密码修改失败"
         except Exception as e:
@@ -203,7 +203,7 @@ class UserService:
             password_hash = self.hash_password(new_password)
             success = await self.db.update_user_password(user_id, password_hash)
             if success:
-                logger.info(f"Password reset for user ID: {user_id}")
+                logger.debug(f"Password reset for user ID: {user_id}")
                 return True, f"密码已重置为：{new_password}"
             return False, "密码重置失败"
         except Exception as e:
@@ -216,7 +216,7 @@ class UserService:
             success = await self.db.toggle_user_active(user_id, is_active)
             if success:
                 status = "启用" if is_active else "禁用"
-                logger.info(f"User {user_id} {status}")
+                logger.debug(f"User {user_id} {status}")
                 return True, f"用户已{status}"
             return False, "操作失败"
         except Exception as e:

@@ -26,7 +26,7 @@ def check_env_vars():
     if missing_vars:
         logger.warning(f"缺少环境变量: {', '.join(missing_vars)}")
     else:
-        logger.info("所有必要的环境变量均已设置。")
+        logger.debug("所有必要的环境变量均已设置。")
 
 
 def check_llm_provider():
@@ -47,14 +47,14 @@ def check_llm_provider():
     if missing_keys:
         logger.error(f"当前 LLM 供应商为 {llm_provider}，但缺少必要的环境变量: {', '.join(missing_keys)}")
     else:
-        logger.info(f"LLM 供应商 {llm_provider} 的配置项已设置。")
+        logger.debug(f"LLM 供应商 {llm_provider} 的配置项已设置。")
 
 
 def check_llm_connectivity():
     client = get_llm_client()
-    logger.info("正在检查 LLM 供应商的连接...")
+    logger.debug("正在检查 LLM 供应商的连接...")
     if client.ping():
-        logger.info("LLM 可以连接成功。")
+        logger.debug("LLM 可以连接成功。")
     else:
         logger.error("LLM连接可能有问题，请检查配置项。")
 
@@ -74,15 +74,15 @@ def check_database_config():
         logger.error(f"MySQL 配置缺少必需的环境变量: {', '.join(missing)}")
         return False
 
-    logger.info(f"MySQL 配置: {os.getenv('MYSQL_HOST')}:{os.getenv('MYSQL_PORT')}/{os.getenv('MYSQL_DATABASE')}")
+    logger.debug(f"MySQL 配置: {os.getenv('MYSQL_HOST')}:{os.getenv('MYSQL_PORT')}/{os.getenv('MYSQL_DATABASE')}")
     return True
 
 
 def check_config():
     """主检查入口"""
-    logger.info("开始检查配置项...")
+    logger.debug("开始检查配置项...")
     check_env_vars()
     check_llm_provider()
     check_llm_connectivity()
     check_database_config()
-    logger.info("配置项检查完成。")
+    logger.debug("配置项检查完成。")

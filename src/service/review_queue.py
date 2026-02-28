@@ -62,7 +62,7 @@ class ReviewQueue:
         self.running = False
 
         self._initialized = True
-        logger.info("ReviewQueue initialized with max_concurrent=%d", self.max_concurrent)
+        logger.debug("ReviewQueue initialized with max_concurrent=%d", self.max_concurrent)
 
     def start(self):
         """启动队列处理"""
@@ -73,14 +73,14 @@ class ReviewQueue:
         self.running = True
         self.worker_thread = threading.Thread(target=self._process_queue, daemon=True)
         self.worker_thread.start()
-        logger.info("ReviewQueue worker started")
+        logger.debug("ReviewQueue worker started")
 
     def stop(self):
         """停止队列处理"""
         self.running = False
         if self.worker_thread:
             self.worker_thread.join(timeout=5)
-        logger.info("ReviewQueue worker stopped")
+        logger.debug("ReviewQueue worker stopped")
 
     def enqueue(self, task: ReviewTask) -> int:
         """
@@ -102,7 +102,7 @@ class ReviewQueue:
         self.queue.put(task)
         self.total_count += 1
 
-        logger.info(f"Task {task.task_id} enqueued, position: {queue_size}")
+        logger.debug(f"Task {task.task_id} enqueued, position: {queue_size}")
         return queue_size
 
     def get_queue_position(self, task_id: str) -> int | None:
@@ -209,14 +209,14 @@ class ReviewQueue:
             self.queue.put(task)
 
         if found:
-            logger.info(f"Task {task_id} cancelled")
+            logger.debug(f"Task {task_id} cancelled")
             return True
 
         return False
 
     def _process_queue(self):
         """后台处理队列（工作线程）"""
-        logger.info("Queue processing started")
+        logger.debug("Queue processing started")
 
         while self.running:
             try:
@@ -240,7 +240,7 @@ class ReviewQueue:
                 task.started_at = time.time()
                 self.active_tasks[task.task_id] = task
 
-                logger.info(f"Processing task {task.task_id}, active: {len(self.active_tasks)}/{self.max_concurrent}")
+                logger.debug(f"Processing task {task.task_id}, active: {len(self.active_tasks)}/{self.max_concurrent}")
 
                 # 这里应该通知前端开始审查
                 # 实际的审查逻辑会在 file_review.py 中处理
@@ -249,7 +249,7 @@ class ReviewQueue:
             except Exception as e:
                 logger.error(f"Error processing queue: {e}")
 
-        logger.info("Queue processing stopped")
+        logger.debug("Queue processing stopped")
 
     def complete_task(self, task_id: str):
         """
@@ -270,7 +270,7 @@ class ReviewQueue:
                 # 简单的移动平均
                 self.avg_review_time = int(0.9 * self.avg_review_time + 0.1 * duration)
 
-            logger.info(f"Task {task_id} completed in {duration:.1f}s")
+            logger.debug(f"Task {task_id} completed in {duration:.1f}s")
 
     def fail_task(self, task_id: str):
         """

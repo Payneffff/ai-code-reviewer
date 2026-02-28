@@ -49,7 +49,7 @@ class DingTalkNotifier:
         self, content: str, msg_type="text", title="通知", is_at_all=False, project_name=None, url_slug=None
     ):
         if not self.enabled:
-            logger.info("钉钉推送未启用")
+            logger.debug("钉钉推送未启用")
             return
 
         try:
@@ -69,7 +69,7 @@ class DingTalkNotifier:
             response = requests.post(url=post_url, data=json.dumps(message), headers=headers)
             response_data = response.json()
             if response_data.get("errmsg") == "ok":
-                logger.info(f"钉钉消息发送成功! webhook_url:{post_url}")
+                logger.debug(f"钉钉消息发送成功! webhook_url:{post_url}")
             else:
                 logger.error(f"钉钉消息发送失败! webhook_url:{post_url},errmsg:{response_data.get('errmsg')}")
         except Exception as e:

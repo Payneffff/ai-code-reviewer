@@ -54,7 +54,7 @@ class ReportService:
     async def save_report(self, report_data: dict) -> int:
         """保存报告"""
         report_id = await self.db.insert_report_record(report_data)
-        logger.info(f"报告保存成功: {report_data.get('report_title')} (ID: {report_id})")
+        logger.debug(f"报告保存成功: {report_data.get('report_title')} (ID: {report_id})")
         return report_id
 
     async def update_report(
@@ -72,14 +72,14 @@ class ReportService:
 
         success = await self.db.update_report_record(report_id, update_data)
         if success:
-            logger.info(f"报告更新成功: ID {report_id}")
+            logger.debug(f"报告更新成功: ID {report_id}")
         return success
 
     async def delete_report(self, report_id: int) -> bool:
         """删除报告"""
         success = await self.db.delete_report_record(report_id)
         if success:
-            logger.info(f"报告删除成功: ID {report_id}")
+            logger.debug(f"报告删除成功: ID {report_id}")
         return success
 
     async def collect_report_data(
@@ -97,7 +97,7 @@ class ReportService:
         Returns:
             Dict: 收集的数据
         """
-        logger.info(f"开始收集 {report_type} 报告数据，时间范围: {start_time} - {end_time}")
+        logger.debug(f"开始收集 {report_type} 报告数据，时间范围: {start_time} - {end_time}")
 
         data = {
             "report_type": report_type,
@@ -118,7 +118,7 @@ class ReportService:
         if DATA_SOURCE_QUALITY in data_sources:
             data["quality_data"] = await self._collect_quality_data(start_time, end_time)
 
-        logger.info("报告数据收集完成")
+        logger.debug("报告数据收集完成")
         return data
 
     async def _collect_mr_data(self, start_time: int, end_time: int) -> dict:

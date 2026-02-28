@@ -91,7 +91,7 @@ class FileToolExecutor:
             # 使用默认分支（如果未指定 ref）
             branch = ref or self.branch
 
-            logger.info(f"获取文件: project_id={self.project_id}, branch={branch}, file_path='{file_path}'")
+            logger.debug(f"获取文件: project_id={self.project_id}, branch={branch}, file_path='{file_path}'")
 
             # 调用 GitLab API 获取文件
             content = self.gitlab.get_file_content(branch, file_path)
@@ -110,7 +110,7 @@ class FileToolExecutor:
             # 检查文件行数
             lines = content.split("\n")
             if len(lines) > self.MAX_FILE_LINES:
-                logger.info(f"文件行数超过限制 ({len(lines)} 行)，截断到 {self.MAX_FILE_LINES} 行")
+                logger.debug(f"文件行数超过限制 ({len(lines)} 行)，截断到 {self.MAX_FILE_LINES} 行")
                 content = "\n".join(lines[: self.MAX_FILE_LINES])
                 content += f"\n\n... (省略剩余 {len(lines) - self.MAX_FILE_LINES} 行)"
 

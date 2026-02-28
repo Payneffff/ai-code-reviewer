@@ -58,7 +58,7 @@ class StrategyEngine:
                         "lines_changed": lines_changed,
                     },
                 ):
-                    logger.info(f"匹配到策略: {strategy['name']} (MR类型: {mr_type})")
+                    logger.debug(f"匹配到策略: {strategy['name']} (MR类型: {mr_type})")
                     return strategy
 
             # 4. 返回默认策略

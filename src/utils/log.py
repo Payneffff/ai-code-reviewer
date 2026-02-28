@@ -274,16 +274,16 @@ def log_operation(operation: str, include_timing: bool = True):
         @functools.wraps(func)
         async def async_wrapper(*args, **kwargs):
             start_time = time.time()
-            logger.info(f"[{operation}] 开始执行")
+            logger.debug(f"[{operation}] 开始执行")
             try:
                 result = await func(*args, **kwargs)
                 duration = time.time() - start_time
                 if include_timing:
-                    logger.info(
+                    logger.debug(
                         f"[{operation}] 执行完成", extra={"extra_data": {"duration_ms": round(duration * 1000, 2)}}
                     )
                 else:
-                    logger.info(f"[{operation}] 执行完成")
+                    logger.debug(f"[{operation}] 执行完成")
                 return result
             except Exception as e:
                 duration = time.time() - start_time
@@ -297,16 +297,16 @@ def log_operation(operation: str, include_timing: bool = True):
         @functools.wraps(func)
         def sync_wrapper(*args, **kwargs):
             start_time = time.time()
-            logger.info(f"[{operation}] 开始执行")
+            logger.debug(f"[{operation}] 开始执行")
             try:
                 result = func(*args, **kwargs)
                 duration = time.time() - start_time
                 if include_timing:
-                    logger.info(
+                    logger.debug(
                         f"[{operation}] 执行完成", extra={"extra_data": {"duration_ms": round(duration * 1000, 2)}}
                     )
                 else:
-                    logger.info(f"[{operation}] 执行完成")
+                    logger.debug(f"[{operation}] 执行完成")
                 return result
             except Exception as e:
                 duration = time.time() - start_time

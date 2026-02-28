@@ -118,19 +118,19 @@ class GitLabPlatform:
         headers = {"Private-Token": self.get_token()}
         params = {"ref": branch}
 
-        logger.info(f"正在获取文件: project_id={project_id}, branch={branch}, file_path='{file_path}'")
-        logger.info(f"编码后路径: {encoded_path}")
-        logger.info(f"请求URL: {url}?ref={branch}")
+        logger.debug(f"正在获取文件: project_id={project_id}, branch={branch}, file_path='{file_path}'")
+        logger.debug(f"编码后路径: {encoded_path}")
+        logger.debug(f"请求URL: {url}?ref={branch}")
 
         try:
             response = requests.get(url, headers=headers, params=params, verify=self.ssl_verify, timeout=self.timeout)
             if response.status_code == 200:
-                logger.info(f"✅ 成功获取文件: {file_path}, 大小={len(response.text)} 字符")
+                logger.debug(f"成功获取文件: {file_path}, 大小={len(response.text)} 字符")
                 return response.text
             elif response.status_code == 404:
                 # 404 错误通常意味着文件路径不正确或文件不存在
                 logger.error(
-                    f"❌ 文件不存在(404):\n"
+                    f"文件不存在(404):\n"
                     f"  项目ID: {project_id}\n"
                     f"  分支: {branch}\n"
                     f"  文件路径: {file_path}\n"
@@ -141,7 +141,7 @@ class GitLabPlatform:
                 return ""
             else:
                 logger.error(
-                    f"❌ 获取文件失败({response.status_code}):\n"
+                    f"获取文件失败({response.status_code}):\n"
                     f"  project_id={project_id}\n"
                     f"  branch={branch}\n"
                     f"  file_path='{file_path}'\n"
@@ -185,7 +185,7 @@ class GitLabPlatform:
         if author:
             params["author"] = author
 
-        logger.info(
+        logger.debug(
             f"正在获取提交历史: project_id={project_id}, ref_name={ref_name}, author={author}, per_page={per_page}"
         )
 
@@ -193,13 +193,13 @@ class GitLabPlatform:
             response = requests.get(url, headers=headers, params=params, verify=self.ssl_verify, timeout=self.timeout)
             if response.status_code == 200:
                 commits = response.json()
-                logger.info(f"✅ 成功获取提交历史: {len(commits)} 条记录")
+                logger.debug(f"成功获取提交历史: {len(commits)} 条记录")
                 return commits
             else:
-                logger.error(f"❌ 获取提交历史失败({response.status_code}): {response.text[:200]}")
+                logger.error(f"获取提交历史失败({response.status_code}): {response.text[:200]}")
                 return []
         except Exception as e:
-            logger.error(f"❌ 获取提交历史异常: {e}")
+            logger.error(f"获取提交历史异常: {e}")
             return []
 
     def get_commit_diff(self, commit_sha: str) -> dict:
@@ -228,12 +228,12 @@ class GitLabPlatform:
         commit_url = urljoin(api_base, f"/api/v4/projects/{project_id}/repository/commits/{commit_sha}")
         headers = {"Private-Token": self.get_token()}
 
-        logger.info(f"正在获取提交信息: project_id={project_id}, commit_sha={commit_sha}")
+        logger.debug(f"正在获取提交信息: project_id={project_id}, commit_sha={commit_sha}")
 
         try:
             response = requests.get(commit_url, headers=headers, verify=self.ssl_verify, timeout=self.timeout)
             if response.status_code != 200:
-                logger.error(f"❌ 获取提交信息失败({response.status_code}): {response.text[:200]}")
+                logger.error(f"获取提交信息失败({response.status_code}): {response.text[:200]}")
                 return {}
 
             commit_data = response.json()
@@ -256,14 +256,14 @@ class GitLabPlatform:
 
             # 2. 使用专门的 diff 端点获取 diff
             diff_url = urljoin(api_base, f"/api/v4/projects/{project_id}/repository/commits/{commit_sha}/diff")
-            logger.info(f"正在获取提交 diff: {diff_url}")
+            logger.debug(f"正在获取提交 diff: {diff_url}")
 
             diff_response = requests.get(diff_url, headers=headers, verify=self.ssl_verify, timeout=self.timeout)
 
             if diff_response.status_code == 200:
                 diffs_data = diff_response.json()
-                logger.info(
-                    f"✅ 成功获取提交 diff: {commit_sha}, diffs 数量: {len(diffs_data) if isinstance(diffs_data, list) else 0}"
+                logger.debug(
+                    f"成功获取提交 diff: {commit_sha}, diffs 数量: {len(diffs_data) if isinstance(diffs_data, list) else 0}"
                 )
 
                 # 处理 diffs
@@ -283,13 +283,13 @@ class GitLabPlatform:
                 result["diffs"] = formatted_diffs
                 return result
             else:
-                logger.error(f"❌ 获取提交 diff 失败({diff_response.status_code}): {diff_response.text[:200]}")
+                logger.error(f"获取提交 diff 失败({diff_response.status_code}): {diff_response.text[:200]}")
                 # 即使 diff 获取失败，也返回基本信息
                 result["diffs"] = []
                 return result
 
         except Exception as e:
-            logger.error(f"❌ 获取提交 diff 异常: {e}")
+            logger.error(f"获取提交 diff 异常: {e}")
             return {}
 
     def compare(self, from_ref: str, to_ref: str) -> dict:
@@ -315,13 +315,13 @@ class GitLabPlatform:
         headers = {"Private-Token": self.get_token()}
         params = {"from": from_ref, "to": to_ref}
 
-        logger.info(f"正在比较分支: project_id={project_id}, from={from_ref}, to={to_ref}")
+        logger.debug(f"正在比较分支: project_id={project_id}, from={from_ref}, to={to_ref}")
 
         try:
             response = requests.get(url, headers=headers, params=params, verify=self.ssl_verify, timeout=self.timeout)
             if response.status_code == 200:
                 compare_data = response.json()
-                logger.info(f"✅ 成功比较分支: {from_ref} -> {to_ref}")
+                logger.debug(f"成功比较分支: {from_ref} -> {to_ref}")
 
                 return {
                     "diff": compare_data.get("diff", []),
@@ -330,10 +330,10 @@ class GitLabPlatform:
                     "compare_timeout": compare_data.get("compare_timeout", False),
                 }
             else:
-                logger.error(f"❌ 比较分支失败({response.status_code}): {response.text[:200]}")
+                logger.error(f"比较分支失败({response.status_code}): {response.text[:200]}")
                 return {}
         except Exception as e:
-            logger.error(f"❌ 比较分支异常: {e}")
+            logger.error(f"比较分支异常: {e}")
             return {}
 
     def search_files(self, branch: str, query: str, per_page: int = 20) -> list[dict]:
@@ -354,19 +354,19 @@ class GitLabPlatform:
         headers = {"Private-Token": self.get_token()}
         params = {"ref": branch, "search": query, "per_page": min(per_page, 100)}
 
-        logger.info(f"正在搜索文件: project_id={project_id}, branch={branch}, query={query}")
+        logger.debug(f"正在搜索文件: project_id={project_id}, branch={branch}, query={query}")
 
         try:
             response = requests.get(url, headers=headers, params=params, verify=self.ssl_verify, timeout=self.timeout)
             if response.status_code == 200:
                 files = response.json()
-                logger.info(f"✅ 成功搜索文件: {len(files)} 个结果")
+                logger.debug(f"成功搜索文件: {len(files)} 个结果")
                 return files
             else:
-                logger.error(f"❌ 搜索文件失败({response.status_code}): {response.text[:200]}")
+                logger.error(f"搜索文件失败({response.status_code}): {response.text[:200]}")
                 return []
         except Exception as e:
-            logger.error(f"❌ 搜索文件异常: {e}")
+            logger.error(f"搜索文件异常: {e}")
             return []
 
     def search_code(self, branch: str, query: str, per_page: int = 20) -> list[dict]:
@@ -387,21 +387,21 @@ class GitLabPlatform:
         headers = {"Private-Token": self.get_token()}
         params = {"scope": "blobs", "search": query, "ref": branch, "per_page": min(per_page, 100)}
 
-        logger.info(f"正在搜索代码: project_id={project_id}, branch={branch}, query={query}")
+        logger.debug(f"正在搜索代码: project_id={project_id}, branch={branch}, query={query}")
 
         try:
             response = requests.get(url, headers=headers, params=params, verify=self.ssl_verify, timeout=self.timeout)
             if response.status_code == 200:
                 results = response.json()
-                logger.info(f"✅ 成功搜索代码: {len(results)} 个结果")
+                logger.debug(f"成功搜索代码: {len(results)} 个结果")
                 return results
             elif response.status_code == 403:
                 # GitLab Premium 功能，免费版不支持
-                logger.warning(f"⚠️ 代码搜索功能需要 GitLab Premium")
+                logger.warning(f"代码搜索功能需要 GitLab Premium")
                 return []
             else:
-                logger.error(f"❌ 搜索代码失败({response.status_code}): {response.text[:200]}")
+                logger.error(f"搜索代码失败({response.status_code}): {response.text[:200]}")
                 return []
         except Exception as e:
-            logger.error(f"❌ 搜索代码异常: {e}")
+            logger.error(f"搜索代码异常: {e}")
             return []

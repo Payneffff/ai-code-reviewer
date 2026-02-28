@@ -437,17 +437,17 @@ class UnifiedDatabase:
         """
         self.database_url = database_url
         self.database = Database(database_url)
-        logger.info(f"UnifiedDatabase initialized with MySQL")
+        logger.debug(f"UnifiedDatabase initialized with MySQL")
 
     async def connect(self) -> None:
         """连接数据库"""
         await self.database.connect()
-        logger.info(f"Connected to MySQL database")
+        logger.debug(f"Connected to MySQL database")
 
     async def disconnect(self) -> None:
         """断开数据库连接"""
         await self.database.disconnect()
-        logger.info(f"Disconnected from MySQL database")
+        logger.debug(f"Disconnected from MySQL database")
 
     async def init_db(self) -> None:
         """初始化数据库表结构"""
@@ -464,16 +464,16 @@ class UnifiedDatabase:
         await self._create_report_records_table()
         await self._create_review_rules_table()
         await self._create_review_strategies_table()
-        logger.info("Database tables initialized for MySQL")
+        logger.debug("Database tables initialized for MySQL")
 
     async def _ensure_connection(self) -> None:
         """确保数据库连接是活跃的"""
         # 检查连接池是否存在且运行中
         if not hasattr(self.database, "_pool") or self.database._pool is None:
-            logger.warning("数据库连接池未初始化，尝试重新连接...")
+            logger.debug("数据库连接池未初始化，尝试重新连接...")
             try:
                 await self.connect()
-                logger.info("✅ 数据库重新连接成功")
+                logger.debug("数据库重新连接成功")
             except Exception as e:
                 logger.error(f"数据库重新连接失败: {e}")
                 raise
@@ -714,7 +714,7 @@ class UnifiedDatabase:
                     ADD COLUMN review_type VARCHAR(20) DEFAULT 'mr' COMMENT '审查类型 (mr/push/file)'
                 """
                 await self._execute(alter_query)
-                logger.info("✅ 已添加 review_type 字段到 review_issues 表")
+                logger.debug("已添加 review_type 字段到 review_issues 表")
             else:
                 logger.debug("review_type 字段已存在，跳过迁移")
 
@@ -730,7 +730,7 @@ class UnifiedDatabase:
                     ADD COLUMN project_name VARCHAR(255) COMMENT '项目名称' AFTER review_type
                 """
                 await self._execute(alter_query)
-                logger.info("✅ 已添加 project_name 字段到 review_issues 表")
+                logger.debug("已添加 project_name 字段到 review_issues 表")
             else:
                 logger.debug("project_name 字段已存在，跳过迁移")
 
@@ -746,7 +746,7 @@ class UnifiedDatabase:
                     ADD COLUMN branch VARCHAR(255) COMMENT '分支名' AFTER project_name
                 """
                 await self._execute(alter_query)
-                logger.info("✅ 已添加 branch 字段到 review_issues 表")
+                logger.debug("已添加 branch 字段到 review_issues 表")
             else:
                 logger.debug("branch 字段已存在，跳过迁移")
         except Exception as e:
@@ -858,16 +858,16 @@ class UnifiedDatabase:
         # 获取最后插入的 ID
         result = await self._fetch_one("SELECT LAST_INSERT_ID() as id")
         if result and result["id"]:
-            logger.info(f"✅ 插入 MR 审查记录，ID: {result['id']}")
+            logger.debug(f"插入 MR 审查记录，ID: {result['id']}")
             return int(result["id"])
 
         # 备选方案：查询最大的 ID
         result = await self._fetch_one("SELECT MAX(id) as id FROM mr_review_log")
         if result and result["id"]:
-            logger.info(f"✅ 插入 MR 审查记录（备选方案），ID: {result['id']}")
+            logger.debug(f"插入 MR 审查记录（备选方案），ID: {result['id']}")
             return int(result["id"])
 
-        logger.warning("⚠️ 无法获取新插入记录的 ID")
+        logger.warning("无法获取新插入记录的 ID")
         return 0
 
     async def update_mr_review_log(self, log_id: int, updates: dict) -> bool:
@@ -892,7 +892,7 @@ class UnifiedDatabase:
             WHERE id = :log_id
         """
         await self._execute(query, values)
-        logger.info(f"✅ 更新 MR 审查记录，ID: {log_id}")
+        logger.debug(f"更新 MR 审查记录，ID: {log_id}")
         return True
 
     async def update_push_review_log(self, log_id: int, updates: dict) -> bool:
@@ -917,7 +917,7 @@ class UnifiedDatabase:
             WHERE id = :log_id
         """
         await self._execute(query, values)
-        logger.info(f"✅ 更新 Push 审查记录，ID: {log_id}")
+        logger.debug(f"更新 Push 审查记录，ID: {log_id}")
         return True
 
     async def get_mr_review_logs(
@@ -1012,16 +1012,16 @@ class UnifiedDatabase:
         # 获取最后插入的 ID
         result = await self._fetch_one("SELECT LAST_INSERT_ID() as id")
         if result and result["id"]:
-            logger.info(f"✅ 插入 Push 审查记录，ID: {result['id']}")
+            logger.debug(f"插入 Push 审查记录，ID: {result['id']}")
             return int(result["id"])
 
         # 备选方案：查询最大的 ID
         result = await self._fetch_one("SELECT MAX(id) as id FROM push_review_log")
         if result and result["id"]:
-            logger.info(f"✅ 插入 Push 审查记录（备选方案），ID: {result['id']}")
+            logger.debug(f"插入 Push 审查记录（备选方案），ID: {result['id']}")
             return int(result["id"])
 
-        logger.warning("⚠️ 无法获取新插入记录的 ID")
+        logger.warning("无法获取新插入记录的 ID")
         return 0
 
     async def get_push_review_logs(
@@ -1598,17 +1598,17 @@ class UnifiedDatabase:
         async with self.database.connection() as connection:
             # 执行 INSERT
             result = await connection.execute(query=query, values=values)
-            logger.info(f"插入文件审查日志结果: {type(result)}, result={result}")
+            logger.debug(f"插入文件审查日志结果: {type(result)}, result={result}")
 
             # 获取最后插入的 ID
             row = await connection.fetch_one("SELECT LAST_INSERT_ID() as id")
-            logger.info(f"LAST_INSERT_ID() 查询结果: {type(row)}, row={row}")
+            logger.debug(f"LAST_INSERT_ID() 查询结果: {type(row)}, row={row}")
 
             if row:
                 # Record 对象可以像字典一样通过索引访问
                 try:
                     lastrowid = row[0]  # 通过索引访问
-                    logger.info(f"通过 row[0] 获取到 ID: {lastrowid}")
+                    logger.debug(f"通过 row[0] 获取到 ID: {lastrowid}")
                     if lastrowid:
                         return lastrowid
                 except Exception as e:
@@ -1616,14 +1616,14 @@ class UnifiedDatabase:
 
                 # 尝试通过属性访问
                 if hasattr(row, "id"):
-                    logger.info(f"通过 row.id 获取到 ID: {row.id}")
+                    logger.debug(f"通过 row.id 获取到 ID: {row.id}")
                     return row.id
 
                 # 尝试转换为字典
                 try:
                     row_dict = dict(row)
                     if "id" in row_dict:
-                        logger.info(f"通过 dict(row)['id'] 获取到 ID: {row_dict['id']}")
+                        logger.debug(f"通过 dict(row)['id'] 获取到 ID: {row_dict['id']}")
                         return row_dict["id"]
                 except Exception as e:
                     logger.warning(f"转换为字典失败: {e}")

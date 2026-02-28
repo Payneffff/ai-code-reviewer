@@ -43,10 +43,10 @@ async def test_webhook(request: Request) -> dict:
     """测试 webhook 端点是否可达"""
     from src.utils.api_response import AppResponseModel
 
-    logger.info("Webhook 测试端点被访问")
-    logger.info(f"请求方法: {request.method}")
-    logger.info(f"请求来源: {request.client.host}")
-    logger.info(f"请求头: {dict(request.headers)}")
+    logger.debug("Webhook 测试端点被访问")
+    logger.debug(f"请求方法: {request.method}")
+    logger.debug(f"请求来源: {request.client.host}")
+    logger.debug(f"请求头: {dict(request.headers)}")
     return AppResponseModel.success(
         {
             "message": "Webhook 端点正常工作",
@@ -60,10 +60,10 @@ async def test_webhook(request: Request) -> dict:
 @router.post("/review/webhook", include_in_schema=False, summary="处理 Webhook 事件")
 async def handle_webhook(request: Request) -> dict:
     """处理来自 GitLab 的 Webhook 事件"""
-    logger.info("=" * 80)
-    logger.info("收到 Webhook 请求")
-    logger.info(f"请求来源: {request.client.host}")
-    logger.info(f"Content-Type: {request.headers.get('content-type')}")
+    logger.debug("=" * 80)
+    logger.debug("收到 Webhook 请求")
+    logger.debug(f"请求来源: {request.client.host}")
+    logger.debug(f"Content-Type: {request.headers.get('content-type')}")
     logger.debug(f"请求头 keys: {list(request.headers.keys())}")
 
     try:
@@ -71,12 +71,12 @@ async def handle_webhook(request: Request) -> dict:
 
         if "application/json" in content_type:
             data = await request.json()
-            logger.info("通过 request.json() 解析数据成功")
+            logger.debug("通过 request.json() 解析数据成功")
         else:
             body = await request.body()
             if body:
                 data = json.loads(body)
-                logger.info("从 request.body() 解析 JSON 成功")
+                logger.debug("从 request.body() 解析 JSON 成功")
             else:
                 logger.error("请求数据为空")
                 raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid JSON or empty data")
@@ -141,7 +141,7 @@ async def handle_gitlab_webhook(data: dict, request: Request) -> dict:
         if not verify_webhook_token(token, expected_token):
             logger.warning("GitLab webhook token 验证失败")
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
-        logger.info("GitLab webhook token 验证成功")
+        logger.debug("GitLab webhook token 验证成功")
     else:
         logger.warning("未配置 GITLAB_WEBHOOK_SECRET，跳过 token 验证（不安全）")
 
@@ -153,7 +153,7 @@ async def handle_gitlab_webhook(data: dict, request: Request) -> dict:
     gitlab_url_slug = slugify_url(gitlab_url)
 
     logger.info(f"Received event: {object_kind}")
-    logger.info(f"Payload: {json.dumps(data)}")
+    logger.debug(f"Payload: {json.dumps(data)}")
 
     if object_kind == "merge_request":
         handle_queue(handle_merge_request_event, data, gitlab_token, gitlab_url, gitlab_url_slug)

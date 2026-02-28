@@ -114,7 +114,7 @@ class IncrementalReviewer:
         if current_chunk and current_chunk.added_lines:
             chunks.append(current_chunk)
 
-        logger.info(f"解析diff: 发现 {len(chunks)} 个修改块")
+        logger.debug(f"解析diff: 发现 {len(chunks)} 个修改块")
         return chunks
 
     def create_context_slices(self, chunks: list[DiffChunk], full_content: str = None) -> list[str]:
@@ -153,7 +153,7 @@ class IncrementalReviewer:
                 }
             )
 
-        logger.info(f"创建 {len(slices)} 个代码切片")
+        logger.debug(f"创建 {len(slices)} 个代码切片")
         return slices
 
     def parallel_review(self, slices: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -191,9 +191,9 @@ class IncrementalReviewer:
                             "review": result,
                         }
                     )
-                    logger.info(f"✅ 切片审查完成: {slice_data['file_path']}:{slice_data['start_line']}")
+                    logger.debug(f"切片审查完成: {slice_data['file_path']}:{slice_data['start_line']}")
                 except Exception as e:
-                    logger.error(f"❌ 切片审查失败: {slice_data['file_path']}:{slice_data['start_line']} - {e}")
+                    logger.error(f"切片审查失败: {slice_data['file_path']}:{slice_data['start_line']} - {e}")
                     results.append(
                         {
                             "file_path": slice_data["file_path"],
@@ -293,7 +293,7 @@ class IncrementalReviewer:
         merged_result = self.merge_results(results)
 
         elapsed = time.time() - start_time
-        logger.info(f"⚡ 增量审查完成: {len(chunks)}个块, 耗时{elapsed:.2f}秒")
+        logger.info(f"增量审查完成: {len(chunks)}个块, 耗时{elapsed:.2f}秒")
 
         return merged_result
 

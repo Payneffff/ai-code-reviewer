@@ -99,7 +99,7 @@ async def lifespan(app: FastAPI):
     # 检查前端构建目录
     if not os.path.exists(WEB_DIR):
         logger.warning(f"Vue 前端构建目录不存在: {WEB_DIR}")
-        logger.info("请先运行 'cd web && npm install && npm run build' 构建前端")
+        logger.debug("请先运行 'cd web && npm install && npm run build' 构建前端")
 
     # 启动定时任务调度器
     try:
@@ -109,7 +109,7 @@ async def lifespan(app: FastAPI):
         if scheduler_started:
             logger.info("定时任务调度器已启动")
         else:
-            logger.info("定时任务调度器未启动（已禁用或配置错误）")
+            logger.debug("定时任务调度器未启动（已禁用或配置错误）")
     except Exception as e:
         logger.error(f"定时任务调度器启动失败: {e}")
 
@@ -129,7 +129,7 @@ async def lifespan(app: FastAPI):
         default_username = os.environ.get("DASHBOARD_USER", "admin")
         default_password = os.environ.get("DASHBOARD_PASSWORD", "admin")
         logger.info(f"配置文件管理员: {default_username}")
-        logger.info("提示：如需使用数据库用户管理功能，请在 Web 界面中创建")
+        logger.debug("提示：如需使用数据库用户管理功能，请在 Web 界面中创建")
     except Exception as e:
         logger.error(f"读取管理员配置失败: {e}")
 
@@ -170,12 +170,12 @@ def create_app():
     css_path = os.path.join(SWAGGER_DIR, "swagger-ui.css")
     redoc_path = os.path.join(SWAGGER_DIR, "redoc.standalone.js")
 
-    # 调试日志
-    logger.info(f"BASE_DIR: {BASE_DIR}")
-    logger.info(f"SWAGGER_DIR: {SWAGGER_DIR}")
-    logger.info(f"Bundle path: {bundle_path}, exists: {os.path.exists(bundle_path)}")
-    logger.info(f"CSS path: {css_path}, exists: {os.path.exists(css_path)}")
-    logger.info(f"ReDoc path: {redoc_path}, exists: {os.path.exists(redoc_path)}")
+    # 调试日志（仅在 DEBUG 级别输出）
+    logger.debug(f"BASE_DIR: {BASE_DIR}")
+    logger.debug(f"SWAGGER_DIR: {SWAGGER_DIR}")
+    logger.debug(f"Bundle path: {bundle_path}, exists: {os.path.exists(bundle_path)}")
+    logger.debug(f"CSS path: {css_path}, exists: {os.path.exists(css_path)}")
+    logger.debug(f"ReDoc path: {redoc_path}, exists: {os.path.exists(redoc_path)}")
 
     # 优先使用本地静态文件（如果存在），否则使用 CDN
     use_local_swagger = os.path.exists(bundle_path)
@@ -191,10 +191,9 @@ def create_app():
         redoc_url=None,
     )
 
-    logger.info(f"使用 {'本地' if use_local_swagger else 'CDN'} Swagger UI 资源")
-    logger.info(f"使用 {'本地' if use_local_redoc else 'CDN'} ReDoc 资源")
-
-    logger.info(f"使用 Vue 前端: {WEB_DIR}")
+    logger.debug(f"使用 {'本地' if use_local_swagger else 'CDN'} Swagger UI 资源")
+    logger.debug(f"使用 {'本地' if use_local_redoc else 'CDN'} ReDoc 资源")
+    logger.debug(f"使用 Vue 前端: {WEB_DIR}")
 
     # 配置请求大小限制（通过中间件实现）
     max_request_size = int(os.environ.get("MAX_REQUEST_SIZE", "10"))  # MB
@@ -352,7 +351,7 @@ def create_app():
     # 质量分析系统: 质量分析和趋势预测路由
     app.include_router(quality.router, prefix="/api/quality", tags=["质量分析"])
 
-    logger.info("FastAPI 路由已注册完成")
+    logger.debug("FastAPI 路由已注册完成")
 
     swagger_js_url = (
         "/static/swagger-ui/swagger-ui-bundle.js"
@@ -387,7 +386,7 @@ def create_app():
             redoc_js_url=redoc_js_url,
         )
 
-    logger.info(f"自定义文档路由已注册: /docs, /redoc")
+    logger.debug(f"自定义文档路由已注册: /docs, /redoc")
 
     # 挂载 Swagger UI 静态文件（优先挂载）
     SWAGGER_DIR = os.path.join(BASE_DIR, "static", "swagger-ui")
@@ -395,12 +394,12 @@ def create_app():
         app.mount(
             "/static/swagger-ui", StaticFiles(directory=SWAGGER_DIR), name="swagger_ui"
         )
-        logger.info(f"Swagger UI 静态文件已挂载: {SWAGGER_DIR}")
+        logger.debug(f"Swagger UI 静态文件已挂载: {SWAGGER_DIR}")
 
     # 挂载静态文件服务（必须在路由之后挂载，作为 fallback）
     if os.path.exists(WEB_DIR):
         app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="static")
-        logger.info(f"静态文件服务已挂载: {WEB_DIR}")
+        logger.debug(f"静态文件服务已挂载: {WEB_DIR}")
 
     return app
 

@@ -88,7 +88,7 @@ class LanguageDetector:
                         vue_file_content = ""
                     else:
                         language_counts[lang] = language_counts.get(lang, 0) + 1
-                        logger.info(f"检测到文件: {file_path}, 扩展名: {ext}, 语言: {lang}")
+                        logger.debug(f"检测到文件: {file_path}, 扩展名: {ext}, 语言: {lang}")
 
             # 如果正在处理 Vue 文件，累加内容用于版本和脚本类型检测
             if current_vue_file:
@@ -99,7 +99,7 @@ class LanguageDetector:
                     vue_info = self._detect_vue_version_and_script_type(vue_file_content)
                     vue_info["file"] = current_vue_file
                     vue_details.append(vue_info)
-                    logger.info(
+                    logger.debug(
                         f"检测到Vue文件: {current_vue_file}, 版本: {vue_info['version']}, 脚本类型: {vue_info['script_type']}"
                     )
                     current_vue_file = None
@@ -110,7 +110,7 @@ class LanguageDetector:
             vue_info = self._detect_vue_version_and_script_type(vue_file_content)
             vue_info["file"] = current_vue_file
             vue_details.append(vue_info)
-            logger.info(
+            logger.debug(
                 f"检测到Vue文件: {current_vue_file}, 版本: {vue_info['version']}, 脚本类型: {vue_info['script_type']}"
             )
 
@@ -122,7 +122,7 @@ class LanguageDetector:
                 vue_combinations[combo] = vue_combinations.get(combo, 0) + 1
 
             most_common = max(vue_combinations, key=vue_combinations.get)
-            logger.info(f"检测到Vue文件组合统计: {vue_combinations}, 选择: {most_common}")
+            logger.debug(f"检测到Vue文件组合统计: {vue_combinations}, 选择: {most_common}")
             return most_common
 
         # 如果没有通过文件路径检测到语言，尝试从内容中检测
@@ -135,7 +135,7 @@ class LanguageDetector:
                 vue_info = self._detect_vue_version_and_script_type(diffs_text)
                 combo = f"vue_{vue_info['version']}_{vue_info['script_type']}"
                 language_counts[combo] = 1
-                logger.info(f"通过内容检测到Vue文件: {combo}")
+                logger.debug(f"通过内容检测到Vue文件: {combo}")
 
             # 检查 JavaScript 特征
             elif any(
@@ -155,7 +155,7 @@ class LanguageDetector:
                 ]
             ):
                 language_counts["javascript"] = 1
-                logger.info("通过内容检测到JavaScript代码")
+                logger.debug("通过内容检测到JavaScript代码")
 
             # 检查 Python 特征
             elif any(
@@ -175,21 +175,21 @@ class LanguageDetector:
                 ]
             ):
                 language_counts["python"] = 1
-                logger.info("通过内容检测到Python代码")
+                logger.debug("通过内容检测到Python代码")
 
         # 返回出现最多的语言
         if language_counts:
             primary_language = max(language_counts, key=language_counts.get)
-            logger.info(f"检测到主要编程语言: {primary_language}")
+            logger.debug(f"检测到主要编程语言: {primary_language}")
 
             # 对于 Java 代码，进一步检测是否为 SpringBoot
             if primary_language == "java" and self._is_springboot_project(diffs_text):
-                logger.info("检测到SpringBoot项目，使用SpringBoot专用审查")
+                logger.debug("检测到SpringBoot项目，使用SpringBoot专用审查")
                 return "springboot"
 
             return primary_language
 
-        logger.info("未检测到特定编程语言，使用通用审查提示词")
+        logger.debug("未检测到特定编程语言，使用通用审查提示词")
         return "default"
 
     def _detect_vue_version_and_script_type(self, content: str) -> dict[str, str]:
@@ -466,9 +466,9 @@ class LanguageDetector:
         is_springboot = springboot_score >= 15
 
         if is_springboot:
-            logger.info(f"检测到SpringBoot项目 (分数: {springboot_score})")
+            logger.debug(f"检测到SpringBoot项目 (分数: {springboot_score})")
         else:
-            logger.info(f"不是SpringBoot项目 (分数: {springboot_score})")
+            logger.debug(f"不是SpringBoot项目 (分数: {springboot_score})")
 
         return is_springboot
 
@@ -507,12 +507,12 @@ class LanguageDetector:
                     vue_info = self._detect_vue_version_and_script_type(diff_content)
                     vue_info["file"] = file_path
                     vue_details.append(vue_info)
-                    logger.info(
+                    logger.debug(
                         f"从 changes 检测到Vue文件: {file_path}, 版本: {vue_info['version']}, 脚本类型: {vue_info['script_type']}"
                     )
                 else:
                     language_counts[lang] = language_counts.get(lang, 0) + 1
-                    logger.info(f"从 changes 检测到文件: {file_path}, 语言: {lang}")
+                    logger.debug(f"从 changes 检测到文件: {file_path}, 语言: {lang}")
 
         # 如果检测到 Vue 文件，统计最常见组合
         if vue_details:
@@ -522,16 +522,16 @@ class LanguageDetector:
                 vue_combinations[combo] = vue_combinations.get(combo, 0) + 1
 
             most_common = max(vue_combinations, key=vue_combinations.get)
-            logger.info(f"从 changes 检测到Vue文件组合统计: {vue_combinations}, 选择: {most_common}")
+            logger.debug(f"从 changes 检测到Vue文件组合统计: {vue_combinations}, 选择: {most_common}")
             return most_common
 
         # 返回出现最多的语言
         if language_counts:
             primary_language = max(language_counts, key=language_counts.get)
-            logger.info(f"从 changes 检测到主要编程语言: {primary_language}")
+            logger.debug(f"从 changes 检测到主要编程语言: {primary_language}")
             return primary_language
 
-        logger.info("从 changes 未检测到特定编程语言，使用通用审查提示词")
+        logger.debug("从 changes 未检测到特定编程语言，使用通用审查提示词")
         return "default"
 
 

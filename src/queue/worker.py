@@ -97,10 +97,10 @@ async def get_project_config(project_name: str) -> dict:
 
         if project and (project.get("language") or project.get("architecture")):
             config = {"language": project.get("language"), "architecture": project.get("architecture")}
-            logger.info(f"获取到项目配置: {config}")
+            logger.debug(f"获取到项目配置: {config}")
             return config
 
-        logger.info(f"项目 {project_name} 未配置语言和架构信息，将使用自动检测")
+        logger.debug(f"项目 {project_name} 未配置语言和架构信息，将使用自动检测")
         return None
     except Exception as e:
         logger.error(
@@ -123,7 +123,7 @@ async def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: s
     try:
         project_service = ProjectService()
         project_id = await project_service.create_or_update_project(webhook_data, platform="gitlab")
-        logger.info(f"Project {webhook_data.get('project', {}).get('name')} updated (ID: {project_id})")
+        logger.debug(f"Project {webhook_data.get('project', {}).get('name')} updated (ID: {project_id})")
     except Exception as e:
         logger.error(
             "更新项目信息失败",
@@ -187,7 +187,7 @@ async def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: s
 
         if push_review_enabled:
             changes = handler.get_push_changes()
-            logger.info("changes: %s", changes)
+            logger.debug("changes: %s", changes)
             changes = filter_changes(changes)
             if not changes:
                 logger.info("未检测到PUSH代码的修改,修改文件可能不满足SUPPORTED_EXTENSIONS，跳过审查和推送。")
@@ -226,7 +226,7 @@ async def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: s
 
             # 保存审查日志，获取 ID
             review_log_id = await ReviewService().insert_push_review_log(push_data)
-            logger.info(f"✅ 创建 Push 审查日志，ID: {review_log_id}")
+            logger.debug(f"创建 Push 审查日志，ID: {review_log_id}")
 
             # 第二步：进行审查（传入 review_log_id 和 project_id）
             if review_log_id and review_log_id > 0:
@@ -243,7 +243,7 @@ async def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: s
                 )
             else:
                 # 如果无法获取 review_log_id，使用原有流程
-                logger.warning("⚠️ 无法获取 review_log_id，使用原有审查流程")
+                logger.warning("无法获取 review_log_id，使用原有审查流程")
                 review_result = CodeReviewer().review_and_strip_code(changes, commits_text, changes, project_config)
 
             # 解析评分
@@ -254,7 +254,7 @@ async def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: s
                 await ReviewService().update_push_review_log(
                     review_log_id, {"review_result": review_result, "score": score}
                 )
-                logger.info(f"✅ 更新 Push 审查日志，ID: {review_log_id}")
+                logger.debug(f"更新 Push 审查日志，ID: {review_log_id}")
 
             handler.add_push_notes(f"Auto Review Result: \n{review_result}")
 
@@ -304,7 +304,7 @@ async def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitl
     try:
         project_service = ProjectService()
         project_id = await project_service.create_or_update_project(webhook_data, platform="gitlab")
-        logger.info(f"Project {webhook_data.get('project', {}).get('name')} updated (ID: {project_id})")
+        logger.debug(f"Project {webhook_data.get('project', {}).get('name')} updated (ID: {project_id})")
     except Exception as e:
         logger.error(
             "更新项目信息失败",
@@ -348,15 +348,15 @@ async def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitl
         handler = MergeRequestHandler(webhook_data, gitlab_token, gitlab_url)
         logger.info("Merge Request Hook event received")
         if merge_review_only_protected_branches and not handler.target_branch_protected():
-            logger.info("Merge Request target branch not match protected branches, ignored.")
+            logger.debug("Merge Request target branch not match protected branches, ignored.")
             return
 
         if handler.action not in ["open", "update"]:
-            logger.info(f"Merge Request Hook event, action={handler.action}, ignored.")
+            logger.debug(f"Merge Request Hook event, action={handler.action}, ignored.")
             return
 
         changes = handler.get_merge_request_changes()
-        logger.info("changes: %s", changes)
+        logger.debug("changes: %s", changes)
         changes = filter_changes(changes)
         if not changes:
             logger.info("未检测到有关代码的修改,修改文件可能不满足SUPPORTED_EXTENSIONS。")
@@ -405,7 +405,7 @@ async def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitl
 
         # 保存审查日志，获取 ID
         review_log_id = await ReviewService().insert_mr_review_log(mr_data)
-        logger.info(f"✅ 创建审查日志，ID: {review_log_id}")
+        logger.debug(f"创建审查日志，ID: {review_log_id}")
 
         # 第二步：进行审查（传入 review_log_id 和 project_id）
         if review_log_id and review_log_id > 0:
@@ -427,7 +427,7 @@ async def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitl
             )
         else:
             # 如果无法获取 review_log_id，使用原有审查流程
-            logger.warning("⚠️ 无法获取 review_log_id，使用原有审查流程")
+            logger.warning("无法获取 review_log_id，使用原有审查流程")
             review_result = CodeReviewer().review_and_strip_code(changes, commits_text, changes, project_config)
 
         # 解析评分
@@ -436,7 +436,7 @@ async def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitl
         # 第三步：更新审查日志的结果和评分
         if review_log_id and review_log_id > 0:
             await ReviewService().update_mr_review_log(review_log_id, {"review_result": review_result, "score": score})
-            logger.info(f"✅ 更新审查日志，ID: {review_log_id}")
+            logger.debug(f"更新审查日志，ID: {review_log_id}")
 
         handler.add_merge_request_notes(f"Auto Review Result: \n{review_result}")
 

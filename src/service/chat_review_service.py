@@ -432,7 +432,7 @@ class ChatReviewService:
             "created_at": created_at,
         }
 
-        logger.info(f"Created pending chat session: {session_id} for project: {project_id}")
+        logger.debug(f"Created pending chat session: {session_id} for project: {project_id}")
         return session_id
 
     async def save_message(self, session_id: str, role: str, content: str) -> bool:
@@ -470,7 +470,7 @@ class ChatReviewService:
                 # 从内存缓存中移除
                 del self._pending_sessions[session_id]
 
-                logger.info(f"Created database record for pending session: {session_id}")
+                logger.debug(f"Created database record for pending session: {session_id}")
 
             # 插入消息（异步）
             await self.db.insert_chat_message(session_id=session_id, role=role, content=content, created_at=created_at)
@@ -665,7 +665,7 @@ class ChatReviewService:
         """
         try:
             await self.db.delete_chat_session(session_id)
-            logger.info(f"Deleted chat session: {session_id}")
+            logger.debug(f"Deleted chat session: {session_id}")
             return True
         except Exception as e:
             logger.error(f"Failed to delete session: {e}")
@@ -725,7 +725,7 @@ class ChatReviewService:
         try:
             success = await self.db.update_chat_message(message_id, content)
             if success:
-                logger.info(f"Updated chat message: {message_id}")
+                logger.debug(f"Updated chat message: {message_id}")
             return success
         except Exception as e:
             logger.error(f"Failed to update message: {e}")
@@ -745,7 +745,7 @@ class ChatReviewService:
         try:
             success = await self.db.delete_chat_message(message_id)
             if success:
-                logger.info(f"Deleted chat message: {message_id}")
+                logger.debug(f"Deleted chat message: {message_id}")
             return success
         except Exception as e:
             logger.error(f"Failed to delete message: {e}")
@@ -769,7 +769,7 @@ class ChatReviewService:
             tags_json = json.dumps(tags)
             success = await self.db.update_chat_session(session_id=session_id, tags=tags_json)
             if success:
-                logger.info(f"Updated tags for session: {session_id}")
+                logger.debug(f"Updated tags for session: {session_id}")
             return success
         except Exception as e:
             logger.error(f"Failed to update session tags: {e}")

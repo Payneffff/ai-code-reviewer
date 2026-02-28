@@ -85,7 +85,7 @@ class ToolCallService:
             self._create_search_files_tool(),
         ]
 
-        logger.info(f"工具初始化完成: project_id={project_id}, branch={branch}, tools={[t.name for t in self._tools]}")
+        logger.debug(f"工具初始化完成: project_id={project_id}, branch={branch}, tools={[t.name for t in self._tools]}")
 
     def _create_get_file_tool(self) -> BaseTool:
         """创建获取文件内容的工具"""
@@ -107,7 +107,7 @@ class ToolCallService:
                 gitlab = GitLabPlatform(self._project_context["project_data"])
                 branch = self._project_context["branch"]
 
-                logger.info(
+                logger.debug(
                     f"获取文件: project_id={self._project_context['project_id']}, branch={branch}, file_path='{file_path}'"
                 )
 
@@ -155,7 +155,7 @@ class ToolCallService:
                 gitlab = GitLabPlatform(self._project_context["project_data"])
                 branch = ref_name or self._project_context["branch"]
 
-                logger.info(
+                logger.debug(
                     f"获取提交历史: project_id={self._project_context['project_id']}, branch={branch}, per_page={per_page}"
                 )
 
@@ -346,7 +346,7 @@ class ToolCallService:
                 gitlab = GitLabPlatform(self._project_context["project_data"])
                 branch = self._project_context["branch"]
 
-                logger.info(
+                logger.debug(
                     f"获取文件树: project_id={self._project_context['project_id']}, branch={branch}, path='{path}'"
                 )
 
@@ -389,7 +389,7 @@ class ToolCallService:
             try:
                 gitlab = GitLabPlatform(self._project_context["project_data"])
 
-                logger.info(f"获取分支列表: project_id={self._project_context['project_id']}")
+                logger.debug(f"获取分支列表: project_id={self._project_context['project_id']}")
 
                 branches = gitlab.get_branches()
 
@@ -432,7 +432,7 @@ class ToolCallService:
             try:
                 gitlab = GitLabPlatform(self._project_context["project_data"])
 
-                logger.info(f"比较分支: project_id={self._project_context['project_id']}, from={from_ref}, to={to_ref}")
+                logger.debug(f"比较分支: project_id={self._project_context['project_id']}, from={from_ref}, to={to_ref}")
 
                 result = gitlab.compare(from_ref, to_ref)
 
@@ -513,7 +513,7 @@ class ToolCallService:
                 gitlab = GitLabPlatform(self._project_context["project_data"])
                 search_branch = branch or self._project_context["branch"]
 
-                logger.info(
+                logger.debug(
                     f"搜索文件: project_id={self._project_context['project_id']}, branch={search_branch}, query='{query}'"
                 )
 
@@ -560,7 +560,7 @@ class ToolCallService:
             logger.warning("没有可用的工具")
             return self.llm
 
-        logger.info(f"绑定 {len(self._tools)} 个工具到 LLM: {[t.name for t in self._tools]}")
+        logger.debug(f"绑定 {len(self._tools)} 个工具到 LLM: {[t.name for t in self._tools]}")
         return self.llm.bind_tools(self._tools)
 
     async def chat_with_tools(
@@ -600,7 +600,7 @@ class ToolCallService:
 
         # 工具调用循环
         for iteration in range(max_iterations):
-            logger.info(f"LLM 调用迭代 {iteration + 1}/{max_iterations}")
+            logger.debug(f"LLM 调用迭代 {iteration + 1}/{max_iterations}")
 
             # 防止无限循环：如果达到最大迭代次数的 80%，记录警告
             if iteration >= max_iterations * 0.8:
@@ -611,7 +611,7 @@ class ToolCallService:
 
             # 检查是否有工具调用
             if hasattr(response, "tool_calls") and response.tool_calls:
-                logger.info(f"检测到 {len(response.tool_calls)} 个工具调用")
+                logger.debug(f"检测到 {len(response.tool_calls)} 个工具调用")
 
                 # 添加 AI 响应到消息列表
                 langchain_messages.append(response)
@@ -622,14 +622,14 @@ class ToolCallService:
                     tool_args = tool_call["args"]
                     tool_id = tool_call["id"]
 
-                    logger.info(f"执行工具: {tool_name}, 参数: {tool_args}")
+                    logger.debug(f"执行工具: {tool_name}, 参数: {tool_args}")
 
                     # 查找并执行工具
                     tool = next((t for t in self._tools if t.name == tool_name), None)
                     if tool:
                         try:
                             result = tool.invoke(tool_args)
-                            logger.info(f"工具执行成功: {tool_name}")
+                            logger.debug(f"工具执行成功: {tool_name}")
                         except Exception as e:
                             logger.error(f"工具执行失败: {tool_name}, 错误: {e}")
                             result = f"错误：{str(e)}"
@@ -644,7 +644,7 @@ class ToolCallService:
                 continue
             else:
                 # 没有工具调用，返回最终回复
-                logger.info(f"LLM 返回最终回复（{len(response.content)} 字符）")
+                logger.debug(f"LLM 返回最终回复（{len(response.content)} 字符）")
                 return response.content
 
         logger.warning("达到最大迭代次数，可能存在无限循环")
@@ -687,7 +687,7 @@ class ToolCallService:
 
         # 工具调用循环
         for iteration in range(max_iterations):
-            logger.info(f"LLM 调用迭代 {iteration + 1}/{max_iterations}")
+            logger.debug(f"LLM 调用迭代 {iteration + 1}/{max_iterations}")
 
             # 防止无限循环：如果达到最大迭代次数的 80%，记录警告
             if iteration >= max_iterations * 0.8:
@@ -698,7 +698,7 @@ class ToolCallService:
 
             # 检查是否有工具调用
             if hasattr(response, "tool_calls") and response.tool_calls:
-                logger.info(f"检测到 {len(response.tool_calls)} 个工具调用")
+                logger.debug(f"检测到 {len(response.tool_calls)} 个工具调用")
                 langchain_messages.append(response)
 
                 # 执行工具调用
@@ -707,7 +707,7 @@ class ToolCallService:
                     tool_args = tool_call["args"]
                     tool_id = tool_call["id"]
 
-                    logger.info(f"执行工具: {tool_name}, 参数: {tool_args}")
+                    logger.debug(f"执行工具: {tool_name}, 参数: {tool_args}")
                     yield {"type": "tool_call", "tool": tool_name, "args": tool_args}
 
                     # 查找并执行工具
@@ -715,7 +715,7 @@ class ToolCallService:
                     if tool_obj:
                         try:
                             result = tool_obj.invoke(tool_args)
-                            logger.info(f"工具执行成功: {tool_name}")
+                            logger.debug(f"工具执行成功: {tool_name}")
                         except Exception as e:
                             logger.error(f"工具执行失败: {tool_name}, 错误: {e}")
                             result = f"错误：{str(e)}"
@@ -730,7 +730,7 @@ class ToolCallService:
 
             # 没有工具调用，流式输出回复内容
             if hasattr(response, "content") and response.content:
-                logger.info(f"LLM 返回最终回复（{len(response.content)} 字符）")
+                logger.debug(f"LLM 返回最终回复（{len(response.content)} 字符）")
                 # 流式输出内容
                 for char in response.content:
                     yield {"type": "chunk", "content": char}

@@ -159,7 +159,7 @@ class PriorityReviewQueue:
         # 计算队列位置
         position = len(self.queue)
 
-        logger.info(f"任务 {task.task_id} 加入队列, 优先级: {priority_task.priority}, 位置: {position}")
+        logger.debug(f"任务 {task.task_id} 加入队列, 优先级: {priority_task.priority}, 位置: {position}")
 
         return position
 
@@ -176,7 +176,7 @@ class PriorityReviewQueue:
         task = heapq.heappop(self.queue)
         self.active_tasks[task.task_id] = task
 
-        logger.info(f"取出任务 {task.task_id}, 优先级: {task.priority}")
+        logger.debug(f"取出任务 {task.task_id}, 优先级: {task.priority}")
 
         return task
 
@@ -227,12 +227,12 @@ class PriorityReviewQueue:
         # 规则1: 队列积压,增加并发
         if queue_size > 10 and self.current_workers < self.max_workers:
             self.current_workers += 1
-            logger.info(f"⚡ 增加并发数到 {self.current_workers}")
+            logger.debug(f"增加并发数到 {self.current_workers}")
 
         # 规则2: 队列空闲,减少并发
         elif queue_size < 3 and self.current_workers > self.min_workers:
             self.current_workers -= 1
-            logger.info(f"🔽 减少并发数到 {self.current_workers}")
+            logger.debug(f"减少并发数到 {self.current_workers}")
 
         return self.current_workers
 
@@ -251,7 +251,7 @@ class PriorityReviewQueue:
             # 更新平均审查时间
             self.avg_review_time = int((self.avg_review_time + duration) / 2)
 
-            logger.info(f"✅ 任务 {task_id} 完成, 耗时: {duration:.2f}秒")
+            logger.debug(f"任务 {task_id} 完成, 耗时: {duration:.2f}秒")
 
             # 触发自适应调整
             self.adjust_workers()
@@ -273,15 +273,15 @@ class PriorityReviewQueue:
                 self.queue.pop(i)
                 heapq.heapify(self.queue)
 
-                logger.info(f"🗑️ 任务 {task_id} 已取消")
+                logger.debug(f"任务 {task_id} 已取消")
                 return True
 
         # 检查是否在活跃任务中
         if task_id in self.active_tasks:
-            logger.warning(f"⚠️ 任务 {task_id} 正在执行中,无法取消")
+            logger.warning(f"任务 {task_id} 正在执行中,无法取消")
             return False
 
-        logger.warning(f"⚠️ 任务 {task_id} 不存在")
+        logger.warning(f"任务 {task_id} 不存在")
         return False
 
     def get_top_tasks(self, n: int = 10) -> list[PriorityReviewTask]:

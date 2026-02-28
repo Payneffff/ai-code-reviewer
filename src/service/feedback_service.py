@@ -57,7 +57,7 @@ class FeedbackService:
                 "issue_id": issue_id,
             }
             await self.db.database.execute(query, values)
-            logger.info(f"收到反馈: issue_id={issue_id}, status={status}")
+            logger.debug(f"收到反馈: issue_id={issue_id}, status={status}")
             return True
         except Exception as e:
             logger.error(f"提交反馈失败: {e}")

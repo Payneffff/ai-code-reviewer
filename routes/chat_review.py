@@ -111,7 +111,7 @@ async def create_chat_session(
             title=request_data.title,
         )
 
-        logger.info(f"用户 {current_user.get('username')} 创建了对话会话 {session_id}")
+        logger.debug(f"用户 {current_user.get('username')} 创建了对话会话 {session_id}")
 
         return AppResponseModel.success({"session_id": session_id}, "创建成功")
 
@@ -267,7 +267,7 @@ async def chat_review_stream(
 
         # 获取分支信息
         branch = session.get("branch") or "main"
-        logger.info(f"会话 {session_id} 使用分支: {branch}")
+        logger.debug(f"会话 {session_id} 使用分支: {branch}")
 
         # 保存用户消息
         await service.save_message(session_id, "user", message)
@@ -295,7 +295,7 @@ async def chat_review_stream(
 
                     elif event["type"] == "tool_call":
                         # 工具调用事件（可选：用于前端显示工具调用状态）
-                        logger.info(f"工具调用: {event['tool']}, 参数: {event['args']}")
+                        logger.debug(f"工具调用: {event['tool']}, 参数: {event['args']}")
 
                     elif event["type"] == "done":
                         break

@@ -72,7 +72,7 @@ class IssueService:
         }
         success = await self.db.insert_false_positive_rule(rule_data)
         if success:
-            logger.info(f"问题 {issue_id} 已标记为误报")
+            logger.debug(f"问题 {issue_id} 已标记为误报")
         return success
 
     async def batch_update_issues(
@@ -87,7 +87,7 @@ class IssueService:
             success = await self.db.update_review_issue(issue_id, update_data)
             if success:
                 updated_count += 1
-        logger.info(f"批量更新问题完成: {updated_count}/{len(issue_ids)}")
+        logger.debug(f"批量更新问题完成: {updated_count}/{len(issue_ids)}")
         return updated_count
 
     async def batch_delete_issues(self, issue_ids: list[int]) -> int:
@@ -97,7 +97,7 @@ class IssueService:
             success = await self.db.delete_review_issue(issue_id)
             if success:
                 deleted_count += 1
-        logger.info(f"批量删除问题完成: {deleted_count}/{len(issue_ids)}")
+        logger.debug(f"批量删除问题完成: {deleted_count}/{len(issue_ids)}")
         return deleted_count
 
     async def get_review_info(self, review_log_id: int) -> dict[str, Any] | None:

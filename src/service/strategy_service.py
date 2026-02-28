@@ -21,7 +21,7 @@ class StrategyService:
     async def create_strategy(self, strategy_data: dict) -> int:
         """创建策略"""
         strategy_id = await self.db.save_review_strategy(strategy_data)
-        logger.info(f"策略创建成功: {strategy_data.get('name')} (ID: {strategy_id})")
+        logger.debug(f"策略创建成功: {strategy_data.get('name')} (ID: {strategy_id})")
         return strategy_id
 
     async def get_strategies(
@@ -46,14 +46,14 @@ class StrategyService:
         """更新策略"""
         success = await self.db.update_review_strategy(strategy_id, strategy_data)
         if success:
-            logger.info(f"策略更新成功: ID {strategy_id}")
+            logger.debug(f"策略更新成功: ID {strategy_id}")
         return success
 
     async def delete_strategy(self, strategy_id: int) -> bool:
         """删除策略"""
         success = await self.db.delete_review_strategy(strategy_id)
         if success:
-            logger.info(f"策略删除成功: ID {strategy_id}")
+            logger.debug(f"策略删除成功: ID {strategy_id}")
         return success
 
     @staticmethod
