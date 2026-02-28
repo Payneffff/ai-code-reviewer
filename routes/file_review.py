@@ -271,20 +271,29 @@ async def review_project_file(
         # 调用代码审查器
         reviewer = CodeReviewer()
 
-        # 定义在线程池中执行的审查函数
-        def review_file_sync(file_path, content, branch, project_config):
-            """在线程池中执行的同步审查函数"""
+        # 在异步上下文中获取提示词上下文（避免在子线程中操作数据库）
+        prompt_context = {}
+        if project_config or project_id:
+            try:
+                prompt_context = await reviewer._build_prompt_context(project_config, project_id)
+            except Exception as e:
+                logger.warning(f"获取提示词上下文失败: {e}")
+
+        # 定义在线程池中执行的审查函数（纯同步操作，不涉及数据库）
+        def review_file_sync(file_path, content, branch, project_config, prompt_context):
+            """在线程池中执行的同步审查函数（纯 LLM 调用，不操作数据库）"""
             # 构造 diff 格式的数据（用于语言检测）
             num_lines = len(content.splitlines())
             header = f"diff --git a/{file_path} b/{file_path}\nnew file mode 100644\n--- /dev/null\n+++ b/{file_path}\n@@ -0,0 +1,{num_lines} +@@\n"
             content_lines = "".join(f"+{line}\n" for line in content.splitlines())
             diff_text = header + content_lines
 
-            # 使用 review_and_strip_code 方法进行审查
+            # 使用 review_and_strip_code 方法进行审查（传入 prompt_context 避免内部查询数据库）
             review_result = reviewer.review_and_strip_code(
                 changes_text=diff_text,
                 commits_text=f"文件路径: {file_path}\n分支: {branch}",
                 project_config=project_config,
+                prompt_context=prompt_context,  # 传入已获取的上下文
             )
 
             # 解析分数
@@ -315,6 +324,7 @@ async def review_project_file(
                     content,
                     branch,
                     project_config,
+                    prompt_context,
                 )
                 results.append(result)
             except Exception as e:
@@ -353,6 +363,22 @@ async def review_project_file(
             logger.info(
                 f"File review saved to database: log_id={log_id}, project={project['name']}, files={len(all_file_paths)}"
             )
+
+            # 生成并存储问题记录
+            if log_id > 0:
+                try:
+                    for result in results:
+                        if "content" in result and result["content"]:
+                            await reviewer.classify_and_store(
+                                raw_review=result["content"],
+                                file_path=result["file_path"],
+                                review_log_id=log_id,
+                                project_id=project_id,
+                            )
+                    logger.info(f"✅ 已生成并存储问题记录，log_id={log_id}")
+                except Exception as e:
+                    logger.warning(f"生成问题记录失败: {e}")
+                    # 不影响返回结果，只记录错误
 
         except (DatabaseError, ReviewError, ValidationError) as e:
             logger.error(f"操作失败: {e.message}")
@@ -443,20 +469,29 @@ async def review_project_file_stream(
             # 调用代码审查器
             reviewer = CodeReviewer()
 
-            # 定义在线程池中执行的审查函数
-            def review_file_sync_stream(file_path, content, branch, project_config):
-                """在线程池中执行的同步审查函数（流式版本）"""
+            # 在异步上下文中获取提示词上下文（避免在子线程中操作数据库）
+            prompt_context = {}
+            if project_config or project_id:
+                try:
+                    prompt_context = await reviewer._build_prompt_context(project_config, project_id)
+                except Exception as e:
+                    logger.warning(f"获取提示词上下文失败: {e}")
+
+            # 定义在线程池中执行的审查函数（纯同步操作，不涉及数据库）
+            def review_file_sync_stream(file_path, content, branch, project_config, prompt_context):
+                """在线程池中执行的同步审查函数（流式版本，纯 LLM 调用，不操作数据库）"""
                 # 构造 diff 格式的数据（用于语言检测）
                 num_lines = len(content.splitlines())
                 header = f"diff --git a/{file_path} b/{file_path}\nnew file mode 100644\n--- /dev/null\n+++ b/{file_path}\n@@ -0,0 +1,{num_lines} +@@\n"
                 content_lines = "".join(f"+{line}\n" for line in content.splitlines())
                 diff_text = header + content_lines
 
-                # 使用 review_and_strip_code 方法进行审查
+                # 使用 review_and_strip_code 方法进行审查（传入 prompt_context 避免内部查询数据库）
                 review_result = reviewer.review_and_strip_code(
                     changes_text=diff_text,
                     commits_text=f"文件路径: {file_path}\n分支: {branch}",
                     project_config=project_config,
+                    prompt_context=prompt_context,  # 传入已获取的上下文
                 )
 
                 # 解析分数
@@ -500,6 +535,7 @@ async def review_project_file_stream(
                         content,
                         branch,
                         project_config,
+                        prompt_context,
                     )
                     results.append(result_item)
 
@@ -549,6 +585,22 @@ async def review_project_file_stream(
                 logger.info(
                     f"File review saved to database: log_id={log_id}, project={project['name']}, files={len(all_file_paths)}"
                 )
+
+                # 生成并存储问题记录
+                if log_id > 0:
+                    try:
+                        for result in results:
+                            if "content" in result and result["content"]:
+                                await reviewer.classify_and_store(
+                                    raw_review=result["content"],
+                                    file_path=result["file_path"],
+                                    review_log_id=log_id,
+                                    project_id=project_id,
+                                )
+                        logger.info(f"✅ 已生成并存储问题记录，log_id={log_id}")
+                    except Exception as e:
+                        logger.warning(f"生成问题记录失败: {e}")
+                        # 不影响返回结果，只记录错误
 
             except Exception as e:
                 logger.error(f"Failed to save file review log: {e}")

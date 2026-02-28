@@ -371,8 +371,9 @@ class CodeReviewer:
         commits_text: str = "",
         changes_data: list = None,
         project_config: dict = None,
+        prompt_context: dict = None,
     ) -> str:
-        """审查代码并去除 markdown 格式"""
+        """审查代码并去除 markdown 格式标记"""
         if isinstance(changes_text, list):
             changes_text = self._convert_changes_to_diff_format(changes_text)
         elif hasattr(changes_text, "__iter__") and not isinstance(changes_text, str):
@@ -386,7 +387,7 @@ class CodeReviewer:
         changes_text, final_language = self._truncate_if_needed(changes_text, detected_language)
 
         review_result = self.review_code(
-            changes_text, commits_text, final_language, changes_data, project_config
+            changes_text, commits_text, final_language, changes_data, project_config, prompt_context
         ).strip()
 
         return self._strip_markdown(review_result)
@@ -434,8 +435,21 @@ class CodeReviewer:
         pre_detected_language: str = None,
         changes_data: list = None,
         project_config: dict = None,
+        prompt_context: dict = None,
     ) -> str:
-        """审查代码并返回结果"""
+        """审查代码并返回结果
+
+        Args:
+            diffs_text: 代码差异文本
+            commits_text: 提交信息文本
+            pre_detected_language: 预先检测到的语言
+            changes_data: 变更数据
+            project_config: 项目配置
+            prompt_context: 提示词上下文（如果提供，则不再查询数据库）
+        """
+        # 先获取 project_id，确保在函数范围内可用
+        project_id = project_config.get("project_id") if project_config else None
+
         if project_config and project_config.get("use_custom_prompt"):
             return self._review_with_custom_prompt(diffs_text, commits_text, project_config)
 
@@ -448,19 +462,21 @@ class CodeReviewer:
             return cached_result
 
         # 获取项目上下文（包含误报摘要）
-        project_id = project_config.get("project_id") if project_config else None
-        prompt_context = {}
-        if project_config or project_id:
-            try:
-                # 在新的事件循环中运行异步代码
-                loop = asyncio.new_event_loop()
-                asyncio.set_event_loop(loop)
+        # 如果外部已提供 prompt_context，则直接使用，避免在子线程中查询数据库
+        if prompt_context is None:
+            prompt_context = {}
+            if project_config or project_id:
                 try:
-                    prompt_context = loop.run_until_complete(self._build_prompt_context(project_config, project_id))
-                finally:
-                    loop.close()
-            except Exception as e:
-                logger.warning(f"获取提示词上下文失败: {e}")
+                    # 注意：这会在当前线程中创建新的事件循环
+                    # 只在主事件循环中调用此方法，避免在子线程中使用
+                    loop = asyncio.new_event_loop()
+                    asyncio.set_event_loop(loop)
+                    try:
+                        prompt_context = loop.run_until_complete(self._build_prompt_context(project_config, project_id))
+                    finally:
+                        loop.close()
+                except Exception as e:
+                    logger.warning(f"获取提示词上下文失败: {e}")
 
         # 使用上下文加载提示词
         prompts = self.prompt_loader.load(prompt_key, context=prompt_context)

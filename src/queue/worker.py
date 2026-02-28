@@ -169,6 +169,8 @@ def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gi
         score = 0
         additions = 0
         deletions = 0
+        review_log_id = 0
+
         if push_review_enabled:
             changes = handler.get_push_changes()
             logger.info("changes: %s", changes)
@@ -184,30 +186,85 @@ def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gi
             ).get("name", "")
             project_config = get_project_config(project_name)
 
-            review_result = CodeReviewer().review_and_strip_code(changes, commits_text, changes, project_config)
-            score = CodeReviewer.parse_review_score(review_text=review_result)
+            # 计算变更统计
             for item in changes:
                 additions += item["additions"]
                 deletions += item["deletions"]
+
+            push_url = commits[0].get("url", "") if commits else ""
+
+            # 第一步：先创建审查日志记录，获取 review_log_id
+            push_data = PushReviewData(
+                project_name=webhook_data["project"]["name"],
+                author=webhook_data["user_username"],
+                branch=handler.branch_name,
+                updated_at=int(datetime.now(timezone.utc).timestamp()),
+                commit_messages=";".join(commit.get("message", "").strip() for commit in commits),
+                commits=commits,
+                score=0,  # 初始为 0，审查后更新
+                review_result="",  # 初始为空，审查后更新
+                url_slug=gitlab_url_slug,
+                webhook_data=webhook_data,
+                additions=additions,
+                deletions=deletions,
+                url=push_url,
+            )
+
+            # 保存审查日志，获取 ID
+            review_log_id = ReviewService().insert_push_review_log(push_data)
+            logger.info(f"✅ 创建 Push 审查日志，ID: {review_log_id}")
+
+            # 第二步：进行审查（传入 review_log_id 和 project_id）
+            if review_log_id > 0:
+                review_result = CodeReviewer().review_code_with_log(
+                    changes_text=changes,
+                    commits_text=commits_text,
+                    changes_data=changes,
+                    project_config=project_config,
+                    review_log_id=review_log_id,
+                    project_id=project_id,
+                    file_path=changes[0].get("new_path", "") if changes else ""
+                )
+            else:
+                # 如果无法获取 review_log_id，使用原有流程
+                logger.warning("⚠️ 无法获取 review_log_id，使用原有审查流程")
+                review_result = CodeReviewer().review_and_strip_code(changes, commits_text, changes, project_config)
+
+            # 解析评分
+            score = CodeReviewer.parse_review_score(review_text=review_result)
+
+            # 第三步：更新审查日志的结果和评分
+            if review_log_id > 0:
+                ReviewService().update_push_review_log(review_log_id, {
+                    "review_result": review_result,
+                    "score": score
+                })
+                logger.info(f"✅ 更新 Push 审查日志，ID: {review_log_id}")
+
             handler.add_push_notes(f"Auto Review Result: \n{review_result}")
 
-        push_url = commits[0].get("url", "") if commits else ""
+            # 更新 push_data 的结果和评分
+            push_data.review_result = review_result
+            push_data.score = score
+        else:
+            # Push 审查未启用，创建基本日志记录
+            push_url = commits[0].get("url", "") if commits else ""
+            push_data = PushReviewData(
+                project_name=webhook_data["project"]["name"],
+                author=webhook_data["user_username"],
+                branch=handler.branch_name,
+                updated_at=int(datetime.now(timezone.utc).timestamp()),
+                commit_messages=";".join(commit.get("message", "").strip() for commit in commits),
+                commits=commits,
+                score=score,
+                review_result=review_result or "",
+                url_slug=gitlab_url_slug,
+                webhook_data=webhook_data,
+                additions=additions,
+                deletions=deletions,
+                url=push_url,
+            )
 
-        push_data = PushReviewData(
-            project_name=webhook_data["project"]["name"],
-            author=webhook_data["user_username"],
-            branch=handler.branch_name,
-            updated_at=int(datetime.now(timezone.utc).timestamp()),
-            commit_messages=";".join(commit.get("message", "").strip() for commit in commits),
-            commits=commits,
-            score=score,
-            review_result=review_result or "",
-            url_slug=gitlab_url_slug,
-            webhook_data=webhook_data,
-            additions=additions,
-            deletions=deletions,
-            url=push_url,
-        )
         _send_push_notification(push_data)
 
     except Exception as e:

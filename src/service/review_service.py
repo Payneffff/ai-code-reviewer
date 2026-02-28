@@ -4,7 +4,6 @@ from datetime import datetime, timezone
 import pandas as pd
 
 from src.database import DatabaseFactory, MergeRequestReviewData, PushReviewData
-from src.database.factory import mark_as_subprocess
 from src.utils.log import logger
 
 
@@ -33,18 +32,38 @@ class ReviewService:
             await self.db.connect()
 
     def _run_in_subprocess(self, coro_factory):
-        """在子进程中安全地运行异步协程
+        """在新的事件循环中运行异步协程
 
-        子进程需要重新建立数据库连接，因为连接池不能跨进程共享。
+        注意：这个方法不会创建真正的子进程，只是在新的事件循环中运行协程。
+        它会在当前线程中创建新的数据库连接，避免与主事件循环冲突。
 
         Args:
             coro_factory: 返回协程的函数，接受 db 参数
         """
+        import os
+
+        from src.database.unified_impl import UnifiedDatabase
+
+        required_vars = {
+            "MYSQL_HOST": os.getenv("MYSQL_HOST"),
+            "MYSQL_PORT": os.getenv("MYSQL_PORT"),
+            "MYSQL_USERNAME": os.getenv("MYSQL_USERNAME"),
+            "MYSQL_PASSWORD": os.getenv("MYSQL_PASSWORD"),
+            "MYSQL_DATABASE": os.getenv("MYSQL_DATABASE"),
+        }
+
+        host = required_vars["MYSQL_HOST"]
+        port = required_vars["MYSQL_PORT"]
+        username = required_vars["MYSQL_USERNAME"]
+        password = required_vars["MYSQL_PASSWORD"]
+        database = required_vars["MYSQL_DATABASE"]
+
+        database_url = f"mysql+aiomysql://{username}:{password}@{host}:{port}/{database}?charset=utf8mb4"
 
         async def _run():
+            # 创建新的数据库实例，不使用单例（避免影响主进程）
+            db = UnifiedDatabase(database_url=database_url)
             try:
-                mark_as_subprocess()
-                db = DatabaseFactory.create_database()
                 await db.connect()
                 result = await coro_factory(db)
                 return result
@@ -58,9 +77,11 @@ class ReviewService:
                     }}
                 )
                 raise
+            finally:
+                await db.disconnect()
 
         try:
-            asyncio.run(_run())
+            return asyncio.run(_run())
         except Exception as e:
             logger.error(
                 "子进程数据库操作失败",
