@@ -69,6 +69,7 @@ class PushReviewData(BaseModel):
 
 class ProjectData(BaseModel):
     model_config = {"extra": "allow"}
+    id: int | None = None
     name: str
     url: str | None = ""
     description: str | None = ""
@@ -84,6 +85,9 @@ class ProjectData(BaseModel):
     gitlab_project_id: int | None = None
     language: str | None = ""
     architecture: str | None = ""
+    custom_system_prompt: str | None = ""
+    custom_user_prompt: str | None = ""
+    use_custom_prompt: bool = False
 
 
 class UserData(BaseModel):
@@ -113,6 +117,7 @@ class IssueData(BaseModel):
     model_config = {"extra": "allow"}
     review_log_id: int
     review_type: str = "mr"
+    project_name: str | None = ""
     issue_type: str
     severity: str
     rule_id: str | None = ""
@@ -242,6 +247,7 @@ class IssueEntity:
     severity: str
     title: str
     review_type: str = "mr"
+    project_name: str | None = None
     description: str | None = None
     rule_id: str | None = None
     file_path: str | None = None
@@ -257,6 +263,7 @@ class IssueEntity:
         return {
             "review_log_id": self.review_log_id,
             "review_type": self.review_type,
+            "project_name": self.project_name,
             "issue_type": self.issue_type,
             "severity": self.severity,
             "rule_id": self.rule_id,
@@ -459,7 +466,7 @@ class UnifiedDatabase:
     async def _ensure_connection(self) -> None:
         """确保数据库连接是活跃的"""
         # 检查连接池是否存在且运行中
-        if not hasattr(self.database, '_pool') or self.database._pool is None:
+        if not hasattr(self.database, "_pool") or self.database._pool is None:
             logger.warning("数据库连接池未初始化，尝试重新连接...")
             try:
                 await self.connect()
@@ -666,6 +673,7 @@ class UnifiedDatabase:
                 id INT AUTO_INCREMENT PRIMARY KEY COMMENT '主键ID',
                 review_log_id INT NOT NULL COMMENT '审查日志ID',
                 review_type VARCHAR(20) DEFAULT 'mr' COMMENT '审查类型 (mr/push/file)',
+                project_name VARCHAR(255) COMMENT '项目名称',
                 issue_type VARCHAR(20) NOT NULL COMMENT '问题类型',
                 severity VARCHAR(10) NOT NULL COMMENT '严重程度',
                 rule_id VARCHAR(50) COMMENT '规则ID',
@@ -688,16 +696,15 @@ class UnifiedDatabase:
         await self._create_index_if_not_exists("idx_review_log", "review_issues", "review_log_id")
 
     async def _migrate_review_issues_table(self) -> None:
-        """迁移 review_issues 表，添加 review_type 字段"""
+        """迁移 review_issues 表，添加新字段"""
         try:
-            # 检查字段是否已存在
+            # 检查并添加 review_type 字段
             check_query = """
                 SELECT COUNT(*) as count FROM information_schema.columns
                 WHERE table_name = 'review_issues' AND column_name = 'review_type'
             """
             result = await self._fetch_one(check_query)
             if result and result["count"] == 0:
-                # 添加 review_type 字段
                 alter_query = """
                     ALTER TABLE review_issues
                     ADD COLUMN review_type VARCHAR(20) DEFAULT 'mr' COMMENT '审查类型 (mr/push/file)'
@@ -706,6 +713,22 @@ class UnifiedDatabase:
                 logger.info("✅ 已添加 review_type 字段到 review_issues 表")
             else:
                 logger.debug("review_type 字段已存在，跳过迁移")
+
+            # 检查并添加 project_name 字段
+            check_query = """
+                SELECT COUNT(*) as count FROM information_schema.columns
+                WHERE table_name = 'review_issues' AND column_name = 'project_name'
+            """
+            result = await self._fetch_one(check_query)
+            if result and result["count"] == 0:
+                alter_query = """
+                    ALTER TABLE review_issues
+                    ADD COLUMN project_name VARCHAR(255) COMMENT '项目名称' AFTER review_type
+                """
+                await self._execute(alter_query)
+                logger.info("✅ 已添加 project_name 字段到 review_issues 表")
+            else:
+                logger.debug("project_name 字段已存在，跳过迁移")
         except Exception as e:
             logger.warning(f"迁移 review_issues 表失败: {e}")
 
@@ -1085,7 +1108,8 @@ class UnifiedDatabase:
         query = """
             SELECT id, name, url, description, avatar_url, namespace,
                    created_at, updated_at, last_activity_at,
-                   repository_url, default_branch, developers, stats, language, architecture
+                   repository_url, default_branch, developers, stats, language, architecture,
+                   custom_system_prompt, custom_user_prompt, use_custom_prompt
             FROM projects WHERE id = :project_id
         """
         row = await self._fetch_one(query, {"project_id": project_id})
@@ -1106,6 +1130,9 @@ class UnifiedDatabase:
                 stats=json.loads(row["stats"]) if row["stats"] else {},
                 language=row["language"],
                 architecture=row["architecture"],
+                custom_system_prompt=row["custom_system_prompt"] if "custom_system_prompt" in row else None,
+                custom_user_prompt=row["custom_user_prompt"] if "custom_user_prompt" in row else None,
+                use_custom_prompt=bool(row["use_custom_prompt"] if "use_custom_prompt" in row else 0),
             )
         return None
 
@@ -1180,7 +1207,9 @@ class UnifiedDatabase:
             SET url = :url, description = :description, avatar_url = :avatar_url, namespace = :namespace,
                 updated_at = :updated_at, last_activity_at = :last_activity_at, repository_url = :repository_url,
                 default_branch = :default_branch, developers = :developers, stats = :stats,
-                language = :language, architecture = :architecture
+                language = :language, architecture = :architecture,
+                custom_system_prompt = :custom_system_prompt, custom_user_prompt = :custom_user_prompt,
+                use_custom_prompt = :use_custom_prompt
             WHERE id = :id
         """
         values = {
@@ -1197,6 +1226,9 @@ class UnifiedDatabase:
             "stats": json.dumps(project.stats, ensure_ascii=False),
             "language": project.language,
             "architecture": project.architecture,
+            "custom_system_prompt": project.custom_system_prompt,
+            "custom_user_prompt": project.custom_user_prompt,
+            "use_custom_prompt": 1 if project.use_custom_prompt else 0,
         }
         result = await self._execute(query, values)
         return result.rowcount > 0 if hasattr(result, "rowcount") else True
@@ -1854,11 +1886,11 @@ class UnifiedDatabase:
 
         query = """
             INSERT INTO review_issues (
-                review_log_id, review_type, issue_type, severity, rule_id,
+                review_log_id, review_type, project_name, issue_type, severity, rule_id,
                 title, description, file_path, line_number,
                 suggestion, confidence, is_false_positive,
                 created_at, updated_at
-            ) VALUES (:review_log_id, :review_type, :issue_type, :severity, :rule_id,
+            ) VALUES (:review_log_id, :review_type, :project_name, :issue_type, :severity, :rule_id,
                       :title, :description, :file_path, :line_number,
                       :suggestion, :confidence, :is_false_positive,
                       :created_at, :updated_at)
@@ -1872,6 +1904,7 @@ class UnifiedDatabase:
             values = {
                 "review_log_id": issue.review_log_id,
                 "review_type": issue.review_type,
+                "project_name": issue.project_name,
                 "issue_type": issue.issue_type,
                 "severity": issue.severity,
                 "rule_id": issue.rule_id,
@@ -1889,6 +1922,7 @@ class UnifiedDatabase:
 
         # 使用批量插入提高性能
         try:
+            await self._ensure_connection()
             async with self.database.connection() as connection:
                 await connection.execute_many(query, values_list)
             logger.debug(f"批量插入 {len(values_list)} 条问题记录成功")
@@ -1897,7 +1931,10 @@ class UnifiedDatabase:
             # 如果批量插入失败，回退到逐条插入
             logger.warning("回退到逐条插入模式")
             for values in values_list:
-                await self._execute(query, values)
+                try:
+                    await self._execute(query, values)
+                except Exception as e2:
+                    logger.error(f"逐条插入失败: {e2}, values={values}")
 
     async def get_review_issues(
         self,

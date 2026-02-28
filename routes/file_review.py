@@ -375,6 +375,7 @@ async def review_project_file(
                                 review_log_id=log_id,
                                 project_id=project_id,
                                 review_type="file",
+                                project_name=project.get("name"),
                             )
                     logger.info(f"✅ 已生成并存储问题记录，log_id={log_id}")
                 except Exception as e:
@@ -604,6 +605,7 @@ async def review_project_file_stream(
                                     review_log_id=log_id,
                                     project_id=project_id,
                                     review_type="file",
+                                    project_name=project.get("name"),
                                 )
                         logger.info(f"✅ 已生成并存储问题记录，log_id={log_id}")
                     except Exception as e:

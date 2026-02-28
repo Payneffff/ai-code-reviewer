@@ -194,16 +194,19 @@ async def get_issues(
                 is_false_positive=bool(row.get("is_false_positive", 0)),
                 created_at=_safe_int(row["created_at"]),
                 review_type=_safe_str(row.get("review_type")) or None,
+                project_name=_safe_str(row.get("project_name")) or None,
             )
 
-            # 关联查询审查记录信息（项目名称、作者）
+            # 关联查询审查记录信息（作者）
             review_info = await _get_review_info(row["review_log_id"])
             if review_info:
-                issue_response.project_name = review_info.get("project_name")
                 issue_response.author = review_info.get("author")
                 # 如果数据库中没有 review_type，则使用关联查询的结果
                 if not issue_response.review_type:
                     issue_response.review_type = review_info.get("review_type")
+                # 如果数据库中没有 project_name，则使用关联查询的结果（兼容旧数据）
+                if not issue_response.project_name:
+                    issue_response.project_name = review_info.get("project_name")
 
             issues.append(issue_response)
 
@@ -282,7 +285,18 @@ async def get_issue(issue_id: int, current_user: dict[str, Any] = Depends(get_cu
             confidence=_safe_float(row.get("confidence")),
             is_false_positive=bool(row.get("is_false_positive", 0)),
             created_at=_safe_int(row["created_at"]),
+            review_type=_safe_str(row.get("review_type")) or None,
+            project_name=_safe_str(row.get("project_name")) or None,
         )
+
+        # 关联查询审查记录信息（作者、项目名称兼容旧数据）
+        review_info = await _get_review_info(row["review_log_id"])
+        if review_info:
+            response.author = review_info.get("author")
+            if not response.review_type:
+                response.review_type = review_info.get("review_type")
+            if not response.project_name:
+                response.project_name = review_info.get("project_name")
 
         return AppResponseModel.success(response, "获取成功")
 

@@ -644,6 +644,7 @@ class CodeReviewer:
         review_log_id: int | None = None,
         project_id: int | None = None,
         review_type: str = "mr",
+        project_name: str | None = None,
     ) -> list[dict[str, Any]]:
         """
         分类并存储审查结果（公共方法）
@@ -654,6 +655,7 @@ class CodeReviewer:
             review_log_id: 审查日志 ID
             project_id: 项目 ID（用于误报规则过滤）
             review_type: 审查类型 (mr/push/file)
+            project_name: 项目名称
 
         Returns:
             过滤后的问题列表
@@ -703,6 +705,7 @@ class CodeReviewer:
                     IssueEntity(
                         review_log_id=review_log_id,
                         review_type=review_type,
+                        project_name=project_name,
                         issue_type=issue_data.get("issue_type", "best_practice"),
                         severity=issue_data.get("severity", "info"),
                         rule_id=issue_data.get("rule_id"),
@@ -834,12 +837,23 @@ class CodeReviewer:
         # 分类并存储问题
         if review_log_id and result:
             try:
+                # 获取项目名称
+                project_name = None
+                if project_id and self.db:
+                    try:
+                        project = await self.db.get_project(project_id)
+                        if project:
+                            project_name = project.name
+                    except Exception as e:
+                        logger.warning(f"获取项目名称失败: {e}")
+
                 issues = await self.classify_and_store(
                     raw_review=result,
                     file_path=file_path,
                     review_log_id=review_log_id,
                     project_id=project_id,
                     review_type=review_type,
+                    project_name=project_name,
                 )
                 if issues:
                     logger.info(f"✅ 分类并存储了 {len(issues)} 个问题")

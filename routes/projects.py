@@ -304,7 +304,9 @@ async def update_project_config(
             logger.info(
                 f"Project {project_id} config updated: language={project.language}, architecture={project.architecture}"
             )
-            return AppResponseModel.success({"message": "项目配置更新成功", "project": project.to_dict()}, "更新成功")
+            return AppResponseModel.success(
+                {"message": "项目配置更新成功", "project": project.model_dump()}, "更新成功"
+            )
         else:
             raise APIException(error_code=UnknownError.UNKNOWN_ERROR, http_status_code=500)
 
