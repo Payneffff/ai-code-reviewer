@@ -262,7 +262,7 @@
 <script setup>
 import { ref, reactive, computed, h, watch, onUnmounted, onMounted } from 'vue'
 import { useMessage } from 'naive-ui'
-import { NProgress } from 'naive-ui'
+import { NProgress, NTag } from 'naive-ui'
 import Chart from 'chart.js/auto'
 import { TrendingUpOutline, DocumentOutline, CheckmarkCircleOutline } from '@vicons/ionicons5'
 import { qualityApi } from '@/api/quality'

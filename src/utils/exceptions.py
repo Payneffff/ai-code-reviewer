@@ -39,9 +39,9 @@ class BaseAppException(Exception):
         from src.utils.error_codes import AppErrorCode, InvalidRequest, NotFound, Unauthorized, UnknownError
 
         error_map = {
-            RecordNotFoundError: NotFound,
-            ValidationError: InvalidRequest,
-            AuthenticationError: Unauthorized,
+            RecordNotFoundError: NotFound(),
+            ValidationError: InvalidRequest(),
+            AuthenticationError: Unauthorized(),
             DatabaseError: AppErrorCode.DATABASE_ERROR,
             DatabaseConnectionError: AppErrorCode.DATABASE_CONNECTION_ERROR,
             DuplicateRecordError: AppErrorCode.DUPLICATE_RECORD,
@@ -53,12 +53,10 @@ class BaseAppException(Exception):
             InvalidDiffError: AppErrorCode.INVALID_DIFF_FORMAT,
             WebhookError: AppErrorCode.WEBHOOK_ERROR,
             ConfigurationError: AppErrorCode.CONFIG_ERROR,
-            FileOperationError: UnknownError,
+            FileOperationError: UnknownError.UNKNOWN_ERROR,
         }
 
-        error_code_class = error_map.get(type(self), UnknownError)
-
-        error_code = error_code_class() if isinstance(error_code_class, type) else error_code_class
+        error_code = error_map.get(type(self), UnknownError.UNKNOWN_ERROR)
 
         return APIException(error_code=error_code, http_status_code=self._get_http_status())
 

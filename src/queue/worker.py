@@ -100,10 +100,12 @@ def get_project_config(project_name: str) -> dict:
         logger.error(
             "获取项目配置失败",
             exc_info=True,
-            extra={"extra_data": {
-                "project_name": project_name,
-                "error_type": type(e).__name__,
-            }}
+            extra={
+                "extra_data": {
+                    "project_name": project_name,
+                    "error_type": type(e).__name__,
+                }
+            },
         )
         return None
 
@@ -120,10 +122,12 @@ def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gi
         logger.error(
             "更新项目信息失败",
             exc_info=True,
-            extra={"extra_data": {
-                "project_name": webhook_data.get("project", {}).get("name"),
-                "error_type": type(e).__name__,
-            }}
+            extra={
+                "extra_data": {
+                    "project_name": webhook_data.get("project", {}).get("name"),
+                    "error_type": type(e).__name__,
+                }
+            },
         )
         project_id = 0
 
@@ -144,10 +148,12 @@ def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gi
         logger.error(
             "自动注册用户失败",
             exc_info=True,
-            extra={"extra_data": {
-                "project_id": project_id,
-                "error_type": type(e).__name__,
-            }}
+            extra={
+                "extra_data": {
+                    "project_id": project_id,
+                    "error_type": type(e).__name__,
+                }
+            },
         )
 
     try:
@@ -158,10 +164,12 @@ def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gi
             logger.error(
                 "获取提交信息失败",
                 exc_info=True,
-                extra={"extra_data": {
-                    "project_name": webhook_data.get("project", {}).get("name"),
-                    "branch": handler.branch_name if hasattr(handler, "branch_name") else None,
-                }}
+                extra={
+                    "extra_data": {
+                        "project_name": webhook_data.get("project", {}).get("name"),
+                        "branch": handler.branch_name if hasattr(handler, "branch_name") else None,
+                    }
+                },
             )
             return
 
@@ -181,9 +189,9 @@ def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gi
 
             commits_text = ";".join(commit.get("message", "").strip() for commit in commits)
 
-            project_name = webhook_data.get("project", {}).get("name", "") or webhook_data.get(
-                "repository", {}
-            ).get("name", "")
+            project_name = webhook_data.get("project", {}).get("name", "") or webhook_data.get("repository", {}).get(
+                "name", ""
+            )
             project_config = get_project_config(project_name)
 
             # 计算变更统计
@@ -223,7 +231,8 @@ def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gi
                     project_config=project_config,
                     review_log_id=review_log_id,
                     project_id=project_id,
-                    file_path=changes[0].get("new_path", "") if changes else ""
+                    file_path=changes[0].get("new_path", "") if changes else "",
+                    review_type="push",
                 )
             else:
                 # 如果无法获取 review_log_id，使用原有流程
@@ -235,10 +244,7 @@ def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gi
 
             # 第三步：更新审查日志的结果和评分
             if review_log_id > 0:
-                ReviewService().update_push_review_log(review_log_id, {
-                    "review_result": review_result,
-                    "score": score
-                })
+                ReviewService().update_push_review_log(review_log_id, {"review_result": review_result, "score": score})
                 logger.info(f"✅ 更新 Push 审查日志，ID: {review_log_id}")
 
             handler.add_push_notes(f"Auto Review Result: \n{review_result}")
@@ -273,11 +279,13 @@ def handle_push_event(webhook_data: dict, gitlab_token: str, gitlab_url: str, gi
         logger.error(
             "队列任务处理失败",
             exc_info=True,
-            extra={"extra_data": {
-                "event_type": webhook_data.get("object_kind") or webhook_data.get("event_name"),
-                "project_name": webhook_data.get("project", {}).get("name"),
-                "error_type": type(e).__name__,
-            }}
+            extra={
+                "extra_data": {
+                    "event_type": webhook_data.get("object_kind") or webhook_data.get("event_name"),
+                    "project_name": webhook_data.get("project", {}).get("name"),
+                    "error_type": type(e).__name__,
+                }
+            },
         )
 
 
@@ -292,10 +300,12 @@ def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitlab_url
         logger.error(
             "更新项目信息失败",
             exc_info=True,
-            extra={"extra_data": {
-                "project_name": webhook_data.get("project", {}).get("name"),
-                "error_type": type(e).__name__,
-            }}
+            extra={
+                "extra_data": {
+                    "project_name": webhook_data.get("project", {}).get("name"),
+                    "error_type": type(e).__name__,
+                }
+            },
         )
         project_id = 0
 
@@ -316,10 +326,12 @@ def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitlab_url
         logger.error(
             "自动注册用户失败",
             exc_info=True,
-            extra={"extra_data": {
-                "project_id": project_id,
-                "error_type": type(e).__name__,
-            }}
+            extra={
+                "extra_data": {
+                    "project_id": project_id,
+                    "error_type": type(e).__name__,
+                }
+            },
         )
 
     merge_review_only_protected_branches = os.environ.get("MERGE_REVIEW_ONLY_PROTECTED_BRANCHES_ENABLED", "0") == "1"
@@ -351,10 +363,12 @@ def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitlab_url
             logger.error(
                 "获取提交信息失败",
                 exc_info=True,
-                extra={"extra_data": {
-                    "project_name": webhook_data.get("project", {}).get("name"),
-                    "branch": handler.branch_name if hasattr(handler, "branch_name") else None,
-                }}
+                extra={
+                    "extra_data": {
+                        "project_name": webhook_data.get("project", {}).get("name"),
+                        "branch": handler.branch_name if hasattr(handler, "branch_name") else None,
+                    }
+                },
             )
             return
 
@@ -398,7 +412,8 @@ def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitlab_url
                 project_config=project_config,
                 review_log_id=review_log_id,
                 project_id=project_id,
-                file_path=changes[0].get("new_path", "") if changes else ""
+                file_path=changes[0].get("new_path", "") if changes else "",
+                review_type="mr",
             )
         else:
             # 如果无法获取 review_log_id，使用原有流程
@@ -410,10 +425,7 @@ def handle_merge_request_event(webhook_data: dict, gitlab_token: str, gitlab_url
 
         # 第三步：更新审查日志的结果和评分
         if review_log_id > 0:
-            ReviewService().update_mr_review_log(review_log_id, {
-                "review_result": review_result,
-                "score": score
-            })
+            ReviewService().update_mr_review_log(review_log_id, {"review_result": review_result, "score": score})
             logger.info(f"✅ 更新审查日志，ID: {review_log_id}")
 
         handler.add_merge_request_notes(f"Auto Review Result: \n{review_result}")

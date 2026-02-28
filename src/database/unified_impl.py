@@ -112,6 +112,7 @@ class ProjectMemberData(BaseModel):
 class IssueData(BaseModel):
     model_config = {"extra": "allow"}
     review_log_id: int
+    review_type: str = "mr"
     issue_type: str
     severity: str
     rule_id: str | None = ""
@@ -240,6 +241,7 @@ class IssueEntity:
     issue_type: str
     severity: str
     title: str
+    review_type: str = "mr"
     description: str | None = None
     rule_id: str | None = None
     file_path: str | None = None
@@ -254,6 +256,7 @@ class IssueEntity:
         """转换为字典"""
         return {
             "review_log_id": self.review_log_id,
+            "review_type": self.review_type,
             "issue_type": self.issue_type,
             "severity": self.severity,
             "rule_id": self.rule_id,
@@ -446,11 +449,12 @@ class UnifiedDatabase:
         await self._create_project_members_table()
         await self._create_chat_tables()
         await self._create_review_issues_table()
+        await self._migrate_review_issues_table()  # 迁移：添加 review_type 字段
         await self._create_false_positive_rules_table()
         await self._create_report_records_table()
         await self._create_review_rules_table()
         await self._create_review_strategies_table()
-        logger.info(f"Database tables initialized for MySQL")
+        logger.info("Database tables initialized for MySQL")
 
     async def _execute(self, query: str, values: dict | None = None) -> Any:
         """执行 SQL 查询"""
@@ -646,6 +650,7 @@ class UnifiedDatabase:
             CREATE TABLE IF NOT EXISTS review_issues (
                 id INT AUTO_INCREMENT PRIMARY KEY COMMENT '主键ID',
                 review_log_id INT NOT NULL COMMENT '审查日志ID',
+                review_type VARCHAR(20) DEFAULT 'mr' COMMENT '审查类型 (mr/push/file)',
                 issue_type VARCHAR(20) NOT NULL COMMENT '问题类型',
                 severity VARCHAR(10) NOT NULL COMMENT '严重程度',
                 rule_id VARCHAR(50) COMMENT '规则ID',
@@ -666,6 +671,28 @@ class UnifiedDatabase:
         """
         await self._execute(query)
         await self._create_index_if_not_exists("idx_review_log", "review_issues", "review_log_id")
+
+    async def _migrate_review_issues_table(self) -> None:
+        """迁移 review_issues 表，添加 review_type 字段"""
+        try:
+            # 检查字段是否已存在
+            check_query = """
+                SELECT COUNT(*) as count FROM information_schema.columns
+                WHERE table_name = 'review_issues' AND column_name = 'review_type'
+            """
+            result = await self._fetch_one(check_query)
+            if result and result["count"] == 0:
+                # 添加 review_type 字段
+                alter_query = """
+                    ALTER TABLE review_issues
+                    ADD COLUMN review_type VARCHAR(20) DEFAULT 'mr' COMMENT '审查类型 (mr/push/file)'
+                """
+                await self._execute(alter_query)
+                logger.info("✅ 已添加 review_type 字段到 review_issues 表")
+            else:
+                logger.debug("review_type 字段已存在，跳过迁移")
+        except Exception as e:
+            logger.warning(f"迁移 review_issues 表失败: {e}")
 
     async def _create_false_positive_rules_table(self) -> None:
         query = """
@@ -803,7 +830,7 @@ class UnifiedDatabase:
 
         query = f"""
             UPDATE mr_review_log
-            SET {', '.join(set_clauses)}
+            SET {", ".join(set_clauses)}
             WHERE id = :log_id
         """
         await self._execute(query, values)
@@ -1464,8 +1491,43 @@ class UnifiedDatabase:
             "deletions": deletions,
             "created_at": created_at or int(datetime.now(timezone.utc).timestamp()),
         }
-        result = await self._execute(query, values)
-        return result.lastrowid if hasattr(result, "lastrowid") else 0
+        # 使用 fetch_one 执行 INSERT 并获取插入的 ID
+        # 对于 MySQL，我们需要使用 LAST_INSERT_ID()，但要确保在同一个连接中执行
+        async with self.database.connection() as connection:
+            # 执行 INSERT
+            result = await connection.execute(query=query, values=values)
+            logger.info(f"插入文件审查日志结果: {type(result)}, result={result}")
+
+            # 获取最后插入的 ID
+            row = await connection.fetch_one("SELECT LAST_INSERT_ID() as id")
+            logger.info(f"LAST_INSERT_ID() 查询结果: {type(row)}, row={row}")
+
+            if row:
+                # Record 对象可以像字典一样通过索引访问
+                try:
+                    lastrowid = row[0]  # 通过索引访问
+                    logger.info(f"通过 row[0] 获取到 ID: {lastrowid}")
+                    if lastrowid:
+                        return lastrowid
+                except Exception as e:
+                    logger.warning(f"通过 row[0] 获取失败: {e}")
+
+                # 尝试通过属性访问
+                if hasattr(row, "id"):
+                    logger.info(f"通过 row.id 获取到 ID: {row.id}")
+                    return row.id
+
+                # 尝试转换为字典
+                try:
+                    row_dict = dict(row)
+                    if "id" in row_dict:
+                        logger.info(f"通过 dict(row)['id'] 获取到 ID: {row_dict['id']}")
+                        return row_dict["id"]
+                except Exception as e:
+                    logger.warning(f"转换为字典失败: {e}")
+
+            logger.error(f"无法获取插入的 ID: {row}")
+            return 0
 
     async def get_file_review_logs(
         self,
@@ -1746,11 +1808,11 @@ class UnifiedDatabase:
         """批量插入审查问题"""
         query = """
             INSERT INTO review_issues (
-                review_log_id, issue_type, severity, rule_id,
+                review_log_id, review_type, issue_type, severity, rule_id,
                 title, description, file_path, line_number,
                 suggestion, confidence, is_false_positive,
                 created_at, updated_at
-            ) VALUES (:review_log_id, :issue_type, :severity, :rule_id,
+            ) VALUES (:review_log_id, :review_type, :issue_type, :severity, :rule_id,
                       :title, :description, :file_path, :line_number,
                       :suggestion, :confidence, :is_false_positive,
                       :created_at, :updated_at)
@@ -1760,6 +1822,7 @@ class UnifiedDatabase:
                 issue = IssueData(**issue)
             values = {
                 "review_log_id": issue.review_log_id,
+                "review_type": issue.review_type,
                 "issue_type": issue.issue_type,
                 "severity": issue.severity,
                 "rule_id": issue.rule_id,

@@ -8,7 +8,6 @@ import asyncio
 import json
 import os
 import re
-import threading
 from typing import Any
 
 import yaml
@@ -91,12 +90,14 @@ class PromptLoader:
             logger.error(
                 "加载提示词配置失败",
                 exc_info=True,
-                extra={"extra_data": {
-                    "prompt_key": prompt_key,
-                    "templates_file": self.templates_file,
-                    "has_context": context is not None,
-                    "error_type": type(e).__name__,
-                }}
+                extra={
+                    "extra_data": {
+                        "prompt_key": prompt_key,
+                        "templates_file": self.templates_file,
+                        "has_context": context is not None,
+                        "error_type": type(e).__name__,
+                    }
+                },
             )
             raise Exception(f"提示词配置加载失败: {e}") from e
 
@@ -252,7 +253,8 @@ class CodeReviewer:
 
     def _init_database(self):
         try:
-            db = DatabaseFactory.create_database()
+            # 使用 get_instance 获取已初始化的数据库实例
+            db = DatabaseFactory.get_instance()
             logger.info("✅ 数据库初始化成功")
             return db
         except Exception as e:
@@ -585,7 +587,7 @@ class CodeReviewer:
         project_id: int = None,
         file_path: str = None,
     ) -> str:
-        """调用 LLM 进行代码审核"""
+        """调用 LLM 进行代码审核（不自动分类存储，由调用方决定）"""
         logger.info(f"向 AI 发送代码 Review 请求, messages: {messages}")
 
         if self.rule_service and project_id and file_path:
@@ -594,7 +596,7 @@ class CodeReviewer:
         review_result = self.client.completions(messages=messages)
         logger.info(f"收到 AI 返回结果: {review_result}")
 
-        self._classify_and_store_background(review_result, project_id=project_id)
+        # 注意：不在此自动分类存储，由调用方（如 review_code_with_log）决定何时调用 classify_and_store
         return review_result
 
     def _apply_custom_rules(self, messages: list, project_id: int, file_path: str) -> list:
@@ -635,87 +637,13 @@ class CodeReviewer:
             return await self.rule_service.render_custom_prompts(matched_rules, context)
         return None
 
-    def _classify_and_store_background(self, raw_review: str, project_id: int | None = None) -> None:
-        """分类并存储审查结果（后台处理）"""
-        if not self.classifier or not self.db:
-            return
-
-        def run_async_task():
-            """在新线程中运行异步任务"""
-            loop = asyncio.new_event_loop()
-            asyncio.set_event_loop(loop)
-            try:
-                loop.run_until_complete(self._classify_and_store_async(raw_review, project_id))
-            finally:
-                loop.close()
-
-        # 在后台线程中运行，避免阻塞主线程
-        thread = threading.Thread(target=run_async_task, daemon=True)
-        thread.start()
-
-    async def _classify_and_store_async(self, raw_review: str, project_id: int | None = None) -> None:
-        """异步分类并存储审查结果"""
-        try:
-            file_match = re.search(r'[`"\'/]([/\w\-_.]+\.\w+)', raw_review[:500])
-            file_path = file_match.group(1) if file_match else ""
-
-            issues = self.classifier.classify(raw_review, file_path)
-            if issues:
-                logger.info(f"✅ 分类成功: 识别到 {len(issues)} 个问题")
-                logger.debug(f"分类结果: {issues[:2]}")
-
-                # 如果有 project_id，应用误报规则过滤
-                if project_id and self.false_positive_service:
-                    filtered_issues = []
-                    for issue in issues:
-                        should_filter = await self.false_positive_service.should_filter_issue(
-                            issue=issue,
-                            file_path=file_path,
-                            project_id=project_id,
-                        )
-                        if not should_filter:
-                            filtered_issues.append(issue)
-
-                    if len(filtered_issues) < len(issues):
-                        logger.info(f"ℹ️ 过滤了 {len(issues) - len(filtered_issues)} 个误报问题")
-
-                    # 存储过滤后的问题
-                    if filtered_issues:
-                        entities = [
-                            IssueEntity(
-                                review_log_id=None,  # 后台处理没有 review_log_id
-                                issue_type=issue.get("issue_type", "best_practice"),
-                                severity=issue.get("severity", "info"),
-                                rule_id=issue.get("rule_id"),
-                                title=issue.get("title", "代码审查建议"),
-                                description=issue.get("description"),
-                                file_path=issue.get("file_path") or file_path,
-                                line_number=issue.get("line_number"),
-                                suggestion=issue.get("suggestion"),
-                                confidence=issue.get("confidence"),
-                            )
-                            for issue in filtered_issues
-                        ]
-                        await self.db.insert_review_issues(entities)
-                        logger.info(f"✅ 已存储 {len(entities)} 个问题到数据库")
-
-        except Exception as e:
-            logger.error(
-                "分类存储失败",
-                exc_info=True,
-                extra={"extra_data": {
-                    "file_path": file_path,
-                    "project_id": project_id,
-                    "error_type": type(e).__name__,
-                }}
-            )
-
     async def classify_and_store(
         self,
         raw_review: str,
         file_path: str,
         review_log_id: int | None = None,
         project_id: int | None = None,
+        review_type: str = "mr",
     ) -> list[dict[str, Any]]:
         """
         分类并存储审查结果（公共方法）
@@ -725,18 +653,28 @@ class CodeReviewer:
             file_path: 文件路径
             review_log_id: 审查日志 ID
             project_id: 项目 ID（用于误报规则过滤）
+            review_type: 审查类型 (mr/push/file)
 
         Returns:
             过滤后的问题列表
         """
         if not self.classifier:
-            logger.warning("分类器未初始化")
+            logger.warning("分类器未初始化，无法分类问题")
             return []
 
         try:
+            logger.info(
+                f"开始分类审查结果，文件: {file_path}, review_log_id: {review_log_id}, review_type: {review_type}"
+            )
             issues = self.classifier.classify(raw_review, file_path)
+            logger.info(f"分类完成，识别到 {len(issues)} 个问题")
 
-            if review_log_id and self.db and issues:
+            if not issues:
+                logger.warning(f"未识别到任何问题，原始内容前200字符: {raw_review[:200]}")
+                return []
+
+            if review_log_id and self.db:
+                logger.info("数据库连接正常，准备处理和存储问题")
                 # 应用误报规则过滤
                 filtered_issues = []
                 skipped_count = 0
@@ -764,6 +702,7 @@ class CodeReviewer:
                 entities = [
                     IssueEntity(
                         review_log_id=review_log_id,
+                        review_type=review_type,
                         issue_type=issue_data.get("issue_type", "best_practice"),
                         severity=issue_data.get("severity", "info"),
                         rule_id=issue_data.get("rule_id"),
@@ -778,20 +717,29 @@ class CodeReviewer:
                 ]
 
                 if entities:
+                    logger.info(f"准备存储 {len(entities)} 个问题到数据库")
                     await self.db.insert_review_issues(entities)
                     logger.info(f"✅ 已存储 {len(entities)} 个分类问题到数据库")
+                else:
+                    logger.warning("没有实体需要存储")
+            else:
+                logger.warning(
+                    f"无法存储问题: review_log_id={review_log_id}, db={'已初始化' if self.db else '未初始化'}"
+                )
 
-            return issues if not project_id else []
+            return issues
         except Exception as e:
             logger.error(
                 "分类存储失败",
                 exc_info=True,
-                extra={"extra_data": {
-                    "file_path": file_path,
-                    "review_log_id": review_log_id,
-                    "project_id": project_id,
-                    "error_type": type(e).__name__,
-                }}
+                extra={
+                    "extra_data": {
+                        "file_path": file_path,
+                        "review_log_id": review_log_id,
+                        "project_id": project_id,
+                        "error_type": type(e).__name__,
+                    }
+                },
             )
             return []
 
@@ -836,7 +784,8 @@ class CodeReviewer:
         project_config: dict = None,
         review_log_id: int = None,
         project_id: int = None,
-        file_path: str = ""
+        file_path: str = "",
+        review_type: str = "mr",
     ) -> str:
         """
         审查代码并关联到审查日志（新增方法）
@@ -849,6 +798,7 @@ class CodeReviewer:
             review_log_id: 审查日志 ID
             project_id: 项目 ID
             file_path: 文件路径
+            review_type: 审查类型 (mr/push/file)
 
         Returns:
             审查结果
@@ -897,7 +847,8 @@ class CodeReviewer:
                             raw_review=result,
                             file_path=file_path,
                             review_log_id=review_log_id,
-                            project_id=project_id
+                            project_id=project_id,
+                            review_type=review_type,
                         )
                     )
                     if issues:
@@ -910,11 +861,7 @@ class CodeReviewer:
         return result
 
     def call_llm_with_log(
-        self,
-        messages: list[dict[str, Any]],
-        review_log_id: int = None,
-        project_id: int = None,
-        file_path: str = None
+        self, messages: list[dict[str, Any]], review_log_id: int = None, project_id: int = None, file_path: str = None
     ) -> str:
         """调用 LLM 进行代码审查（带日志 ID）"""
         logger.info(f"向 AI 发送代码 Review 请求 (review_log_id={review_log_id})")
@@ -935,14 +882,14 @@ class CodeReviewer:
 
         # 尝试多种评分格式
         patterns = [
-            r"\*\*评分\*\*[：:]\s*(\d+)/100",           # **评分**: 85/100
-            r"评分[：:]\s*(\d+)/100",                   # 评分: 85/100
-            r"总分[：:]\s*(\d+)/100",                   # 总分: 85/100
-            r"总分[：:]\s*(\d+)分",                    # 总分：85分
-            r"综合评分[：:]\s*(\d+)/100",               # 综合评分: 85/100
-            r"质量评分[：:]\s*(\d+)/100",               # 质量评分: 85/100
-            r"[评分分][：:]\s*(\d+)/100",              # 评分/分: 85/100 (通用)
-            r"[:：]\s*(\d+)\s*[/／]\s*100",            # : 85/100 或 ： 85／100
+            r"\*\*评分\*\*[：:]\s*(\d+)/100",  # **评分**: 85/100
+            r"评分[：:]\s*(\d+)/100",  # 评分: 85/100
+            r"总分[：:]\s*(\d+)/100",  # 总分: 85/100
+            r"总分[：:]\s*(\d+)分",  # 总分：85分
+            r"综合评分[：:]\s*(\d+)/100",  # 综合评分: 85/100
+            r"质量评分[：:]\s*(\d+)/100",  # 质量评分: 85/100
+            r"[评分分][：:]\s*(\d+)/100",  # 评分/分: 85/100 (通用)
+            r"[:：]\s*(\d+)\s*[/／]\s*100",  # : 85/100 或 ： 85／100
         ]
 
         for pattern in patterns:

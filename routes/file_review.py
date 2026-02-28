@@ -374,6 +374,7 @@ async def review_project_file(
                                 file_path=result["file_path"],
                                 review_log_id=log_id,
                                 project_id=project_id,
+                                review_type="file",
                             )
                     logger.info(f"✅ 已生成并存储问题记录，log_id={log_id}")
                 except Exception as e:
@@ -570,6 +571,9 @@ async def review_project_file_stream(
                 avg_score = sum(scores) / len(scores) if scores else 0
 
                 # 保存到数据库
+                logger.info(
+                    f"准备保存文件审查日志: project_id={project_id}, project_name={project['name']}, files={len(all_file_paths)}"
+                )
                 log_id = await review_service.insert_file_review_log(
                     project_id=project_id,
                     project_name=project["name"],
@@ -586,6 +590,9 @@ async def review_project_file_stream(
                     f"File review saved to database: log_id={log_id}, project={project['name']}, files={len(all_file_paths)}"
                 )
 
+                if log_id == 0:
+                    logger.error("保存文件审查日志失败，log_id=0，可能数据库插入失败")
+
                 # 生成并存储问题记录
                 if log_id > 0:
                     try:
@@ -596,6 +603,7 @@ async def review_project_file_stream(
                                     file_path=result["file_path"],
                                     review_log_id=log_id,
                                     project_id=project_id,
+                                    review_type="file",
                                 )
                         logger.info(f"✅ 已生成并存储问题记录，log_id={log_id}")
                     except Exception as e:

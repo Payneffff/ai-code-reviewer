@@ -92,10 +92,7 @@
       <!-- 操作按钮 -->
       <div class="issue-actions mt-3">
         <n-space justify="end">
-          <n-button
-            size="small"
-            @click="handleViewReviewLog"
-          >
+          <n-button size="small" @click="handleViewReviewLog">
             <template #icon>
               <n-icon :component="EyeOutline" />
             </template>
@@ -253,11 +250,12 @@ const handleFalsePositiveChange = async checked => {
 }
 
 const handleViewReviewLog = () => {
-  // 根据审查类型跳转到对应的详情页
-  const reviewType = props.issue.review_type || 'push'
+  // 跳转到审查详情页，传递审查类型
+  const reviewType = props.issue.review_type || 'mr'
   router.push({
-    name: 'ReviewLogDetail',
-    params: { type: reviewType, id: props.issue.review_log_id }
+    name: 'ReviewDetail',
+    params: { id: props.issue.review_log_id },
+    query: { type: reviewType }
   })
 }
 </script>

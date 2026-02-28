@@ -36,7 +36,7 @@ def _safe_int(value, default=None):
         if value != value:  # NaN 检查
             return default
         # 检查是否可以安全转换
-        if not float('-inf') < value < float('inf'):
+        if not float("-inf") < value < float("inf"):
             return default
         return int(value)
     try:
@@ -89,7 +89,7 @@ async def _get_review_info(db, review_log_id: int) -> dict[str, Any]:
                 return {
                     "project_name": project.name if project else None,
                     "author": result.get("author"),
-                    "review_type": "file"
+                    "review_type": "file",
                 }
 
         return {}
@@ -222,20 +222,25 @@ async def get_issues(
                 confidence=_safe_float(row.get("confidence")),
                 is_false_positive=bool(row.get("is_false_positive", 0)),
                 created_at=_safe_int(row["created_at"]),
+                review_type=_safe_str(row.get("review_type")) or None,
             )
 
-            # 关联查询审查记录信息
+            # 关联查询审查记录信息（项目名称、作者）
             review_info = await _get_review_info(db, row["review_log_id"])
             issue_response.project_name = review_info.get("project_name")
             issue_response.author = review_info.get("author")
-            issue_response.review_type = review_info.get("review_type")
+            # 如果数据库中没有 review_type，则使用关联查询的结果
+            if not issue_response.review_type:
+                issue_response.review_type = review_info.get("review_type")
 
             issues.append(issue_response)
 
         # 客户端过滤（由于数据库层不支持这些筛选）
         filtered_issues = issues
         if project_name:
-            filtered_issues = [i for i in filtered_issues if i.project_name and project_name.lower() in i.project_name.lower()]
+            filtered_issues = [
+                i for i in filtered_issues if i.project_name and project_name.lower() in i.project_name.lower()
+            ]
         if author:
             filtered_issues = [i for i in filtered_issues if i.author and author.lower() in i.author.lower()]
         if created_at_gte:
