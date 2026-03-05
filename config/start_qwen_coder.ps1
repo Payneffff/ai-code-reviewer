@@ -1,6 +1,6 @@
 # start_qwen_coder.ps1 - 写代码专用配置
 $env:CUDA_VISIBLE_DEVICES = "0"
-$MODEL_PATH = "D:\model\Qwen3.5-35B-A3B-GGUF\Qwen3.5-35B-A3B-UD-Q4_K_M.gguf"
+$MODEL_PATH = "D:\model\Qwen3.5\Qwen3.5-35B-A3B-Q4_K_M.gguf"
 $LLAMA_PATH = "D:\model\llama.cpp\build\bin\Release"
 
 cd $LLAMA_PATH
