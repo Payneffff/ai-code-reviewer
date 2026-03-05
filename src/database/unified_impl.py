@@ -4,6 +4,7 @@ Unified Database Implementation using databases library
 支持 MySQL (aiomysql)
 """
 
+import asyncio
 import json
 import time
 from dataclasses import dataclass, field
@@ -467,11 +468,15 @@ class UnifiedDatabase:
         logger.debug("Database tables initialized for MySQL")
 
     async def _ensure_connection(self) -> None:
-        """确保数据库连接是活跃的"""
+        """确保数据库连接是活跃的
+
+        注意：databases 库已经处理了连接池的自动管理，
+        这里只检查连接池是否存在和是否关闭，不执行额外的查询
+        """
         # 检查连接池是否存在且运行中
         pool = getattr(self.database, "_pool", None)
 
-        # 如果连接池不存在，或者已关闭，尝试重新连接
+        # 如果连接池不存在，尝试重新连接
         if pool is None:
             logger.debug("数据库连接池未初始化，尝试重新连接...")
             await self._reconnect()
@@ -483,14 +488,8 @@ class UnifiedDatabase:
             await self._reconnect()
             return
 
-        # 尝试执行简单查询验证连接是否真正可用
-        try:
-            # 使用 asyncio.wait_for 添加超时保护，避免长时间卡住
-            import asyncio
-            await asyncio.wait_for(self.database.fetch_one("SELECT 1"), timeout=5.0)
-        except Exception as e:
-            logger.warning(f"数据库连接测试失败（超时或异常），尝试重新连接: {e}")
-            await self._reconnect()
+        # 依赖 databases 库的自动重连机制，不执行额外的 SELECT 1 查询
+        # 如果实际操作失败，会在异常处理中重连
 
     async def _reconnect(self) -> None:
         """重新连接数据库"""
@@ -499,14 +498,14 @@ class UnifiedDatabase:
             if hasattr(self.database, "_pool") and self.database._pool is not None:
                 try:
                     await self.database.disconnect()
-                except Exception:
-                    pass  # 忽略断开连接时的错误
+                except Exception as e:
+                    logger.debug(f"断开旧连接时出错（忽略）: {type(e).__name__}")
 
             # 建立新连接
             await self.connect()
             logger.debug("数据库重新连接成功")
         except Exception as e:
-            logger.error(f"数据库重新连接失败: {e}")
+            logger.error(f"数据库重新连接失败: {type(e).__name__}: {str(e)[:200]}")
             raise
 
     async def _execute(self, query: str, values: dict | None = None) -> Any:

@@ -5,6 +5,7 @@ OpenAI 兼容客户端 - 用于代码审查、问题分类等基础 LLM 功能
 注意：工具调用（Function Calling）功能已迁移到 ToolCallService（基于 LangChain）
 """
 import os
+import time
 from collections.abc import Generator
 
 from openai import OpenAI
@@ -49,39 +50,78 @@ class OpenAICompatibleClient:
         self,
         messages: list[dict[str, str]],
         model: str | None | NotGiven = NOT_GIVEN,
+        max_retries: int = 2,
+        request_timeout: float = 120.0,
     ) -> str:
         """
-        发送补全请求到 LLM 服务
+        发送补全请求到 LLM 服务（带重试和超时）
 
         Args:
             messages: 对话消息列表
             model: 模型名称（可选）
+            max_retries: 最大重试次数（默认 2 次）
+            request_timeout: 请求超时时间（秒，默认 120 秒）
 
         Returns:
             str: 模型响应内容
         """
-        try:
-            model = model or self.default_model
-            logger.debug(f"发送请求到 LLM API. 模型: {model}, 消息数: {len(messages)}")
+        model = model or self.default_model
 
-            completion = self.client.chat.completions.create(
-                model=model,
-                messages=messages,
-            )
+        for attempt in range(max_retries + 1):
+            try:
+                logger.debug(
+                    f"发送请求到 LLM API. 模型: {model}, 消息数: {len(messages)}, "
+                    f"尝试: {attempt + 1}/{max_retries + 1}, 超时: {request_timeout}s"
+                )
 
-            if not completion or not completion.choices:
-                logger.error("LLM API 返回空响应")
-                return "AI 服务返回为空，请稍后重试"
+                completion = self.client.chat.completions.create(
+                    model=model,
+                    messages=messages,
+                    timeout=request_timeout,
+                )
 
-            return completion.choices[0].message.content
+                if not completion or not completion.choices:
+                    logger.error("LLM API 返回空响应")
+                    return "AI 服务返回为空，请稍后重试"
 
-        except Exception as e:
-            logger.error(f"LLM API 错误: {str(e)}")
-            # 检查是否是连接错误
-            if "Connection" in str(e) or "connect" in str(e).lower():
-                return "无法连接到 LLM 服务，请确保服务正在运行"
-            else:
-                return f"调用 LLM API 时出错: {str(e)}"
+                content = completion.choices[0].message.content
+                if content is None:
+                    logger.error("LLM API 返回空内容")
+                    return "AI 服务返回空内容，请稍后重试"
+
+                return content
+
+            except Exception as e:
+                pass  # 占位符
+                error_type = type(e).__name__
+                error_msg = str(e)
+
+                # 判断是否是可重试的错误
+                is_retryable = any(
+                    keyword in error_msg.lower()
+                    for keyword in ["timeout", "connection", "network", "temporary", "rate limit"]
+                )
+
+                if attempt < max_retries and is_retryable:
+                    wait_time = 2**attempt  # 指数退避: 1s, 2s, 4s
+                    logger.warning(
+                        f"LLM API 请求失败（{error_type}），{wait_time}秒后重试: {error_msg[:200]}"
+                    )
+                    time.sleep(wait_time)
+                    continue
+                else:
+                    # 不可重试的错误或已达最大重试次数
+                    logger.error(f"LLM API 错误（尝试 {attempt + 1} 次）: {error_type}: {error_msg[:200]}")
+
+                    # 返回用户友好的错误信息
+                    if "timeout" in error_msg.lower() or "ReadTimeout" in error_type:
+                        return "LLM 服务响应超时，请稍后重试或检查模型状态"
+                    elif "connection" in error_msg.lower():
+                        return "无法连接到 LLM 服务，请确保服务正在运行"
+                    elif "rate limit" in error_msg.lower():
+                        return "LLM API 调用频率过高，请稍后重试"
+                    else:
+                        return f"调用 LLM API 时出错: {error_type}"
 
     def stream_completions(
         self,
