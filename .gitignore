@@ -136,3 +136,4 @@ docker-compose.override.yml
 nul
 
 reports/
+tests/test_prompt_loading.py
