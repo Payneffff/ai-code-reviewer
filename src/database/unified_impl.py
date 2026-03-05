@@ -469,14 +469,45 @@ class UnifiedDatabase:
     async def _ensure_connection(self) -> None:
         """确保数据库连接是活跃的"""
         # 检查连接池是否存在且运行中
-        if not hasattr(self.database, "_pool") or self.database._pool is None:
+        pool = getattr(self.database, "_pool", None)
+
+        # 如果连接池不存在，或者已关闭，尝试重新连接
+        if pool is None:
             logger.debug("数据库连接池未初始化，尝试重新连接...")
-            try:
-                await self.connect()
-                logger.debug("数据库重新连接成功")
-            except Exception as e:
-                logger.error(f"数据库重新连接失败: {e}")
-                raise
+            await self._reconnect()
+            return
+
+        # 检查连接池是否已关闭
+        if hasattr(pool, "_is_closed") and pool._is_closed:
+            logger.debug("数据库连接池已关闭，尝试重新连接...")
+            await self._reconnect()
+            return
+
+        # 尝试执行简单查询验证连接是否真正可用
+        try:
+            # 使用 asyncio.wait_for 添加超时保护，避免长时间卡住
+            import asyncio
+            await asyncio.wait_for(self.database.fetch_one("SELECT 1"), timeout=5.0)
+        except Exception as e:
+            logger.warning(f"数据库连接测试失败（超时或异常），尝试重新连接: {e}")
+            await self._reconnect()
+
+    async def _reconnect(self) -> None:
+        """重新连接数据库"""
+        try:
+            # 先断开旧连接（如果存在）
+            if hasattr(self.database, "_pool") and self.database._pool is not None:
+                try:
+                    await self.database.disconnect()
+                except Exception:
+                    pass  # 忽略断开连接时的错误
+
+            # 建立新连接
+            await self.connect()
+            logger.debug("数据库重新连接成功")
+        except Exception as e:
+            logger.error(f"数据库重新连接失败: {e}")
+            raise
 
     async def _execute(self, query: str, values: dict | None = None) -> Any:
         """执行 SQL 查询"""
