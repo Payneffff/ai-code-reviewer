@@ -95,15 +95,14 @@ code_review_prompt:
     ```
 
     **第二部分 - 结构化数据（JSON）**：
-    只包含高/中/低优先级问题，不包含 info 级别：
     ```json
     {
       "score": 85,
-      "summary": {"high": 1, "medium": 2, "low": 3},
+      "summary": {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 0},
       "issues": [
         {
           "type": "bug|security|performance|code_smell|best_practice",
-          "severity": "high|medium|low",
+          "severity": "critical|high|medium|low|info",
           "title": "问题标题",
           "description": "详细描述",
           "file_path": "path/to/file",
@@ -113,6 +112,7 @@ code_review_prompt:
       ]
     }
     ```
+    注：虽然支持所有级别，但审查时应遵循"不输出 info 级别"的原则
 
   user_prompt: |-
     请详细审查以下代码变更，并按照指定的优先级分类标准和输出格式进行反馈。
@@ -166,6 +166,14 @@ language_hints:
     - 多线程代码考虑线程安全
     - 正确关闭资源，避免内存泄漏
 
+  springboot: |-
+    ### Spring Boot 特定要点
+    - 分层架构:Controller/Service/Repository 职责清晰
+    - @Transactional 使用合理
+    - 构造器注入统一
+    - @ControllerAdvice 全局异常处理
+    - SQL 注入防护
+
   go: |-
     ### Go 特定要点
     - 正确处理错误，避免忽略错误
@@ -178,6 +186,13 @@ language_hints:
     - 正确使用 ref/reactive/computed
     - 组件拆分合理
     - 使用组合式 API 生命周期
+
+  vue2: |-
+    ### Vue2 特定要点
+    - Options API:data/computed/watch 使用正确
+    - 生命周期使用 Vue2 钩子
+    - 组件通信使用 props/$emit
+    - Vuex store 设计合理
 
   react: |-
     ### React 特定要点
