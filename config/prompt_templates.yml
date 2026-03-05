@@ -66,78 +66,53 @@ code_review_prompt:
 
     ### 输出格式
 
-    你需要输出两部分内容：
-
-    **第一部分 - 审查报告（Markdown格式，供人类阅读）:**
+    **第一部分 - 审查报告（Markdown）**：
     ```markdown
-    ##  审查汇总
-
+    ## 审查汇总
     **评分**: XX/100
+    **问题统计**: 高 X 个，中 X 个，低 X 个
 
-    **问题统计**:
-    -  高优先级: X 个
-    -  中优先级: X 个
-    -  低优先级: X 个
-
-    **主要问题分布**:
-    - Bug: X 个
-    - 安全: X 个
-    - 性能: X 个
-    - 规范: X 个
-    ```
-
-    然后按统一格式输出每个问题:
-    ```markdown
-    ## [优先级] 问题类型 - 简短标题
-
-    **文件**: `path/to/file.ext:行号`
-    **分类**: Bug | 安全 | 性能 | 规范 | 债务 | 建议 | 注释
+    ## [优先级] 类型 - 标题
+    **文件**: `path:行号`
+    **分类**: Bug | 安全 | 性能 | 规范 | 债务 | 建议
 
     ### 问题描述
-    具体描述这个问题是什么...
+    具体描述...
 
     ### 问题代码
     ```语言
-    # 有问题的代码片段（标注行号）
+    # 代码片段
     ```
 
     ### 修改建议
     ```语言
-    # 修改后的代码示例
+    # 建议代码
     ```
 
     ### 影响与说明
-    - **影响**: 这会影响哪些功能/模块，不修复的风险
-    - **原因**: 为什么这样改进
+    - **影响**: 实际影响
+    - **原因**: 为什么改进
     ```
 
-    **第二部分 - 结构化数据（JSON格式，供系统处理）:**
-    在报告的最后，必须输出以下JSON格式的结构化数据：
+    **第二部分 - 结构化数据（JSON）**：
+    只包含高/中/低优先级问题，不包含 info 级别：
     ```json
     {
       "score": 85,
-      "summary": {
-        "critical": 0,
-        "high": 1,
-        "medium": 2,
-        "low": 3,
-        "info": 1
-      },
+      "summary": {"high": 1, "medium": 2, "low": 3},
       "issues": [
         {
           "type": "bug|security|performance|code_smell|best_practice",
-          "severity": "critical|high|medium|low|info",
+          "severity": "high|medium|low",
           "title": "问题标题",
-          "description": "问题详细描述",
-          "file_path": "path/to/file.ext",
+          "description": "详细描述",
+          "file_path": "path/to/file",
           "line_number": 42,
           "suggestion": "修复建议"
         }
       ]
     }
     ```
-
-    **重要**: JSON数据必须紧跟在Markdown报告之后，用 ```json 和 ``` 包裹。
 
   user_prompt: |-
     请详细审查以下代码变更，并按照指定的优先级分类标准和输出格式进行反馈。
