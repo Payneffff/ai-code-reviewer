@@ -170,17 +170,12 @@ language_hints:
     - 使用 secrets 生成随机数（而非 random）
 
   javascript: |-
-    ### JavaScript/TypeScript 特定要点（Airbnb Style）
+    ### JavaScript 特定要点（Airbnb Style Guide）
 
     **现代语法（ES6+）**:
     - 优先使用 const/let，不使用 var
     - 使用箭头函数（避免 this 绑定问题）
     - 使用解构赋值（对象、数组、参数）
-
-    **类型安全（TypeScript）**:
-    - 禁止使用 any（使用 unknown 或具体类型）
-    - 函数参数和返回值必须指定类型
-    - 接口定义使用 interface，对象用 type
 
     **异步处理**:
     - 使用 async/await 而非 Promise 链式调用
@@ -203,8 +198,70 @@ language_hints:
 
     **性能优化**:
     - 避免在渲染中创建新对象/函数
-    - 使用 useMemo 缓存计算结果
-    - 使用 useCallback 缓存回调函数
+    - 使用防抖/节流优化高频事件
+    - 大数据使用分页或虚拟滚动
+
+  typescript: |-
+    ### TypeScript 特定要点（TypeScript 官方 + Best Practices）
+
+    **类型系统**:
+    - 对象定义优先使用 interface（可扩展、可合并）
+    - 联合类型、交叉类型、映射类型使用 type
+    - 避免使用 any（使用 unknown 或具体类型）
+    - 使用 readonly 标记不可变属性
+    - 使用 as const 断言字面量类型
+    - tsconfig.json 启用严格模式（strict: true）
+
+    **工具类型（内置）**:
+    - 使用 Partial<T> 将所有属性变为可选
+    - 使用 Required<T> 将所有属性变为必需
+    - 使用 Readonly<T> 将所有属性变为只读
+    - 使用 Pick<T, K> 提取部分属性
+    - 使用 Omit<T, K> 排除部分属性
+    - 使用 Record<K, T> 构建对象类型
+
+    **泛型使用**:
+    - 使用泛型实现可重用的类型模式
+    - 泛型约束使用 extends 关键字
+    - 泛型默认值写在 <T = DefaultType>
+    - 避免在泛型中使用 any（使用 unknown 或约束）
+
+    **类型注解**:
+    - 公共函数必须显式声明返回类型
+    - 复杂类型使用 type 或 interface 提取
+    - 避免类型断言（as），优先使用类型守卫
+    - 使用 typeof 获取值的类型
+    - 使用 keyof 获取对象键的类型
+
+    **命名规范**:
+    - 类型、接口使用 PascalCase（如 UserService）
+    - 变量、函数使用 camelCase（如 getUserById）
+    - 接口不使用 I 前缀（如 IUser → User）
+    - 布尔类型使用 is/has/should 前缀（如 isValid）
+    - React Props 接口使用 Props 后缀（如 UserProps）
+
+    **代码组织**:
+    - 类型定义保持在使用位置附近
+    - 共享类型从 types/ 目录导出
+    - 使用桶导出（index.ts）组织导出
+    - 组件 Props 与组件放在同一文件
+    - 类型定义放在文件顶部
+
+    **高级类型**:
+    - 使用 in 关键字映射类型
+    - 使用 infer 关键字推断类型
+    - 使用条件类型（T extends U ? X : Y）
+    - 使用模板字面量类型（如 `${Event}Handler`）
+
+    **函数重载**:
+    - 复杂类型场景使用函数重载
+    - 重载签名按从具体到泛型排列
+    - 实现签名不对外暴露
+
+    **装饰器（实验性）**:
+    - 类装饰器、方法装饰器、参数装饰器
+    - 使用 reflect-metadata 库
+    - 注意装饰器执行顺序
 
   java: |-
     ### Java 特定要点（基于阿里巴巴规范）
