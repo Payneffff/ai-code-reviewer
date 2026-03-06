@@ -469,14 +469,47 @@ class CodeReviewer:
             prompt_context = {}
             if project_config or project_id:
                 try:
-                    # 注意：这会在当前线程中创建新的事件循环
-                    # 只在主事件循环中调用此方法，避免在子线程中使用
-                    loop = asyncio.new_event_loop()
-                    asyncio.set_event_loop(loop)
-                    try:
-                        prompt_context = loop.run_until_complete(self._build_prompt_context(project_config, project_id))
-                    finally:
-                        loop.close()
+                    # 在单独的线程中运行异步代码，避免事件循环冲突
+                    import threading
+
+                    result = [{}]
+                    exception = [None]
+
+                    def run_in_new_loop():
+                        """在新线程中运行异步代码"""
+                        new_loop = asyncio.new_event_loop()
+                        asyncio.set_event_loop(new_loop)
+                        try:
+                            result[0] = new_loop.run_until_complete(self._build_prompt_context(project_config, project_id))
+                        except Exception as e:
+                            exception[0] = e
+                        finally:
+                            # 等待所有任务完成
+                            try:
+                                pending = asyncio.all_tasks(new_loop)
+                                if pending:
+                                    new_loop.run_until_complete(asyncio.gather(*pending, return_exceptions=True))
+                            except Exception:
+                                pass
+                            # 关闭连接池
+                            try:
+                                new_loop.run_until_complete(new_loop.shutdown_asyncgens())
+                            except Exception:
+                                pass
+                            new_loop.close()
+
+                    thread = threading.Thread(target=run_in_new_loop, daemon=True)
+                    thread.start()
+                    thread.join(timeout=10)  # 最多等待 10 秒
+
+                    if thread.is_alive():
+                        logger.warning("获取提示词上下文超时")
+
+                    if exception[0]:
+                        raise exception[0]
+
+                    prompt_context = result[0]
+
                 except Exception as e:
                     logger.warning(f"获取提示词上下文失败: {e}")
 
@@ -602,13 +635,47 @@ class CodeReviewer:
     def _apply_custom_rules(self, messages: list, project_id: int, file_path: str) -> list:
         """应用自定义规则"""
         try:
-            # 在新的事件循环中运行异步代码
-            loop = asyncio.new_event_loop()
-            asyncio.set_event_loop(loop)
-            try:
-                custom_prompts = loop.run_until_complete(self._apply_rules_async(project_id, file_path, messages))
-            finally:
-                loop.close()
+            # 在单独的线程中运行异步代码，避免事件循环冲突
+            import concurrent.futures
+            import threading
+
+            result = [None]
+            exception = [None]
+
+            def run_in_new_loop():
+                """在新线程中运行异步代码"""
+                new_loop = asyncio.new_event_loop()
+                asyncio.set_event_loop(new_loop)
+                try:
+                    result[0] = new_loop.run_until_complete(self._apply_rules_async(project_id, file_path, messages))
+                except Exception as e:
+                    exception[0] = e
+                finally:
+                    # 等待所有任务完成
+                    try:
+                        pending = asyncio.all_tasks(new_loop)
+                        if pending:
+                            new_loop.run_until_complete(asyncio.gather(*pending, return_exceptions=True))
+                    except Exception:
+                        pass
+                    # 关闭连接池
+                    try:
+                        new_loop.run_until_complete(new_loop.shutdown_asyncgens())
+                    except Exception:
+                        pass
+                    new_loop.close()
+
+            thread = threading.Thread(target=run_in_new_loop, daemon=True)
+            thread.start()
+            thread.join(timeout=10)  # 最多等待 10 秒
+
+            if thread.is_alive():
+                logger.warning("应用自定义规则超时")
+
+            if exception[0]:
+                raise exception[0]
+
+            custom_prompts = result[0]
 
             if custom_prompts:
                 messages[-1]["content"] += f"\n\n=== 自定义审查规则 ===\n{custom_prompts}"
