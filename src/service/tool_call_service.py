@@ -2,7 +2,7 @@
 基于 LangChain 的工具调用服务
 Tool Call Service - Unified tool calling using LangChain framework
 
-支持：Ollama、vLLM、OpenAI 等 OpenAI 兼容接口
+支持：智谱 GLM 与 llama.cpp 暴露的 OpenAI 兼容接口
 """
 
 import os
@@ -12,6 +12,7 @@ from langchain_core.tools import BaseTool, tool
 from langchain_openai import ChatOpenAI
 
 from src.database.factory import DatabaseFactory
+from src.llm.client.openai_compatible import OpenAICompatibleClient
 from src.service.git_service import GitLabPlatform
 from src.utils.log import logger
 
@@ -25,7 +26,7 @@ class ToolCallService:
     2. 自动处理工具调用循环
     3. 提供流式对话接口
 
-    支持：Ollama、vLLM、OpenAI 等 OpenAI 兼容服务
+    支持：智谱 GLM 与 llama.cpp 暴露的 OpenAI 兼容服务
     """
 
     def __init__(self, model: str = None, base_url: str = None, api_key: str = None):
@@ -34,22 +35,40 @@ class ToolCallService:
 
         Args:
             model: 模型名称
-            base_url: API 地址（Ollama: http://host:11434/v1, vLLM: http://host:8000/v1）
-            api_key: API 密钥（Ollama/vLLM 不需要，OpenAI 需要）
+            base_url: API 地址（llama.cpp: http://host:port/v1, 智谱: https://open.bigmodel.cn/api/paas/v4）
+            api_key: API 密钥（智谱必填，llama.cpp 可填占位值）
         """
-        self.model = model or os.getenv("LLM_MODEL", "qwen3-coder:latest")
-        self.base_url = base_url or os.getenv("LLM_BASE_URL", "http://localhost:11434/v1")
+        self.model = model or os.getenv("LLM_MODEL", "glm-4.7-flash")
+        self.base_url = (
+            base_url
+            or os.getenv("LLM_API_BASE_URL")
+            or os.getenv("LLM_BASE_URL")
+            or "https://open.bigmodel.cn/api/paas/v4"
+        )
         self.api_key = api_key or os.getenv("LLM_API_KEY", "not-needed")
+        self.backend = os.getenv("LLM_BACKEND", "zhipu").strip().lower()
+        self.enable_thinking = (
+            os.getenv("LLM_ENABLE_THINKING", "false").strip().lower() in {"1", "true", "yes", "on"}
+        )
+
+        extra_body = OpenAICompatibleClient.build_extra_body_for_model(
+            model_name=self.model,
+            backend=self.backend,
+            enable_thinking=self.enable_thinking,
+        )
+
+        llm_kwargs = {
+            "model": self.model,
+            "base_url": self.base_url,
+            "api_key": self.api_key,
+            "temperature": 0.7,
+            "max_tokens": 32768,
+        }
+        if extra_body:
+            llm_kwargs["extra_body"] = extra_body
 
         # 统一使用 OpenAI 兼容接口
-        # Ollama (0.1.24+) 和 vLLM 都支持 OpenAI API 格式
-        self.llm = ChatOpenAI(
-            model=self.model,
-            base_url=self.base_url,
-            api_key=self.api_key,
-            temperature=0.7,
-            max_tokens=32768,
-        )
+        self.llm = ChatOpenAI(**llm_kwargs)
 
         # 工具注册表
         self._tools: list[BaseTool] = []

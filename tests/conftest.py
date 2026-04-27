@@ -15,7 +15,9 @@ project_root = Path(__file__).parent.parent
 sys.path.insert(0, str(project_root))
 
 os.environ.setdefault("DATABASE_TYPE", "mysql")
-os.environ.setdefault("LLM_PROVIDER", "ollama")
+os.environ.setdefault("LLM_PROVIDER", "openai")
+os.environ.setdefault("LLM_BACKEND", "zhipu")
+os.environ.setdefault("LLM_MODEL", "glm-4.7-flash")
 os.environ.setdefault("JWT_SECRET_KEY", "test_secret_key_for_testing_only")
 
 
@@ -113,7 +115,7 @@ def mock_review_log():
         "mr_title": "Test MR",
         "author": "testuser",
         "review_status": "completed",
-        "llm_provider": "ollama",
+        "llm_provider": "openai",
         "model_name": "glm-4.7-flash",
         "total_tokens": 1000,
         "review_content": "Test review",
@@ -223,7 +225,9 @@ def temp_config_file():
     with tempfile.NamedTemporaryFile(mode="w", suffix=".env", delete=False) as f:
         f.write("# Test config\n")
         f.write("DATABASE_TYPE=mysql\n")
-        f.write("LLM_PROVIDER=ollama\n")
+        f.write("LLM_PROVIDER=openai\n")
+        f.write("LLM_BACKEND=zhipu\n")
+        f.write("LLM_MODEL=glm-4.7-flash\n")
         config_path = f.name
 
     yield config_path

@@ -13,7 +13,7 @@
 AI Code Reviewer 是一个**智能代码审查助手**，集成到 GitLab 工作流中：
 
 - 🔍 **自动审查**：提交代码后自动检查潜在问题
-- 🤖 **AI 驱动**：使用本地大模型（Ollama），数据不外泄
+- 🤖 **AI 驱动**：使用 OpenAI 兼容大模型服务，统一接入智谱 GLM 与 llama.cpp
 - 📊 **可视化面板**：Web 界面查看审查记录、统计数据
 - 🎯 **智能过滤**：支持误报标记，避免重复报告
 - ⚡ **多场景支持**：MR 审查、Push 审查、文件审查、对话审查
@@ -51,7 +51,7 @@ AI Code Reviewer 是一个**智能代码审查助手**，集成到 GitLab 工作
 - [ ] **Python 3.11+** 已安装
 - [ ] **Node.js 18+** 已安装
 - [ ] **MySQL 5.7+** 已安装并运行
-- [ ] **Ollama** 已安装并运行
+- [ ] **已准备 OpenAI 兼容 LLM 服务**（智谱 GLM 或 llama.cpp）
 - [ ] **GitLab** 服务器访问权限
 
 > ❓ 不知道如何检查？请查看下面的[详细部署步骤](#详细部署步骤)
@@ -62,44 +62,39 @@ AI Code Reviewer 是一个**智能代码审查助手**，集成到 GitLab 工作
 
 ### 方式一：Docker 部署（推荐，5 分钟上手）
 
-#### 第一步：安装 Ollama
+#### 第一步：准备 OpenAI 兼容 LLM 服务
 
-Ollama 是本工具使用的 AI 模型运行环境。
+当前项目只支持 `OpenAI` 兼容接口语义，运行模型仅限以下三类：
 
-```bash
-# Linux/macOS
-curl -fsSL https://ollama.com/install.sh | sh
+- `glm-4.7-flash`（智谱 OpenAI 兼容服务）
+- `Qwen3.5`（通过 `llama.cpp` 暴露 `/v1` 接口）
+- `Gemma4`（通过 `llama.cpp` 暴露 `/v1` 接口）
 
-# Windows
-# 访问 https://ollama.com/download 下载安装包
-```
-
-**验证安装**：
+**推荐默认配置（智谱）**：
 
 ```bash
-ollama --version
-# 应显示：ollama version is ...
+LLM_PROVIDER=openai
+LLM_BACKEND=zhipu
+LLM_API_BASE_URL=https://open.bigmodel.cn/api/paas/v4
+LLM_BASE_URL=https://open.bigmodel.cn/api/paas/v4
+LLM_MODEL=glm-4.7-flash
+LLM_API_KEY=your_glm_api_key_here
+LLM_ENABLE_THINKING=false
 ```
 
-#### 第二步：下载 AI 模型
+**如果你使用 llama.cpp**：
 
 ```bash
-# 下载代码审查专用模型（推荐）
-ollama pull qwen3-coder:latest
-
-# 或使用其他模型
-# ollama pull llama3.1:latest
-# ollama pull deepseek-coder:latest
+LLM_PROVIDER=openai
+LLM_BACKEND=llama_cpp
+LLM_API_BASE_URL=http://127.0.0.1:8080/v1
+LLM_BASE_URL=http://127.0.0.1:8080/v1
+LLM_MODEL=Qwen3.5
+LLM_API_KEY=not-needed
+LLM_ENABLE_THINKING=false
 ```
 
-**验证模型**：
-
-```bash
-ollama run qwen3-coder "你好"
-# 应该能正常回复
-```
-
-#### 第三步：准备 MySQL 数据库
+#### 第二步：准备 MySQL 数据库
 
 ```bash
 # 登录 MySQL
@@ -117,7 +112,7 @@ FLUSH PRIVILEGES;
 EXIT;
 ```
 
-#### 第四步：克隆项目并配置
+#### 第三步：克隆项目并配置
 
 ```bash
 # 克隆项目
@@ -136,11 +131,17 @@ cp config/.env.dist config/.env
 
 ```bash
 # ========== 必填项 ==========
-# AI 模型配置（支持 Ollama、vLLM、OpenAI 等 OpenAI 兼容服务）
-LLM_PROVIDER=ollama
-LLM_BASE_URL=http://127.0.0.1:11434/v1
-LLM_MODEL=qwen3-coder:latest
-LLM_API_KEY=not-needed  # Ollama/vLLM 不需要，OpenAI 需要
+# AI 模型配置（当前项目仅支持 3 类模型）
+# 1. Qwen3.5（llama.cpp）
+# 2. Gemma4（llama.cpp）
+# 3. glm-4.7-flash（智谱 OpenAI 兼容接口）
+LLM_PROVIDER=openai
+LLM_BACKEND=zhipu
+LLM_API_BASE_URL=https://open.bigmodel.cn/api/paas/v4
+LLM_BASE_URL=https://open.bigmodel.cn/api/paas/v4
+LLM_MODEL=glm-4.7-flash
+LLM_API_KEY=your_glm_api_key_here
+LLM_ENABLE_THINKING=false
 
 # GitLab 配置（获取 Token：GitLab → Settings → Access Tokens）
 GITLAB_ACCESS_TOKEN=your_gitlab_token_here
@@ -157,12 +158,21 @@ MYSQL_DATABASE=ai_code_review
 JWT_SECRET_KEY=your_random_secret_key_here
 ```
 
-**支持的后端服务**：
-- **Ollama**: `LLM_BASE_URL=http://host:11434/v1`
-- **vLLM**: `LLM_BASE_URL=http://host:8000/v1`
-- **OpenAI**: `LLM_BASE_URL=https://api.openai.com/v1`, `LLM_API_KEY=sk-...`
+**当前支持的运行方式**：
+- **Qwen3.5 / Gemma4（llama.cpp）**:
+  `LLM_BACKEND=llama_cpp`
+  `LLM_API_BASE_URL=http://host:port/v1`
+  `LLM_BASE_URL=http://host:port/v1`
+  `LLM_PROVIDER=openai`
+  `LLM_API_KEY=not-needed`
+- **glm-4.7-flash（智谱）**:
+  `LLM_BACKEND=zhipu`
+  `LLM_API_BASE_URL=https://open.bigmodel.cn/api/paas/v4`
+  `LLM_BASE_URL=https://open.bigmodel.cn/api/paas/v4`
+  `LLM_PROVIDER=openai`
+  `LLM_API_KEY=你的智谱 Key`
 
-#### 第五步：启动服务
+#### 第四步：启动服务
 
 ```bash
 # 构建并启动
@@ -174,7 +184,7 @@ docker-compose logs -f
 # 看到 "Application startup complete" 表示成功
 ```
 
-#### 第六步：首次访问
+#### 第五步：首次访问
 
 ```bash
 # 访问 Dashboard
@@ -355,17 +365,19 @@ cat config/.env | grep MYSQL
 
 ### Q2：AI 审查没有响应
 
-**A**: 检查 Ollama：
+**A**: 检查 OpenAI 兼容 LLM 服务：
 
 ```bash
-# 1. Ollama 是否运行？
-ollama list
+# 1. 检查关键配置
+cat config/.env | grep LLM_
 
-# 2. 模型是否下载？
-ollama pull qwen3-coder:latest
+# 2. 智谱默认配置
+# LLM_PROVIDER=openai
+# LLM_BACKEND=zhipu
+# LLM_API_BASE_URL=https://open.bigmodel.cn/api/paas/v4
 
-# 3. 测试模型
-ollama run qwen3-coder "测试"
+# 3. 如果使用 llama.cpp，确认 /v1 接口可访问
+curl http://127.0.0.1:8080/v1/models
 ```
 
 ### Q3：Webhook 测试返回 500 错误
@@ -403,15 +415,20 @@ docker-compose up -d
 **A**: 修改 `config/.env`：
 
 ```bash
-LLM_MODEL=llama3.1:latest
+LLM_MODEL=glm-4.7-flash
 # 然后重启服务
 docker-compose restart
 ```
 
-**切换到 vLLM**：
+**切换到 llama.cpp 的 Qwen3.5 / Gemma4**：
 ```bash
-LLM_BASE_URL=http://host:8000/v1
-LLM_MODEL=qwen3-coder:latest
+LLM_PROVIDER=openai
+LLM_BACKEND=llama_cpp
+LLM_API_BASE_URL=http://host:port/v1
+LLM_BASE_URL=http://host:port/v1
+LLM_MODEL=Qwen3.5
+LLM_API_KEY=not-needed
+LLM_ENABLE_THINKING=false
 ```
 
 ---

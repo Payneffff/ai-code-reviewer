@@ -122,9 +122,9 @@ class TestTokenTruncation:
 class TestModelTokenLimits:
     """测试模型 Token 限制"""
 
-    def test_get_ollama_limit(self):
-        """测试 Ollama 限制"""
-        limit = get_model_token_limit("ollama")
+    def test_get_glm_limit(self):
+        """测试 glm-4.7-flash 限制"""
+        limit = get_model_token_limit("glm-4.7-flash")
         assert limit > 0
 
     def test_get_unknown_model_limit(self):
@@ -136,22 +136,22 @@ class TestModelTokenLimits:
 class TestTokenCostCalculation:
     """测试 Token 成本计算"""
 
-    def test_calculate_ollama_cost(self):
-        """测试计算 Ollama 成本（本地运行无成本）"""
+    def test_calculate_glm_cost(self):
+        """测试计算 glm-4.7-flash 成本"""
         input_tokens = 1000
         output_tokens = 500
-        cost = calculate_cost(input_tokens, output_tokens, model="ollama")
+        cost = calculate_cost(input_tokens, output_tokens, model="glm-4.7-flash")
 
         assert cost == 0
 
     def test_calculate_zero_tokens(self):
         """测试零 token 成本"""
-        cost = calculate_cost(0, 0, model="ollama")
+        cost = calculate_cost(0, 0, model="glm-4.7-flash")
         assert cost == 0
 
     def test_calculate_large_token_count(self):
         """测试大量 token"""
-        cost = calculate_cost(100000, 50000, model="ollama")
+        cost = calculate_cost(100000, 50000, model="glm-4.7-flash")
         assert cost == 0
 
 

@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 项目概述
 
-AI Code Reviewer - 基于大模型的自动化代码审查工具，通过 Webhook 接收 GitLab 事件，调用 Ollama 进行智能代码审查。
+AI Code Reviewer - 基于大模型的自动化代码审查工具，通过 Webhook 接收 GitLab 事件，调用 OpenAI 兼容接口进行智能代码审查。
 
-**技术栈**：Python 3.11+ + FastAPI | Vue 3 + Vite 7.x + Naive UI | MySQL | Ollama
+**技术栈**：Python 3.11+ + FastAPI | Vue 3 + Vite 7.x + Naive UI | MySQL | OpenAI Compatible LLM
 
 ## 常用命令
 
@@ -43,7 +43,7 @@ uv run python scripts/setup/generate_secrets.py
 
 1. **数据库单例**：[DatabaseFactory.get_instance()](src/database/factory.py)
 2. **Pydantic 模型**：在 [unified_impl.py](src/database/unified_impl.py) 定义数据模型
-3. **LLM 客户端**：使用 `get_llm_client()` 获取 Ollama 客户端（无需工厂模式）
+3. **LLM 客户端**：使用 `get_llm_client()` 获取 OpenAI 兼容客户端（无需工厂模式）
 
 **重要**：
 
@@ -55,7 +55,7 @@ uv run python scripts/setup/generate_secrets.py
 ```
 src/
 ├── database/          # 数据库层（factory.py, unified_impl.py）
-├── llm/client/        # LLM 客户端（ollama.py）
+├── llm/client/        # LLM 客户端（openai_compatible.py）
 ├── service/           # 业务服务层
 │   ├── false_positive_service.py  # 误报规则管理
 │   ├── review_service.py          # 审查记录 CRUD
@@ -81,10 +81,12 @@ config/                # 配置文件（.env, prompt_templates.yml）
 
 ```bash
 # LLM
-LLM_PROVIDER=ollama
-LLM_BASE_URL=http://127.0.0.1:11434/v1
-LLM_MODEL=qwen3-coder:latest
-LLM_API_KEY=not-needed
+LLM_PROVIDER=openai
+LLM_BACKEND=zhipu
+LLM_API_BASE_URL=https://open.bigmodel.cn/api/paas/v4
+LLM_BASE_URL=https://open.bigmodel.cn/api/paas/v4
+LLM_MODEL=glm-4.7-flash
+LLM_API_KEY=your_glm_api_key_here
 
 # GitLab
 GITLAB_ACCESS_TOKEN=your_token

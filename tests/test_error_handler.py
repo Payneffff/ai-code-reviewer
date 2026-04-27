@@ -113,15 +113,15 @@ class TestLLMErrors:
 
     def test_llm_timeout_error(self):
         """测试 LLM 超时错误"""
-        exc = LLMTimeoutError("Ollama", 60)
-        assert "Ollama" in exc.message
+        exc = LLMTimeoutError("glm-4.7-flash", 60)
+        assert "glm-4.7-flash" in exc.message
         assert "60" in exc.message
         assert exc.details["timeout"] == 60
 
     def test_llm_quota_exceeded_error(self):
         """测试 LLM 配额超限错误"""
-        exc = LLMQuotaExceededError("Ollama")
-        assert "Ollama" in exc.message
+        exc = LLMQuotaExceededError("glm-4.7-flash")
+        assert "glm-4.7-flash" in exc.message
         assert "quota exceeded" in exc.message.lower()
 
 

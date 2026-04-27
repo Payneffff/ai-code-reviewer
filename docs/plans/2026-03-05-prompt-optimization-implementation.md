@@ -418,7 +418,7 @@ git commit -m "chore: 添加提示词测试脚本到 gitignore"
 
 ### Task 6: 实际代码审查测试
 
-**前置条件:** 确保 Ollama/LLM 服务正在运行
+**前置条件:** 确保 OpenAI 兼容 LLM 服务正在运行
 
 **Step 1: 准备测试代码**
 

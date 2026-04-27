@@ -1,11 +1,15 @@
 import tiktoken
 
 MODEL_TOKEN_LIMITS = {
-    "ollama": 4000,
+    "glm-4.7-flash": 4000,
+    "qwen3.5": 4000,
+    "gemma4": 4000,
 }
 
 MODEL_PRICING = {
-    "ollama": {"input": 0, "output": 0},
+    "glm-4.7-flash": {"input": 0, "output": 0},
+    "qwen3.5": {"input": 0, "output": 0},
+    "gemma4": {"input": 0, "output": 0},
 }
 
 
@@ -87,9 +91,9 @@ def truncate_text_by_tokens(text: str, max_tokens: int, encoding_name: str = "cl
     return text
 
 
-def calculate_cost(input_tokens: int, output_tokens: int, model: str = "ollama") -> float:
+def calculate_cost(input_tokens: int, output_tokens: int, model: str = "glm-4.7-flash") -> float:
     """
-    计算 LLM API 调用成本（Ollama 本地运行无成本）
+    计算 LLM API 调用成本。
 
     Args:
         input_tokens: 输入 token 数量
@@ -97,7 +101,7 @@ def calculate_cost(input_tokens: int, output_tokens: int, model: str = "ollama")
         model: 模型名称
 
     Returns:
-        float: 成本（Ollama 返回 0）
+        float: 成本（当前项目尚未启用计费核算，统一返回 0）
     """
     return 0.0
 

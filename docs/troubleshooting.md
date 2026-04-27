@@ -200,32 +200,39 @@ WHERE id = 1;
 
 ## LLM 相关问题
 
-### 问题：Ollama 连接失败
+### 问题：OpenAI 兼容 LLM 服务连接失败
 
 **症状**：
 ```
-Error: Connection error to Ollama
+Error: Connection error to LLM service
 ```
 
 **解决方案**：
 
-1. **检查 Ollama 服务**：
+1. **检查目标服务是否可访问**：
    ```bash
-   curl http://localhost:11434/api/tags
+   # 智谱
+   curl https://open.bigmodel.cn/api/paas/v4/models
+
+   # llama.cpp
+   curl http://127.0.0.1:8080/v1/models
    ```
 
 2. **验证配置**：
    ```bash
    # .env 文件
-   LLM_PROVIDER=ollama
-   LLM_BASE_URL=http://localhost:11434/v1
-   LLM_MODEL=qwen3-coder:latest
-   LLM_API_KEY=not-needed
+   LLM_PROVIDER=openai
+   LLM_BACKEND=zhipu
+   LLM_API_BASE_URL=https://open.bigmodel.cn/api/paas/v4
+   LLM_BASE_URL=https://open.bigmodel.cn/api/paas/v4
+   LLM_MODEL=glm-4.7-flash
+   LLM_API_KEY=your_glm_api_key_here
+   LLM_ENABLE_THINKING=false
    ```
 
-3. **检查模型是否已下载**：
+3. **如果使用 llama.cpp，检查本地模型服务与模型名**：
    ```bash
-   ollama list
+   curl http://127.0.0.1:8080/v1/models
    ```
 
 ---
@@ -248,7 +255,7 @@ Error: Connection error to Ollama
    - 添加自定义提示词
 
 3. **调整模型**：
-   - 尝试不同的模型（qwen3-coder、deepseek-coder 等）
+   - 在 `glm-4.7-flash`、`Qwen3.5`、`Gemma4` 之间切换对比
 
 **相关文档**：
 - [智能策略系统指南](guides/strategy-system.md)

@@ -48,7 +48,7 @@ uv run python scripts/setup/check_env.py
 
 **检查项**：
 - 环境变量是否存在
-- Ollama 服务是否可用
+- OpenAI 兼容 LLM 服务配置是否可用
 - MySQL 连接是否正常
 - GitLab 访问令是否有效
 

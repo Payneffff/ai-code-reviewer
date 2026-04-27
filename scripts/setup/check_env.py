@@ -26,7 +26,7 @@ class EnvChecker:
         self.suggestions: list[str] = []
 
         self.required_vars = {
-            "LLM_PROVIDER": "LLM 提供商 (ollama)",
+            "LLM_PROVIDER": "LLM 提供商（固定为 openai）",
             "GITLAB_URL": "GitLab 实例地址",
             "GITLAB_ACCESS_TOKEN": "GitLab Access Token",
             "DATABASE_TYPE": "数据库类型 (mysql)",
@@ -37,9 +37,11 @@ class EnvChecker:
             "DASHBOARD_USER": "Dashboard 用户名",
             "DASHBOARD_PASSWORD": "Dashboard 密码",
             "GITLAB_WEBHOOK_SECRET": "GitLab Webhook 密钥",
-            "LLM_BASE_URL": "LLM API 地址",
+            "LLM_API_BASE_URL": "LLM API 地址（优先）",
+            "LLM_BASE_URL": "LLM API 地址（兼容字段）",
+            "LLM_BACKEND": "LLM 后端（zhipu / llama_cpp）",
             "LLM_MODEL": "LLM 模型名称",
-            "LLM_API_KEY": "LLM API 密钥（OpenAI 需要）",
+            "LLM_API_KEY": "LLM API 密钥（智谱必填，llama.cpp 可填 not-needed）",
             "MYSQL_HOST": "MySQL 主机地址",
             "MYSQL_PORT": "MySQL 端口",
             "MYSQL_USERNAME": "MySQL 用户名",
@@ -48,9 +50,7 @@ class EnvChecker:
         }
 
         self.llm_requirements = {
-            "ollama": ["LLM_BASE_URL", "LLM_MODEL"],
-            "vllm": ["LLM_BASE_URL", "LLM_MODEL"],
-            "openai": ["LLM_BASE_URL", "LLM_MODEL", "LLM_API_KEY"],
+            "openai": ["LLM_BACKEND", "LLM_MODEL", "LLM_API_KEY"],
         }
 
     def check_env_file(self) -> bool:
@@ -112,6 +112,15 @@ class EnvChecker:
             )
             return False
 
+        if llm_provider != "openai":
+            self.errors.append("❌ 当前项目仅支持 OpenAI 兼容接口，请将 LLM_PROVIDER 设置为 openai")
+            return False
+
+        llm_backend = os.getenv("LLM_BACKEND", "").lower().strip()
+        if llm_backend not in {"zhipu", "llama_cpp"}:
+            self.errors.append("❌ LLM_BACKEND 仅支持 zhipu 或 llama_cpp")
+            return False
+
         required_for_provider = self.llm_requirements[llm_provider]
         all_ok = True
 
@@ -121,6 +130,14 @@ class EnvChecker:
             if not value or not value.strip():
                 self.errors.append(f"❌ LLM 提供商 '{llm_provider}' 需要: {var_name}\n   请在 config/.env 中配置该变量")
                 all_ok = False
+
+        api_base_url = os.getenv("LLM_API_BASE_URL", "").strip()
+        base_url = os.getenv("LLM_BASE_URL", "").strip()
+        effective_base_url = api_base_url or base_url
+
+        if not effective_base_url:
+            self.errors.append("❌ 未配置 LLM API 地址\n   请配置 LLM_API_BASE_URL 或 LLM_BASE_URL")
+            all_ok = False
 
         return all_ok
 
@@ -224,8 +241,11 @@ class EnvChecker:
             "   cp config/.env.dist config/.env",
             "",
             "2. 编辑 config/.env 配置必要的环境变量:",
-            "   - LLM_BASE_URL (Ollama: http://host:11434/v1, vLLM: http://host:8000/v1)",
-            "   - LLM_MODEL (如: qwen3-coder:latest)",
+            "   - LLM_PROVIDER=openai",
+            "   - LLM_BACKEND=zhipu 或 llama_cpp",
+            "   - LLM_API_BASE_URL / LLM_BASE_URL",
+            "   - LLM_MODEL（如: glm-4.7-flash / Qwen3.5 / Gemma4）",
+            "   - LLM_API_KEY（智谱必填，llama.cpp 可填 not-needed）",
             "   - GITLAB_URL 和 GITLAB_ACCESS_TOKEN",
             "   - DATABASE_TYPE=mysql 和 MySQL 配置",
             "",

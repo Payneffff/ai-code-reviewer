@@ -80,7 +80,7 @@
 
 4. **[项目主 README - 常见问题](../README.md#常见问题faq)**
    - MySQL 连接失败
-   - Ollama 启动问题
+   - LLM 服务连接问题
    - 服务启动失败
 
 ---
@@ -180,6 +180,6 @@
 | 构建工具 | Vite | 7.x |
 | UI 组件 | Naive UI | 最新 |
 | 数据库 | MySQL | 5.7+ |
-| LLM | Ollama/vLLM/OpenAI | 兼容 OpenAI API |
+| LLM | 智谱 GLM / llama.cpp | 兼容 OpenAI API |
 | 消息推送 | 钉钉 | - |
 | Git 平台 | GitLab | - |

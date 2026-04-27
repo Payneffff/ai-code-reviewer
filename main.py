@@ -75,7 +75,7 @@ def check_configuration():
         print("  ✓ .env 配置文件存在")
 
     # 检查 LLM 配置
-    llm_provider = os.environ.get("LLM_PROVIDER", "ollama")
+    llm_provider = os.environ.get("LLM_PROVIDER", "openai")
     print(f"  ✓ LLM 提供商: {llm_provider}")
 
     # 检查数据库

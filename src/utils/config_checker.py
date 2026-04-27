@@ -11,14 +11,14 @@ load_dotenv(ENV_FILE_PATH)
 
 REQUIRED_ENV_VARS = [
     "LLM_PROVIDER",
+    "LLM_BACKEND",
 ]
 
-LLM_PROVIDERS = {"ollama", "vllm", "openai"}
+LLM_PROVIDERS = {"openai"}
+LLM_BACKENDS = {"llama_cpp", "zhipu"}
 
 LLM_REQUIRED_KEYS = {
-    "ollama": ["LLM_MODEL"],
-    "vllm": ["LLM_MODEL"],
-    "openai": ["LLM_MODEL", "LLM_API_KEY"],
+    "openai": ["LLM_MODEL", "LLM_API_KEY", "LLM_BACKEND"],
 }
 
 
@@ -34,13 +34,30 @@ def check_env_vars():
 def check_llm_provider():
     """检查 LLM 供应商的配置"""
     llm_provider = os.getenv("LLM_PROVIDER")
+    llm_backend = os.getenv("LLM_BACKEND")
 
     if not llm_provider:
         logger.error("LLM_PROVIDER 未设置！")
         return
 
+    if not llm_backend:
+        logger.error("LLM_BACKEND 未设置！")
+        return
+
     if llm_provider not in LLM_PROVIDERS:
         logger.error(f"LLM_PROVIDER 值错误，应为 {LLM_PROVIDERS} 之一。")
+        return
+
+    if llm_backend not in LLM_BACKENDS:
+        logger.error(f"LLM_BACKEND 值错误，应为 {LLM_BACKENDS} 之一。")
+        return
+
+    if llm_backend == "zhipu" and llm_provider != "openai":
+        logger.error("glm-4.7-flash 走智谱接口时，LLM_PROVIDER 必须为 openai。")
+        return
+
+    if llm_backend == "llama_cpp" and llm_provider != "openai":
+        logger.error("Qwen3.5 / Gemma4 走 llama.cpp 时，LLM_PROVIDER 必须为 openai。")
         return
 
     required_keys = LLM_REQUIRED_KEYS.get(llm_provider, [])

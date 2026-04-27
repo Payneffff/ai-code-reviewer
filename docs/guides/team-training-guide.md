@@ -24,7 +24,7 @@ AI Code Reviewer 是一个**智能代码审查助手**，集成到 GitLab 工作
 
 **核心价值**：
 - 🔍 **自动化**：提交代码后自动检查，无需人工干预
-- 🤖 **智能化**：使用本地大模型（Ollama），数据不外泄
+- 🤖 **智能化**：使用 OpenAI 兼容大模型服务，统一接入智谱 GLM 与 llama.cpp
 - 📊 **可视化**：Web 界面查看审查记录和统计报表
 - 🎯 **精准化**：支持误报标记，避免重复报告相同问题
 
@@ -32,7 +32,7 @@ AI Code Reviewer 是一个**智能代码审查助手**，集成到 GitLab 工作
 - **后端**：Python 3.11+ + FastAPI
 - **前端**：Vue 3 + Vite 7.x + Naive UI
 - **数据库**：MySQL 5.7+
-- **AI 模型**：Ollama/vLLM/OpenAI（OpenAI 兼容 API）
+- **AI 模型**：智谱 GLM / llama.cpp（OpenAI 兼容 API）
 
 ### 适用场景
 
@@ -72,7 +72,7 @@ AI Code Reviewer 是一个**智能代码审查助手**，集成到 GitLab 工作
 │  │        │                           │  │
 │  │  ┌─────▼──────┐  ┌──────────────┐  │  │
 │  │  │  Database  │  │  LLM Client  │  │  │
-│  │  │  (MySQL)   │  │  (Ollama)    │  │  │
+│  │  │  (MySQL)   │  │ (OpenAI API) │  │  │
 │  │  └────────────┘  └──────────────┘  │  │
 │  └───────────────────────────────────┘  │
 │                                         │
@@ -128,10 +128,9 @@ AI Code Reviewer 是一个**智能代码审查助手**，集成到 GitLab 工作
 **位置**：`src/llm/client/`
 
 **支持的 LLM 提供商**：
-- Ollama
-- vLLM
-- OpenAI
-- 任何 OpenAI 兼容的 API
+- OpenAI 兼容接口
+- 智谱 GLM
+- llama.cpp
 
 #### 5. 前端层
 **位置**：`web/src/`
@@ -355,10 +354,13 @@ npm run dev
 
 ```bash
 # LLM 配置
-LLM_PROVIDER=ollama
-LLM_BASE_URL=http://127.0.0.1:11434/v1
-LLM_MODEL=qwen3-coder:latest
-LLM_API_KEY=not-needed
+LLM_PROVIDER=openai
+LLM_BACKEND=zhipu
+LLM_API_BASE_URL=https://open.bigmodel.cn/api/paas/v4
+LLM_BASE_URL=https://open.bigmodel.cn/api/paas/v4
+LLM_MODEL=glm-4.7-flash
+LLM_API_KEY=your_glm_api_key_here
+LLM_ENABLE_THINKING=false
 
 # GitLab 配置
 GITLAB_ACCESS_TOKEN=your_gitlab_token
@@ -692,27 +694,27 @@ mysql -h localhost -P 3306 -u root -p
 **排查步骤**：
 
 ```bash
-# 1. 检查 Ollama 是否运行
-ollama list
+# 1. 检查关键配置
+cat config/.env | grep LLM
 
-# 2. 检查模型是否下载
-ollama list | grep qwen3-coder
+# 2. 如果使用智谱，检查接口地址
+curl https://open.bigmodel.cn/api/paas/v4/models
 
-# 3. 测试模型
-ollama run qwen3-coder "测试"
+# 3. 如果使用 llama.cpp，检查 /v1 接口
+curl http://127.0.0.1:8080/v1/models
 
 # 4. 检查配置
 cat config/.env | grep LLM
 
-# 5. 测试 API
-curl http://127.0.0.1:11434/v1/models
+# 5. 检查当前模型名
+# glm-4.7-flash / Qwen3.5 / Gemma4
 ```
 
 **解决方案**：
-- 确认 Ollama 正在运行
-- 下载所需模型：`ollama pull qwen3-coder:latest`
-- 确认 LLM_BASE_URL 配置正确
-- 检查 API 密钥（如果使用 OpenAI）
+- 确认 `LLM_PROVIDER=openai`
+- 确认 `LLM_BACKEND` 为 `zhipu` 或 `llama_cpp`
+- 确认 `LLM_API_BASE_URL` / `LLM_BASE_URL` 配置正确
+- 智谱检查真实 API Key，llama.cpp 检查本地 `/v1` 服务
 
 #### 3. Webhook 测试失败
 
@@ -1081,9 +1083,8 @@ mysql -u root -p ai_code_review  # 登录数据库
 mysqldump -u root -p ai_code_review > backup.sql  # 备份
 
 # LLM
-ollama pull qwen3-coder:latest   # 下载模型
-ollama list                      # 查看模型列表
-ollama run qwen3-coder "测试"    # 测试模型
+curl https://open.bigmodel.cn/api/paas/v4/models   # 智谱接口探活
+curl http://127.0.0.1:8080/v1/models               # llama.cpp 接口探活
 ```
 
 ### D. 相关资源

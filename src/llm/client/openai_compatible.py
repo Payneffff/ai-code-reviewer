@@ -1,10 +1,11 @@
 """
 OpenAI 兼容客户端 - 用于代码审查、问题分类等基础 LLM 功能
-支持：Ollama、vLLM、OpenAI 等 OpenAI 兼容服务
+支持：智谱 GLM 与 llama.cpp 暴露的 OpenAI 兼容服务
 
 注意：工具调用（Function Calling）功能已迁移到 ToolCallService（基于 LangChain）
 """
 import os
+import re
 import time
 from collections.abc import Generator
 
@@ -15,22 +16,110 @@ from src.utils.log import logger
 
 
 class OpenAICompatibleClient:
-    """OpenAI 兼容客户端 - 支持 Ollama、vLLM、OpenAI 等服务"""
+    """OpenAI 兼容客户端 - 支持智谱 GLM 与 llama.cpp 服务"""
 
     def __init__(self, api_key: str = None, base_url: str = None, model: str = None):
         """
         初始化 OpenAI 兼容客户端
 
         Args:
-            api_key: API 密钥（Ollama/vLLM 不需要，OpenAI 需要）
+            api_key: API 密钥（智谱必填，llama.cpp 可填占位值）
             base_url: API 基础地址
             model: 默认模型名称
         """
         self.api_key = api_key or os.getenv("LLM_API_KEY", "not-needed")
-        self.base_url = base_url or os.getenv("LLM_BASE_URL", "http://localhost:11434/v1")
-        self.default_model = model or os.getenv("LLM_MODEL", "qwen3-coder:latest")
+        self.base_url = (
+            base_url
+            or os.getenv("LLM_API_BASE_URL")
+            or os.getenv("LLM_BASE_URL")
+            or "https://open.bigmodel.cn/api/paas/v4"
+        )
+        self.default_model = model or os.getenv("LLM_MODEL", "glm-4.7-flash")
+        self.backend = os.getenv("LLM_BACKEND", "zhipu").strip().lower()
+        self.enable_thinking = (
+            os.getenv("LLM_ENABLE_THINKING", "false").strip().lower() in {"1", "true", "yes", "on"}
+        )
 
         self.client = OpenAI(api_key=self.api_key, base_url=self.base_url)
+
+    @staticmethod
+    def _is_glm47_model(model_name: str) -> bool:
+        """判断是否为当前项目支持的 GLM-4.7 模型"""
+        return "glm-4.7-flash" in (model_name or "").lower()
+
+    @staticmethod
+    def _is_qwen35_model(model_name: str) -> bool:
+        """判断是否为当前项目支持的 Qwen3.5 模型"""
+        normalized = (model_name or "").lower()
+        return any(flag in normalized for flag in ("qwen3.5", "qwen-3.5", "qwen_3.5"))
+
+    @staticmethod
+    def _is_gemma4_model(model_name: str) -> bool:
+        """判断是否为当前项目支持的 Gemma4 模型"""
+        normalized = (model_name or "").lower()
+        return "gemma" in normalized and any(flag in normalized for flag in ("gemma4", "gemma-4"))
+
+    def _build_extra_body(self, model_name: str) -> dict | None:
+        """为当前项目支持的三类模型构建禁思考参数"""
+        extra_body = {}
+
+        if self._is_glm47_model(model_name) and not self.enable_thinking:
+            extra_body["thinking"] = {"type": "disabled"}
+
+        if self.backend in {"llama_cpp", "llama.cpp", "llamacpp"} and (
+            self._is_qwen35_model(model_name) or self._is_gemma4_model(model_name)
+        ):
+            extra_body["chat_template_kwargs"] = {
+                "enable_thinking": self.enable_thinking
+            }
+
+        return extra_body or None
+
+    @classmethod
+    def build_extra_body_for_model(
+        cls,
+        model_name: str,
+        backend: str,
+        enable_thinking: bool,
+    ) -> dict | None:
+        """提供给其他调用链路复用的思考控制参数构建方法"""
+        temp_client = cls(model=model_name)
+        temp_client.backend = (backend or "").strip().lower()
+        temp_client.enable_thinking = enable_thinking
+        return temp_client._build_extra_body(model_name)
+
+    def _build_completion_kwargs(
+        self,
+        messages: list[dict[str, str]],
+        model: str,
+        timeout: float | None = None,
+        stream: bool = False,
+    ) -> dict:
+        """统一构建请求参数，避免不同调用点控制不一致"""
+        kwargs = {
+            "model": model,
+            "messages": messages,
+            "stream": stream,
+        }
+        if timeout is not None:
+            kwargs["timeout"] = timeout
+
+        extra_body = self._build_extra_body(model)
+        if extra_body:
+            kwargs["extra_body"] = extra_body
+
+        return kwargs
+
+    @staticmethod
+    def _sanitize_response_content(content: str | None) -> str:
+        """清理 llama.cpp / 模板残留的思考标签，避免污染审查结果"""
+        if content is None:
+            return ""
+
+        cleaned = content
+        cleaned = re.sub(r"^\s*<think>\s*</think>\s*", "", cleaned, flags=re.DOTALL)
+        cleaned = re.sub(r"^\s*</think>\s*", "", cleaned)
+        return cleaned.strip()
 
     def ping(self) -> bool:
         """
@@ -75,9 +164,11 @@ class OpenAICompatibleClient:
                 )
 
                 completion = self.client.chat.completions.create(
-                    model=model,
-                    messages=messages,
-                    timeout=request_timeout,
+                    **self._build_completion_kwargs(
+                        messages=messages,
+                        model=model,
+                        timeout=request_timeout,
+                    )
                 )
 
                 if not completion or not completion.choices:
@@ -89,7 +180,7 @@ class OpenAICompatibleClient:
                     logger.error("LLM API 返回空内容")
                     return "AI 服务返回空内容，请稍后重试"
 
-                return content
+                return self._sanitize_response_content(content)
 
             except Exception as e:
                 pass  # 占位符
@@ -143,16 +234,18 @@ class OpenAICompatibleClient:
             logger.debug(f"发送流式请求到 LLM API. 模型: {model}")
 
             stream = self.client.chat.completions.create(
-                model=model,
-                messages=messages,
-                stream=True,
+                **self._build_completion_kwargs(
+                    messages=messages,
+                    model=model,
+                    stream=True,
+                )
             )
 
             for chunk in stream:
                 if chunk.choices and chunk.choices[0].delta:
                     delta = chunk.choices[0].delta
                     if hasattr(delta, "content") and delta.content:
-                        yield delta.content
+                        yield self._sanitize_response_content(delta.content)
 
         except Exception as e:
             logger.error(f"LLM 流式 API 错误: {str(e)}")
