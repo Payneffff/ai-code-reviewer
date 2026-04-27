@@ -60,9 +60,7 @@ AI Code Reviewer 是一个**智能代码审查助手**，集成到 GitLab 工作
 
 ## 📋 详细部署步骤
 
-### 方式一：Docker 部署（推荐，5 分钟上手）
-
-#### 第一步：准备 OpenAI 兼容 LLM 服务
+### 前置要求
 
 当前项目只支持 `OpenAI` 兼容接口语义，运行模型仅限以下三类：
 
@@ -94,7 +92,7 @@ LLM_API_KEY=not-needed
 LLM_ENABLE_THINKING=false
 ```
 
-#### 第二步：准备 MySQL 数据库
+### 准备 MySQL 数据库
 
 ```bash
 # 登录 MySQL
@@ -112,7 +110,7 @@ FLUSH PRIVILEGES;
 EXIT;
 ```
 
-#### 第三步：克隆项目并配置
+### 克隆项目并配置
 
 ```bash
 # 克隆项目
@@ -172,34 +170,7 @@ JWT_SECRET_KEY=your_random_secret_key_here
   `LLM_PROVIDER=openai`
   `LLM_API_KEY=你的智谱 Key`
 
-#### 第四步：启动服务
-
-```bash
-# 构建并启动
-docker-compose up -d
-
-# 查看日志（确认启动成功）
-docker-compose logs -f
-
-# 看到 "Application startup complete" 表示成功
-```
-
-#### 第五步：首次访问
-
-```bash
-# 访问 Dashboard
-open http://localhost:5001
-
-# 默认账号（首次启动会自动创建管理员）
-# 用户名: admin
-# 密码: admin123
-```
-
-**登录后立即修改密码！** （右上角 → 个人设置）
-
----
-
-### 方式二：本地开发部署
+### 本地开发部署
 
 如果你是开发者，想要修改代码或参与贡献：
 
@@ -234,9 +205,23 @@ uv run python main.py
 
 ```bash
 cd web
+npm install
 npm run dev
 # 前端开发服务器运行在 http://localhost:5173
 ```
+
+#### 首次访问
+
+```bash
+# 访问 Dashboard
+open http://localhost:5001
+
+# 默认账号（首次启动会自动创建管理员）
+# 用户名: admin
+# 密码: admin123
+```
+
+**登录后立即修改密码！** （右上角 → 个人设置）
 
 #### 运行测试
 
@@ -385,10 +370,6 @@ curl http://127.0.0.1:8080/v1/models
 **A**: 查看后端日志：
 
 ```bash
-# Docker 部署
-docker-compose logs -f
-
-# 本地部署
 tail -f logs/code_review.log
 ```
 
@@ -397,16 +378,13 @@ tail -f logs/code_review.log
 **A**: 重置密码：
 
 ```bash
-# 停止服务
-docker-compose down
-
-# 删除数据库中的用户表（谨慎操作！）
+# 停止服务后，删除数据库中的用户表（谨慎操作！）
 mysql -u root -p ai_code_review
 TRUNCATE TABLE users;
 EXIT;
 
-# 重新启动
-docker-compose up -d
+# 重新启动服务
+uv run python main.py
 # 新管理员账号：admin / admin123
 ```
 
@@ -417,7 +395,8 @@ docker-compose up -d
 ```bash
 LLM_MODEL=glm-4.7-flash
 # 然后重启服务
-docker-compose restart
+# 停止当前服务 (Ctrl+C)，然后重新运行
+uv run python main.py
 ```
 
 **切换到 llama.cpp 的 Qwen3.5 / Gemma4**：
@@ -469,7 +448,6 @@ ai-code-reviewer/
 │   ├── src/                # 前端源码
 │   └── dist/               # 构建产物
 ├── config/                 # 配置文件
-├── docker-compose.yml      # Docker 编排
 └── main.py                 # 服务入口
 ```
 

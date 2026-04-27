@@ -23,10 +23,6 @@ cd web && npm install                       # 安装依赖
 npm run dev                                # 开发服务器（端口 5173）
 npm run build                              # 构建生产版本
 
-# Docker
-docker-compose up -d                        # 启动所有服务
-docker-compose logs -f                      # 查看日志
-
 # 密钥生成
 uv run python scripts/setup/generate_secrets.py
 ```

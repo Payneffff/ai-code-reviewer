@@ -306,25 +306,7 @@ AI Code Reviewer 接收
 
 ### 快速部署
 
-#### 方式一：Docker 部署（推荐）
-
-```bash
-# 1. 克隆项目
-git clone https://github.com/Payneffff/ai-code-reviewer.git
-cd ai-code-reviewer
-
-# 2. 配置环境变量
-cp config/.env.dist config/.env
-# 编辑 config/.env，填入必要配置
-
-# 3. 启动服务
-docker-compose up -d
-
-# 4. 查看日志
-docker-compose logs -f
-```
-
-#### 方式二：本地开发部署
+#### 本地开发部署
 
 **后端**：
 ```bash
@@ -703,10 +685,7 @@ curl https://open.bigmodel.cn/api/paas/v4/models
 # 3. 如果使用 llama.cpp，检查 /v1 接口
 curl http://127.0.0.1:8080/v1/models
 
-# 4. 检查配置
-cat config/.env | grep LLM
-
-# 5. 检查当前模型名
+# 4. 检查当前模型名
 # glm-4.7-flash / Qwen3.5 / Gemma4
 ```
 
@@ -724,8 +703,7 @@ cat config/.env | grep LLM
 
 ```bash
 # 1. 查看后端日志
-docker-compose logs -f  # Docker 部署
-tail -f logs/code_review.log  # 本地部署
+tail -f logs/code_review.log
 
 # 2. 测试 Webhook 端点
 curl -X POST http://localhost:5001/review/webhook \
@@ -815,20 +793,6 @@ grep ERROR logs/code_review.log
 
 # 搜索特定关键词
 grep "project_id=123" logs/code_review.log
-```
-
-#### Docker 日志
-
-```bash
-# 查看所有服务日志
-docker-compose logs
-
-# 查看特定服务日志
-docker-compose logs web
-docker-compose logs backend
-
-# 实时查看日志
-docker-compose logs -f
 ```
 
 ---
@@ -1072,11 +1036,6 @@ uv run ruff format src/          # 格式化代码
 cd web && npm install            # 安装依赖
 npm run dev                      # 开发服务器
 npm run build                    # 构建生产版本
-
-# Docker
-docker-compose up -d             # 启动服务
-docker-compose down              # 停止服务
-docker-compose logs -f           # 查看日志
 
 # 数据库
 mysql -u root -p ai_code_review  # 登录数据库
